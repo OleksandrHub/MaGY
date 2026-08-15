@@ -20,3 +20,11 @@ mkdir -p src/{assets,components/{ui,layout},config,hooks,services,store,styles,t
 🪟 Для Windows PowerShell:
 PowerShell
 New-Item -ItemType Directory -Path src/assets, src/components/ui, src/components/layout, src/config, src/hooks, src/services, src/store, src/styles, src/types, src/utils -Force
+
+У React для зручного збереження та оновлення стану між усіма компонентами найчастіше використовують легку та сучасну бібліотеку Zustand (вона набагато простіша за Redux і не потребує зайвого коду).
+
+Крок 1. Встановлення Zustand
+Відкрий термінал у VS Code і запусти команду:
+
+Bash
+npm install zustand
