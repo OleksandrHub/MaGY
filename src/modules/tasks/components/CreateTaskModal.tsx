@@ -1,15 +1,24 @@
 import React, { useState } from 'react';
-import { useTaskStore } from '../../../store/useTaskStore';
-import type { TaskType, TaskPriority } from '../types';
+import { useTaskStore } from '@/store/useTaskStore';
+import type { TaskType, TaskPriority, TaskRecurrence } from '../types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { CalendarIcon } from 'lucide-react';
 
-const fromDateInputValue = (value: string): Date | undefined => {
-  if (!value) return undefined;
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-};
+const RECURRENCE_OPTIONS: { value: TaskRecurrence; label: string }[] = [
+  { value: 'DAILY', label: 'Щодня' },
+  { value: 'WEEKLY', label: 'Щотижня' },
+  { value: 'MONTHLY', label: 'Щомісяця' },
+  { value: 'CUSTOM', label: 'Налаштувати' },
+];
+
+const formatDate = (date: Date): string =>
+  date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const isRecurrentType = (type: TaskType): boolean => type === 'HABIT' || type === 'EVENT_TRIGGERED';
 
 export const CreateTaskModal: React.FC = () => {
   const [open, setOpen] = useState(false);
@@ -17,7 +26,8 @@ export const CreateTaskModal: React.FC = () => {
   const [type, setType] = useState<TaskType>('ONE_TIME');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [subtasks, setSubtasks] = useState<string[]>(['']);
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
+  const [recurrence, setRecurrence] = useState<TaskRecurrence | undefined>(undefined);
 
   const { addTask } = useTaskStore();
 
@@ -29,29 +39,45 @@ export const CreateTaskModal: React.FC = () => {
     setSubtasks(updated);
   };
 
+  const handleTypeChange = (value: TaskType) => {
+    setType(value);
+    // Скидаємо частоту повторення, якщо тип більше не потребує її
+    if (!isRecurrentType(value)) setRecurrence(undefined);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, fromDateInputValue(dueDate));
+    addTask(
+      title,
+      type,
+      priority,
+      filteredSubtasks,
+      dueDate,
+      isRecurrentType(type) ? recurrence : undefined
+    );
 
     // Скидаємо форму та закриваємо модалку
     setTitle('');
     setType('ONE_TIME');
     setPriority('MEDIUM');
     setSubtasks(['']);
-    setDueDate('');
+    setDueDate(undefined);
+    setRecurrence(undefined);
     setOpen(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>
-        <Button className="bg-magy-lime-primary text-magy-dark-bg hover:bg-magy-lime-secondary font-body font-bold mb-6">
-          + Нова задача
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          <Button className="bg-magy-lime-primary text-magy-dark-bg hover:bg-magy-lime-secondary font-body font-bold mb-6">
+            + Нова задача
+          </Button>
+        }
+      />
 
       <DialogContent className="bg-[#1E1E1E] border border-[#333] text-magy-light-text font-body max-w-md">
         <DialogHeader>
@@ -72,24 +98,13 @@ export const CreateTaskModal: React.FC = () => {
             />
           </div>
 
-          {/* Дедлайн */}
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">Дедлайн (необов'язково)</label>
-            <Input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="bg-[#2C2C2C] border-[#444] text-magy-light-text focus:border-magy-violet-primary"
-            />
-          </div>
-
           {/* Тип та Пріоритет */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-gray-400 mb-1 block">Тип задачі</label>
               <select
                 value={type}
-                onChange={(e) => setType(e.target.value as TaskType)}
+                onChange={(e) => handleTypeChange(e.target.value as TaskType)}
                 className="w-full bg-[#2C2C2C] border border-[#444] rounded-md p-2 text-sm text-magy-light-text"
               >
                 <option value="ONE_TIME">Одноразова</option>
@@ -110,6 +125,66 @@ export const CreateTaskModal: React.FC = () => {
                 <option value="HIGH">Високий</option>
               </select>
             </div>
+          </div>
+
+          {/* Частота повторення (лише для HABIT / EVENT_TRIGGERED) */}
+          {isRecurrentType(type) && (
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">
+                Частота повторення
+              </label>
+              <select
+                value={recurrence ?? ''}
+                onChange={(e) => setRecurrence(e.target.value as TaskRecurrence | undefined)}
+                className="w-full bg-[#2C2C2C] border border-[#444] rounded-md p-2 text-sm text-magy-light-text"
+              >
+                <option value="">Не обрано</option>
+                {RECURRENCE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Дедлайн (кастомний календар) */}
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">Дедлайн (необов'язково)</label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start bg-[#2C2C2C] border-[#444] text-magy-light-text hover:bg-[#333] hover:text-magy-light-text font-body font-normal"
+                >
+                  <CalendarIcon className="text-magy-lime-primary" />
+                  {dueDate ? formatDate(dueDate) : 'Обрати дату'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-auto bg-[#1E1E1E] border border-[#333] text-magy-light-text p-2"
+              >
+                <Calendar
+                  mode="single"
+                  selected={dueDate}
+                  onSelect={(date) => date && setDueDate(date)}
+                  className="bg-transparent"
+                />
+                {dueDate && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDueDate(undefined)}
+                    className="w-full text-magy-teal-primary hover:text-teal-300"
+                  >
+                    Очистити дату
+                  </Button>
+                )}
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Послідовні підзадачі */}

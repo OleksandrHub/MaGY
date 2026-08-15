@@ -6,8 +6,22 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
 import { EditTaskModal } from './EditTaskModal';
 import { DeleteTaskDialog } from './DeleteTaskDialog';
+
+const addDays = (date: Date, days: number): Date => {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+};
+
+const QUICK_POSTPONE_OPTIONS: { label: string; days: number }[] = [
+  { label: 'Завтра', days: 1 },
+  { label: 'Через 3 дні', days: 3 },
+  { label: 'Наступного тижня', days: 7 },
+];
 
 interface TaskCardProps {
   task: Task;
@@ -30,6 +44,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const { toggleTask, toggleSubtask, postponeTask, moveSubtask } = useTaskStore();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [postponeOpen, setPostponeOpen] = useState(false);
 
   const today = startOfToday();
   const isOverdue = task.dueDate ? task.dueDate < today : false;
@@ -162,14 +177,47 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         )}
 
         <div className="mt-3 flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => postponeTask(task.id)}
-            className="text-gray-400 hover:text-magy-lime-primary"
-          >
-            Відкласти (+1)
-          </Button>
+          <Popover open={postponeOpen} onOpenChange={setPostponeOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-gray-400 hover:text-magy-lime-primary"
+              >
+                Відкласти на дату
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 bg-[#1E1E1E] border border-[#333] text-magy-light-text">
+              <div className="flex flex-col gap-1">
+                <p className="text-xs text-gray-400 mb-1">Перенести задачу на:</p>
+                {QUICK_POSTPONE_OPTIONS.map((option) => (
+                  <Button
+                    key={option.label}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      postponeTask(task.id, addDays(new Date(), option.days));
+                      setPostponeOpen(false);
+                    }}
+                    className="justify-start w-full text-magy-light-text hover:text-magy-lime-primary hover:bg-[#333]"
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+                <div className="my-2 h-px bg-[#333]" />
+                <Calendar
+                  mode="single"
+                  onSelect={(date) => {
+                    if (date) {
+                      postponeTask(task.id, date);
+                      setPostponeOpen(false);
+                    }
+                  }}
+                  className="bg-transparent"
+                />
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </CardContent>
 

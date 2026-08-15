@@ -1,6 +1,23 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Task, TaskType, TaskPriority } from '../modules/tasks/types';
+import type { Task, TaskType, TaskPriority, TaskRecurrence } from '../modules/tasks/types';
+
+/**
+ * Zustand `persist` stores state as JSON, so Date fields come back as ISO strings
+ * after rehydration. Normalize them back to real Date objects.
+ */
+const parseDate = (value: unknown): Date | undefined => {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (value instanceof Date) return isNaN(value.getTime()) ? undefined : value;
+  const parsed = new Date(String(value));
+  return isNaN(parsed.getTime()) ? undefined : parsed;
+};
+
+const normalizeTaskDates = (task: Task): Task => ({
+  ...task,
+  createdAt: parseDate(task.createdAt) ?? new Date(),
+  dueDate: parseDate(task.dueDate),
+});
 
 interface TaskState {
   tasks: Task[];
@@ -9,11 +26,12 @@ interface TaskState {
     type: TaskType,
     priority: TaskPriority,
     subtaskTitles?: string[],
-    dueDate?: Date
+    dueDate?: Date,
+    recurrence?: TaskRecurrence
   ) => void;
   toggleTask: (taskId: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
-  postponeTask: (taskId: string) => void;
+  postponeTask: (taskId: string, newDueDate: Date) => void;
   deleteTask: (taskId: string) => void;
   updateTask: (
     taskId: string,
@@ -42,7 +60,7 @@ export const useTaskStore = create<TaskState>()(
         },
       ],
 
-      addTask: (title, type, priority, subtaskTitles = [], dueDate) =>
+      addTask: (title, type, priority, subtaskTitles = [], dueDate, recurrence) =>
         set((state) => {
           const newTask: Task = {
             id: crypto.randomUUID(),
@@ -50,6 +68,7 @@ export const useTaskStore = create<TaskState>()(
             type,
             priority,
             dueDate,
+            recurrence,
             isCompleted: false,
             postponeCount: 0,
             createdAt: new Date(),
@@ -101,11 +120,11 @@ export const useTaskStore = create<TaskState>()(
           }),
         })),
 
-      postponeTask: (taskId) =>
+      postponeTask: (taskId, newDueDate) =>
         set((state) => ({
           tasks: state.tasks.map((task) =>
             task.id === taskId
-              ? { ...task, postponeCount: task.postponeCount + 1 }
+              ? { ...task, postponeCount: task.postponeCount + 1, dueDate: newDueDate }
               : task
           ),
         })),
@@ -155,6 +174,13 @@ export const useTaskStore = create<TaskState>()(
           }),
         })),
     }),
-    { name: 'magy-tasks-storage' }
+    {
+      name: 'magy-tasks-storage',
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<TaskState> | undefined;
+        const tasks = (persisted?.tasks ?? currentState.tasks).map(normalizeTaskDates);
+        return { ...currentState, ...persisted, tasks };
+      },
+    }
   )
 );

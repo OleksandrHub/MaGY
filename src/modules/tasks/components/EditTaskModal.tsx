@@ -4,7 +4,9 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trash2Icon } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
 interface EditTaskModalProps {
   task: Task;
@@ -12,19 +14,8 @@ interface EditTaskModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const toDateInputValue = (date?: Date): string => {
-  if (!date) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const fromDateInputValue = (value: string): Date | undefined => {
-  if (!value) return undefined;
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-};
+const formatDate = (date: Date): string =>
+  date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric' });
 
 interface SubtaskDraft {
   id: string;
@@ -36,7 +27,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const { updateTask } = useTaskStore();
 
   const [title, setTitle] = useState(task.title);
-  const [dueDate, setDueDate] = useState(toDateInputValue(task.dueDate));
+  const [dueDate, setDueDate] = useState<Date | undefined>(task.dueDate);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
@@ -56,7 +47,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
 
     updateTask(task.id, {
       title: title.trim(),
-      dueDate: fromDateInputValue(dueDate),
+      dueDate,
       subtasks: filteredSubtasks,
     });
 
@@ -96,15 +87,43 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             />
           </div>
 
-          {/* Дедлайн */}
+          {/* Дедлайн (кастомний календар) */}
           <div>
             <label className="text-xs text-gray-400 mb-1 block">Дедлайн</label>
-            <Input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="bg-[#2C2C2C] border-[#444] text-magy-light-text focus:border-magy-violet-primary"
-            />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start bg-[#2C2C2C] border-[#444] text-magy-light-text hover:bg-[#333] hover:text-magy-light-text font-body font-normal"
+                >
+                  <CalendarIcon className="text-magy-lime-primary" />
+                  {dueDate ? formatDate(dueDate) : 'Обрати дату'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-auto bg-[#1E1E1E] border border-[#333] text-magy-light-text p-2"
+              >
+                <Calendar
+                  mode="single"
+                  selected={dueDate}
+                  onSelect={(date) => date && setDueDate(date)}
+                  className="bg-transparent"
+                />
+                {dueDate && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDueDate(undefined)}
+                    className="w-full text-magy-teal-primary hover:text-teal-300"
+                  >
+                    Очистити дату
+                  </Button>
+                )}
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Підзадачі */}
