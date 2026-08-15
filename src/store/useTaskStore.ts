@@ -13,7 +13,8 @@ interface TaskState {
     priority: TaskPriority,
     subtaskTitles?: string[],
     dueDate?: string,
-    habitRule?: HabitRule
+    habitRule?: HabitRule,
+    projectId?: string
   ) => void;
   toggleTask: (taskId: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
@@ -24,7 +25,7 @@ interface TaskState {
   dismissDecomposeHint: (taskId: string) => void;
   updateTask: (
     taskId: string,
-    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule'>>
+    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule' | 'projectId'>>
   ) => void;
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
   /** Moves a subtask to a concrete index (drag-and-drop). */
@@ -51,13 +52,14 @@ export const useTaskStore = create<TaskState>()(
         },
       ],
 
-      addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule) =>
+      addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectId) =>
         set((state) => {
           const newTask: Task = {
             id: crypto.randomUUID(),
             title,
             type,
             priority,
+            projectId,
             dueDate,
             habitRule: type === 'HABIT' ? habitRule : undefined,
             isCompleted: false,

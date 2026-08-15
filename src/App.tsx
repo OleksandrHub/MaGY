@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { TasksModule } from './modules/tasks';
+import { ProjectsModule } from './modules/projects';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
@@ -81,6 +82,8 @@ function App() {
           <SettingsModule />
         ) : activeView === 'tasks' ? (
           <TasksModule />
+        ) : activeView === 'projects' ? (
+          <ProjectsModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}

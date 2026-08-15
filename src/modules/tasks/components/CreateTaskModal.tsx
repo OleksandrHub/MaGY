@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import type { TaskType, TaskPriority, HabitRule } from '../types';
 import { toDateString, formatDateString } from '../dateUtils';
@@ -20,9 +21,12 @@ export const CreateTaskModal: React.FC = () => {
   const [subtasks, setSubtasks] = useState<string[]>(['']);
   const [dueDate, setDueDate] = useState<string | undefined>(undefined);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
+  const [projectId, setProjectId] = useState<string | undefined>(undefined);
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   const { addTask } = useTaskStore();
+  const projects = useProjectStore((state) => state.projects);
+  const activeProjects = projects.filter((p) => !p.isArchived);
 
   const handleAddSubtaskInput = () => setSubtasks([...subtasks, '']);
 
@@ -43,7 +47,7 @@ export const CreateTaskModal: React.FC = () => {
     if (!title.trim()) return;
 
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule);
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectId);
 
     // Reset the form and close the modal
     setTitle('');
@@ -52,6 +56,7 @@ export const CreateTaskModal: React.FC = () => {
     setSubtasks(['']);
     setDueDate(undefined);
     setHabitRule(undefined);
+    setProjectId(undefined);
     setOpen(false);
   };
 
@@ -109,6 +114,22 @@ export const CreateTaskModal: React.FC = () => {
                 <option value="HIGH">{t('create.priority.high')}</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
+            <select
+              value={projectId ?? ''}
+              onChange={(e) => setProjectId(e.target.value === '' ? undefined : e.target.value)}
+              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+            >
+              <option value="">{t('create.noProject')}</option>
+              {activeProjects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.emoji} {project.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {type === 'HABIT' && (

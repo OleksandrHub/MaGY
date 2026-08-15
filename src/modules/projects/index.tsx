@@ -1,0 +1,191 @@
+import React, { useState } from 'react';
+import type { Project } from './types';
+import { PROJECT_COLOR_HEX, useProjectStore } from './store/useProjectStore';
+import { useTaskStore } from '@/store/useTaskStore';
+import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { useT } from '@/i18n/useI18nStore';
+import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
+import { Masonry } from '@/components/Masonry';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { ProjectModal } from './components/ProjectModal';
+import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, XIcon, PlusIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+/** Progress (%) = completed tasks/subtasks ÷ total, per the spec formula. */
+const projectProgress = (tasks: { isCompleted: boolean; subtasks: { isCompleted: boolean }[] }[]): number => {
+  let done = 0;
+  let total = 0;
+  tasks.forEach((task) => {
+    if (task.subtasks.length > 0) {
+      total += task.subtasks.length;
+      done += task.subtasks.filter((st) => st.isCompleted).length;
+    } else {
+      total += 1;
+      if (task.isCompleted) done += 1;
+    }
+  });
+  return total === 0 ? 0 : Math.round((done / total) * 100);
+};
+
+export const ProjectsModule: React.FC = () => {
+  const t = useT();
+  const projects = useProjectStore((state) => state.projects);
+  const toggleArchive = useProjectStore((state) => state.toggleArchive);
+  const deleteProject = useProjectStore((state) => state.deleteProject);
+  const tasks = useTaskStore((state) => state.tasks);
+  const guidedMode = useSettingsStore((state) => state.guidedMode);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Project | undefined>(undefined);
+  const [tipDismissed, setTipDismissed] = useState(false);
+
+  const handleDelete = (project: Project) => {
+    if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
+      deleteProject(project.id);
+    }
+  };
+
+  const active = projects.filter((p) => !p.isArchived);
+  const archived = projects.filter((p) => p.isArchived);
+
+  const renderCard = (project: Project) => {
+    const projectTasks = tasks.filter((task) => task.projectId === project.id);
+    const progress = projectProgress(projectTasks);
+    const isOverdue = project.deadline ? project.deadline < todayDateString() : false;
+    const hex = PROJECT_COLOR_HEX[project.color];
+
+    return (
+      <Card
+        key={project.id}
+        className={cn(
+          'bg-magy-surface border-magy-border text-magy-text shadow-md overflow-hidden',
+          project.isArchived && 'opacity-70'
+        )}
+      >
+        <div className="h-1.5" style={{ backgroundColor: hex }} />
+        <CardContent className="pt-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-2xl shrink-0">{project.emoji}</span>
+              <div className="min-w-0">
+                <h3 className="font-heading text-base text-magy-text break-words">{project.name}</h3>
+                <p className="text-[11px] text-magy-muted">
+                  {t('projects.tasksCount', { n: projectTasks.length })}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => {
+                  setEditing(project);
+                  setModalOpen(true);
+                }}
+                aria-label={t('projects.editAria')}
+                className="text-magy-muted hover:text-magy-lime-text"
+              >
+                <PencilIcon />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => toggleArchive(project.id)}
+                aria-label={project.isArchived ? t('projects.unarchive') : t('projects.archive')}
+                className="text-magy-muted hover:text-magy-teal-text"
+              >
+                {project.isArchived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => handleDelete(project)}
+                aria-label={t('projects.deleteAria')}
+                className="text-magy-muted hover:text-magy-error-text"
+              >
+                <Trash2Icon />
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {project.isArchived && (
+              <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
+                {t('projects.archived')}
+              </Badge>
+            )}
+            {project.deadline && (
+              <Badge
+                className={
+                  isOverdue
+                    ? 'bg-magy-error! text-magy-dark-bg! font-bold'
+                    : 'bg-magy-surface-2 text-magy-muted border border-magy-violet-primary/40'
+                }
+              >
+                {isOverdue ? '⚠️ ' : '📅 '}
+                {t('projects.deadlineShort')} {formatShortDateString(project.deadline)}
+              </Badge>
+            )}
+            <Badge
+              className="bg-magy-surface-2 text-magy-muted border"
+              style={{ borderColor: hex }}
+            >
+              {progress}%
+            </Badge>
+          </div>
+
+          <div className="mt-3 h-2 rounded-full bg-magy-surface-2 overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{ width: `${progress}%`, backgroundColor: hex }}
+            />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  return (
+    <div className="font-body">
+      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+        <h2 className="text-2xl font-heading text-magy-lime-text">{t('projects.title')}</h2>
+        <Button
+          onClick={() => {
+            setEditing(undefined);
+            setModalOpen(true);
+          }}
+          className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold"
+        >
+          <PlusIcon className="size-4" />
+          {t('projects.newProject')}
+        </Button>
+      </div>
+
+      {guidedMode && !tipDismissed && (
+        <div className="mb-4 p-3 bg-magy-surface-2 border border-magy-border rounded-lg text-xs text-magy-muted flex items-center justify-between gap-2">
+          <span>💡 {t('projects.tip')}</span>
+          <button
+            type="button"
+            onClick={() => setTipDismissed(true)}
+            aria-label={t('tasks.tip.dismiss')}
+            className="shrink-0 cursor-pointer text-magy-muted hover:text-magy-text"
+          >
+            <XIcon size={14} />
+          </button>
+        </div>
+      )}
+
+      {active.length === 0 && archived.length === 0 ? (
+        <p className="text-magy-muted">{t('projects.noProjects')}</p>
+      ) : (
+        <Masonry>
+          {active.map(renderCard)}
+          {archived.map(renderCard)}
+        </Masonry>
+      )}
+
+      <ProjectModal open={modalOpen} onOpenChange={setModalOpen} project={editing} />
+    </div>
+  );
+};

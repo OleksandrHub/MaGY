@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { Task, TaskPriority } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import { addDays, toDateString, todayDateString, formatShortDateString } from '../dateUtils';
 import { habitRuleLabel } from '../habitRule';
@@ -41,6 +42,9 @@ interface TaskCardProps {
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const { toggleTask, toggleSubtask, postponeTask, moveSubtask, moveSubtaskToIndex, dismissDecomposeHint } = useTaskStore();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
+  const project = useProjectStore((state) =>
+    state.projects.find((p) => p.id === task.projectId && !p.isArchived)
+  );
   const t = useT();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -65,6 +69,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     <Card
       className={`bg-magy-surface border border-magy-border text-magy-text shadow-md ${task.isCompleted ? 'opacity-80' : ''
         }`}
+      style={project ? { borderLeft: `4px solid ${PROJECT_COLOR_HEX[project.color]}` } : undefined}
     >
       <CardHeader className="pb-2">
         <div className="flex items-center gap-3 min-w-0">
@@ -115,6 +120,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               {isOverdue && !task.isCompleted ? '⚠️ ' : ''}
               {isDueToday && !task.isCompleted ? t('task.dueToday') : ''}
               {formatShortDateString(task.dueDate)}
+            </Badge>
+          )}
+          {project && (
+            <Badge
+              className="bg-magy-surface-2 text-magy-muted border max-w-[160px] truncate"
+              style={{ borderColor: PROJECT_COLOR_HEX[project.color] }}
+            >
+              {project.emoji} {project.name}
             </Badge>
           )}
           {task.habitRule && (

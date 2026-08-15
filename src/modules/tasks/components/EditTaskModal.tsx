@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Task, HabitRule } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString, formatDateString } from '../dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -26,8 +27,11 @@ interface SubtaskDraft {
 export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpenChange }) => {
   const { updateTask } = useTaskStore();
   const t = useT();
+  const projects = useProjectStore((state) => state.projects);
+  const activeProjects = projects.filter((p) => !p.isArchived);
 
   const [title, setTitle] = useState(task.title);
+  const [projectId, setProjectId] = useState<string | undefined>(task.projectId);
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
@@ -50,6 +54,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
 
     updateTask(task.id, {
       title: title.trim(),
+      projectId,
       dueDate,
       subtasks: filteredSubtasks,
       habitRule: task.type === 'HABIT' ? habitRule : undefined,
@@ -88,6 +93,22 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               placeholder={t('create.titlePlaceholder')}
               className="bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary"
             />
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
+            <select
+              value={projectId ?? ''}
+              onChange={(e) => setProjectId(e.target.value === '' ? undefined : e.target.value)}
+              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+            >
+              <option value="">{t('create.noProject')}</option>
+              {activeProjects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.emoji} {project.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           {task.type === 'HABIT' && (
