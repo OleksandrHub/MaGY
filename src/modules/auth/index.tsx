@@ -11,6 +11,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
 
 type Mode = 'signin' | 'signup';
 
@@ -19,6 +21,7 @@ export const AuthModule: React.FC = () => {
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,6 +38,7 @@ export const AuthModule: React.FC = () => {
         const { user } = await createUserWithEmailAndPassword(auth, email, password);
         await sendEmailVerification(user);
         setInfo(t('auth.verificationSent', { email }));
+        toast(t('auth.resendToast', { email }));
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
@@ -96,15 +100,25 @@ export const AuthModule: React.FC = () => {
             </div>
             <div>
               <label className="text-xs text-magy-muted mb-1 block">{t('auth.password')}</label>
-              <Input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="bg-magy-surface-2 border-magy-border text-magy-text"
-              />
+              <div className="relative">
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="bg-magy-surface-2 border-magy-border text-magy-text pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-magy-muted hover:text-magy-lime-text cursor-pointer"
+                >
+                  {showPassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+                </button>
+              </div>
             </div>
 
             {error && <p className="text-xs text-magy-error-text">{error}</p>}
@@ -139,7 +153,9 @@ export const VerifyEmailScreen: React.FC = () => {
   const email = auth?.currentUser?.email ?? '';
 
   const resend = async () => {
-    if (auth?.currentUser) await sendEmailVerification(auth.currentUser);
+    if (!auth?.currentUser) return;
+    await sendEmailVerification(auth.currentUser);
+    toast(t('auth.resendToast', { email }));
   };
 
   return (

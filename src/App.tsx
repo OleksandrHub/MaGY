@@ -9,6 +9,7 @@ import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
 import { useModuleStore } from './store/useModulesStore';
+import { Toaster } from '@/components/ui/sonner';
 import type { ModuleKey } from './types/modules';
 
 /** All navigable views: implemented modules plus placeholders for the rest. */
@@ -88,10 +89,20 @@ function App() {
     );
   }
   if (authStatus === 'ready' && !authUser) {
-    return <AuthModule />;
+    return (
+      <>
+        <AuthModule />
+        <Toaster />
+      </>
+    );
   }
   if (authStatus === 'ready' && authUser && !authUser.emailVerified) {
-    return <VerifyEmailScreen />;
+    return (
+      <>
+        <VerifyEmailScreen />
+        <Toaster />
+      </>
+    );
   }
 
   return (
@@ -114,6 +125,7 @@ function App() {
       </main>
       {/* Telegram-style bottom nav, mobile only */}
       <BottomNav activeView={activeView} onNavigate={setActiveView} />
+      <Toaster />
     </div>
   );
 }
