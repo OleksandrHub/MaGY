@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useI18nStore } from '../../../i18n/useI18nStore';
 
 export type AccentColor = 'lime' | 'violet' | 'teal';
 export type ThemeMode = 'dark' | 'light';
@@ -8,7 +9,8 @@ export interface SettingsState {
   userName: string;
   accentColor: AccentColor;
   themeMode: ThemeMode;
-  postponeThreshold: number; // Через скільки відкладень підказувати декомпозицію
+  /** After how many postpones to suggest decomposition. */
+  postponeThreshold: number;
   autoArchiveCompleted: boolean;
   setUserName: (name: string) => void;
   setAccentColor: (color: AccentColor) => void;
@@ -35,10 +37,9 @@ export const useSettingsStore = create<SettingsState>()(
       setPostponeThreshold: (threshold) => set({ postponeThreshold: threshold }),
       toggleAutoArchive: () => set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
 
-      // Експорт усіх збережених даних проєкту у JSON файл
+      // Exports all persisted app data as a JSON file.
+      // Note: {...localStorage} yields only indices, not key/value pairs.
       exportData: () => {
-        // localStorage не можна розгортати через {...localStorage} — це віддає лише
-        // індекси/ключі. Збираємо пари «ключ -> значення» коректно.
         const data: Record<string, string> = {};
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
@@ -53,7 +54,7 @@ export const useSettingsStore = create<SettingsState>()(
         URL.revokeObjectURL(url);
       },
 
-      // Імпорт резервної копії
+      // Imports a backup file: writes every key back to localStorage, then reloads.
       importData: (jsonString: string) => {
         try {
           const parsed = JSON.parse(jsonString);
@@ -63,14 +64,14 @@ export const useSettingsStore = create<SettingsState>()(
           window.location.reload();
           return true;
         } catch {
-          alert('Помилка при зчитуванні файлу резервної копії!');
+          alert(useI18nStore.getState().t('settings.backup.importError'));
           return false;
         }
       },
 
-      // Повне очищення даних
+      // Wipes all data after confirmation.
       clearAllData: () => {
-        if (confirm('Ви впевнені, що хочете видалити ВСІ дані MaGY? Цю дію неможливо скасувати.')) {
+        if (confirm(useI18nStore.getState().t('settings.backup.resetConfirm'))) {
           localStorage.clear();
           window.location.reload();
         }

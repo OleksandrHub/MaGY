@@ -1,6 +1,7 @@
 import React from 'react';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useSettingsStore } from '../../modules/settings/store/useSettingsStore';
+import { useT } from '../../i18n/useI18nStore';
 import type { AppView } from '../../App';
 
 interface SidebarProps {
@@ -10,14 +11,15 @@ interface SidebarProps {
 
 interface NavItem {
   key: string;
-  label: string;
+  label?: string;
+  labelKey?: string;
   view?: AppView;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', label: '🏠 Dashboard' },
   { key: 'projects', label: '📁 Projects' },
-  { key: 'tasks', label: '☑️ Tasks', view: 'tasks' },
+  { key: 'tasks', labelKey: 'nav.tasks', view: 'tasks' },
   { key: 'calendar', label: '📅 Calendar' },
   { key: 'pomodoro', label: '⏱️ Pomodoro' },
   { key: 'notes', label: '📝 Notes' },
@@ -25,26 +27,28 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'budget', label: '💰 Budget & Taxes' },
   { key: 'analytics', label: '📊 Analytics' },
   { key: 'blog', label: '📚 Blog' },
-  { key: 'settings', label: '⚙️ Налаштування', view: 'settings' },
+  { key: 'settings', labelKey: 'nav.settings', view: 'settings' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const { modules } = useModuleStore();
   const userName = useSettingsStore((state) => state.userName);
+  const t = useT();
 
   return (
     <aside style={sidebarStyle}>
       <h2 style={{ color: 'var(--color-lime-text)', marginBottom: '8px' }}>MaGY</h2>
-      <p style={greetingStyle}>Вітаємо, {userName}! 👋</p>
+      <p style={greetingStyle}>{t('nav.greeting', { name: userName })}</p>
       <nav>
         <ul style={{ listStyle: 'none', padding: 0 }}>
           {NAV_ITEMS.map((item) => {
-            // Налаштування завжди доступні; решта модулів — за конфігурацією
+            // Settings is always available; other modules follow the config
             const enabled =
               item.key === 'settings' || modules[item.key as keyof typeof modules];
             if (!enabled) return null;
 
             const isActive = item.view === activeView;
+            const label = item.labelKey ? t(item.labelKey) : (item.label ?? item.key);
 
             if (item.view) {
               return (
@@ -54,7 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
                     onClick={() => onNavigate(item.view as AppView)}
                     style={isActive ? { ...itemStyle, ...activeStyle } : itemStyle}
                   >
-                    {item.label}
+                    {label}
                   </button>
                 </li>
               );
@@ -62,7 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
 
             return (
               <li key={item.key} style={itemStyle}>
-                {item.label}
+                {label}
               </li>
             );
           })}
@@ -79,6 +83,8 @@ const sidebarStyle: React.CSSProperties = {
   padding: '20px',
   boxSizing: 'border-box',
   borderRight: '1px solid var(--magy-border)',
+  overflowY: 'auto',
+  flexShrink: 0,
 };
 
 const greetingStyle: React.CSSProperties = {

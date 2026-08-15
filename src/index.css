@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Токени, з яких Tailwind v4 генерує утиліти (text-magy-*, bg-magy-*, font-heading, ...) */
+/* Tokens that Tailwind v4 turns into utilities (text-magy-*, bg-magy-*, font-heading, ...) */
 @theme inline {
   --font-heading: 'Rubik Mono One', sans-serif;
   --font-body: 'Comfortaa', cursive, sans-serif;
@@ -21,7 +21,7 @@
   --color-magy-warning: var(--color-warning);
   --color-magy-success: var(--color-success);
 
-  /* Семантичні поверхні (перемикаються темою dark/light) */
+  /* Semantic surfaces (switch with dark/light theme) */
   --color-magy-bg: var(--magy-bg);
   --color-magy-surface: var(--magy-surface);
   --color-magy-surface-2: var(--magy-surface-2);
@@ -30,7 +30,7 @@
   --color-magy-text: var(--magy-text);
   --color-magy-muted: var(--magy-muted);
 
-  /* Текстові варіанти акцентних/статусних кольорів (контраст ≥ 4.5:1 на поверхнях) */
+  /* Text variants of accent/status colors (contrast >= 4.5:1 on surfaces) */
   --color-magy-lime-text: var(--color-lime-text);
   --color-magy-violet-text: var(--color-violet-text);
   --color-magy-violet-secondary-text: var(--color-violet-secondary-text);
@@ -56,7 +56,7 @@
     --color-warning: #FDE88A;
     --color-success: #9BFCD0;
 
-    /* Текстові варіанти (у темній темі = самі фірмові кольори, контраст на тёмному високий) */
+    /* Text variants — in dark theme these equal the brand colors (already high contrast) */
     --color-lime-text: #C7EA46;
     --color-violet-text: #BF7CE8;
     --color-violet-secondary-text: #E4B6FF;
@@ -64,7 +64,7 @@
     --color-error-text: #FFCACA;
     --color-warning-text: #FDE88A;
 
-    /* Семантичні поверхні — темна тема за замовчуванням */
+    /* Semantic surfaces — dark theme by default */
     --magy-bg: #2C2C2C;
     --magy-surface: #1E1E1E;
     --magy-surface-2: #2C2C2C;
@@ -73,7 +73,7 @@
     --magy-text: #F5F5F5;
     --magy-muted: #9CA3AF;
 
-    /* Shadcn — темна тема за замовчуванням */
+    /* Shadcn — dark theme by default */
     --background: oklch(0.205 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
@@ -96,7 +96,7 @@
     --radius: 0.625rem;
   }
 
-  /* Світла тема: клас на <html> — діє і на портали (модалки, popover) */
+  /* Light theme: the class lives on <html> so portals (modals, popovers) are covered too */
   .light {
     --magy-bg: #FAFAFA;
     --magy-surface: #FFFFFF;
@@ -106,9 +106,9 @@
     --magy-text: #27272A;
     --magy-muted: #6B7280;
 
-    /* Текстові варіанти — темніші відтінки, щоб контраст на білому був ≥ 4.5:1.
-       Фонові фірмові/статусні кольори (--color-lime-primary тощо) лишаються
-       незмінними в обох темах — на них темний текст уже контрастний. */
+    /* Text variants — darker shades so contrast on white is >= 4.5:1.
+       Background brand/status colors (--color-lime-primary etc.) stay the same
+       in both themes — dark text on them is already contrasty. */
     --color-lime-text: #4D7C0F;
     --color-violet-text: #6D28D9;
     --color-violet-secondary-text: #7C3AED;
@@ -116,7 +116,7 @@
     --color-error-text: #DC2626;
     --color-warning-text: #B45309;
 
-    /* Shadcn — світла тема */
+    /* Shadcn — light theme */
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);

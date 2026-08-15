@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { useT } from '@/i18n/useI18nStore';
 import { TaskCard } from './components/TaskCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import type { Task } from './types';
@@ -10,12 +11,18 @@ import { cn } from '@/lib/utils';
 type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue' | 'unscheduled';
 type TaskSort = 'created' | 'dueDate' | 'priority';
 
-const FILTERS: { value: TaskFilter; label: string }[] = [
-  { value: 'all', label: 'Усі' },
-  { value: 'active', label: 'Активні' },
-  { value: 'completed', label: 'Виконані' },
-  { value: 'today-overdue', label: 'Сьогодні / Прострочені' },
-  { value: 'unscheduled', label: 'Незаплановані' },
+const FILTERS: { value: TaskFilter; labelKey: string }[] = [
+  { value: 'all', labelKey: 'tasks.filter.all' },
+  { value: 'active', labelKey: 'tasks.filter.active' },
+  { value: 'completed', labelKey: 'tasks.filter.completed' },
+  { value: 'today-overdue', labelKey: 'tasks.filter.todayOverdue' },
+  { value: 'unscheduled', labelKey: 'tasks.filter.unscheduled' },
+];
+
+const SORT_OPTIONS: { value: TaskSort; labelKey: string }[] = [
+  { value: 'created', labelKey: 'tasks.sort.created' },
+  { value: 'dueDate', labelKey: 'tasks.sort.dueDate' },
+  { value: 'priority', labelKey: 'tasks.sort.priority' },
 ];
 
 const PRIORITY_RANK: Record<Task['priority'], number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
@@ -69,6 +76,7 @@ const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
 export const TasksModule: React.FC = () => {
   const { tasks } = useTaskStore();
   const autoArchiveCompleted = useSettingsStore((state) => state.autoArchiveCompleted);
+  const t = useT();
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sort, setSort] = useState<TaskSort>('created');
 
@@ -78,7 +86,7 @@ export const TasksModule: React.FC = () => {
         tasks.filter(
           (task) =>
             matchesFilter(task, filter) &&
-            // Автоархів: виконані ховаються з усіх вкладок, крім явної «Виконані»
+            // Auto-archive: completed tasks are hidden everywhere except the «Completed» tab
             !(autoArchiveCompleted && filter !== 'completed' && task.isCompleted)
         ),
         sort
@@ -89,34 +97,32 @@ export const TasksModule: React.FC = () => {
   return (
     <div className="max-w-3xl">
       <h2 className="text-2xl font-heading text-magy-lime-text mb-6">
-        Задачі та Підзадачі
+        {t('tasks.title')}
       </h2>
 
       <CreateTaskModal />
 
-      {/* Фільтри */}
-      <div className="flex flex-wrap gap-1 mb-4 border-b border-magy-border">
-        {FILTERS.map(({ value, label }) => (
+      <div className="flex gap-1 mb-4 border-b border-magy-border overflow-x-auto">
+        {FILTERS.map(({ value, labelKey }) => (
           <button
             key={value}
             type="button"
             onClick={() => setFilter(value)}
             className={cn(
-              'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer',
+              'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap shrink-0',
               filter === value
                 ? 'border-magy-lime-primary text-magy-lime-text font-bold'
                 : 'border-transparent text-magy-muted hover:text-magy-text'
             )}
           >
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
 
-      {/* Сортування */}
       <div className="flex items-center gap-2 mb-4">
         <label className="text-xs text-magy-muted" htmlFor="task-sort">
-          Сортувати:
+          {t('tasks.sort.label')}
         </label>
         <select
           id="task-sort"
@@ -124,14 +130,16 @@ export const TasksModule: React.FC = () => {
           onChange={(e) => setSort(e.target.value as TaskSort)}
           className="bg-magy-surface border border-magy-border rounded-md p-1.5 text-sm text-magy-text"
         >
-          <option value="created">За створенням</option>
-          <option value="dueDate">За дедлайном</option>
-          <option value="priority">За пріоритетом (High → Low)</option>
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {t(option.labelKey)}
+            </option>
+          ))}
         </select>
       </div>
 
       {visibleTasks.length === 0 ? (
-        <p className="text-magy-muted">Список задач порожній.</p>
+        <p className="text-magy-muted">{t('tasks.empty')}</p>
       ) : (
         visibleTasks.map((task) => <TaskCard key={task.id} task={task} />)
       )}

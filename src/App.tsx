@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Sidebar } from './components/layout/Sidebar';
+import { BottomNav } from './components/layout/BottomNav';
 import { TasksModule } from './modules/tasks';
 import { SettingsModule } from './modules/settings';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
@@ -17,8 +18,8 @@ function App() {
   const accentColor = useSettingsStore((state) => state.accentColor);
   const themeMode = useSettingsStore((state) => state.themeMode);
 
-  // Тему та акцент вішаємо на <html>: модалки й popover рендеряться в портали
-  // (поза кореневим div), тому клас/змінні на корені застосунку їх не дістали б.
+  // Theme and accent are applied to <html>: modals and popovers render in portals
+  // (outside the root div), so classes/vars on the app root would not reach them.
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('light', themeMode === 'light');
@@ -39,11 +40,17 @@ function App() {
   }, [accentColor, themeMode]);
 
   return (
-    <div className="flex min-h-screen bg-magy-bg font-body">
-      <Sidebar activeView={activeView} onNavigate={setActiveView} />
-      <main className="p-8 flex-grow">
+    <div className="flex h-screen overflow-hidden bg-magy-bg font-body">
+      {/* Sidebar is desktop-only; it does not scroll with the content */}
+      <div className="hidden md:block shrink-0">
+        <Sidebar activeView={activeView} onNavigate={setActiveView} />
+      </div>
+      {/* Content scrolls independently; bottom padding clears the mobile nav */}
+      <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
         {activeView === 'settings' ? <SettingsModule /> : <TasksModule />}
       </main>
+      {/* Telegram-style bottom nav, mobile only */}
+      <BottomNav activeView={activeView} onNavigate={setActiveView} />
     </div>
   );
 }

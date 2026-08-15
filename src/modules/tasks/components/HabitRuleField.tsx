@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { HabitFormulaType, HabitRule } from '../types';
 import { HABIT_FORMULA_OPTIONS, WEEKDAY_LABELS } from '../habitRule';
+import { useT } from '@/i18n/useI18nStore';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +19,7 @@ const DraftNumberInput: React.FC<{
   const [draft, setDraft] = useState(String(value));
   const [prevValue, setPrevValue] = useState(value);
 
-  // Синхронізація draft-стану, коли значення змінюється ззовні (патерн «adjusting state during render»)
+  // Sync the draft when the value changes externally («adjusting state during render»)
   if (prevValue !== value) {
     setPrevValue(value);
     setDraft(String(value));
@@ -52,6 +53,8 @@ interface HabitRuleFieldProps {
 }
 
 export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onChange }) => {
+  const t = useT();
+
   const handleFormulaTypeChange = (value: HabitFormulaType) => {
     if (value === 'EVERY_N_DAYS') onChange({ formulaType: value, intervalValue: 1 });
     else if (value === 'PROGRESSIVE_2N') onChange({ formulaType: value });
@@ -73,7 +76,7 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
 
   return (
     <div>
-      <label className="text-xs text-magy-muted mb-1 block">Формула повторення (Habit)</label>
+      <label className="text-xs text-magy-muted mb-1 block">{t('habit.formulaLabel')}</label>
       <select
         value={habitRule?.formulaType ?? ''}
         onChange={(e) =>
@@ -83,17 +86,17 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
         }
         className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
       >
-        <option value="">Без формули</option>
+        <option value="">{t('habit.noFormula')}</option>
         {HABIT_FORMULA_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.labelKey)}
           </option>
         ))}
       </select>
 
       {habitRule?.formulaType === 'EVERY_N_DAYS' && (
         <div className="mt-2 flex items-center gap-2">
-          <span className="text-xs text-magy-muted">Кожні</span>
+          <span className="text-xs text-magy-muted">{t('habit.every')}</span>
           <DraftNumberInput
             value={habitRule.intervalValue ?? 1}
             min={1}
@@ -102,14 +105,14 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
             className="w-20 bg-magy-surface-2 border-magy-border text-magy-text text-sm text-center"
           />
           <span className="text-xs text-magy-muted">
-            днів <span className="text-magy-muted">(n + X)</span>
+            {t('habit.daysSuffix')}
           </span>
         </div>
       )}
 
       {habitRule?.formulaType === 'PROGRESSIVE_2N' && (
         <p className="mt-2 text-[11px] text-magy-muted">
-          Інтервал подвоюється після кожного виконання: через 1, 2, 4, 8 днів…
+          {t('habit.progressiveHint')}
         </p>
       )}
 
@@ -130,20 +133,20 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
                       : 'bg-magy-surface-2 text-magy-muted border-magy-border hover:text-magy-text'
                   )}
                 >
-                  {weekday.short}
+                  {t(weekday.shortKey)}
                 </button>
               );
             })}
           </div>
           {noWeekdays && (
-            <p className="mt-1.5 text-[11px] text-magy-error-text">Оберіть хоча б один день тижня</p>
+            <p className="mt-1.5 text-[11px] text-magy-error-text">{t('habit.selectWeekdayError')}</p>
           )}
         </div>
       )}
 
       {habitRule?.formulaType === 'MONTHLY' && (
         <div className="mt-2 flex items-center gap-2">
-          <span className="text-xs text-magy-muted">Щомісяця</span>
+          <span className="text-xs text-magy-muted">{t('habit.formula.monthly')}</span>
           <DraftNumberInput
             value={habitRule.dayOfMonth ?? 1}
             min={1}
@@ -151,7 +154,7 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
             onChange={(value) => onChange({ ...habitRule, dayOfMonth: value })}
             className="w-20 bg-magy-surface-2 border-magy-border text-magy-text text-sm text-center"
           />
-          <span className="text-xs text-magy-muted">числа</span>
+          <span className="text-xs text-magy-muted">{t('habit.monthlyDay')}</span>
         </div>
       )}
     </div>

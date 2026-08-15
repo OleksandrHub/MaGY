@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Task } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useT } from '@/i18n/useI18nStore';
 import { toDateString } from '../dateUtils';
 import {
   Dialog,
@@ -21,6 +22,7 @@ interface EventCompleteDialogProps {
 
 export const EventCompleteDialog: React.FC<EventCompleteDialogProps> = ({ task, open, onOpenChange }) => {
   const { completeEventTask } = useTaskStore();
+  const t = useT();
 
   const handlePickDate = (date: Date | undefined) => {
     if (!date) return;
@@ -38,11 +40,10 @@ export const EventCompleteDialog: React.FC<EventCompleteDialogProps> = ({ task, 
       <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-heading text-magy-teal-text">
-            Подію виконано ✅
+            {t('event.title')}
           </DialogTitle>
           <DialogDescription className="text-magy-muted text-sm">
-            «{task.title}» повторюється за подією. Оберіть дату наступного виконання або залиште
-            задачу в «Незапланованих».
+            {t('event.description', { title: task.title })}
           </DialogDescription>
         </DialogHeader>
 
@@ -58,14 +59,14 @@ export const EventCompleteDialog: React.FC<EventCompleteDialogProps> = ({ task, 
             onClick={() => onOpenChange(false)}
             className="text-magy-muted hover:text-magy-text"
           >
-            Скасувати
+            {t('event.cancel')}
           </Button>
           <Button
             variant="outline"
             onClick={handleLeaveUnscheduled}
             className="border-magy-violet-primary/50 text-magy-violet-secondary-text hover:bg-magy-surface-hover hover:text-magy-text"
           >
-            Залишити в незапланованих
+            {t('event.leaveUnscheduled')}
           </Button>
         </DialogFooter>
       </DialogContent>

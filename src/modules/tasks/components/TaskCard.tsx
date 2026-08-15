@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Task } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { useT } from '@/i18n/useI18nStore';
 import { addDays, toDateString, todayDateString, formatShortDateString } from '../dateUtils';
 import { habitRuleLabel } from '../habitRule';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -15,10 +16,10 @@ import { EditTaskModal } from './EditTaskModal';
 import { DeleteTaskDialog } from './DeleteTaskDialog';
 import { EventCompleteDialog } from './EventCompleteDialog';
 
-const QUICK_POSTPONE_OPTIONS: { label: string; days: number }[] = [
-  { label: 'Завтра', days: 1 },
-  { label: 'Через 3 дні', days: 3 },
-  { label: 'Наступного тижня', days: 7 },
+const QUICK_POSTPONE_OPTIONS: { labelKey: string; days: number }[] = [
+  { labelKey: 'task.postpone.tomorrow', days: 1 },
+  { labelKey: 'task.postpone.in3days', days: 3 },
+  { labelKey: 'task.postpone.nextWeek', days: 7 },
 ];
 
 interface TaskCardProps {
@@ -28,6 +29,7 @@ interface TaskCardProps {
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const { toggleTask, toggleSubtask, postponeTask, moveSubtask } = useTaskStore();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
+  const t = useT();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
@@ -39,7 +41,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   const handleToggle = () => {
     if (task.type === 'EVENT_TRIGGERED' && !task.isCompleted) {
-      // Подія виконана — відкриваємо діалог вибору наступної дати
+      // Event completed — open the dialog to pick the next occurrence date
       setEventCompleteOpen(true);
       return;
     }
@@ -48,8 +50,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   return (
     <Card className="bg-magy-surface border border-magy-border text-magy-text mb-4 shadow-md">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div className="flex items-center gap-3 min-w-0">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           <Checkbox
             checked={task.isCompleted}
             onCheckedChange={handleToggle}
@@ -63,7 +65,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           </CardTitle>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {task.dueDate && (
             <Badge
               className={
@@ -75,7 +77,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               }
             >
               {isOverdue && !task.isCompleted ? '⚠️ ' : ''}
-              {isDueToday && !task.isCompleted ? 'Сьогодні · ' : ''}
+              {isDueToday && !task.isCompleted ? t('task.dueToday') : ''}
               {formatShortDateString(task.dueDate)}
             </Badge>
           )}
@@ -94,7 +96,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             variant="ghost"
             size="icon-sm"
             onClick={() => setEditOpen(true)}
-            aria-label="Редагувати задачу"
+            aria-label={t('task.edit.aria')}
             className="text-magy-muted hover:text-magy-lime-text"
           >
             <PencilIcon />
@@ -103,7 +105,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             variant="ghost"
             size="icon-sm"
             onClick={() => setDeleteOpen(true)}
-            aria-label="Видалити задачу"
+            aria-label={t('task.delete.aria')}
             className="text-magy-muted hover:text-magy-error-text"
           >
             <Trash2Icon />
@@ -112,7 +114,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       </CardHeader>
 
       <CardContent>
-        {/* Послідовні підзадачі */}
         {task.subtasks.length > 0 && (
           <div className="mt-3 pl-6 flex flex-col gap-2 border-l-2 border-magy-violet-primary/30">
             {task.subtasks.map((st, index) => {
@@ -129,14 +130,16 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     onCheckedChange={() => toggleSubtask(task.id, st.id)}
                     className="border-magy-teal-primary data-[state=checked]:bg-magy-teal-primary"
                   />
-                  <span                      className={`text-sm font-body flex-1 ${st.isCompleted
+                  <span
+                    className={`text-sm font-body flex-1 ${st.isCompleted
                         ? 'line-through text-magy-muted'
                         : isLocked
                           ? 'text-magy-muted cursor-not-allowed'
                           : 'text-magy-text'
                       }`}
                   >
-                    Крок {st.order}: {st.title} {isLocked && '🔒 (Заблоковано)'}
+                    {t('task.step', { n: st.order })}: {st.title}{' '}
+                    {isLocked && t('task.locked')}
                   </span>
 
                   <div className="flex items-center gap-0.5 shrink-0">
@@ -145,7 +148,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                       size="icon-xs"
                       disabled={!canMoveUp}
                       onClick={() => moveSubtask(task.id, st.id, 'up')}
-                      aria-label={`Перемістити крок «${st.title}» вище`}
+                      aria-label={t('task.subtask.moveUp.aria', { title: st.title })}
                       className="text-magy-muted hover:text-magy-lime-text disabled:opacity-30"
                     >
                       <ArrowUpIcon />
@@ -155,7 +158,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                       size="icon-xs"
                       disabled={!canMoveDown}
                       onClick={() => moveSubtask(task.id, st.id, 'down')}
-                      aria-label={`Перемістити крок «${st.title}» нижче`}
+                      aria-label={t('task.subtask.moveDown.aria', { title: st.title })}
                       className="text-magy-muted hover:text-magy-lime-text disabled:opacity-30"
                     >
                       <ArrowDownIcon />
@@ -169,9 +172,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
         {task.postponeCount >= postponeThreshold && !task.isCompleted && (
           <div className="mt-4 p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text flex items-center justify-between">
-            <span>💡 Цю задачу відкладено {task.postponeCount} рази. Розбити її на дрібніші кроки?</span>
+            <span>{t('task.decompose.hint', { count: task.postponeCount })}</span>
             <Button size="sm" className="bg-magy-warning text-magy-dark-bg font-bold hover:bg-yellow-400">
-              Декомпозувати
+              {t('task.decompose.button')}
             </Button>
           </div>
         )}
@@ -184,15 +187,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                 size="sm"
                 className="text-magy-muted hover:text-magy-lime-text"
               >
-                Відкласти на дату
+                {t('task.postpone')}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-72 bg-magy-surface border border-magy-border text-magy-text">
               <div className="flex flex-col gap-1">
-                <p className="text-xs text-magy-muted mb-1">Перенести задачу на:</p>
+                <p className="text-xs text-magy-muted mb-1">{t('task.postponeTo')}</p>
                 {QUICK_POSTPONE_OPTIONS.map((option) => (
                   <Button
-                    key={option.label}
+                    key={option.labelKey}
                     variant="ghost"
                     size="sm"
                     onClick={() => {
@@ -201,7 +204,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     }}
                     className="justify-start w-full text-magy-text hover:text-magy-lime-text hover:bg-magy-surface-hover"
                   >
-                    {option.label}
+                    {t(option.labelKey)}
                   </Button>
                 ))}
                 <Button
@@ -213,7 +216,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                   }}
                   className="justify-start w-full text-magy-violet-secondary-text hover:text-magy-text hover:bg-magy-surface-hover"
                 >
-                  Перенести в незаплановані
+                  {t('task.postpone.unscheduled')}
                 </Button>
                 <div className="my-2 h-px bg-magy-border" />
                 <Calendar

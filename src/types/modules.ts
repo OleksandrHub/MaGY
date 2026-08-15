@@ -1,14 +1,14 @@
 export interface ModuleConfig {
-  tasks: boolean;       // Задачі та підзадачі
-  projects: boolean;    // Проєкти
-  dashboard: boolean;   // Дашборд
-  pomodoro: boolean;    // Помодоро-таймер
-  calendar: boolean;    // Календар
-  notes: boolean;       // Нотатки
-  goals: boolean;       // Цілі
-  budget: boolean;      // Бюджет та податки
-  analytics: boolean;   // Аналітика
-  blog: boolean;        // Блог та гайди
+  tasks: boolean;       // Tasks & subtasks
+  projects: boolean;    // Projects
+  dashboard: boolean;   // Dashboard
+  pomodoro: boolean;    // Pomodoro timer
+  calendar: boolean;    // Calendar
+  notes: boolean;       // Notes
+  goals: boolean;       // Goals
+  budget: boolean;      // Budget & taxes
+  analytics: boolean;   // Analytics
+  blog: boolean;        // Blog & guides
 }
 
 export type ModuleKey = keyof ModuleConfig;

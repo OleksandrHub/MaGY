@@ -5,11 +5,11 @@ export type HabitFormulaType = 'EVERY_N_DAYS' | 'PROGRESSIVE_2N' | 'WEEKDAYS' | 
 
 export interface HabitRule {
   formulaType: HabitFormulaType;
-  /** X для n + X (наприклад, 3 дні). Використовується для EVERY_N_DAYS. */
+  /** X in n + X (e.g. 3 days). Used by EVERY_N_DAYS. */
   intervalValue?: number;
-  /** [1, 3, 5] для Пн, Ср, Пт (1 = Понеділок ... 7 = Неділя). */
+  /** [1, 3, 5] for Mon, Wed, Fri (1 = Monday ... 7 = Sunday). */
   selectedWeekdays?: number[];
-  /** 1-31 для щомісячних. */
+  /** 1-31 for monthly habits. */
   dayOfMonth?: number;
 }
 
@@ -27,11 +27,11 @@ export interface Task {
   type: TaskType;
   priority: TaskPriority;
   projectId?: string;
-  /** ISO рядок YYYY-MM-DD. Якщо undefined — потрапляє в «Незаплановані». */
+  /** ISO date string YYYY-MM-DD. If undefined, the task goes to «Unscheduled». */
   dueDate?: string;
-  /** Налаштування формули повторення для HABIT. */
+  /** Recurrence rule for HABIT tasks. */
   habitRule?: HabitRule;
-  /** Лічильник виконань (потрібен для прогресивної формули 2n). */
+  /** Completion counter (needed by the progressive 2n formula). */
   completionCount?: number;
   isCompleted: boolean;
   subtasks: Subtask[];

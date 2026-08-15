@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Task } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useT } from '@/i18n/useI18nStore';
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ interface DeleteTaskDialogProps {
 
 export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, onOpenChange }) => {
   const { deleteTask } = useTaskStore();
+  const t = useT();
 
   const handleConfirm = () => {
     deleteTask(task.id);
@@ -30,11 +32,10 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
       <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-heading text-magy-error-text">
-            Видалити задачу?
+            {t('delete.title')}
           </DialogTitle>
           <DialogDescription className="text-magy-muted text-sm">
-            Задача «{task.title}» та всі її підзадачі будуть видалені безповоротно. Цю дію неможливо
-            скасувати.
+            {t('delete.description', { title: task.title })}
           </DialogDescription>
         </DialogHeader>
 
@@ -44,14 +45,14 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
             onClick={() => onOpenChange(false)}
             className="text-magy-muted hover:text-magy-text"
           >
-            Скасувати
+            {t('delete.cancel')}
           </Button>
           <Button
             variant="destructive"
             onClick={handleConfirm}
             className="bg-magy-error text-magy-dark-bg font-bold hover:bg-red-400"
           >
-            Так, видалити
+            {t('delete.confirm')}
           </Button>
         </DialogFooter>
       </DialogContent>

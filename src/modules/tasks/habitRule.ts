@@ -1,38 +1,39 @@
 import type { HabitFormulaType, HabitRule } from './types';
 import { addDays } from './dateUtils';
+import { useI18nStore } from '@/i18n/useI18nStore';
 
-export const HABIT_FORMULA_OPTIONS: { value: HabitFormulaType; label: string }[] = [
-  { value: 'EVERY_N_DAYS', label: 'Кожні N днів (n + X)' },
-  { value: 'PROGRESSIVE_2N', label: 'Прогресивний (2n)' },
-  { value: 'WEEKDAYS', label: 'Конкретні дні тижня' },
-  { value: 'MONTHLY', label: 'Щомісяця' },
+export const HABIT_FORMULA_OPTIONS: { value: HabitFormulaType; labelKey: string }[] = [
+  { value: 'EVERY_N_DAYS', labelKey: 'habit.formula.everyNDays' },
+  { value: 'PROGRESSIVE_2N', labelKey: 'habit.formula.progressive' },
+  { value: 'WEEKDAYS', labelKey: 'habit.formula.weekdays' },
+  { value: 'MONTHLY', labelKey: 'habit.formula.monthly' },
 ];
 
-export const WEEKDAY_LABELS: { value: number; short: string; full: string }[] = [
-  { value: 1, short: 'Пн', full: 'Понеділок' },
-  { value: 2, short: 'Вт', full: 'Вівторок' },
-  { value: 3, short: 'Ср', full: 'Середа' },
-  { value: 4, short: 'Чт', full: 'Четвер' },
-  { value: 5, short: 'Пт', full: "П'ятниця" },
-  { value: 6, short: 'Сб', full: 'Субота' },
-  { value: 7, short: 'Нд', full: 'Неділя' },
+export const WEEKDAY_LABELS: { value: number; shortKey: string; fullKey: string }[] = [
+  { value: 1, shortKey: 'weekday.mon', fullKey: 'weekday.monday' },
+  { value: 2, shortKey: 'weekday.tue', fullKey: 'weekday.tuesday' },
+  { value: 3, shortKey: 'weekday.wed', fullKey: 'weekday.wednesday' },
+  { value: 4, shortKey: 'weekday.thu', fullKey: 'weekday.thursday' },
+  { value: 5, shortKey: 'weekday.fri', fullKey: 'weekday.friday' },
+  { value: 6, shortKey: 'weekday.sat', fullKey: 'weekday.saturday' },
+  { value: 7, shortKey: 'weekday.sun', fullKey: 'weekday.sunday' },
 ];
 
 const toWeekdayNumber = (date: Date): number => {
-  const day = date.getDay(); // 0 = Неділя ... 6 = Субота
+  const day = date.getDay(); // 0 = Sunday ... 6 = Saturday
   return day === 0 ? 7 : day;
 };
 
 /**
- * Frequency Formula Engine — обчислює наступну дату виконання звички.
+ * Frequency Formula Engine — computes the next due date of a habit.
  *
- * - EVERY_N_DAYS (n + X): наступний день через `intervalValue` днів (n + 1 при X = 1).
- * - PROGRESSIVE_2N (2n): інтервал подвоюється: 1, 2, 4, 8... днів.
- * - WEEKDAYS: наступний обраний день тижня (суворо після `fromDate`).
- * - MONTHLY: `dayOfMonth`-е число наступного місяця (з урахуванням довжини місяця).
+ * - EVERY_N_DAYS (n + X): next day after `intervalValue` days (n + 1 when X = 1).
+ * - PROGRESSIVE_2N (2n): the interval doubles: 1, 2, 4, 8... days.
+ * - WEEKDAYS: the next selected weekday (strictly after `fromDate`).
+ * - MONTHLY: the `dayOfMonth`-th day of the next month (respecting month length).
  *
- * @param completionCount кількість виконань до поточного (для 2n).
- * @returns наступна дата, або undefined, якщо формула не дає результату.
+ * @param completionCount number of completions before the current one (for 2n).
+ * @returns the next date, or undefined if the formula yields nothing.
  */
 export const computeNextDueDate = (
   rule: HabitRule,
@@ -71,22 +72,28 @@ export const computeNextDueDate = (
 };
 
 export const habitRuleLabel = (rule: HabitRule): string => {
+  const t = (key: string, params?: Record<string, string | number>) =>
+    useI18nStore.getState().t(key, params);
+
   switch (rule.formulaType) {
     case 'EVERY_N_DAYS': {
       const interval = rule.intervalValue ?? 1;
-      return interval <= 1 ? 'Щодня' : `Кожні ${interval} днів`;
+      return interval <= 1
+        ? t('habit.label.daily')
+        : t('habit.label.everyNDays', { n: interval });
     }
     case 'PROGRESSIVE_2N':
-      return 'Прогресія 2n';
+      return t('habit.label.progressive');
     case 'WEEKDAYS': {
       const days = rule.selectedWeekdays ?? [];
-      if (days.length === 0) return 'Дні тижня';
+      if (days.length === 0) return t('habit.label.weekdays');
       return days
-        .map((d) => WEEKDAY_LABELS.find((w) => w.value === d)?.short ?? String(d))
+        .map((d) => WEEKDAY_LABELS.find((w) => w.value === d)?.shortKey ?? String(d))
+        .map((key) => t(key))
         .join(', ');
     }
     case 'MONTHLY':
-      return `Щомісяця (${rule.dayOfMonth ?? 1}-го)`;
+      return t('habit.label.monthly', { n: rule.dayOfMonth ?? 1 });
     default:
       return '';
   }

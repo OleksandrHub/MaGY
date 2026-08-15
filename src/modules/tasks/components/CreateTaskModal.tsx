@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useT } from '@/i18n/useI18nStore';
 import type { TaskType, TaskPriority, HabitRule } from '../types';
 import { toDateString, formatDateString } from '../dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -11,6 +12,7 @@ import { HabitRuleField } from './HabitRuleField';
 import { CalendarIcon } from 'lucide-react';
 
 export const CreateTaskModal: React.FC = () => {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [type, setType] = useState<TaskType>('ONE_TIME');
@@ -32,7 +34,7 @@ export const CreateTaskModal: React.FC = () => {
 
   const handleTypeChange = (value: TaskType) => {
     setType(value);
-    // Формула повторення потрібна лише для HABIT
+    // Recurrence formula applies to HABIT only
     if (value !== 'HABIT') setHabitRule(undefined);
   };
 
@@ -43,7 +45,7 @@ export const CreateTaskModal: React.FC = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
     addTask(title, type, priority, filteredSubtasks, dueDate, habitRule);
 
-    // Скидаємо форму та закриваємо модалку
+    // Reset the form and close the modal
     setTitle('');
     setType('ONE_TIME');
     setPriority('MEDIUM');
@@ -58,7 +60,7 @@ export const CreateTaskModal: React.FC = () => {
       <DialogTrigger
         render={
           <Button className="bg-magy-lime-primary text-magy-dark-bg hover:bg-magy-lime-secondary font-body font-bold mb-6">
-            + Нова задача
+            {t('tasks.create')}
           </Button>
         }
       />
@@ -66,59 +68,55 @@ export const CreateTaskModal: React.FC = () => {
       <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
-            Створити задачу
+            {t('create.title')}
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
-          {/* Назва задачі */}
           <div>
-            <label className="text-xs text-magy-muted mb-1 block">Назва задачі</label>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.titleLabel')}</label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Наприклад: Підготувати звіт за Q3"
+              placeholder={t('create.titlePlaceholder')}
               className="bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary"
             />
           </div>
 
-          {/* Тип та Пріоритет */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-magy-muted mb-1 block">Тип задачі</label>
+              <label className="text-xs text-magy-muted mb-1 block">{t('create.typeLabel')}</label>
               <select
                 value={type}
                 onChange={(e) => handleTypeChange(e.target.value as TaskType)}
                 className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
               >
-                <option value="ONE_TIME">Одноразова</option>
-                <option value="EVENT_TRIGGERED">Повторювана (Event)</option>
-                <option value="HABIT">Звичка (Habit)</option>
+                <option value="ONE_TIME">{t('create.type.oneTime')}</option>
+                <option value="EVENT_TRIGGERED">{t('create.type.event')}</option>
+                <option value="HABIT">{t('create.type.habit')}</option>
               </select>
             </div>
 
             <div>
-              <label className="text-xs text-magy-muted mb-1 block">Пріоритет</label>
+              <label className="text-xs text-magy-muted mb-1 block">{t('create.priorityLabel')}</label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
                 className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
               >
-                <option value="LOW">Низький</option>
-                <option value="MEDIUM">Середній</option>
-                <option value="HIGH">Високий</option>
+                <option value="LOW">{t('create.priority.low')}</option>
+                <option value="MEDIUM">{t('create.priority.medium')}</option>
+                <option value="HIGH">{t('create.priority.high')}</option>
               </select>
             </div>
           </div>
 
-          {/* Формула повторення (лише для HABIT) */}
           {type === 'HABIT' && (
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
 
-          {/* Дедлайн (кастомний календар) */}
           <div>
-            <label className="text-xs text-magy-muted mb-1 block">Дедлайн (необов'язково)</label>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
                 <Button
@@ -127,7 +125,7 @@ export const CreateTaskModal: React.FC = () => {
                   className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
                 >
                   <CalendarIcon className="text-magy-lime-text" />
-                  {dueDate ? formatDateString(dueDate) : 'Обрати дату'}
+                  {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -152,24 +150,23 @@ export const CreateTaskModal: React.FC = () => {
                     onClick={() => setDueDate(undefined)}
                     className="w-full text-magy-teal-text hover:text-magy-teal-text"
                   >
-                    Очистити дату
+                    {t('create.clearDate')}
                   </Button>
                 )}
               </PopoverContent>
             </Popover>
           </div>
 
-          {/* Послідовні підзадачі */}
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
-              Підзадачі (послідовні кроки)
+              {t('create.subtasksLabel')}
             </label>
             {subtasks.map((st, index) => (
               <Input
                 key={index}
                 value={st}
                 onChange={(e) => handleSubtaskChange(index, e.target.value)}
-                placeholder={`Крок ${index + 1}`}
+                placeholder={t('create.stepPlaceholder', { n: index + 1 })}
                 className="bg-magy-surface-2 border-magy-border text-magy-text text-sm mb-2"
               />
             ))}
@@ -180,16 +177,15 @@ export const CreateTaskModal: React.FC = () => {
               onClick={handleAddSubtaskInput}
               className="text-magy-teal-text text-xs hover:text-magy-teal-text p-0 h-auto"
             >
-              + Додати крок
+              {t('create.addStep')}
             </Button>
           </div>
 
-          {/* Кнопка збереження */}
           <Button
             type="submit"
             className="bg-magy-violet-primary hover:bg-magy-violet-secondary text-magy-dark-bg font-bold mt-2"
           >
-            Створити задачу
+            {t('create.submit')}
           </Button>
         </form>
       </DialogContent>

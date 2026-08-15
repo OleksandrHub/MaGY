@@ -1,20 +1,27 @@
 import React from 'react';
 import { useSettingsStore, type AccentColor, type ThemeMode } from './store/useSettingsStore';
+import { useI18nStore, useT } from '../../i18n/useI18nStore';
+import type { Language } from '../../i18n/translations';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
-const ACCENTS: { value: AccentColor; label: string; hex: string }[] = [
-  { value: 'lime', label: 'Лайм', hex: '#C7EA46' },
-  { value: 'violet', label: 'Фіолетовий', hex: '#BF7CE8' },
-  { value: 'teal', label: 'Бірюзовий', hex: '#1ABC9C' },
+const ACCENTS: { value: AccentColor; labelKey: string; hex: string }[] = [
+  { value: 'lime', labelKey: 'settings.appearance.accent.lime', hex: '#C7EA46' },
+  { value: 'violet', labelKey: 'settings.appearance.accent.violet', hex: '#BF7CE8' },
+  { value: 'teal', labelKey: 'settings.appearance.accent.teal', hex: '#1ABC9C' },
 ];
 
-const THEMES: { value: ThemeMode; label: string; icon: string }[] = [
-  { value: 'dark', label: 'Темна', icon: '🌙' },
-  { value: 'light', label: 'Світла', icon: '☀️' },
+const THEMES: { value: ThemeMode; labelKey: string }[] = [
+  { value: 'dark', labelKey: 'settings.appearance.theme.dark' },
+  { value: 'light', labelKey: 'settings.appearance.theme.light' },
+];
+
+const LANGUAGES: { value: Language; labelKey: string }[] = [
+  { value: 'uk', labelKey: 'settings.language.uk' },
+  { value: 'en', labelKey: 'settings.language.en' },
 ];
 
 export const SettingsModule: React.FC = () => {
@@ -34,6 +41,10 @@ export const SettingsModule: React.FC = () => {
     clearAllData,
   } = useSettingsStore();
 
+  const language = useI18nStore((state) => state.language);
+  const setLanguage = useI18nStore((state) => state.setLanguage);
+  const t = useT();
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -52,19 +63,21 @@ export const SettingsModule: React.FC = () => {
 
   return (
     <div className="max-w-3xl font-body">
-      <h2 className="text-2xl font-heading text-magy-lime-text mb-6">Налаштування</h2>
+      <h2 className="text-2xl font-heading text-magy-lime-text mb-6">{t('settings.title')}</h2>
 
       <div className="flex flex-col gap-6">
         {/* 👤 Профіль користувача */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-violet-text">
-              Профіль користувача
+              {t('settings.profile.title')}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div>
-              <label className="text-xs text-magy-muted mb-1 block">Ваше ім'я</label>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('settings.profile.nameLabel')}
+              </label>
               <Input
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
@@ -74,16 +87,49 @@ export const SettingsModule: React.FC = () => {
           </CardContent>
         </Card>
 
+        {/* 🌐 Мова */}
+        <Card className={cardClassName}>
+          <CardHeader>
+            <CardTitle className="text-lg font-heading text-magy-teal-text">
+              {t('settings.language.title')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RadioGroup
+              value={language}
+              onValueChange={(value) => setLanguage(value as Language)}
+              className="flex flex-col gap-3"
+            >
+              {LANGUAGES.map((lang) => (
+                <label
+                  key={lang.value}
+                  htmlFor={`language-${lang.value}`}
+                  className="flex items-center gap-3 cursor-pointer"
+                >
+                  <RadioGroupItem
+                    id={`language-${lang.value}`}
+                    value={lang.value}
+                    className="border-magy-border text-magy-lime-text"
+                  />
+                  <span className="text-sm text-magy-text">{t(lang.labelKey)}</span>
+                </label>
+              ))}
+            </RadioGroup>
+          </CardContent>
+        </Card>
+
         {/* 🎨 Персоналізація теми */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-lime-text">
-              Персоналізація теми
+              {t('settings.appearance.title')}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
             <div>
-              <label className="text-xs text-magy-muted mb-2 block">Тема оформлення</label>
+              <label className="text-xs text-magy-muted mb-2 block">
+                {t('settings.appearance.themeLabel')}
+              </label>
               <RadioGroup
                 value={themeMode}
                 onValueChange={(value) => setThemeMode(value as ThemeMode)}
@@ -100,9 +146,7 @@ export const SettingsModule: React.FC = () => {
                       value={theme.value}
                       className="border-magy-border text-magy-lime-text"
                     />
-                    <span className="text-sm text-magy-text">
-                      {theme.icon} {theme.label}
-                    </span>
+                    <span className="text-sm text-magy-text">{t(theme.labelKey)}</span>
                   </label>
                 ))}
               </RadioGroup>
@@ -112,7 +156,7 @@ export const SettingsModule: React.FC = () => {
 
             <div>
               <label className="text-xs text-magy-muted mb-2 block">
-                Акцентний колір інтерфейсу
+                {t('settings.appearance.accentLabel')}
               </label>
               <RadioGroup
                 value={accentColor}
@@ -134,7 +178,7 @@ export const SettingsModule: React.FC = () => {
                       className="w-4 h-4 rounded-full border border-white/25"
                       style={{ backgroundColor: accent.hex }}
                     />
-                    <span className="text-sm text-magy-text">{accent.label}</span>
+                    <span className="text-sm text-magy-text">{t(accent.labelKey)}</span>
                   </label>
                 ))}
               </RadioGroup>
@@ -146,13 +190,13 @@ export const SettingsModule: React.FC = () => {
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-teal-text">
-              Задачі та Декомпозиція
+              {t('settings.tasks.title')}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div>
               <label className="text-xs text-magy-muted mb-1 block">
-                Поріг відкладень для підказки декомпозиції (кількість разів)
+                {t('settings.tasks.thresholdLabel')}
               </label>
               <Input
                 type="number"
@@ -166,7 +210,7 @@ export const SettingsModule: React.FC = () => {
 
             <div className="flex items-center justify-between">
               <span className="text-sm text-magy-text">
-                Автоматично приховувати виконані задачі
+                {t('settings.tasks.autoArchive')}
               </span>
               <Switch
                 checked={autoArchiveCompleted}
@@ -180,25 +224,22 @@ export const SettingsModule: React.FC = () => {
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-lime-text">
-              Резервне копіювання (Backup & Storage)
+              {t('settings.backup.title')}
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="text-xs text-magy-muted">
-              Усі ваші дані зберігаються локально в браузері. Ви можете експортувати їх у JSON
-              або відновити з файлу.
-            </p>
+            <p className="text-xs text-magy-muted">{t('settings.backup.description')}</p>
 
             <div className="flex flex-wrap gap-4">
               <Button
                 onClick={exportData}
                 className="bg-magy-violet-primary hover:bg-magy-violet-secondary text-magy-dark-bg font-bold"
               >
-                📥 Експортувати дані (JSON)
+                {t('settings.backup.export')}
               </Button>
 
               <label className="cursor-pointer bg-magy-surface-2 hover:bg-magy-surface-hover border border-magy-border text-magy-text px-4 py-2 rounded-md font-bold text-sm flex items-center justify-center">
-                📤 Імпортувати з файлу
+                {t('settings.backup.import')}
                 <input
                   type="file"
                   accept=".json"
@@ -212,7 +253,7 @@ export const SettingsModule: React.FC = () => {
                 variant="destructive"
                 className="bg-magy-error text-magy-dark-bg hover:bg-red-300 font-bold ml-auto"
               >
-                🗑️ Скинути всі дані
+                {t('settings.backup.reset')}
               </Button>
             </div>
           </CardContent>

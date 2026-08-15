@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Task, TaskType, TaskPriority, HabitRule } from '../modules/tasks/types';
+import { useI18nStore } from '../i18n/useI18nStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
 import { toDateString } from '../modules/tasks/dateUtils';
 
@@ -73,7 +74,7 @@ export const useTaskStore = create<TaskState>()(
           tasks: state.tasks.map((task) => {
             if (task.id !== taskId) return task;
 
-            // HABIT з формулою: виконання одразу переводить на наступне повторення
+            // A HABIT with a formula advances to the next recurrence on completion
             if (task.type === 'HABIT' && task.habitRule && !task.isCompleted) {
               const next = computeNextDueDate(task.habitRule, new Date(), task.completionCount ?? 0);
               return {
@@ -101,7 +102,7 @@ export const useTaskStore = create<TaskState>()(
               .every((st) => st.isCompleted);
 
             if (!canToggle && !task.subtasks[targetIndex].isCompleted) {
-              alert('Спочатку виконайте попередній крок!');
+              alert(useI18nStore.getState().t('task.lockedFirst'));
               return task;
             }
 
@@ -128,7 +129,7 @@ export const useTaskStore = create<TaskState>()(
           ),
         })),
 
-      // Подія виконана: задача скидає статус і або отримує нову дату, або лишається в «Незапланованих»
+      // Event completed: the task resets and either gets a new date or stays in «Unscheduled»
       completeEventTask: (taskId, newDueDate) =>
         set((state) => ({
           tasks: state.tasks.map((task) =>
@@ -189,7 +190,7 @@ export const useTaskStore = create<TaskState>()(
         const persisted = persistedState as Partial<TaskState> | undefined;
         const tasks = (persisted?.tasks ?? currentState.tasks).map((task) => ({
           ...task,
-          // Міграція старих даних: дати могли зберігатись як ISO з часом — обрізаємо до YYYY-MM-DD
+          // Migration: old dates may be ISO with time — trim to YYYY-MM-DD
           dueDate: task.dueDate ? String(task.dueDate).slice(0, 10) : undefined,
         }));
         return { ...currentState, ...persisted, tasks };

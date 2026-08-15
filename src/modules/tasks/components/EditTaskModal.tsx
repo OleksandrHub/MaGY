@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Task, HabitRule } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useT } from '@/i18n/useI18nStore';
 import { toDateString, formatDateString } from '../dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ interface SubtaskDraft {
 
 export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpenChange }) => {
   const { updateTask } = useTaskStore();
+  const t = useT();
 
   const [title, setTitle] = useState(task.title);
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
@@ -73,30 +75,27 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
-            Редагувати задачу
+            {t('edit.title')}
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
-          {/* Назва задачі */}
           <div>
-            <label className="text-xs text-magy-muted mb-1 block">Назва задачі</label>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.titleLabel')}</label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Наприклад: Підготувати звіт за Q3"
+              placeholder={t('create.titlePlaceholder')}
               className="bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary"
             />
           </div>
 
-          {/* Формула повторення (лише для HABIT) */}
           {task.type === 'HABIT' && (
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
 
-          {/* Дедлайн (кастомний календар) */}
           <div>
-            <label className="text-xs text-magy-muted mb-1 block">Дедлайн</label>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
                 <Button
@@ -105,7 +104,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
                   className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
                 >
                   <CalendarIcon className="text-magy-lime-text" />
-                  {dueDate ? formatDateString(dueDate) : 'Обрати дату'}
+                  {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -130,24 +129,23 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
                     onClick={() => setDueDate(undefined)}
                     className="w-full text-magy-teal-text hover:text-magy-teal-text"
                   >
-                    Очистити дату
+                    {t('create.clearDate')}
                   </Button>
                 )}
               </PopoverContent>
             </Popover>
           </div>
 
-          {/* Підзадачі */}
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
-              Підзадачі (послідовні кроки)
+              {t('create.subtasksLabel')}
             </label>
             {subtasks.map((st) => (
               <div key={st.id} className="flex items-center gap-2 mb-2">
                 <Input
                   value={st.title}
                   onChange={(e) => handleSubtaskChange(st.id, e.target.value)}
-                  placeholder="Крок"
+                  placeholder={t('create.stepPlaceholder', { n: 1 })}
                   className="bg-magy-surface-2 border-magy-border text-magy-text text-sm flex-1"
                 />
                 <Button
@@ -155,7 +153,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => handleRemoveSubtask(st.id)}
-                  aria-label="Видалити підзадачу"
+                  aria-label={t('edit.removeSubtask.aria')}
                   className="text-magy-error-text hover:text-magy-error-text"
                 >
                   <Trash2Icon />
@@ -169,16 +167,15 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               onClick={handleAddSubtask}
               className="text-magy-teal-text text-xs hover:text-magy-teal-text p-0 h-auto"
             >
-              + Додати крок
+              {t('create.addStep')}
             </Button>
           </div>
 
-          {/* Кнопка збереження */}
           <Button
             type="submit"
             className="bg-magy-violet-primary hover:bg-magy-violet-secondary text-magy-dark-bg font-bold mt-2"
           >
-            Зберегти зміни
+            {t('edit.save')}
           </Button>
         </form>
       </DialogContent>
