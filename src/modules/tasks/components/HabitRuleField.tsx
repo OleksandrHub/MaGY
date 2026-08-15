@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
 import type { HabitFormulaType, HabitRule } from '../types';
-import { HABIT_FORMULA_OPTIONS, WEEKDAY_LABELS } from '../habitRule';
+import { HABIT_FORMULA_OPTIONS, WEEKDAY_LABELS, computeNextDueDate } from '../habitRule';
+import { formatDateString, toDateString } from '../dateUtils';
 import { useT } from '@/i18n/useI18nStore';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+const FORMULA_HINTS: Record<HabitFormulaType, string> = {
+  EVERY_N_DAYS: 'habit.hint.everyNDays',
+  PROGRESSIVE_2N: 'habit.hint.progressive',
+  WEEKDAYS: 'habit.hint.weekdays',
+  MONTHLY: 'habit.hint.monthly',
+};
+
 /**
- * Керований числовий інпут із локальним текстовим станом: дозволяє очистити
- * поле під час вводу, не стрибаючи назад до попереднього значення.
+ * Controlled numeric input backed by local draft state: the field can be
+ * cleared while typing without snapping back to the previous value.
  */
 const DraftNumberInput: React.FC<{
   value: number;
@@ -54,6 +62,10 @@ interface HabitRuleFieldProps {
 
 export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onChange }) => {
   const t = useT();
+
+  // Live preview of the next occurrence for the currently selected formula.
+  // completionCount = 0 shows the very first repetition after the first completion.
+  const nextDate = habitRule ? computeNextDueDate(habitRule, new Date(), 0) : undefined;
 
   const handleFormulaTypeChange = (value: HabitFormulaType) => {
     if (value === 'EVERY_N_DAYS') onChange({ formulaType: value, intervalValue: 1 });
@@ -110,10 +122,17 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
         </div>
       )}
 
-      {habitRule?.formulaType === 'PROGRESSIVE_2N' && (
-        <p className="mt-2 text-[11px] text-magy-muted">
-          {t('habit.progressiveHint')}
-        </p>
+      {habitRule && (
+        <div className="mt-2 rounded-md border border-magy-border bg-magy-surface-2/50 p-2">
+          <p className="text-[11px] text-magy-muted leading-relaxed">
+            {t(FORMULA_HINTS[habitRule.formulaType])}
+          </p>
+          {nextDate && (
+            <p className="mt-1 text-[11px] font-bold text-magy-teal-text">
+              {t('habit.nextOccurrence')}: {formatDateString(toDateString(nextDate))}
+            </p>
+          )}
+        </div>
       )}
 
       {habitRule?.formulaType === 'WEEKDAYS' && (

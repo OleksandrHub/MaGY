@@ -70,24 +70,41 @@ export const useTaskStore = create<TaskState>()(
         }),
 
       toggleTask: (taskId) =>
-        set((state) => ({
-          tasks: state.tasks.map((task) => {
-            if (task.id !== taskId) return task;
+        set((state) => {
+          const target = state.tasks.find((task) => task.id === taskId);
+          if (!target) return state;
 
-            // A HABIT with a formula advances to the next recurrence on completion
-            if (task.type === 'HABIT' && task.habitRule && !task.isCompleted) {
-              const next = computeNextDueDate(task.habitRule, new Date(), task.completionCount ?? 0);
-              return {
-                ...task,
+          // A HABIT with a formula: complete the current occurrence and clone it
+          // to the next date computed by the Frequency Formula Engine.
+          if (target.type === 'HABIT' && target.habitRule && !target.isCompleted) {
+            const completedCount = (target.completionCount ?? 0) + 1;
+            const next = computeNextDueDate(target.habitRule, new Date(), target.completionCount ?? 0);
+            const completed = { ...target, isCompleted: true, completionCount: completedCount };
+            const tasks = state.tasks.map((task) => (task.id === taskId ? completed : task));
+
+            if (next) {
+              const clone: Task = {
+                ...target,
+                id: crypto.randomUUID(),
                 isCompleted: false,
-                dueDate: next ? toDateString(next) : task.dueDate,
-                completionCount: (task.completionCount ?? 0) + 1,
+                dueDate: toDateString(next),
+                completionCount: completedCount,
+                postponeCount: 0,
+                createdAt: new Date().toISOString(),
               };
+              const index = tasks.findIndex((t) => t.id === taskId);
+              tasks.splice(index + 1, 0, clone);
             }
 
-            return { ...task, isCompleted: !task.isCompleted };
-          }),
-        })),
+            return { tasks };
+          }
+
+          return {
+            tasks: state.tasks.map((task) =>
+              task.id === taskId ? { ...task, isCompleted: !task.isCompleted } : task
+            ),
+          };
+        }),
 
       toggleSubtask: (taskId, subtaskId) =>
         set((state) => ({
