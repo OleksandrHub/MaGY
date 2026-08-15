@@ -33,6 +33,8 @@ export interface Task {
   habitRule?: HabitRule;
   /** Completion counter (needed by the progressive 2n formula). */
   completionCount?: number;
+  /** True once the user dismissed the decompose suggestion for this task. */
+  decomposeHintDismissed?: boolean;
   isCompleted: boolean;
   subtasks: Subtask[];
   postponeCount: number;

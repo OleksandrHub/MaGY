@@ -1,0 +1,39 @@
+import React from 'react';
+import {
+  LayoutDashboard,
+  FolderKanban,
+  ListTodo,
+  CalendarDays,
+  Timer,
+  StickyNote,
+  Target,
+  Wallet,
+  BarChart3,
+  BookOpen,
+  Settings as SettingsIcon,
+} from 'lucide-react';
+import type { AppView } from '../../App';
+import type { ModuleKey } from '../../types/modules';
+
+export interface NavItem {
+  view: AppView;
+  /** Module config key; undefined for Settings, which is always available. */
+  moduleKey?: ModuleKey;
+  labelKey: string;
+  icon: React.ReactNode;
+}
+
+/** Shared navigation list used by the desktop Sidebar and the mobile BottomNav. */
+export const NAV_ITEMS: NavItem[] = [
+  { view: 'dashboard', moduleKey: 'dashboard', labelKey: 'modules.dashboard', icon: <LayoutDashboard size={18} /> },
+  { view: 'projects', moduleKey: 'projects', labelKey: 'modules.projects', icon: <FolderKanban size={18} /> },
+  { view: 'tasks', moduleKey: 'tasks', labelKey: 'nav.tasks', icon: <ListTodo size={18} /> },
+  { view: 'calendar', moduleKey: 'calendar', labelKey: 'modules.calendar', icon: <CalendarDays size={18} /> },
+  { view: 'pomodoro', moduleKey: 'pomodoro', labelKey: 'modules.pomodoro', icon: <Timer size={18} /> },
+  { view: 'notes', moduleKey: 'notes', labelKey: 'modules.notes', icon: <StickyNote size={18} /> },
+  { view: 'goals', moduleKey: 'goals', labelKey: 'modules.goals', icon: <Target size={18} /> },
+  { view: 'budget', moduleKey: 'budget', labelKey: 'modules.budget', icon: <Wallet size={18} /> },
+  { view: 'analytics', moduleKey: 'analytics', labelKey: 'modules.analytics', icon: <BarChart3 size={18} /> },
+  { view: 'blog', moduleKey: 'blog', labelKey: 'modules.blog', icon: <BookOpen size={18} /> },
+  { view: 'settings', labelKey: 'nav.settings', icon: <SettingsIcon size={18} /> },
+];

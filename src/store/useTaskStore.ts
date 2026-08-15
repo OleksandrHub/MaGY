@@ -20,6 +20,8 @@ interface TaskState {
   postponeTask: (taskId: string, newDueDate?: string) => void;
   completeEventTask: (taskId: string, newDueDate?: string) => void;
   deleteTask: (taskId: string) => void;
+  /** Hides the decompose suggestion for a task without changing its data. */
+  dismissDecomposeHint: (taskId: string) => void;
   updateTask: (
     taskId: string,
     updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule'>>
@@ -159,6 +161,13 @@ export const useTaskStore = create<TaskState>()(
       deleteTask: (taskId) =>
         set((state) => ({
           tasks: state.tasks.filter((task) => task.id !== taskId),
+        })),
+
+      dismissDecomposeHint: (taskId) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId ? { ...task, decomposeHintDismissed: true } : task
+          ),
         })),
 
       updateTask: (taskId, updates) =>

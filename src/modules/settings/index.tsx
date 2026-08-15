@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Masonry } from '@/components/Masonry';
 
 const ACCENTS: { value: AccentColor; labelKey: string; hex: string }[] = [
   { value: 'lime', labelKey: 'settings.appearance.accent.lime', hex: '#C7EA46' },
@@ -79,10 +80,10 @@ export const SettingsModule: React.FC = () => {
   const inputClassName = 'bg-magy-surface-2 border-magy-border text-magy-text';
 
   return (
-    <div className="max-w-3xl font-body">
+    <div className="font-body">
       <h2 className="text-2xl font-heading text-magy-lime-text mb-6">{t('settings.title')}</h2>
 
-      <div className="flex flex-col gap-6">
+      <Masonry>
         {/* 👤 Профіль користувача */}
         <Card className={cardClassName}>
           <CardHeader>
@@ -298,7 +299,7 @@ export const SettingsModule: React.FC = () => {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </Masonry>
     </div>
   );
 };

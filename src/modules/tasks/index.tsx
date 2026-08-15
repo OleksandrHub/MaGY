@@ -4,6 +4,7 @@ import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { TaskCard } from './components/TaskCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
+import { Masonry } from '@/components/Masonry';
 import type { Task } from './types';
 import { todayDateString } from './dateUtils';
 import { cn } from '@/lib/utils';
@@ -98,7 +99,7 @@ export const TasksModule: React.FC = () => {
   );
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <h2 className="text-2xl font-heading text-magy-lime-text mb-6">
         {t('tasks.title')}
       </h2>
@@ -159,7 +160,7 @@ export const TasksModule: React.FC = () => {
       {visibleTasks.length === 0 ? (
         <p className="text-magy-muted">{t('tasks.empty')}</p>
       ) : (
-        visibleTasks.map((task) => <TaskCard key={task.id} task={task} />)
+        <Masonry>{visibleTasks.map((task) => <TaskCard key={task.id} task={task} />)}</Masonry>
       )}
     </div>
   );

@@ -1,17 +1,5 @@
 import React from 'react';
-import {
-  LayoutDashboard,
-  FolderKanban,
-  ListTodo,
-  CalendarDays,
-  Timer,
-  StickyNote,
-  Target,
-  Wallet,
-  BarChart3,
-  BookOpen,
-  Settings as SettingsIcon,
-} from 'lucide-react';
+import { NAV_ITEMS } from './navItems';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useSettingsStore } from '../../modules/settings/store/useSettingsStore';
 import { useT } from '../../i18n/useI18nStore';
@@ -22,30 +10,8 @@ interface SidebarProps {
   onNavigate: (view: AppView) => void;
 }
 
-interface NavItem {
-  key: string;
-  label?: string;
-  labelKey?: string;
-  view?: AppView;
-  icon: React.ReactNode;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { key: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
-  { key: 'projects', label: 'Projects', icon: <FolderKanban size={18} /> },
-  { key: 'tasks', labelKey: 'nav.tasks', view: 'tasks', icon: <ListTodo size={18} /> },
-  { key: 'calendar', label: 'Calendar', icon: <CalendarDays size={18} /> },
-  { key: 'pomodoro', label: 'Pomodoro', icon: <Timer size={18} /> },
-  { key: 'notes', label: 'Notes', icon: <StickyNote size={18} /> },
-  { key: 'goals', label: 'Goals', icon: <Target size={18} /> },
-  { key: 'budget', label: 'Budget & Taxes', icon: <Wallet size={18} /> },
-  { key: 'analytics', label: 'Analytics', icon: <BarChart3 size={18} /> },
-  { key: 'blog', label: 'Blog', icon: <BookOpen size={18} /> },
-  { key: 'settings', labelKey: 'nav.settings', view: 'settings', icon: <SettingsIcon size={18} /> },
-];
-
 export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
-  const { modules } = useModuleStore();
+  const modules = useModuleStore((state) => state.modules);
   const userName = useSettingsStore((state) => state.userName);
   const t = useT();
 
@@ -57,36 +23,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
         <ul style={{ listStyle: 'none', padding: 0 }}>
           {NAV_ITEMS.map((item) => {
             // Settings is always available; other modules follow the config
-            const enabled =
-              item.key === 'settings' || modules[item.key as keyof typeof modules];
+            const enabled = !item.moduleKey || modules[item.moduleKey];
             if (!enabled) return null;
 
             const isActive = item.view === activeView;
-            const label = item.labelKey ? t(item.labelKey) : (item.label ?? item.key);
-
-            if (item.view) {
-              return (
-                <li key={item.key}>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(item.view as AppView)}
-                    style={isActive ? { ...itemStyle, ...activeStyle } : itemStyle}
-                  >
-                    <span style={rowStyle}>
-                      {item.icon}
-                      <span>{label}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            }
 
             return (
-              <li key={item.key} style={itemStyle}>
-                <span style={rowStyle}>
-                  {item.icon}
-                  <span>{label}</span>
-                </span>
+              <li key={item.view}>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(item.view)}
+                  style={isActive ? { ...itemStyle, ...activeStyle } : itemStyle}
+                >
+                  <span style={rowStyle}>
+                    {item.icon}
+                    <span>{t(item.labelKey)}</span>
+                  </span>
+                </button>
               </li>
             );
           })}

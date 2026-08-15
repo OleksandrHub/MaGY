@@ -3,9 +3,13 @@ import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { TasksModule } from './modules/tasks';
 import { SettingsModule } from './modules/settings';
+import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
+import { useModuleStore } from './store/useModulesStore';
+import type { ModuleKey } from './types/modules';
 
-export type AppView = 'tasks' | 'settings';
+/** All navigable views: implemented modules plus placeholders for the rest. */
+export type AppView = ModuleKey | 'settings';
 
 // Per-accent palette applied to the "lime slot": primary/secondary (surfaces,
 // hovers), text (headings, active nav) and the shadcn --primary/--ring tokens
@@ -21,6 +25,13 @@ function App() {
   const [activeView, setActiveView] = useState<AppView>('tasks');
   const accentColor = useSettingsStore((state) => state.accentColor);
   const themeMode = useSettingsStore((state) => state.themeMode);
+  const modules = useModuleStore((state) => state.modules);
+
+  // If the currently open module gets disabled in Settings, fall back to Tasks.
+  // Adjusting state during render (React-recommended), not inside an effect.
+  if (activeView !== 'settings' && activeView !== 'tasks' && !modules[activeView as ModuleKey]) {
+    setActiveView('tasks');
+  }
 
   // Theme and accent are applied to <html>: modals and popovers render in portals
   // (outside the root div), so classes/vars on the app root would not reach them.
@@ -66,7 +77,13 @@ function App() {
       </div>
       {/* Content scrolls independently; bottom padding clears the mobile nav */}
       <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
-        {activeView === 'settings' ? <SettingsModule /> : <TasksModule />}
+        {activeView === 'settings' ? (
+          <SettingsModule />
+        ) : activeView === 'tasks' ? (
+          <TasksModule />
+        ) : (
+          <PlaceholderModule moduleKey={activeView} />
+        )}
       </main>
       {/* Telegram-style bottom nav, mobile only */}
       <BottomNav activeView={activeView} onNavigate={setActiveView} />

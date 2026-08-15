@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Task } from '../types';
+import type { Task, TaskPriority } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { EditTaskModal } from './EditTaskModal';
@@ -22,12 +22,24 @@ const QUICK_POSTPONE_OPTIONS: { labelKey: string; days: number }[] = [
   { labelKey: 'task.postpone.nextWeek', days: 7 },
 ];
 
+const TYPE_LABELS: Record<Task['type'], string> = {
+  ONE_TIME: 'create.type.oneTime',
+  EVENT_TRIGGERED: 'create.type.event',
+  HABIT: 'create.type.habit',
+};
+
+const PRIORITY_BADGES: Record<TaskPriority, { labelKey: string; className: string }> = {
+  HIGH: { labelKey: 'create.priority.high', className: 'bg-magy-error! text-magy-dark-bg! font-bold' },
+  MEDIUM: { labelKey: 'create.priority.medium', className: 'bg-magy-warning! text-magy-dark-bg! font-bold' },
+  LOW: { labelKey: 'create.priority.low', className: 'bg-magy-surface-2 text-magy-muted border border-magy-border' },
+};
+
 interface TaskCardProps {
   task: Task;
 }
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
-  const { toggleTask, toggleSubtask, postponeTask, moveSubtask } = useTaskStore();
+  const { toggleTask, toggleSubtask, postponeTask, moveSubtask, dismissDecomposeHint } = useTaskStore();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
   const t = useT();
   const [editOpen, setEditOpen] = useState(false);
@@ -49,23 +61,46 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   };
 
   return (
-    <Card className="bg-magy-surface border border-magy-border text-magy-text mb-4 shadow-md">
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-2">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+    <Card
+      className={`bg-magy-surface border border-magy-border text-magy-text shadow-md ${task.isCompleted ? 'opacity-80' : ''
+        }`}
+    >
+      <CardHeader className="pb-2">
+        <div className="flex items-center gap-3 min-w-0">
           <Checkbox
             checked={task.isCompleted}
             onCheckedChange={handleToggle}
-            className="border-magy-violet-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg!"
+            className="border-magy-violet-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
           />
           <CardTitle
-            className={`text-lg font-body break-words ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
+            className={`text-lg font-body break-words flex-1 ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
               }`}
           >
             {task.title}
           </CardTitle>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setEditOpen(true)}
+              aria-label={t('task.edit.aria')}
+              className="text-magy-muted hover:text-magy-lime-text"
+            >
+              <PencilIcon />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setDeleteOpen(true)}
+              aria-label={t('task.delete.aria')}
+              className="text-magy-muted hover:text-magy-error-text"
+            >
+              <Trash2Icon />
+            </Button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           {task.dueDate && (
             <Badge
               className={
@@ -82,40 +117,47 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             </Badge>
           )}
           {task.habitRule && (
-            <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold max-w-[150px] truncate">
+            <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold max-w-[160px] truncate">
               {habitRuleLabel(task.habitRule)}
             </Badge>
           )}
           <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
-            {task.type}
+            {t(TYPE_LABELS[task.type])}
           </Badge>
-          {task.priority === 'HIGH' && (
-            <Badge className="bg-magy-error! text-magy-dark-bg!">HIGH</Badge>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setEditOpen(true)}
-            aria-label={t('task.edit.aria')}
-            className="text-magy-muted hover:text-magy-lime-text"
-          >
-            <PencilIcon />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setDeleteOpen(true)}
-            aria-label={t('task.delete.aria')}
-            className="text-magy-muted hover:text-magy-error-text"
-          >
-            <Trash2Icon />
-          </Button>
+          <Badge className={PRIORITY_BADGES[task.priority].className}>
+            {t(PRIORITY_BADGES[task.priority].labelKey)}
+          </Badge>
         </div>
       </CardHeader>
 
       <CardContent>
         {task.subtasks.length > 0 && (
-          <div className="mt-3 pl-6 flex flex-col gap-2 border-l-2 border-magy-violet-primary/30">
+          <div className="mt-4">
+            <div className="flex items-center justify-between mb-1.5 text-[11px] text-magy-muted">
+              <span>
+                {t('task.subtasks.done', {
+                  done: task.subtasks.filter((st) => st.isCompleted).length,
+                  total: task.subtasks.length,
+                })}
+              </span>
+              <span>
+                {Math.round(
+                  (task.subtasks.filter((st) => st.isCompleted).length / task.subtasks.length) * 100
+                )}
+                %
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden mb-3">
+              <div
+                className="h-full rounded-full bg-magy-teal-primary transition-all"
+                style={{
+                  width: `${Math.round(
+                    (task.subtasks.filter((st) => st.isCompleted).length / task.subtasks.length) * 100
+                  )}%`,
+                }}
+              />
+            </div>
+            <div className="pl-6 flex flex-col gap-2 border-l-2 border-magy-violet-primary/30">
             {task.subtasks.map((st, index) => {
               const isLocked =
                 index > 0 && !task.subtasks[index - 1].isCompleted && !st.isCompleted;
@@ -168,14 +210,27 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               );
             })}
           </div>
+          </div>
         )}
 
-        {task.postponeCount >= postponeThreshold && !task.isCompleted && (
-          <div className="mt-4 p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text flex items-center justify-between">
-            <span>{t('task.decompose.hint', { count: task.postponeCount })}</span>
-            <Button size="sm" className="bg-magy-warning! text-magy-dark-bg! font-bold hover:bg-yellow-400!">
-              {t('task.decompose.button')}
-            </Button>
+        {task.postponeCount >= postponeThreshold && !task.isCompleted && !task.decomposeHintDismissed && (
+          <div className="mt-4 p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text">
+            <div className="flex items-center justify-between gap-2">
+              <span>{t('task.decompose.hint', { count: task.postponeCount })}</span>
+              <button
+                type="button"
+                onClick={() => dismissDecomposeHint(task.id)}
+                aria-label={t('task.decompose.dismiss')}
+                className="shrink-0 cursor-pointer text-magy-muted hover:text-magy-text"
+              >
+                <XIcon size={14} />
+              </button>
+            </div>
+            <div className="mt-2">
+              <Button size="sm" className="bg-magy-warning! text-magy-dark-bg! font-bold hover:bg-yellow-400!">
+                {t('task.decompose.button')}
+              </Button>
+            </div>
           </div>
         )}
 

@@ -7,6 +7,18 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.settings': 'Налаштування',
     'nav.greeting': 'Вітаємо, {name}! 👋',
 
+    // Module names
+    'modules.dashboard': 'Дашборд',
+    'modules.projects': 'Проєкти',
+    'modules.calendar': 'Календар',
+    'modules.pomodoro': 'Помодоро',
+    'modules.notes': 'Нотатки',
+    'modules.goals': 'Цілі',
+    'modules.budget': 'Бюджет та податки',
+    'modules.analytics': 'Аналітика',
+    'modules.blog': 'Блог',
+    'placeholder.underDevelopment': 'Модуль у розробці — скоро буде доступний.',
+
     // Tasks module
     'tasks.title': 'Задачі та Підзадачі',
     'tasks.filter.all': 'Усі',
@@ -25,6 +37,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.dueToday': 'Сьогодні · ',
     'task.step': 'Крок {n}',
     'task.locked': '🔒 (Заблоковано)',
+    'task.subtasks.done': 'Підзадачі: {done} з {total} виконано',
     'task.postpone': 'Відкласти на дату',
     'task.postponeTo': 'Перенести задачу на:',
     'task.postpone.tomorrow': 'Завтра',
@@ -33,6 +46,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.postpone.unscheduled': 'Перенести в незаплановані',
     'task.decompose.hint': '💡 Цю задачу відкладено {count} рази. Розбити її на дрібніші кроки?',
     'task.decompose.button': 'Декомпозувати',
+    'task.decompose.dismiss': 'Приховати пропозицію',
     'task.edit.aria': 'Редагувати задачу',
     'task.delete.aria': 'Видалити задачу',
     'task.subtask.moveUp.aria': 'Перемістити крок «{title}» вище',
@@ -162,6 +176,18 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.settings': 'Settings',
     'nav.greeting': 'Welcome, {name}! 👋',
 
+    // Module names
+    'modules.dashboard': 'Dashboard',
+    'modules.projects': 'Projects',
+    'modules.calendar': 'Calendar',
+    'modules.pomodoro': 'Pomodoro',
+    'modules.notes': 'Notes',
+    'modules.goals': 'Goals',
+    'modules.budget': 'Budget & Taxes',
+    'modules.analytics': 'Analytics',
+    'modules.blog': 'Blog',
+    'placeholder.underDevelopment': 'Module under development — coming soon.',
+
     // Tasks module
     'tasks.title': 'Tasks & Subtasks',
     'tasks.filter.all': 'All',
@@ -180,6 +206,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.dueToday': 'Today · ',
     'task.step': 'Step {n}',
     'task.locked': '🔒 (Locked)',
+    'task.subtasks.done': 'Subtasks: {done} of {total} done',
     'task.postpone': 'Postpone to date',
     'task.postponeTo': 'Move task to:',
     'task.postpone.tomorrow': 'Tomorrow',
@@ -188,6 +215,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.postpone.unscheduled': 'Move to unscheduled',
     'task.decompose.hint': '💡 This task was postponed {count} times. Break it into smaller steps?',
     'task.decompose.button': 'Decompose',
+    'task.decompose.dismiss': 'Dismiss suggestion',
     'task.edit.aria': 'Edit task',
     'task.delete.aria': 'Delete task',
     'task.subtask.moveUp.aria': 'Move step "{title}" up',
