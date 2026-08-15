@@ -1,4 +1,17 @@
 import React from 'react';
+import {
+  LayoutDashboard,
+  FolderKanban,
+  ListTodo,
+  CalendarDays,
+  Timer,
+  StickyNote,
+  Target,
+  Wallet,
+  BarChart3,
+  BookOpen,
+  Settings as SettingsIcon,
+} from 'lucide-react';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useSettingsStore } from '../../modules/settings/store/useSettingsStore';
 import { useT } from '../../i18n/useI18nStore';
@@ -14,20 +27,21 @@ interface NavItem {
   label?: string;
   labelKey?: string;
   view?: AppView;
+  icon: React.ReactNode;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: 'dashboard', label: '🏠 Dashboard' },
-  { key: 'projects', label: '📁 Projects' },
-  { key: 'tasks', labelKey: 'nav.tasks', view: 'tasks' },
-  { key: 'calendar', label: '📅 Calendar' },
-  { key: 'pomodoro', label: '⏱️ Pomodoro' },
-  { key: 'notes', label: '📝 Notes' },
-  { key: 'goals', label: '🎯 Goals' },
-  { key: 'budget', label: '💰 Budget & Taxes' },
-  { key: 'analytics', label: '📊 Analytics' },
-  { key: 'blog', label: '📚 Blog' },
-  { key: 'settings', labelKey: 'nav.settings', view: 'settings' },
+  { key: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
+  { key: 'projects', label: 'Projects', icon: <FolderKanban size={18} /> },
+  { key: 'tasks', labelKey: 'nav.tasks', view: 'tasks', icon: <ListTodo size={18} /> },
+  { key: 'calendar', label: 'Calendar', icon: <CalendarDays size={18} /> },
+  { key: 'pomodoro', label: 'Pomodoro', icon: <Timer size={18} /> },
+  { key: 'notes', label: 'Notes', icon: <StickyNote size={18} /> },
+  { key: 'goals', label: 'Goals', icon: <Target size={18} /> },
+  { key: 'budget', label: 'Budget & Taxes', icon: <Wallet size={18} /> },
+  { key: 'analytics', label: 'Analytics', icon: <BarChart3 size={18} /> },
+  { key: 'blog', label: 'Blog', icon: <BookOpen size={18} /> },
+  { key: 'settings', labelKey: 'nav.settings', view: 'settings', icon: <SettingsIcon size={18} /> },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
@@ -58,7 +72,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
                     onClick={() => onNavigate(item.view as AppView)}
                     style={isActive ? { ...itemStyle, ...activeStyle } : itemStyle}
                   >
-                    {label}
+                    <span style={rowStyle}>
+                      {item.icon}
+                      <span>{label}</span>
+                    </span>
                   </button>
                 </li>
               );
@@ -66,7 +83,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
 
             return (
               <li key={item.key} style={itemStyle}>
-                {label}
+                <span style={rowStyle}>
+                  {item.icon}
+                  <span>{label}</span>
+                </span>
               </li>
             );
           })}
@@ -92,6 +112,13 @@ const greetingStyle: React.CSSProperties = {
   fontSize: '13px',
   margin: '0 0 20px 0',
   fontFamily: 'var(--font-body)',
+};
+
+const rowStyle: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '10px',
+  verticalAlign: 'middle',
 };
 
 const itemStyle: React.CSSProperties = {

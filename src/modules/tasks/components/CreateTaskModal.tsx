@@ -59,7 +59,7 @@ export const CreateTaskModal: React.FC = () => {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button className="bg-magy-lime-primary text-magy-dark-bg hover:bg-magy-lime-secondary font-body font-bold mb-6">
+          <Button className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold mb-6">
             {t('tasks.create')}
           </Button>
         }
@@ -183,7 +183,7 @@ export const CreateTaskModal: React.FC = () => {
 
           <Button
             type="submit"
-            className="bg-magy-violet-primary hover:bg-magy-violet-secondary text-magy-dark-bg font-bold mt-2"
+            className="bg-magy-violet-primary! hover:bg-magy-violet-secondary! text-magy-dark-bg! font-bold mt-2"
           >
             {t('create.submit')}
           </Button>

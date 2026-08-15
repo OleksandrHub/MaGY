@@ -55,7 +55,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           <Checkbox
             checked={task.isCompleted}
             onCheckedChange={handleToggle}
-            className="border-magy-violet-primary data-[state=checked]:bg-magy-lime-primary data-[state=checked]:text-magy-dark-bg"
+            className="border-magy-violet-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg!"
           />
           <CardTitle
             className={`text-lg font-body break-words ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
@@ -70,9 +70,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             <Badge
               className={
                 !task.isCompleted && isOverdue
-                  ? 'bg-magy-error text-magy-dark-bg font-bold'
+                  ? 'bg-magy-error! text-magy-dark-bg! font-bold'
                   : !task.isCompleted && isDueToday
-                    ? 'bg-magy-lime-primary text-magy-dark-bg font-bold'
+                    ? 'bg-magy-lime-primary! text-magy-dark-bg! font-bold'
                     : 'bg-magy-surface-2 text-magy-muted border border-magy-violet-primary/40'
               }
             >
@@ -82,15 +82,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             </Badge>
           )}
           {task.habitRule && (
-            <Badge className="bg-magy-teal-primary text-magy-dark-bg font-bold max-w-[150px] truncate">
+            <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold max-w-[150px] truncate">
               {habitRuleLabel(task.habitRule)}
             </Badge>
           )}
-          <Badge className="bg-magy-violet-primary text-magy-dark-bg font-bold">
+          <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
             {task.type}
           </Badge>
           {task.priority === 'HIGH' && (
-            <Badge className="bg-magy-error text-magy-dark-bg">HIGH</Badge>
+            <Badge className="bg-magy-error! text-magy-dark-bg!">HIGH</Badge>
           )}
           <Button
             variant="ghost"
@@ -128,7 +128,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     checked={st.isCompleted}
                     disabled={isLocked}
                     onCheckedChange={() => toggleSubtask(task.id, st.id)}
-                    className="border-magy-teal-primary data-[state=checked]:bg-magy-teal-primary"
+                    className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary!"
                   />
                   <span
                     className={`text-sm font-body flex-1 ${st.isCompleted
@@ -173,7 +173,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         {task.postponeCount >= postponeThreshold && !task.isCompleted && (
           <div className="mt-4 p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text flex items-center justify-between">
             <span>{t('task.decompose.hint', { count: task.postponeCount })}</span>
-            <Button size="sm" className="bg-magy-warning text-magy-dark-bg font-bold hover:bg-yellow-400">
+            <Button size="sm" className="bg-magy-warning! text-magy-dark-bg! font-bold hover:bg-yellow-400!">
               {t('task.decompose.button')}
             </Button>
           </div>

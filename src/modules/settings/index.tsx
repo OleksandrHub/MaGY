@@ -1,7 +1,9 @@
 import React from 'react';
 import { useSettingsStore, type AccentColor, type ThemeMode } from './store/useSettingsStore';
+import { useModuleStore } from '../../store/useModulesStore';
 import { useI18nStore, useT } from '../../i18n/useI18nStore';
 import type { Language } from '../../i18n/translations';
+import type { ModuleKey } from '../../types/modules';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,19 @@ const LANGUAGES: { value: Language; labelKey: string }[] = [
   { value: 'en', labelKey: 'settings.language.en' },
 ];
 
+const MODULES: { key: ModuleKey; labelKey: string }[] = [
+  { key: 'dashboard', labelKey: 'settings.modules.dashboard' },
+  { key: 'projects', labelKey: 'settings.modules.projects' },
+  { key: 'tasks', labelKey: 'settings.modules.tasks' },
+  { key: 'calendar', labelKey: 'settings.modules.calendar' },
+  { key: 'pomodoro', labelKey: 'settings.modules.pomodoro' },
+  { key: 'notes', labelKey: 'settings.modules.notes' },
+  { key: 'goals', labelKey: 'settings.modules.goals' },
+  { key: 'budget', labelKey: 'settings.modules.budget' },
+  { key: 'analytics', labelKey: 'settings.modules.analytics' },
+  { key: 'blog', labelKey: 'settings.modules.blog' },
+];
+
 export const SettingsModule: React.FC = () => {
   const {
     userName,
@@ -43,6 +58,8 @@ export const SettingsModule: React.FC = () => {
 
   const language = useI18nStore((state) => state.language);
   const setLanguage = useI18nStore((state) => state.setLanguage);
+  const modules = useModuleStore((state) => state.modules);
+  const toggleModule = useModuleStore((state) => state.toggleModule);
   const t = useT();
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -220,6 +237,29 @@ export const SettingsModule: React.FC = () => {
           </CardContent>
         </Card>
 
+        {/* ⚙️ Модулі */}
+        <Card className={cardClassName}>
+          <CardHeader>
+            <CardTitle className="text-lg font-heading text-magy-violet-text">
+              {t('settings.modules.title')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <p className="text-xs text-magy-muted">{t('settings.modules.description')}</p>
+            <div className="flex flex-col gap-3">
+              {MODULES.map((module) => (
+                <div key={module.key} className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-magy-text">{t(module.labelKey)}</span>
+                  <Switch
+                    checked={modules[module.key]}
+                    onCheckedChange={() => toggleModule(module.key)}
+                  />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
         {/* 💾 Дані та Резервне копіювання (Local-First) */}
         <Card className={cardClassName}>
           <CardHeader>
@@ -233,7 +273,7 @@ export const SettingsModule: React.FC = () => {
             <div className="flex flex-wrap gap-4">
               <Button
                 onClick={exportData}
-                className="bg-magy-violet-primary hover:bg-magy-violet-secondary text-magy-dark-bg font-bold"
+                className="bg-magy-violet-primary! hover:bg-magy-violet-secondary! text-magy-dark-bg! font-bold"
               >
                 {t('settings.backup.export')}
               </Button>
@@ -251,7 +291,7 @@ export const SettingsModule: React.FC = () => {
               <Button
                 onClick={clearAllData}
                 variant="destructive"
-                className="bg-magy-error text-magy-dark-bg hover:bg-red-300 font-bold ml-auto"
+                className="bg-magy-error! text-magy-dark-bg! hover:bg-red-300! font-bold ml-auto"
               >
                 {t('settings.backup.reset')}
               </Button>

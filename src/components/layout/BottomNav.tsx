@@ -1,5 +1,6 @@
 import React from 'react';
 import { ListTodo, Settings as SettingsIcon } from 'lucide-react';
+import { useModuleStore } from '../../store/useModulesStore';
 import { useT } from '@/i18n/useI18nStore';
 import type { AppView } from '../../App';
 import { cn } from '@/lib/utils';
@@ -19,6 +20,7 @@ const NAV_ITEMS: { view: AppView; icon: React.ReactNode; labelKey: string }[] = 
  * `main` gets bottom padding so content is not hidden behind this bar.
  */
 export const BottomNav: React.FC<BottomNavProps> = ({ activeView, onNavigate }) => {
+  const modules = useModuleStore((state) => state.modules);
   const t = useT();
 
   return (
@@ -26,7 +28,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeView, onNavigate }) 
       className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-magy-surface border-t border-magy-border flex items-stretch pb-[env(safe-area-inset-bottom)]"
       aria-label={t('nav.settings')}
     >
-      {NAV_ITEMS.map((item) => {
+      {NAV_ITEMS.filter((item) => item.view === 'settings' || modules.tasks).map((item) => {
         const isActive = activeView === item.view;
         return (
           <button

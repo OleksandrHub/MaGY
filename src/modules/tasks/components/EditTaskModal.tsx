@@ -173,7 +173,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
 
           <Button
             type="submit"
-            className="bg-magy-violet-primary hover:bg-magy-violet-secondary text-magy-dark-bg font-bold mt-2"
+            className="bg-magy-violet-primary! hover:bg-magy-violet-secondary! text-magy-dark-bg! font-bold mt-2"
           >
             {t('edit.save')}
           </Button>

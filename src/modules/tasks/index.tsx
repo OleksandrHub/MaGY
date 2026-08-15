@@ -7,6 +7,9 @@ import { CreateTaskModal } from './components/CreateTaskModal';
 import type { Task } from './types';
 import { todayDateString } from './dateUtils';
 import { cn } from '@/lib/utils';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 
 type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue' | 'unscheduled';
 type TaskSort = 'created' | 'dueDate' | 'priority';
@@ -102,14 +105,14 @@ export const TasksModule: React.FC = () => {
 
       <CreateTaskModal />
 
-      <div className="flex gap-1 mb-4 border-b border-magy-border overflow-x-auto">
+      <div className="flex flex-wrap gap-1 mb-4 border-b border-magy-border">
         {FILTERS.map(({ value, labelKey }) => (
           <button
             key={value}
             type="button"
             onClick={() => setFilter(value)}
             className={cn(
-              'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer whitespace-nowrap shrink-0',
+              'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer',
               filter === value
                 ? 'border-magy-lime-primary text-magy-lime-text font-bold'
                 : 'border-transparent text-magy-muted hover:text-magy-text'
@@ -120,22 +123,37 @@ export const TasksModule: React.FC = () => {
         ))}
       </div>
 
-      <div className="flex items-center gap-2 mb-4">
-        <label className="text-xs text-magy-muted" htmlFor="task-sort">
-          {t('tasks.sort.label')}
-        </label>
-        <select
-          id="task-sort"
-          value={sort}
-          onChange={(e) => setSort(e.target.value as TaskSort)}
-          className="bg-magy-surface border border-magy-border rounded-md p-1.5 text-sm text-magy-text"
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {t(option.labelKey)}
-            </option>
-          ))}
-        </select>
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
+        <label className="text-xs text-magy-muted">{t('tasks.sort.label')}</label>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-magy-surface border-magy-border text-magy-text font-body font-normal"
+              >
+                {t(SORT_OPTIONS.find((o) => o.value === sort)?.labelKey ?? 'tasks.sort.created')}
+                <ChevronDownIcon className="size-4" />
+              </Button>
+            }
+          />
+          <DropdownMenuContent className="bg-magy-surface border border-magy-border text-magy-text">
+            {SORT_OPTIONS.map((option) => (
+              <DropdownMenuItem
+                key={option.value}
+                onClick={() => setSort(option.value)}
+                className={cn(
+                  'flex items-center justify-between gap-2 cursor-pointer',
+                  sort === option.value && 'font-bold text-magy-lime-text'
+                )}
+              >
+                {t(option.labelKey)}
+                {sort === option.value && <CheckIcon className="size-4" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {visibleTasks.length === 0 ? (

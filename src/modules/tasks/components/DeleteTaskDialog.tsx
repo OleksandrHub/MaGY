@@ -50,7 +50,7 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
           <Button
             variant="destructive"
             onClick={handleConfirm}
-            className="bg-magy-error text-magy-dark-bg font-bold hover:bg-red-400"
+            className="bg-magy-error! text-magy-dark-bg! font-bold hover:bg-red-400!"
           >
             {t('delete.confirm')}
           </Button>
