@@ -186,7 +186,11 @@ export const translations: Record<Language, Record<string, string>> = {
     'settings.tasks.title': 'Задачі та Декомпозиція',
     'settings.tasks.thresholdLabel': 'Поріг відкладень для підказки декомпозиції (кількість разів)',
     'settings.tasks.autoArchive': 'Автоматично приховувати виконані задачі',
-    'settings.tasks.guidedMode': 'Навчальний режим (підказки та гайди)',
+    'settings.tasks.levelLabel': 'Режим використання',
+    'settings.tasks.level.beginner': '🎓 Новачок',
+    'settings.tasks.level.beginnerDesc': 'Показувати підказки та гайди',
+    'settings.tasks.level.pro': '🚀 Професіонал',
+    'settings.tasks.level.proDesc': 'Чистий інтерфейс без підказок',
     'settings.backup.title': 'Резервне копіювання (Backup & Storage)',
     'settings.backup.description': 'Усі ваші дані зберігаються локально в браузері. Ви можете експортувати їх у JSON або відновити з файлу.',
     'settings.backup.export': '📥 Експортувати дані (JSON)',
@@ -235,6 +239,16 @@ export const translations: Record<Language, Record<string, string>> = {
     'auth.error.weakPassword': 'Пароль занадто слабкий (мінімум 6 символів)',
     'auth.error.tooManyRequests': 'Забагато спроб — зачекайте трохи',
     'auth.error.generic': 'Сталася помилка. Спробуйте ще раз',
+
+    // Onboarding
+    'onboarding.title': 'Хто ви?',
+    'onboarding.subtitle': 'Оберіть режим роботи з MaGY',
+    'onboarding.beginner': '🎓 Новачок',
+    'onboarding.beginnerDesc': 'Підказки та гайди допоможуть освоїтися з перших днів',
+    'onboarding.pro': '🚀 Професіонал',
+    'onboarding.proDesc': 'Максимально чистий і швидкий інтерфейс без підказок',
+    'onboarding.start': 'Почати роботу',
+    'onboarding.changeLater': 'Це можна змінити будь-коли в Налаштуваннях',
   },
 
   en: {
@@ -422,7 +436,11 @@ export const translations: Record<Language, Record<string, string>> = {
     'settings.tasks.title': 'Tasks & Decomposition',
     'settings.tasks.thresholdLabel': 'Postpone threshold for the decomposition hint (number of times)',
     'settings.tasks.autoArchive': 'Auto-hide completed tasks',
-    'settings.tasks.guidedMode': 'Guided mode (tips and guides)',
+    'settings.tasks.levelLabel': 'Experience level',
+    'settings.tasks.level.beginner': '🎓 Beginner',
+    'settings.tasks.level.beginnerDesc': 'Show tips and guides',
+    'settings.tasks.level.pro': '🚀 Pro',
+    'settings.tasks.level.proDesc': 'Clean interface without tips',
     'settings.backup.title': 'Backup & Storage',
     'settings.backup.description': 'All your data is stored locally in your browser. You can export it to JSON or restore it from a file.',
     'settings.backup.export': '📥 Export data (JSON)',
@@ -471,5 +489,15 @@ export const translations: Record<Language, Record<string, string>> = {
     'auth.error.weakPassword': 'Password is too weak (min 6 characters)',
     'auth.error.tooManyRequests': 'Too many attempts — wait a bit',
     'auth.error.generic': 'Something went wrong. Please try again',
+
+    // Onboarding
+    'onboarding.title': 'Who are you?',
+    'onboarding.subtitle': 'Choose how you want to use MaGY',
+    'onboarding.beginner': '🎓 Beginner',
+    'onboarding.beginnerDesc': 'Tips and guides help you get started from day one',
+    'onboarding.pro': '🚀 Pro',
+    'onboarding.proDesc': 'Clean, fast interface without tips',
+    'onboarding.start': 'Get started',
+    'onboarding.changeLater': 'You can change this anytime in Settings',
   },
 };

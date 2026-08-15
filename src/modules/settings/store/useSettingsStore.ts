@@ -4,6 +4,8 @@ import { useI18nStore } from '../../../i18n/useI18nStore';
 
 export type AccentColor = 'lime' | 'violet' | 'teal';
 export type ThemeMode = 'dark' | 'light';
+/** UX level chosen at first run: beginner gets tips, pro gets a clean UI. */
+export type UserLevel = 'beginner' | 'pro';
 
 export interface SettingsState {
   userName: string;
@@ -14,12 +16,18 @@ export interface SettingsState {
   autoArchiveCompleted: boolean;
   /** Beginner mode: show onboarding tips and guides (Pro mode hides them). */
   guidedMode: boolean;
+  /** Beginner (tips/guides) vs Pro (clean UI) — synced with guidedMode. */
+  userLevel: UserLevel;
+  /** Whether the first-run beginner/pro choice was completed. */
+  onboardingDone: boolean;
   setUserName: (name: string) => void;
   setAccentColor: (color: AccentColor) => void;
   setThemeMode: (mode: ThemeMode) => void;
   setPostponeThreshold: (threshold: number) => void;
   toggleAutoArchive: () => void;
   setGuidedMode: (enabled: boolean) => void;
+  setUserLevel: (level: UserLevel) => void;
+  completeOnboarding: () => void;
   exportData: () => void;
   importData: (jsonString: string) => boolean;
   clearAllData: () => void;
@@ -34,6 +42,8 @@ export const useSettingsStore = create<SettingsState>()(
       postponeThreshold: 2,
       autoArchiveCompleted: false,
       guidedMode: true,
+      userLevel: 'beginner',
+      onboardingDone: false,
 
       setUserName: (name) => set({ userName: name }),
       setAccentColor: (color) => set({ accentColor: color }),
@@ -41,6 +51,9 @@ export const useSettingsStore = create<SettingsState>()(
       setPostponeThreshold: (threshold) => set({ postponeThreshold: threshold }),
       toggleAutoArchive: () => set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
       setGuidedMode: (enabled) => set({ guidedMode: enabled }),
+      // Choosing a level also sets guidedMode so tips match the choice.
+      setUserLevel: (level) => set({ userLevel: level, guidedMode: level === 'beginner' }),
+      completeOnboarding: () => set({ onboardingDone: true }),
 
       // Exports all persisted app data as a JSON file.
       // Note: {...localStorage} yields only indices, not key/value pairs.

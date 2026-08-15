@@ -12,6 +12,7 @@
 |---|---|---|
 | [module-1-tasks-system.md](./module-1-tasks-system.md) | Модуль 1: Задачі та Підзадачі + Системні фічі (Навчальний режим, Імпорт/Експорт) | 🟡 більшість готово |
 | [module-2-projects-team.md](./module-2-projects-team.md) | Модуль 2: Проєкти + Командна робота + Прегляд Дашборду | 🟡 ядро готово, команда ⏳ |
+| [module-3-dashboard-pomodoro.md](./module-3-dashboard-pomodoro.md) | Модуль 3: Дашборд & Сьогодні + Модуль 4: Помодоро | ⏳ очікує |
 
 ## Швидкий статус (стисло)
 
@@ -30,7 +31,8 @@
 **Модуль 2 — Проєкти** — 🟡 ядро реалізовано (дефолтні проєкти, CRUD, кольори, дедлайни, прогрес-бари, прив'язка задач).
 **Командна робота** (ролі, виконавці, Activity Feed) — ⏳ очікує.
 
-**Дашборд** — ⏳ очікує: Today's Focus, Active Projects, Pomodoro Widget, Calendar/Progress Summary.
+**Дашборд** — ⏳ очікує (див. module-3-dashboard-pomodoro.md): Today's Focus, Active Projects, Pomodoro Widget, Calendar/Progress Summary.
+**Помодоро** — ⏳ очікує (див. module-3-dashboard-pomodoro.md): 25/5/15, налаштування сесій, прив'язка до задач, Analytics.
 
 ---
 

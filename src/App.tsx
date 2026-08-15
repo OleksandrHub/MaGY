@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from './store/useAuthStore';
-import { AuthModule, VerifyEmailScreen } from './modules/auth';
+import { AuthModule, OnboardingScreen, VerifyEmailScreen } from './modules/auth';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { TasksModule } from './modules/tasks';
@@ -32,6 +32,7 @@ function App() {
   const modules = useModuleStore((state) => state.modules);
   const authStatus = useAuthStore((state) => state.status);
   const authUser = useAuthStore((state) => state.user);
+  const onboardingDone = useSettingsStore((state) => state.onboardingDone);
   const initAuth = useAuthStore((state) => state.initAuth);
 
   useEffect(() => {
@@ -92,6 +93,15 @@ function App() {
     return (
       <>
         <AuthModule />
+        <Toaster />
+      </>
+    );
+  }
+  // First-run onboarding: asked right after sign-in, before email verification.
+  if (authStatus === 'ready' && authUser && !onboardingDone) {
+    return (
+      <>
+        <OnboardingScreen />
         <Toaster />
       </>
     );

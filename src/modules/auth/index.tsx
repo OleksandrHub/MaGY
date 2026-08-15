@@ -7,6 +7,7 @@ import {
 } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
 import { useT } from '@/i18n/useI18nStore';
+import { useSettingsStore, type UserLevel } from '@/modules/settings/store/useSettingsStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -178,6 +179,72 @@ export const VerifyEmailScreen: React.FC = () => {
           >
             {t('auth.signOut')}
           </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+/**
+ * First-run onboarding: asks whether the user is a beginner (guided tips)
+ * or a pro (clean UI). Shown once after the first sign-in; the choice can
+ * be changed later in Settings.
+ */
+export const OnboardingScreen: React.FC = () => {
+  const t = useT();
+  const setUserLevel = useSettingsStore((state) => state.setUserLevel);
+  const completeOnboarding = useSettingsStore((state) => state.completeOnboarding);
+  const [level, setLevel] = useState<UserLevel | null>(null);
+
+  const options: { value: UserLevel; titleKey: string; descKey: string }[] = [
+    { value: 'beginner', titleKey: 'onboarding.beginner', descKey: 'onboarding.beginnerDesc' },
+    { value: 'pro', titleKey: 'onboarding.pro', descKey: 'onboarding.proDesc' },
+  ];
+
+  const start = () => {
+    if (level) setUserLevel(level);
+    completeOnboarding();
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-magy-bg">
+      <Card className="w-full max-w-md bg-magy-surface border border-magy-border text-magy-text">
+        <CardContent className="p-8 flex flex-col gap-5">
+          <div className="text-center">
+            <p className="text-4xl mb-2">👋</p>
+            <h1 className="font-heading text-xl text-magy-lime-text">{t('onboarding.title')}</h1>
+            <p className="text-xs text-magy-muted mt-1">{t('onboarding.subtitle')}</p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setLevel(option.value)}
+                className={cn(
+                  'flex flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors cursor-pointer',
+                  level === option.value
+                    ? 'border-magy-lime-primary bg-magy-surface-2'
+                    : 'border-magy-border hover:border-magy-lime-primary/50'
+                )}
+              >
+                <span className="text-sm font-bold text-magy-text">{t(option.titleKey)}</span>
+                <span className="text-xs text-magy-muted">{t(option.descKey)}</span>
+              </button>
+            ))}
+          </div>
+
+          <Button
+            onClick={start}
+            disabled={!level}
+            className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+          >
+            {t('onboarding.start')}
+          </Button>
+          <p className="text-[11px] text-magy-muted text-center">
+            {t('onboarding.changeLater')}
+          </p>
         </CardContent>
       </Card>
     </div>

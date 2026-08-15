@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSettingsStore, type AccentColor, type ThemeMode } from './store/useSettingsStore';
+import { useSettingsStore, type AccentColor, type ThemeMode, type UserLevel } from './store/useSettingsStore';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useTaskStore } from '../../store/useTaskStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -24,6 +24,11 @@ const ACCENTS: { value: AccentColor; labelKey: string; hex: string }[] = [
 const THEMES: { value: ThemeMode; labelKey: string }[] = [
   { value: 'dark', labelKey: 'settings.appearance.theme.dark' },
   { value: 'light', labelKey: 'settings.appearance.theme.light' },
+];
+
+const USER_LEVELS: { value: UserLevel; labelKey: string; descKey: string }[] = [
+  { value: 'beginner', labelKey: 'settings.tasks.level.beginner', descKey: 'settings.tasks.level.beginnerDesc' },
+  { value: 'pro', labelKey: 'settings.tasks.level.pro', descKey: 'settings.tasks.level.proDesc' },
 ];
 
 const LANGUAGES: { value: Language; labelKey: string }[] = [
@@ -56,8 +61,8 @@ export const SettingsModule: React.FC = () => {
     setPostponeThreshold,
     autoArchiveCompleted,
     toggleAutoArchive,
-    guidedMode,
-    setGuidedMode,
+    userLevel,
+    setUserLevel,
     exportData,
     importData,
     clearAllData,
@@ -288,14 +293,33 @@ export const SettingsModule: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-magy-text">
-                {t('settings.tasks.guidedMode')}
-              </span>
-              <Switch
-                checked={guidedMode}
-                onCheckedChange={setGuidedMode}
-              />
+            <div>
+              <label className="text-xs text-magy-muted mb-2 block">
+                {t('settings.tasks.levelLabel')}
+              </label>
+              <RadioGroup
+                value={userLevel}
+                onValueChange={(value) => setUserLevel(value as UserLevel)}
+                className="flex flex-col gap-3"
+              >
+                {USER_LEVELS.map((lvl) => (
+                  <label
+                    key={lvl.value}
+                    htmlFor={`level-${lvl.value}`}
+                    className="flex items-center gap-3 cursor-pointer"
+                  >
+                    <RadioGroupItem
+                      id={`level-${lvl.value}`}
+                      value={lvl.value}
+                      className="border-magy-border text-magy-lime-text"
+                    />
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-sm text-magy-text">{t(lvl.labelKey)}</span>
+                      <span className="text-xs text-magy-muted">{t(lvl.descKey)}</span>
+                    </span>
+                  </label>
+                ))}
+              </RadioGroup>
             </div>
           </CardContent>
         </Card>
