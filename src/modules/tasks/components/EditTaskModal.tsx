@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import type { Task } from '../types';
+import type { Task, HabitRule } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { toDateString, formatDateString } from '../dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { HabitRuleField } from './HabitRuleField';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
 interface EditTaskModalProps {
@@ -13,9 +15,6 @@ interface EditTaskModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-const formatDate = (date: Date): string =>
-  date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric' });
 
 interface SubtaskDraft {
   id: string;
@@ -27,7 +26,9 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const { updateTask } = useTaskStore();
 
   const [title, setTitle] = useState(task.title);
-  const [dueDate, setDueDate] = useState<Date | undefined>(task.dueDate);
+  const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
@@ -49,6 +50,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       title: title.trim(),
       dueDate,
       subtasks: filteredSubtasks,
+      habitRule: task.type === 'HABIT' ? habitRule : undefined,
     });
 
     onOpenChange(false);
@@ -87,10 +89,15 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             />
           </div>
 
+          {/* Формула повторення (лише для HABIT) */}
+          {task.type === 'HABIT' && (
+            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
+          )}
+
           {/* Дедлайн (кастомний календар) */}
           <div>
             <label className="text-xs text-gray-400 mb-1 block">Дедлайн</label>
-            <Popover>
+            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
                 <Button
                   type="button"
@@ -98,18 +105,22 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
                   className="w-full justify-start bg-[#2C2C2C] border-[#444] text-magy-light-text hover:bg-[#333] hover:text-magy-light-text font-body font-normal"
                 >
                   <CalendarIcon className="text-magy-lime-primary" />
-                  {dueDate ? formatDate(dueDate) : 'Обрати дату'}
+                  {dueDate ? formatDateString(dueDate) : 'Обрати дату'}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
                 align="start"
-                className="w-auto bg-[#1E1E1E] border border-[#333] text-magy-light-text p-2"
+                className="w-72 bg-[#1E1E1E] border border-[#333] text-magy-light-text p-2"
               >
                 <Calendar
                   mode="single"
-                  selected={dueDate}
-                  onSelect={(date) => date && setDueDate(date)}
-                  className="bg-transparent"
+                  selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
+                  onSelect={(date) => {
+                    if (date) {
+                      setDueDate(toDateString(date));
+                      setCalendarOpen(false);
+                    }
+                  }}
                 />
                 {dueDate && (
                   <Button

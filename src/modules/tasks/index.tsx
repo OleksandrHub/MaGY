@@ -3,9 +3,10 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { TaskCard } from './components/TaskCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import type { Task } from './types';
+import { todayDateString } from './dateUtils';
 import { cn } from '@/lib/utils';
 
-type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue';
+type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue' | 'unscheduled';
 type TaskSort = 'created' | 'dueDate' | 'priority';
 
 const FILTERS: { value: TaskFilter; label: string }[] = [
@@ -13,14 +14,10 @@ const FILTERS: { value: TaskFilter; label: string }[] = [
   { value: 'active', label: 'Активні' },
   { value: 'completed', label: 'Виконані' },
   { value: 'today-overdue', label: 'Сьогодні / Прострочені' },
+  { value: 'unscheduled', label: 'Незаплановані' },
 ];
 
 const PRIORITY_RANK: Record<Task['priority'], number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
-
-const endOfToday = (): Date => {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-};
 
 const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
   switch (filter) {
@@ -32,31 +29,35 @@ const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
       return (
         !task.isCompleted &&
         task.dueDate !== undefined &&
-        task.dueDate <= endOfToday()
+        task.dueDate <= todayDateString()
       );
+    case 'unscheduled':
+      return !task.isCompleted && task.dueDate === undefined;
     case 'all':
     default:
       return true;
   }
 };
 
+const compareDueDates = (a: Task, b: Task): number => {
+  if (!a.dueDate && !b.dueDate) return 0;
+  if (!a.dueDate) return 1;
+  if (!b.dueDate) return -1;
+  return a.dueDate.localeCompare(b.dueDate);
+};
+
 const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
   const sorted = [...tasks];
   switch (sort) {
     case 'dueDate':
-      return sorted.sort((a, b) => {
-        const aTime = a.dueDate?.getTime() ?? Infinity;
-        const bTime = b.dueDate?.getTime() ?? Infinity;
-        return aTime - bTime;
-      });
+      return sorted.sort(compareDueDates);
     case 'priority':
       return sorted.sort((a, b) => {
         const rankDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
         if (rankDiff !== 0) return rankDiff;
-        const aTime = a.dueDate?.getTime() ?? Infinity;
-        const bTime = b.dueDate?.getTime() ?? Infinity;
-        if (aTime !== bTime) return aTime - bTime;
-        return b.createdAt.getTime() - a.createdAt.getTime();
+        const dateDiff = compareDueDates(a, b);
+        if (dateDiff !== 0) return dateDiff;
+        return b.createdAt.localeCompare(a.createdAt);
       });
     case 'created':
     default:

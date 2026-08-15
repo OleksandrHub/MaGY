@@ -1,23 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Task, TaskType, TaskPriority, TaskRecurrence } from '../modules/tasks/types';
-
-/**
- * Zustand `persist` stores state as JSON, so Date fields come back as ISO strings
- * after rehydration. Normalize them back to real Date objects.
- */
-const parseDate = (value: unknown): Date | undefined => {
-  if (value === undefined || value === null || value === '') return undefined;
-  if (value instanceof Date) return isNaN(value.getTime()) ? undefined : value;
-  const parsed = new Date(String(value));
-  return isNaN(parsed.getTime()) ? undefined : parsed;
-};
-
-const normalizeTaskDates = (task: Task): Task => ({
-  ...task,
-  createdAt: parseDate(task.createdAt) ?? new Date(),
-  dueDate: parseDate(task.dueDate),
-});
+import type { Task, TaskType, TaskPriority, HabitRule } from '../modules/tasks/types';
+import { computeNextDueDate } from '../modules/tasks/habitRule';
+import { toDateString } from '../modules/tasks/dateUtils';
 
 interface TaskState {
   tasks: Task[];
@@ -26,16 +11,17 @@ interface TaskState {
     type: TaskType,
     priority: TaskPriority,
     subtaskTitles?: string[],
-    dueDate?: Date,
-    recurrence?: TaskRecurrence
+    dueDate?: string,
+    habitRule?: HabitRule
   ) => void;
   toggleTask: (taskId: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
-  postponeTask: (taskId: string, newDueDate: Date) => void;
+  postponeTask: (taskId: string, newDueDate?: string) => void;
+  completeEventTask: (taskId: string, newDueDate?: string) => void;
   deleteTask: (taskId: string) => void;
   updateTask: (
     taskId: string,
-    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate'>>
+    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule'>>
   ) => void;
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
 }
@@ -51,7 +37,7 @@ export const useTaskStore = create<TaskState>()(
           priority: 'HIGH',
           isCompleted: false,
           postponeCount: 0,
-          createdAt: new Date(),
+          createdAt: new Date().toISOString(),
           subtasks: [
             { id: 's1', title: 'Створити схему повернення та збереження', isCompleted: true, order: 1 },
             { id: 's2', title: 'Підключити Local-First Sync Engine', isCompleted: false, order: 2 },
@@ -60,7 +46,7 @@ export const useTaskStore = create<TaskState>()(
         },
       ],
 
-      addTask: (title, type, priority, subtaskTitles = [], dueDate, recurrence) =>
+      addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule) =>
         set((state) => {
           const newTask: Task = {
             id: crypto.randomUUID(),
@@ -68,10 +54,10 @@ export const useTaskStore = create<TaskState>()(
             type,
             priority,
             dueDate,
-            recurrence,
+            habitRule: type === 'HABIT' ? habitRule : undefined,
             isCompleted: false,
             postponeCount: 0,
-            createdAt: new Date(),
+            createdAt: new Date().toISOString(),
             subtasks: subtaskTitles.map((st, index) => ({
               id: crypto.randomUUID(),
               title: st,
@@ -84,9 +70,22 @@ export const useTaskStore = create<TaskState>()(
 
       toggleTask: (taskId) =>
         set((state) => ({
-          tasks: state.tasks.map((task) =>
-            task.id === taskId ? { ...task, isCompleted: !task.isCompleted } : task
-          ),
+          tasks: state.tasks.map((task) => {
+            if (task.id !== taskId) return task;
+
+            // HABIT з формулою: виконання одразу переводить на наступне повторення
+            if (task.type === 'HABIT' && task.habitRule && !task.isCompleted) {
+              const next = computeNextDueDate(task.habitRule, new Date(), task.completionCount ?? 0);
+              return {
+                ...task,
+                isCompleted: false,
+                dueDate: next ? toDateString(next) : task.dueDate,
+                completionCount: (task.completionCount ?? 0) + 1,
+              };
+            }
+
+            return { ...task, isCompleted: !task.isCompleted };
+          }),
         })),
 
       toggleSubtask: (taskId, subtaskId) =>
@@ -125,6 +124,16 @@ export const useTaskStore = create<TaskState>()(
           tasks: state.tasks.map((task) =>
             task.id === taskId
               ? { ...task, postponeCount: task.postponeCount + 1, dueDate: newDueDate }
+              : task
+          ),
+        })),
+
+      // Подія виконана: задача скидає статус і або отримує нову дату, або лишається в «Незапланованих»
+      completeEventTask: (taskId, newDueDate) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId
+              ? { ...task, isCompleted: false, dueDate: newDueDate }
               : task
           ),
         })),
@@ -178,7 +187,11 @@ export const useTaskStore = create<TaskState>()(
       name: 'magy-tasks-storage',
       merge: (persistedState, currentState) => {
         const persisted = persistedState as Partial<TaskState> | undefined;
-        const tasks = (persisted?.tasks ?? currentState.tasks).map(normalizeTaskDates);
+        const tasks = (persisted?.tasks ?? currentState.tasks).map((task) => ({
+          ...task,
+          // Міграція старих даних: дати могли зберігатись як ISO з часом — обрізаємо до YYYY-MM-DD
+          dueDate: task.dueDate ? String(task.dueDate).slice(0, 10) : undefined,
+        }));
         return { ...currentState, ...persisted, tasks };
       },
     }

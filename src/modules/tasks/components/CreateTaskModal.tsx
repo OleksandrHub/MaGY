@@ -1,24 +1,14 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
-import type { TaskType, TaskPriority, TaskRecurrence } from '../types';
+import type { TaskType, TaskPriority, HabitRule } from '../types';
+import { toDateString, formatDateString } from '../dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { HabitRuleField } from './HabitRuleField';
 import { CalendarIcon } from 'lucide-react';
-
-const RECURRENCE_OPTIONS: { value: TaskRecurrence; label: string }[] = [
-  { value: 'DAILY', label: 'Щодня' },
-  { value: 'WEEKLY', label: 'Щотижня' },
-  { value: 'MONTHLY', label: 'Щомісяця' },
-  { value: 'CUSTOM', label: 'Налаштувати' },
-];
-
-const formatDate = (date: Date): string =>
-  date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short', year: 'numeric' });
-
-const isRecurrentType = (type: TaskType): boolean => type === 'HABIT' || type === 'EVENT_TRIGGERED';
 
 export const CreateTaskModal: React.FC = () => {
   const [open, setOpen] = useState(false);
@@ -26,8 +16,9 @@ export const CreateTaskModal: React.FC = () => {
   const [type, setType] = useState<TaskType>('ONE_TIME');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [subtasks, setSubtasks] = useState<string[]>(['']);
-  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
-  const [recurrence, setRecurrence] = useState<TaskRecurrence | undefined>(undefined);
+  const [dueDate, setDueDate] = useState<string | undefined>(undefined);
+  const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   const { addTask } = useTaskStore();
 
@@ -41,8 +32,8 @@ export const CreateTaskModal: React.FC = () => {
 
   const handleTypeChange = (value: TaskType) => {
     setType(value);
-    // Скидаємо частоту повторення, якщо тип більше не потребує її
-    if (!isRecurrentType(value)) setRecurrence(undefined);
+    // Формула повторення потрібна лише для HABIT
+    if (value !== 'HABIT') setHabitRule(undefined);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -50,14 +41,7 @@ export const CreateTaskModal: React.FC = () => {
     if (!title.trim()) return;
 
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(
-      title,
-      type,
-      priority,
-      filteredSubtasks,
-      dueDate,
-      isRecurrentType(type) ? recurrence : undefined
-    );
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule);
 
     // Скидаємо форму та закриваємо модалку
     setTitle('');
@@ -65,7 +49,7 @@ export const CreateTaskModal: React.FC = () => {
     setPriority('MEDIUM');
     setSubtasks(['']);
     setDueDate(undefined);
-    setRecurrence(undefined);
+    setHabitRule(undefined);
     setOpen(false);
   };
 
@@ -127,31 +111,15 @@ export const CreateTaskModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Частота повторення (лише для HABIT / EVENT_TRIGGERED) */}
-          {isRecurrentType(type) && (
-            <div>
-              <label className="text-xs text-gray-400 mb-1 block">
-                Частота повторення
-              </label>
-              <select
-                value={recurrence ?? ''}
-                onChange={(e) => setRecurrence(e.target.value as TaskRecurrence | undefined)}
-                className="w-full bg-[#2C2C2C] border border-[#444] rounded-md p-2 text-sm text-magy-light-text"
-              >
-                <option value="">Не обрано</option>
-                {RECURRENCE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+          {/* Формула повторення (лише для HABIT) */}
+          {type === 'HABIT' && (
+            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
 
           {/* Дедлайн (кастомний календар) */}
           <div>
             <label className="text-xs text-gray-400 mb-1 block">Дедлайн (необов'язково)</label>
-            <Popover>
+            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
                 <Button
                   type="button"
@@ -159,18 +127,22 @@ export const CreateTaskModal: React.FC = () => {
                   className="w-full justify-start bg-[#2C2C2C] border-[#444] text-magy-light-text hover:bg-[#333] hover:text-magy-light-text font-body font-normal"
                 >
                   <CalendarIcon className="text-magy-lime-primary" />
-                  {dueDate ? formatDate(dueDate) : 'Обрати дату'}
+                  {dueDate ? formatDateString(dueDate) : 'Обрати дату'}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
                 align="start"
-                className="w-auto bg-[#1E1E1E] border border-[#333] text-magy-light-text p-2"
+                className="w-72 bg-[#1E1E1E] border border-[#333] text-magy-light-text p-2"
               >
                 <Calendar
                   mode="single"
-                  selected={dueDate}
-                  onSelect={(date) => date && setDueDate(date)}
-                  className="bg-transparent"
+                  selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
+                  onSelect={(date) => {
+                    if (date) {
+                      setDueDate(toDateString(date));
+                      setCalendarOpen(false);
+                    }
+                  }}
                 />
                 {dueDate && (
                   <Button

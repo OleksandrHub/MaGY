@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import type { Task } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { addDays, toDateString, todayDateString, formatShortDateString } from '../dateUtils';
+import { habitRuleLabel } from '../habitRule';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
@@ -10,12 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { EditTaskModal } from './EditTaskModal';
 import { DeleteTaskDialog } from './DeleteTaskDialog';
-
-const addDays = (date: Date, days: number): Date => {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-};
+import { EventCompleteDialog } from './EventCompleteDialog';
 
 const QUICK_POSTPONE_OPTIONS: { label: string; days: number }[] = [
   { label: 'Завтра', days: 1 },
@@ -27,28 +24,25 @@ interface TaskCardProps {
   task: Task;
 }
 
-const startOfToday = (): Date => {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-};
-
-const isSameDay = (a: Date, b: Date): boolean =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
-
-const formatDueDate = (date: Date): string =>
-  date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' });
-
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const { toggleTask, toggleSubtask, postponeTask, moveSubtask } = useTaskStore();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
+  const [eventCompleteOpen, setEventCompleteOpen] = useState(false);
 
-  const today = startOfToday();
+  const today = todayDateString();
   const isOverdue = task.dueDate ? task.dueDate < today : false;
-  const isDueToday = task.dueDate ? isSameDay(task.dueDate, today) : false;
+  const isDueToday = task.dueDate === today;
+
+  const handleToggle = () => {
+    if (task.type === 'EVENT_TRIGGERED' && !task.isCompleted) {
+      // Подія виконана — відкриваємо діалог вибору наступної дати
+      setEventCompleteOpen(true);
+      return;
+    }
+    toggleTask(task.id);
+  };
 
   return (
     <Card className="bg-[#1E1E1E] border border-[#333] text-magy-light-text mb-4 shadow-md">
@@ -56,7 +50,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         <div className="flex items-center gap-3 min-w-0">
           <Checkbox
             checked={task.isCompleted}
-            onCheckedChange={() => toggleTask(task.id)}
+            onCheckedChange={handleToggle}
             className="border-magy-violet-primary data-[state=checked]:bg-magy-lime-primary data-[state=checked]:text-magy-dark-bg"
           />
           <CardTitle
@@ -80,7 +74,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             >
               {isOverdue && !task.isCompleted ? '⚠️ ' : ''}
               {isDueToday && !task.isCompleted ? 'Сьогодні · ' : ''}
-              {formatDueDate(task.dueDate)}
+              {formatShortDateString(task.dueDate)}
+            </Badge>
+          )}
+          {task.habitRule && (
+            <Badge className="bg-magy-teal-primary text-magy-dark-bg font-bold max-w-[150px] truncate">
+              {habitRuleLabel(task.habitRule)}
             </Badge>
           )}
           <Badge className="bg-magy-violet-primary text-magy-dark-bg font-bold">
@@ -196,7 +195,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      postponeTask(task.id, addDays(new Date(), option.days));
+                      postponeTask(task.id, toDateString(addDays(new Date(), option.days)));
                       setPostponeOpen(false);
                     }}
                     className="justify-start w-full text-magy-light-text hover:text-magy-lime-primary hover:bg-[#333]"
@@ -204,16 +203,26 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     {option.label}
                   </Button>
                 ))}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    postponeTask(task.id, undefined);
+                    setPostponeOpen(false);
+                  }}
+                  className="justify-start w-full text-magy-violet-secondary hover:text-magy-light-text hover:bg-[#333]"
+                >
+                  Перенести в незаплановані
+                </Button>
                 <div className="my-2 h-px bg-[#333]" />
                 <Calendar
                   mode="single"
                   onSelect={(date) => {
                     if (date) {
-                      postponeTask(task.id, date);
+                      postponeTask(task.id, toDateString(date));
                       setPostponeOpen(false);
                     }
                   }}
-                  className="bg-transparent"
                 />
               </div>
             </PopoverContent>
@@ -223,6 +232,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
       <EditTaskModal task={task} open={editOpen} onOpenChange={setEditOpen} />
       <DeleteTaskDialog task={task} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      <EventCompleteDialog task={task} open={eventCompleteOpen} onOpenChange={setEventCompleteOpen} />
     </Card>
   );
 };
