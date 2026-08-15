@@ -1,0 +1,128 @@
+import React, { useMemo, useState } from 'react';
+import { useTaskStore } from '@/store/useTaskStore';
+import { TaskCard } from './components/TaskCard';
+import { CreateTaskModal } from './components/CreateTaskModal';
+import type { Task } from './types';
+import { cn } from '@/lib/utils';
+
+type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue';
+type TaskSort = 'created' | 'dueDate' | 'priority';
+
+const FILTERS: { value: TaskFilter; label: string }[] = [
+  { value: 'all', label: 'Усі' },
+  { value: 'active', label: 'Активні' },
+  { value: 'completed', label: 'Виконані' },
+  { value: 'today-overdue', label: 'Сьогодні / Прострочені' },
+];
+
+const PRIORITY_RANK: Record<Task['priority'], number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+
+const endOfToday = (): Date => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+};
+
+const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
+  switch (filter) {
+    case 'active':
+      return !task.isCompleted;
+    case 'completed':
+      return task.isCompleted;
+    case 'today-overdue':
+      return (
+        !task.isCompleted &&
+        task.dueDate !== undefined &&
+        task.dueDate <= endOfToday()
+      );
+    case 'all':
+    default:
+      return true;
+  }
+};
+
+const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
+  const sorted = [...tasks];
+  switch (sort) {
+    case 'dueDate':
+      return sorted.sort((a, b) => {
+        const aTime = a.dueDate?.getTime() ?? Infinity;
+        const bTime = b.dueDate?.getTime() ?? Infinity;
+        return aTime - bTime;
+      });
+    case 'priority':
+      return sorted.sort((a, b) => {
+        const rankDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+        if (rankDiff !== 0) return rankDiff;
+        const aTime = a.dueDate?.getTime() ?? Infinity;
+        const bTime = b.dueDate?.getTime() ?? Infinity;
+        if (aTime !== bTime) return aTime - bTime;
+        return b.createdAt.getTime() - a.createdAt.getTime();
+      });
+    case 'created':
+    default:
+      return sorted;
+  }
+};
+
+export const TasksModule: React.FC = () => {
+  const { tasks } = useTaskStore();
+  const [filter, setFilter] = useState<TaskFilter>('all');
+  const [sort, setSort] = useState<TaskSort>('created');
+
+  const visibleTasks = useMemo(
+    () => sortTasks(tasks.filter((task) => matchesFilter(task, filter)), sort),
+    [tasks, filter, sort]
+  );
+
+  return (
+    <div className="max-w-3xl">
+      <h2 className="text-2xl font-heading text-magy-lime-primary mb-6">
+        Задачі та Підзадачі
+      </h2>
+
+      <CreateTaskModal />
+
+      {/* Фільтри */}
+      <div className="flex flex-wrap gap-1 mb-4 border-b border-[#333]">
+        {FILTERS.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setFilter(value)}
+            className={cn(
+              'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer',
+              filter === value
+                ? 'border-magy-lime-primary text-magy-lime-primary font-bold'
+                : 'border-transparent text-gray-400 hover:text-magy-light-text'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Сортування */}
+      <div className="flex items-center gap-2 mb-4">
+        <label className="text-xs text-gray-400" htmlFor="task-sort">
+          Сортувати:
+        </label>
+        <select
+          id="task-sort"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as TaskSort)}
+          className="bg-[#1E1E1E] border border-[#444] rounded-md p-1.5 text-sm text-magy-light-text"
+        >
+          <option value="created">За створенням</option>
+          <option value="dueDate">За дедлайном</option>
+          <option value="priority">За пріоритетом (High → Low)</option>
+        </select>
+      </div>
+
+      {visibleTasks.length === 0 ? (
+        <p className="text-gray-400">Список задач порожній.</p>
+      ) : (
+        visibleTasks.map((task) => <TaskCard key={task.id} task={task} />)
+      )}
+    </div>
+  );
+};

@@ -1,42 +1,97 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Task } from '../types';
-import { useTaskStore } from '../../../store/useTaskStore';
+import { useTaskStore } from '@/store/useTaskStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { EditTaskModal } from './EditTaskModal';
+import { DeleteTaskDialog } from './DeleteTaskDialog';
 
 interface TaskCardProps {
   task: Task;
 }
 
+const startOfToday = (): Date => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+};
+
+const isSameDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+const formatDueDate = (date: Date): string =>
+  date.toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' });
+
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
-  const { toggleTask, toggleSubtask, postponeTask } = useTaskStore();
+  const { toggleTask, toggleSubtask, postponeTask, moveSubtask } = useTaskStore();
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const today = startOfToday();
+  const isOverdue = task.dueDate ? task.dueDate < today : false;
+  const isDueToday = task.dueDate ? isSameDay(task.dueDate, today) : false;
 
   return (
     <Card className="bg-[#1E1E1E] border border-[#333] text-magy-light-text mb-4 shadow-md">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <Checkbox
             checked={task.isCompleted}
             onCheckedChange={() => toggleTask(task.id)}
             className="border-magy-violet-primary data-[state=checked]:bg-magy-lime-primary data-[state=checked]:text-magy-dark-bg"
           />
           <CardTitle
-            className={`text-lg font-body ${task.isCompleted ? 'line-through text-gray-500' : 'text-magy-light-text'
+            className={`text-lg font-body break-words ${task.isCompleted ? 'line-through text-gray-500' : 'text-magy-light-text'
               }`}
           >
             {task.title}
           </CardTitle>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          {task.dueDate && (
+            <Badge
+              className={
+                !task.isCompleted && isOverdue
+                  ? 'bg-magy-error text-magy-dark-bg font-bold'
+                  : !task.isCompleted && isDueToday
+                    ? 'bg-magy-lime-primary text-magy-dark-bg font-bold'
+                    : 'bg-[#333] text-gray-300 border border-magy-violet-primary/40'
+              }
+            >
+              {isOverdue && !task.isCompleted ? '⚠️ ' : ''}
+              {isDueToday && !task.isCompleted ? 'Сьогодні · ' : ''}
+              {formatDueDate(task.dueDate)}
+            </Badge>
+          )}
           <Badge className="bg-magy-violet-primary text-magy-dark-bg font-bold">
             {task.type}
           </Badge>
           {task.priority === 'HIGH' && (
             <Badge className="bg-magy-error text-magy-dark-bg">HIGH</Badge>
           )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setEditOpen(true)}
+            aria-label="Редагувати задачу"
+            className="text-gray-400 hover:text-magy-lime-primary"
+          >
+            <PencilIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setDeleteOpen(true)}
+            aria-label="Видалити задачу"
+            className="text-gray-400 hover:text-magy-error"
+          >
+            <Trash2Icon />
+          </Button>
         </div>
       </CardHeader>
 
@@ -47,6 +102,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             {task.subtasks.map((st, index) => {
               const isLocked =
                 index > 0 && !task.subtasks[index - 1].isCompleted && !st.isCompleted;
+              const canMoveUp = index > 0;
+              const canMoveDown = index < task.subtasks.length - 1;
 
               return (
                 <div key={st.id} className="flex items-center gap-2">
@@ -57,7 +114,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     className="border-magy-teal-primary data-[state=checked]:bg-magy-teal-primary"
                   />
                   <span
-                    className={`text-sm font-body ${st.isCompleted
+                    className={`text-sm font-body flex-1 ${st.isCompleted
                         ? 'line-through text-gray-500'
                         : isLocked
                           ? 'text-gray-600 cursor-not-allowed'
@@ -66,6 +123,29 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                   >
                     Крок {st.order}: {st.title} {isLocked && '🔒 (Заблоковано)'}
                   </span>
+
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={!canMoveUp}
+                      onClick={() => moveSubtask(task.id, st.id, 'up')}
+                      aria-label={`Перемістити крок «${st.title}» вище`}
+                      className="text-gray-400 hover:text-magy-lime-primary disabled:opacity-30"
+                    >
+                      <ArrowUpIcon />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      disabled={!canMoveDown}
+                      onClick={() => moveSubtask(task.id, st.id, 'down')}
+                      aria-label={`Перемістити крок «${st.title}» нижче`}
+                      className="text-gray-400 hover:text-magy-lime-primary disabled:opacity-30"
+                    >
+                      <ArrowDownIcon />
+                    </Button>
+                  </div>
                 </div>
               );
             })}
@@ -92,6 +172,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           </Button>
         </div>
       </CardContent>
+
+      <EditTaskModal task={task} open={editOpen} onOpenChange={setEditOpen} />
+      <DeleteTaskDialog task={task} open={deleteOpen} onOpenChange={setDeleteOpen} />
     </Card>
   );
 };

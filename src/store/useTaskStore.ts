@@ -4,11 +4,22 @@ import type { Task, TaskType, TaskPriority } from '../modules/tasks/types';
 
 interface TaskState {
   tasks: Task[];
-  addTask: (title: string, type: TaskType, priority: TaskPriority, subtaskTitles?: string[]) => void;
+  addTask: (
+    title: string,
+    type: TaskType,
+    priority: TaskPriority,
+    subtaskTitles?: string[],
+    dueDate?: Date
+  ) => void;
   toggleTask: (taskId: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
   postponeTask: (taskId: string) => void;
   deleteTask: (taskId: string) => void;
+  updateTask: (
+    taskId: string,
+    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate'>>
+  ) => void;
+  moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
 }
 
 export const useTaskStore = create<TaskState>()(
@@ -31,13 +42,14 @@ export const useTaskStore = create<TaskState>()(
         },
       ],
 
-      addTask: (title, type, priority, subtaskTitles = []) =>
+      addTask: (title, type, priority, subtaskTitles = [], dueDate) =>
         set((state) => {
           const newTask: Task = {
             id: crypto.randomUUID(),
             title,
             type,
             priority,
+            dueDate,
             isCompleted: false,
             postponeCount: 0,
             createdAt: new Date(),
@@ -101,6 +113,46 @@ export const useTaskStore = create<TaskState>()(
       deleteTask: (taskId) =>
         set((state) => ({
           tasks: state.tasks.filter((task) => task.id !== taskId),
+        })),
+
+      updateTask: (taskId, updates) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) => {
+            if (task.id !== taskId) return task;
+
+            const nextSubtasks =
+              updates.subtasks !== undefined
+                ? updates.subtasks.map((st, index) => ({ ...st, order: index + 1 }))
+                : task.subtasks;
+
+            return {
+              ...task,
+              ...updates,
+              subtasks: nextSubtasks,
+            };
+          }),
+        })),
+
+      moveSubtask: (taskId, subtaskId, direction) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) => {
+            if (task.id !== taskId) return task;
+
+            const index = task.subtasks.findIndex((st) => st.id === subtaskId);
+            const targetIndex = direction === 'up' ? index - 1 : index + 1;
+            if (index === -1 || targetIndex < 0 || targetIndex >= task.subtasks.length) {
+              return task;
+            }
+
+            const reordered = [...task.subtasks];
+            const [moved] = reordered.splice(index, 1);
+            reordered.splice(targetIndex, 0, moved);
+
+            return {
+              ...task,
+              subtasks: reordered.map((st, i) => ({ ...st, order: i + 1 })),
+            };
+          }),
         })),
     }),
     { name: 'magy-tasks-storage' }
