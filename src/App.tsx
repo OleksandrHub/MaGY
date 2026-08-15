@@ -1,12 +1,12 @@
 import { Sidebar } from './components/layout/Sidebar';
+import { TasksModule } from './modules/tasks';
 
 function App() {
   return (
-    <div style={{ display: 'flex' }}>
+    <div className="flex min-h-screen bg-magy-dark-bg font-body">
       <Sidebar />
-      <main style={{ padding: '40px', flexGrow: 1 }}>
-        <h1>Make Goals Yours</h1>
-        <p>Модульна система керування часом та фінансами.</p>
+      <main className="p-8 flex-grow">
+        <TasksModule />
       </main>
     </div>
   );
