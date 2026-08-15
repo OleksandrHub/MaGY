@@ -10,7 +10,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
-import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, XIcon, PlusIcon } from 'lucide-react';
+import { TaskCard } from '@/modules/tasks/components/TaskCard';
+import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, XIcon, PlusIcon, ArrowLeftIcon, EyeIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** Progress (%) = completed tasks/subtasks ÷ total, per the spec formula. */
@@ -39,6 +40,7 @@ export const ProjectsModule: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>(undefined);
   const [tipDismissed, setTipDismissed] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const handleDelete = (project: Project) => {
     if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
@@ -58,8 +60,9 @@ export const ProjectsModule: React.FC = () => {
     return (
       <Card
         key={project.id}
+        onClick={() => setSelectedId(project.id)}
         className={cn(
-          'bg-magy-surface border-magy-border text-magy-text shadow-md overflow-hidden',
+          'bg-magy-surface border-magy-border text-magy-text shadow-md overflow-hidden cursor-pointer hover:border-magy-lime-primary/60 transition-colors',
           project.isArchived && 'opacity-70'
         )}
       >
@@ -79,7 +82,8 @@ export const ProjectsModule: React.FC = () => {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   setEditing(project);
                   setModalOpen(true);
                 }}
@@ -91,7 +95,10 @@ export const ProjectsModule: React.FC = () => {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                onClick={() => toggleArchive(project.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleArchive(project.id);
+                }}
                 aria-label={project.isArchived ? t('projects.unarchive') : t('projects.archive')}
                 className="text-magy-muted hover:text-magy-teal-text"
               >
@@ -100,7 +107,10 @@ export const ProjectsModule: React.FC = () => {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                onClick={() => handleDelete(project)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(project);
+                }}
                 aria-label={t('projects.deleteAria')}
                 className="text-magy-muted hover:text-magy-error-text"
               >
@@ -141,10 +151,49 @@ export const ProjectsModule: React.FC = () => {
               style={{ width: `${progress}%`, backgroundColor: hex }}
             />
           </div>
+
+          <div className="mt-3 text-[11px] text-magy-muted flex items-center gap-1">
+            <EyeIcon className="size-3" />
+            {t('projects.viewTasks')}
+          </div>
         </CardContent>
       </Card>
     );
   };
+
+  // Detail view: tasks belonging to the selected project, manageable inline.
+  const selected = projects.find((p) => p.id === selectedId) ?? null;
+  if (selected) {
+    const projectTasks = tasks.filter((task) => task.projectId === selected.id);
+    return (
+      <div className="font-body">
+        <button
+          type="button"
+          onClick={() => setSelectedId(null)}
+          className="mb-4 flex items-center gap-1 text-sm text-magy-muted hover:text-magy-lime-text cursor-pointer"
+        >
+          <ArrowLeftIcon className="size-4" />
+          {t('projects.back')}
+        </button>
+
+        <div className="flex items-center gap-3 mb-6">
+          <span className="text-3xl">{selected.emoji}</span>
+          <div>
+            <h2 className="text-2xl font-heading text-magy-lime-text break-words">{selected.name}</h2>
+            <p className="text-xs text-magy-muted">
+              {t('projects.tasksCount', { n: projectTasks.length })} · {projectProgress(projectTasks)}%
+            </p>
+          </div>
+        </div>
+
+        {projectTasks.length === 0 ? (
+          <p className="text-magy-muted">{t('projects.tasksEmpty')}</p>
+        ) : (
+          <Masonry>{projectTasks.map((task) => <TaskCard key={task.id} task={task} />)}</Masonry>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="font-body">

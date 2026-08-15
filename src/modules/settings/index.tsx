@@ -2,6 +2,9 @@ import React from 'react';
 import { useSettingsStore, type AccentColor, type ThemeMode } from './store/useSettingsStore';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useTaskStore } from '../../store/useTaskStore';
+import { useAuthStore } from '../../store/useAuthStore';
+import { getFirebaseAuth } from '../../lib/firebase';
+import { signOut } from 'firebase/auth';
 import { useI18nStore, useT } from '../../i18n/useI18nStore';
 import type { Language } from '../../i18n/translations';
 import type { ModuleKey } from '../../types/modules';
@@ -64,7 +67,13 @@ export const SettingsModule: React.FC = () => {
   const setLanguage = useI18nStore((state) => state.setLanguage);
   const modules = useModuleStore((state) => state.modules);
   const toggleModule = useModuleStore((state) => state.toggleModule);
+  const authUser = useAuthStore((state) => state.user);
   const t = useT();
+
+  const handleSignOut = async () => {
+    const auth = getFirebaseAuth();
+    if (auth) await signOut(auth);
+  };
 
   // Exports tasks as a CSV file (for spreadsheets) without touching other data.
   const exportTasksCsv = () => {
@@ -132,6 +141,19 @@ export const SettingsModule: React.FC = () => {
                 className={`${inputClassName} max-w-sm`}
               />
             </div>
+            {authUser && (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs text-magy-muted truncate">{authUser.email}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleSignOut}
+                  className="text-magy-error-text hover:text-magy-error-text shrink-0"
+                >
+                  {t('auth.signOut')}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
 

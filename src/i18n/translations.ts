@@ -38,6 +38,8 @@ export const translations: Record<Language, Record<string, string>> = {
     // Create task modal
     'create.projectLabel': 'Проєкт',
     'create.noProject': 'Без проєкту',
+    'tasks.filter.project': 'Проєкт:',
+    'tasks.filter.projectAll': 'Усі проєкти',
 
     // Projects module
     'projects.title': 'Проєкти',
@@ -57,6 +59,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'projects.deleteConfirm': 'Видалити проєкт «{name}»? Задачі проєкту залишаться без прив\'язки.',
     'projects.deleteAria': 'Видалити проєкт',
     'projects.editAria': 'Редагувати проєкт',
+    'projects.viewTasks': 'Переглянути задачі →',
+    'projects.back': 'Назад до проєктів',
+    'projects.tasksEmpty': 'У цьому проєкті ще немає задач. Створіть задачу в модулі «Задачі» та оберіть цей проєкт.',
     'projects.archive': 'В архів',
     'projects.unarchive': 'З архіву',
     'projects.tip': 'Це ваші базові сфери життя. Додайте першу задачу сюди, щоб почати балансувати свій час!',
@@ -205,6 +210,28 @@ export const translations: Record<Language, Record<string, string>> = {
 
     // Tasks (store)
     'task.lockedFirst': 'Спочатку виконайте попередній крок!',
+
+    // Auth
+    'auth.signinSubtitle': 'Увійдіть, щоб продовжити роботу з MaGY',
+    'auth.signupSubtitle': 'Створіть акаунт — підтвердьте пошту для доступу',
+    'auth.signin': 'Вхід',
+    'auth.signup': 'Реєстрація',
+    'auth.email': 'Email',
+    'auth.password': 'Пароль',
+    'auth.busy': 'Зачекайте…',
+    'auth.signinButton': 'Увійти',
+    'auth.signupButton': 'Зареєструватися',
+    'auth.signOut': 'Вийти з акаунта',
+    'auth.verificationSent': 'Лист підтвердження надіслано на {email}. Перевірте пошту та перейдіть за посиланням.',
+    'auth.verifyTitle': 'Підтвердіть пошту',
+    'auth.verifyText': 'Ми надіслали лист підтвердження на {email}. Натисніть посилання в листі, потім оновіть сторінку.',
+    'auth.resend': 'Надіслати лист ще раз',
+    'auth.error.invalidCredentials': 'Невірний email або пароль',
+    'auth.error.emailInUse': 'Цей email вже зареєстрований',
+    'auth.error.invalidEmail': 'Невірний формат email',
+    'auth.error.weakPassword': 'Пароль занадто слабкий (мінімум 6 символів)',
+    'auth.error.tooManyRequests': 'Забагато спроб — зачекайте трохи',
+    'auth.error.generic': 'Сталася помилка. Спробуйте ще раз',
   },
 
   en: {
@@ -244,6 +271,8 @@ export const translations: Record<Language, Record<string, string>> = {
     // Create task modal
     'create.projectLabel': 'Project',
     'create.noProject': 'No project',
+    'tasks.filter.project': 'Project:',
+    'tasks.filter.projectAll': 'All projects',
 
     // Projects module
     'projects.title': 'Projects',
@@ -263,6 +292,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'projects.deleteConfirm': 'Delete project "{name}"? Its tasks will be unlinked.',
     'projects.deleteAria': 'Delete project',
     'projects.editAria': 'Edit project',
+    'projects.viewTasks': 'View tasks →',
+    'projects.back': 'Back to projects',
+    'projects.tasksEmpty': 'No tasks in this project yet. Create a task in the Tasks module and pick this project.',
     'projects.archive': 'Archive',
     'projects.unarchive': 'Unarchive',
     'projects.tip': 'These are your core life areas. Add your first task here to start balancing your time!',
@@ -411,5 +443,27 @@ export const translations: Record<Language, Record<string, string>> = {
 
     // Tasks (store)
     'task.lockedFirst': 'Complete the previous step first!',
+
+    // Auth
+    'auth.signinSubtitle': 'Sign in to continue with MaGY',
+    'auth.signupSubtitle': 'Create an account — verify your email for access',
+    'auth.signin': 'Sign in',
+    'auth.signup': 'Sign up',
+    'auth.email': 'Email',
+    'auth.password': 'Password',
+    'auth.busy': 'Please wait…',
+    'auth.signinButton': 'Sign in',
+    'auth.signupButton': 'Sign up',
+    'auth.signOut': 'Sign out',
+    'auth.verificationSent': 'Verification email sent to {email}. Check your inbox and follow the link.',
+    'auth.verifyTitle': 'Verify your email',
+    'auth.verifyText': 'We sent a confirmation link to {email}. Click it, then refresh the page.',
+    'auth.resend': 'Resend email',
+    'auth.error.invalidCredentials': 'Wrong email or password',
+    'auth.error.emailInUse': 'This email is already registered',
+    'auth.error.invalidEmail': 'Invalid email format',
+    'auth.error.weakPassword': 'Password is too weak (min 6 characters)',
+    'auth.error.tooManyRequests': 'Too many attempts — wait a bit',
+    'auth.error.generic': 'Something went wrong. Please try again',
   },
 };

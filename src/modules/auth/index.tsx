@@ -1,0 +1,188 @@
+import React, { useState } from 'react';
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
+import { getFirebaseAuth } from '@/lib/firebase';
+import { useT } from '@/i18n/useI18nStore';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+
+type Mode = 'signin' | 'signup';
+
+export const AuthModule: React.FC = () => {
+  const t = useT();
+  const [mode, setMode] = useState<Mode>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const auth = getFirebaseAuth();
+    if (!auth || busy) return;
+    setBusy(true);
+    setError(null);
+    setInfo(null);
+    try {
+      if (mode === 'signup') {
+        const { user } = await createUserWithEmailAndPassword(auth, email, password);
+        await sendEmailVerification(user);
+        setInfo(t('auth.verificationSent', { email }));
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+    } catch (err) {
+      const code = (err as { code?: string }).code ?? '';
+      setError(t(authErrorKey(code)));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    const auth = getFirebaseAuth();
+    if (auth) await signOut(auth);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-magy-bg">
+      <Card className="w-full max-w-md bg-magy-surface border border-magy-border text-magy-text">
+        <CardContent className="p-8">
+          <h1 className="font-heading text-2xl text-magy-lime-text mb-1 text-center">MaGY</h1>
+          <p className="text-xs text-magy-muted text-center mb-6">
+            {t(mode === 'signin' ? 'auth.signinSubtitle' : 'auth.signupSubtitle')}
+          </p>
+
+          <div className="flex gap-1 mb-6 bg-magy-surface-2 rounded-md p-1">
+            {(['signin', 'signup'] as Mode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setMode(m);
+                  setError(null);
+                  setInfo(null);
+                }}
+                className={cn(
+                  'flex-1 py-2 text-sm font-body rounded-md transition-colors cursor-pointer',
+                  mode === m
+                    ? 'bg-magy-lime-primary text-magy-dark-bg font-bold'
+                    : 'text-magy-muted hover:text-magy-text'
+                )}
+              >
+                {t(m === 'signin' ? 'auth.signin' : 'auth.signup')}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">{t('auth.email')}</label>
+              <Input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="bg-magy-surface-2 border-magy-border text-magy-text"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">{t('auth.password')}</label>
+              <Input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="bg-magy-surface-2 border-magy-border text-magy-text"
+              />
+            </div>
+
+            {error && <p className="text-xs text-magy-error-text">{error}</p>}
+            {info && <p className="text-xs text-magy-teal-text">{info}</p>}
+
+            <Button
+              type="submit"
+              disabled={busy}
+              className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold mt-2"
+            >
+              {busy ? t('auth.busy') : t(mode === 'signin' ? 'auth.signinButton' : 'auth.signupButton')}
+            </Button>
+          </form>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="mt-6 w-full text-xs text-magy-muted hover:text-magy-text cursor-pointer"
+          >
+            {t('auth.signOut')}
+          </button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+/** Verification prompt shown while the account email is not confirmed yet. */
+export const VerifyEmailScreen: React.FC = () => {
+  const t = useT();
+  const auth = getFirebaseAuth();
+  const email = auth?.currentUser?.email ?? '';
+
+  const resend = async () => {
+    if (auth?.currentUser) await sendEmailVerification(auth.currentUser);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-magy-bg">
+      <Card className="w-full max-w-md bg-magy-surface border border-magy-border text-magy-text">
+        <CardContent className="p-8 text-center flex flex-col gap-4">
+          <p className="text-4xl">📧</p>
+          <h2 className="font-heading text-xl text-magy-lime-text">{t('auth.verifyTitle')}</h2>
+          <p className="text-sm text-magy-muted">{t('auth.verifyText', { email })}</p>
+          <Button
+            onClick={resend}
+            className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold"
+          >
+            {t('auth.resend')}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => auth && signOut(auth)}
+            className="text-magy-muted hover:text-magy-text"
+          >
+            {t('auth.signOut')}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+const authErrorKey = (code: string): string => {
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'auth.error.invalidCredentials';
+    case 'auth/email-already-in-use':
+      return 'auth.error.emailInUse';
+    case 'auth/invalid-email':
+      return 'auth.error.invalidEmail';
+    case 'auth/weak-password':
+      return 'auth.error.weakPassword';
+    case 'auth/too-many-requests':
+      return 'auth.error.tooManyRequests';
+    default:
+      return 'auth.error.generic';
+  }
+};

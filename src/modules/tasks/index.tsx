@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { TaskCard } from './components/TaskCard';
@@ -84,7 +85,10 @@ export const TasksModule: React.FC = () => {
   const t = useT();
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sort, setSort] = useState<TaskSort>('created');
+  const [projectFilter, setProjectFilter] = useState<string>('all');
   const [tipDismissed, setTipDismissed] = useState(false);
+  const projects = useProjectStore((state) => state.projects);
+  const projectOptions = projects.filter((p) => !p.isArchived);
 
   const visibleTasks = useMemo(
     () =>
@@ -92,12 +96,13 @@ export const TasksModule: React.FC = () => {
         tasks.filter(
           (task) =>
             matchesFilter(task, filter) &&
+            (projectFilter === 'all' || task.projectId === projectFilter) &&
             // Auto-archive: completed tasks are hidden everywhere except the «Completed» tab
             !(autoArchiveCompleted && filter !== 'completed' && task.isCompleted)
         ),
         sort
       ),
-    [tasks, filter, sort, autoArchiveCompleted]
+    [tasks, filter, sort, projectFilter, autoArchiveCompleted]
   );
 
   return (
@@ -171,6 +176,55 @@ export const TasksModule: React.FC = () => {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {projectOptions.length > 0 && (
+          <>
+            <label className="text-xs text-magy-muted">{t('tasks.filter.project')}</label>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-magy-surface border-magy-border text-magy-text font-body font-normal"
+                  >
+                    {projectFilter === 'all'
+                      ? t('tasks.filter.projectAll')
+                      : projectOptions.find((p) => p.id === projectFilter)?.emoji +
+                        ' ' +
+                        (projectOptions.find((p) => p.id === projectFilter)?.name ?? '')}
+                    <ChevronDownIcon className="size-4" />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent className="bg-magy-surface border border-magy-border text-magy-text max-h-64 overflow-y-auto">
+                <DropdownMenuItem
+                  onClick={() => setProjectFilter('all')}
+                  className={cn(
+                    'flex items-center justify-between gap-2 cursor-pointer',
+                    projectFilter === 'all' && 'font-bold text-magy-lime-text'
+                  )}
+                >
+                  {t('tasks.filter.projectAll')}
+                  {projectFilter === 'all' && <CheckIcon className="size-4" />}
+                </DropdownMenuItem>
+                {projectOptions.map((project) => (
+                  <DropdownMenuItem
+                    key={project.id}
+                    onClick={() => setProjectFilter(project.id)}
+                    className={cn(
+                      'flex items-center justify-between gap-2 cursor-pointer',
+                      projectFilter === project.id && 'font-bold text-magy-lime-text'
+                    )}
+                  >
+                    {project.emoji} {project.name}
+                    {projectFilter === project.id && <CheckIcon className="size-4" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
       </div>
 
       {visibleTasks.length === 0 ? (

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useAuthStore } from './store/useAuthStore';
+import { AuthModule, VerifyEmailScreen } from './modules/auth';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { TasksModule } from './modules/tasks';
@@ -27,6 +29,13 @@ function App() {
   const accentColor = useSettingsStore((state) => state.accentColor);
   const themeMode = useSettingsStore((state) => state.themeMode);
   const modules = useModuleStore((state) => state.modules);
+  const authStatus = useAuthStore((state) => state.status);
+  const authUser = useAuthStore((state) => state.user);
+  const initAuth = useAuthStore((state) => state.initAuth);
+
+  useEffect(() => {
+    initAuth();
+  }, [initAuth]);
 
   // If the currently open module gets disabled in Settings, fall back to Tasks.
   // Adjusting state during render (React-recommended), not inside an effect.
@@ -69,6 +78,21 @@ function App() {
       );
     };
   }, [accentColor, themeMode]);
+
+  // Auth gate: Firebase unconfigured → app runs as before; otherwise require a verified account.
+  if (authStatus === 'loading') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-magy-bg text-magy-muted">
+        {''}
+      </div>
+    );
+  }
+  if (authStatus === 'ready' && !authUser) {
+    return <AuthModule />;
+  }
+  if (authStatus === 'ready' && authUser && !authUser.emailVerified) {
+    return <VerifyEmailScreen />;
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-magy-bg font-body">
