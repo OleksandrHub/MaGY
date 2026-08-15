@@ -12,11 +12,14 @@ export interface SettingsState {
   /** After how many postpones to suggest decomposition. */
   postponeThreshold: number;
   autoArchiveCompleted: boolean;
+  /** Beginner mode: show onboarding tips and guides (Pro mode hides them). */
+  guidedMode: boolean;
   setUserName: (name: string) => void;
   setAccentColor: (color: AccentColor) => void;
   setThemeMode: (mode: ThemeMode) => void;
   setPostponeThreshold: (threshold: number) => void;
   toggleAutoArchive: () => void;
+  setGuidedMode: (enabled: boolean) => void;
   exportData: () => void;
   importData: (jsonString: string) => boolean;
   clearAllData: () => void;
@@ -30,12 +33,14 @@ export const useSettingsStore = create<SettingsState>()(
       themeMode: 'dark',
       postponeThreshold: 2,
       autoArchiveCompleted: false,
+      guidedMode: true,
 
       setUserName: (name) => set({ userName: name }),
       setAccentColor: (color) => set({ accentColor: color }),
       setThemeMode: (mode) => set({ themeMode: mode }),
       setPostponeThreshold: (threshold) => set({ postponeThreshold: threshold }),
       toggleAutoArchive: () => set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
+      setGuidedMode: (enabled) => set({ guidedMode: enabled }),
 
       // Exports all persisted app data as a JSON file.
       // Note: {...localStorage} yields only indices, not key/value pairs.

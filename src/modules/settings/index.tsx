@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSettingsStore, type AccentColor, type ThemeMode } from './store/useSettingsStore';
 import { useModuleStore } from '../../store/useModulesStore';
+import { useTaskStore } from '../../store/useTaskStore';
 import { useI18nStore, useT } from '../../i18n/useI18nStore';
 import type { Language } from '../../i18n/translations';
 import type { ModuleKey } from '../../types/modules';
@@ -52,6 +53,8 @@ export const SettingsModule: React.FC = () => {
     setPostponeThreshold,
     autoArchiveCompleted,
     toggleAutoArchive,
+    guidedMode,
+    setGuidedMode,
     exportData,
     importData,
     clearAllData,
@@ -62,6 +65,33 @@ export const SettingsModule: React.FC = () => {
   const modules = useModuleStore((state) => state.modules);
   const toggleModule = useModuleStore((state) => state.toggleModule);
   const t = useT();
+
+  // Exports tasks as a CSV file (for spreadsheets) without touching other data.
+  const exportTasksCsv = () => {
+    const tasks = useTaskStore.getState().tasks;
+    const escape = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const rows = [
+      ['id', 'title', 'type', 'priority', 'dueDate', 'status', 'subtasks'].join(','),
+      ...tasks.map((task) =>
+        [
+          task.id,
+          escape(task.title),
+          task.type,
+          task.priority,
+          task.dueDate ?? '',
+          task.isCompleted ? 'completed' : 'active',
+          escape(task.subtasks.map((st) => st.title).join(' | ')),
+        ].join(',')
+      ),
+    ];
+    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `magy-tasks-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -235,6 +265,16 @@ export const SettingsModule: React.FC = () => {
                 onCheckedChange={toggleAutoArchive}
               />
             </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-magy-text">
+                {t('settings.tasks.guidedMode')}
+              </span>
+              <Switch
+                checked={guidedMode}
+                onCheckedChange={setGuidedMode}
+              />
+            </div>
           </CardContent>
         </Card>
 
@@ -288,6 +328,13 @@ export const SettingsModule: React.FC = () => {
                   className="hidden"
                 />
               </label>
+
+              <Button
+                onClick={exportTasksCsv}
+                className="bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! font-bold"
+              >
+                {t('settings.backup.exportCsv')}
+              </Button>
 
               <Button
                 onClick={clearAllData}

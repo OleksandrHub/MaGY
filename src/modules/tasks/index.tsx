@@ -10,7 +10,7 @@ import { todayDateString } from './dateUtils';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { CheckIcon, ChevronDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react';
 
 type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue' | 'unscheduled';
 type TaskSort = 'created' | 'dueDate' | 'priority';
@@ -80,9 +80,11 @@ const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
 export const TasksModule: React.FC = () => {
   const { tasks } = useTaskStore();
   const autoArchiveCompleted = useSettingsStore((state) => state.autoArchiveCompleted);
+  const guidedMode = useSettingsStore((state) => state.guidedMode);
   const t = useT();
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sort, setSort] = useState<TaskSort>('created');
+  const [tipDismissed, setTipDismissed] = useState(false);
 
   const visibleTasks = useMemo(
     () =>
@@ -102,6 +104,20 @@ export const TasksModule: React.FC = () => {
     <div>
       <h2 className="text-2xl font-heading text-magy-lime-text mb-6">
         {t('tasks.title')}
+
+      {guidedMode && !tipDismissed && (
+        <div className="mb-4 p-3 bg-magy-surface-2 border border-magy-border rounded-lg text-xs text-magy-muted flex items-center justify-between gap-2">
+          <span>💡 {t('tasks.tip')}</span>
+          <button
+            type="button"
+            onClick={() => setTipDismissed(true)}
+            aria-label={t('tasks.tip.dismiss')}
+            className="shrink-0 cursor-pointer text-magy-muted hover:text-magy-text"
+          >
+            <XIcon size={14} />
+          </button>
+        </div>
+      )}
       </h2>
 
       <CreateTaskModal />

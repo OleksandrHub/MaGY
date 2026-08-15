@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { Task, TaskType, TaskPriority, HabitRule } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
-import { toDateString } from '../modules/tasks/dateUtils';
+import { addDays, toDateString } from '../modules/tasks/dateUtils';
 
 interface TaskState {
   tasks: Task[];
@@ -27,6 +27,8 @@ interface TaskState {
     updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule'>>
   ) => void;
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
+  /** Moves a subtask to a concrete index (drag-and-drop). */
+  moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
 }
 
 export const useTaskStore = create<TaskState>()(
@@ -79,9 +81,20 @@ export const useTaskStore = create<TaskState>()(
           // A HABIT with a formula: complete the current occurrence and clone it
           // to the next date computed by the Frequency Formula Engine.
           if (target.type === 'HABIT' && target.habitRule && !target.isCompleted) {
+            const today = toDateString(new Date());
+            const yesterday = toDateString(addDays(new Date(), -1));
+            // Streak continues only when the habit was completed yesterday.
+            const streak =
+              target.lastCompletedDate === yesterday ? (target.streak ?? 0) + 1 : 1;
             const completedCount = (target.completionCount ?? 0) + 1;
             const next = computeNextDueDate(target.habitRule, new Date(), target.completionCount ?? 0);
-            const completed = { ...target, isCompleted: true, completionCount: completedCount };
+            const completed = {
+              ...target,
+              isCompleted: true,
+              completionCount: completedCount,
+              streak,
+              lastCompletedDate: today,
+            };
             const tasks = state.tasks.map((task) => (task.id === taskId ? completed : task));
 
             if (next) {
@@ -91,6 +104,8 @@ export const useTaskStore = create<TaskState>()(
                 isCompleted: false,
                 dueDate: toDateString(next),
                 completionCount: completedCount,
+                streak,
+                lastCompletedDate: today,
                 postponeCount: 0,
                 createdAt: new Date().toISOString(),
               };
@@ -202,6 +217,26 @@ export const useTaskStore = create<TaskState>()(
             const reordered = [...task.subtasks];
             const [moved] = reordered.splice(index, 1);
             reordered.splice(targetIndex, 0, moved);
+
+            return {
+              ...task,
+              subtasks: reordered.map((st, i) => ({ ...st, order: i + 1 })),
+            };
+          }),
+        })),
+
+      moveSubtaskToIndex: (taskId, subtaskId, targetIndex) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) => {
+            if (task.id !== taskId) return task;
+
+            const index = task.subtasks.findIndex((st) => st.id === subtaskId);
+            if (index === -1) return task;
+
+            const reordered = [...task.subtasks];
+            const [moved] = reordered.splice(index, 1);
+            const clamped = Math.max(0, Math.min(targetIndex, reordered.length));
+            reordered.splice(clamped, 0, moved);
 
             return {
               ...task,

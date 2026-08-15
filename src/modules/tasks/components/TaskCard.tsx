@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { Task, TaskPriority } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { EditTaskModal } from './EditTaskModal';
@@ -39,13 +39,14 @@ interface TaskCardProps {
 }
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
-  const { toggleTask, toggleSubtask, postponeTask, moveSubtask, dismissDecomposeHint } = useTaskStore();
+  const { toggleTask, toggleSubtask, postponeTask, moveSubtask, moveSubtaskToIndex, dismissDecomposeHint } = useTaskStore();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
   const t = useT();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
   const [eventCompleteOpen, setEventCompleteOpen] = useState(false);
+  const draggedSubtaskId = useRef<string | null>(null);
 
   const today = todayDateString();
   const isOverdue = task.dueDate ? task.dueDate < today : false;
@@ -121,6 +122,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               {habitRuleLabel(task.habitRule)}
             </Badge>
           )}
+          {task.streak && task.streak >= 2 && (
+            <Badge className="bg-magy-warning! text-magy-dark-bg! font-bold" title={t('task.streak.title', { count: task.streak })}>
+              🔥 {task.streak}
+            </Badge>
+          )}
           <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
             {t(TYPE_LABELS[task.type])}
           </Badge>
@@ -132,7 +138,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
       <CardContent>
         {task.subtasks.length > 0 && (
-          <div className="mt-4">
+          <div className="mt-4" onDragOver={(e) => e.preventDefault()}>
             <div className="flex items-center justify-between mb-1.5 text-[11px] text-magy-muted">
               <span>
                 {t('task.subtasks.done', {
@@ -165,7 +171,25 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               const canMoveDown = index < task.subtasks.length - 1;
 
               return (
-                <div key={st.id} className="flex items-center gap-2">
+                <div
+                  key={st.id}
+                  draggable
+                  onDragStart={() => {
+                    draggedSubtaskId.current = st.id;
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                  }}
+                  onDrop={() => {
+                    if (draggedSubtaskId.current && draggedSubtaskId.current !== st.id) {
+                      moveSubtaskToIndex(task.id, draggedSubtaskId.current, index);
+                    }
+                    draggedSubtaskId.current = null;
+                  }}
+                  className="flex items-center gap-2 rounded-md hover:bg-magy-surface-hover/40 px-1 -mx-1 cursor-grab active:cursor-grabbing transition-colors duration-200"
+                >
+                  <GripVerticalIcon className="size-4 shrink-0 text-magy-muted" />
                   <Checkbox
                     checked={st.isCompleted}
                     disabled={isLocked}

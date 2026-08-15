@@ -32,7 +32,7 @@ export const Masonry: React.FC<MasonryProps> = ({
   const [columnCount, setColumnCount] = useState(1);
   const [layout, setLayout] = useState<number[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const layoutRef = useRef<number[]>([]);
+  const layoutRef = useRef<{ count: number; assignment: number[] }>({ count: 1, assignment: [] });
 
   useEffect(() => {
     const compute = () => {
@@ -51,6 +51,7 @@ export const Masonry: React.FC<MasonryProps> = ({
     const el = containerRef.current;
     if (!el || items.length === 0) return;
     const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-masonry-item]'));
+    if (cards.length !== items.length) return;
     // Cards appear in column order in the DOM, so map each measured height
     // back to its item via the stable data-masonry-index attribute.
     const heights: number[] = [];
@@ -63,9 +64,12 @@ export const Masonry: React.FC<MasonryProps> = ({
       colHeights[col] += height;
       return col;
     });
-    const changed = assignment.some((col, i) => col !== layoutRef.current[i]);
+    const prev = layoutRef.current;
+    const changed =
+      prev.count !== columnCount ||
+      assignment.some((col, i) => col !== prev.assignment[i]);
     if (changed) {
-      layoutRef.current = assignment;
+      layoutRef.current = { count: columnCount, assignment };
       setLayout(assignment);
     }
   }, [columnCount, items.length]);
@@ -83,8 +87,11 @@ export const Masonry: React.FC<MasonryProps> = ({
     return () => observer.disconnect();
   }, [applyMasonry]);
 
-  // Before the first measurement, distribute round-robin so cards exist in the DOM.
-  const effective = layout.length === items.length ? layout : items.map((_, i) => i % columnCount);
+  // Before the first measurement (or after a column-count change), distribute
+  // round-robin so every card exists in the DOM for measuring.
+  const layoutValid =
+    layout.length === items.length && layout.every((col) => col < columnCount);
+  const effective = layoutValid ? layout : items.map((_, i) => i % columnCount);
 
   return (
     <div ref={containerRef} className={`flex items-start gap-6 ${className ?? ''}`}>

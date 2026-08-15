@@ -33,6 +33,10 @@ export interface Task {
   habitRule?: HabitRule;
   /** Completion counter (needed by the progressive 2n formula). */
   completionCount?: number;
+  /** Consecutive-days counter shown on habit cards (🔥). */
+  streak?: number;
+  /** Date (YYYY-MM-DD) the habit was last completed, for streak continuity. */
+  lastCompletedDate?: string;
   /** True once the user dismissed the decompose suggestion for this task. */
   decomposeHintDismissed?: boolean;
   isCompleted: boolean;
