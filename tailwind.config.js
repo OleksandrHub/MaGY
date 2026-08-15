@@ -24,7 +24,7 @@ export default {
         }
       },
       fontFamily: {
-        heading: ['Rubik Mono One', 'sans-serif'],
+        heading: ['JetBrains Mono', 'monospace', 'sans-serif'],
         body: ['Comfortaa', 'cursive', 'sans-serif'],
       }
     },

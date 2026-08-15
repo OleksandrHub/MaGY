@@ -18,6 +18,16 @@ export const translations: Record<Language, Record<string, string>> = {
     'modules.analytics': 'Аналітика',
     'modules.blog': 'Блог',
     'placeholder.underDevelopment': 'Модуль у розробці — скоро буде доступний.',
+    'placeholder.planned': 'Що планується',
+    'placeholder.notice': 'Поки модуль у розробці, ти можеш користуватись іншими модулями — Задачі, Проєкти та Налаштування вже працюють.',
+    'placeholder.features.dashboard': ['Фокус дня (Today)\u2019s Focus', 'Активні проєкти з прогресом', 'Міні-календар та події', 'Прогрес тижня'].join('\n'),
+    'placeholder.features.calendar': ['Перегляди: місяць / тиждень / день', 'Перенесення задач між днями', 'Дедлайни та події на календарі', 'Швидке створення задач на дату'].join('\n'),
+    'placeholder.features.pomodoro': ['Класичні 25/5/15 хвилин', 'Гнучкі налаштування сесій', 'Прив\'язка до задачі чи підзадачі', 'Статистика фокус-часу'].join('\n'),
+    'placeholder.features.notes': ['Швидкий текстовий редактор', 'Прив\'язка нотаток до проєктів', 'Пошук по нотатках', 'Списки та чекбокси'].join('\n'),
+    'placeholder.features.goals': ['Довгострокові цілі (рік / квартал)', 'Зв\'язок цілей із проєктами', 'Відстеження прогресу', 'Мотиваційні етапи'].join('\n'),
+    'placeholder.features.budget': ['Доходи та витрати', 'Бюджети за категоріями', 'Податковий календар', 'Звіти за місяць'].join('\n'),
+    'placeholder.features.analytics': ['Графіки продуктивності', 'Баланс категорій', 'Фокус-години за тиждень', 'Виконані задачі за період'].join('\n'),
+    'placeholder.features.blog': ['Публікації та статті', 'Чернетки й редагування', 'Категорії та теги', 'Історія публікацій'].join('\n'),
 
     // Tasks module
     'tasks.title': 'Задачі та Підзадачі',
@@ -268,6 +278,16 @@ export const translations: Record<Language, Record<string, string>> = {
     'modules.analytics': 'Analytics',
     'modules.blog': 'Blog',
     'placeholder.underDevelopment': 'Module under development — coming soon.',
+    'placeholder.planned': 'What\'s planned',
+    'placeholder.notice': 'While this module is in development, you can use the others — Tasks, Projects and Settings already work.',
+    'placeholder.features.dashboard': ['Today\'s Focus', 'Active projects with progress', 'Mini calendar & events', 'Weekly progress'].join('\n'),
+    'placeholder.features.calendar': ['Views: month / week / day', 'Drag tasks between days', 'Deadlines & events on the calendar', 'Quick task creation by date'].join('\n'),
+    'placeholder.features.pomodoro': ['Classic 25/5/15 minutes', 'Flexible session settings', 'Bind to a task or subtask', 'Focus time stats'].join('\n'),
+    'placeholder.features.notes': ['Quick text editor', 'Link notes to projects', 'Search across notes', 'Lists & checkboxes'].join('\n'),
+    'placeholder.features.goals': ['Long-term goals (year / quarter)', 'Goals linked to projects', 'Progress tracking', 'Motivational milestones'].join('\n'),
+    'placeholder.features.budget': ['Income & expenses', 'Budgets by category', 'Tax calendar', 'Monthly reports'].join('\n'),
+    'placeholder.features.analytics': ['Productivity charts', 'Category balance', 'Weekly focus hours', 'Completed tasks by period'].join('\n'),
+    'placeholder.features.blog': ['Posts & articles', 'Drafts and editing', 'Categories & tags', 'Publication history'].join('\n'),
 
     // Tasks module
     'tasks.title': 'Tasks & Subtasks',

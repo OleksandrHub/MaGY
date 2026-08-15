@@ -36,7 +36,7 @@
   --gradient-blue-chart: linear-gradient(180deg, #60A5FA 0%, rgba(96, 165, 250, 0) 100%);
 
   /* --- ШРИФТИ З LAB 9 --- */
-  --font-heading: 'Rubik Mono One', sans-serif;
+  --font-heading: 'JetBrains Mono', monospace, sans-serif;
   --font-body: 'Comfortaa', cursive, sans-serif;
 
   /* --- SHADCN INTEGRATION VARIABLES --- */
@@ -65,7 +65,7 @@
 
 /* Прив'язуємо шрифти в Tailwind Theme */
 @theme inline {
-  --font-heading: 'Rubik Mono One', sans-serif;
+  --font-heading: 'JetBrains Mono', monospace, sans-serif;
   --font-sans: 'Comfortaa', cursive, sans-serif;
 }
 

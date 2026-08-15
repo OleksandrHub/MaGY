@@ -2,7 +2,7 @@
 
 /* Tokens that Tailwind v4 turns into utilities (text-magy-*, bg-magy-*, font-heading, ...) */
 @theme inline {
-  --font-heading: 'Rubik Mono One', sans-serif;
+  --font-heading: 'JetBrains Mono', monospace, sans-serif;
   --font-body: 'Comfortaa', cursive, sans-serif;
   --font-sans: 'Comfortaa', cursive, sans-serif;
 
@@ -181,6 +181,6 @@
   h1,
   h2,
   h3 {
-    font-family: 'Rubik Mono One', sans-serif;
+    font-family: 'JetBrains Mono', monospace, sans-serif;
   }
 }

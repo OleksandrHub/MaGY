@@ -26,7 +26,7 @@
 ## 🛠️ Технологічний стек
 
 - **Frontend:** React + TypeScript + Vite
-- **Styling:** CSS Variables / Custom UI Kit (Rubik Mono One + Comfortaa)
+- **Styling:** CSS Variables / Custom UI Kit (JetBrains Mono + Comfortaa)
 - **Architecture:** Local-First (IndexedDB / Sync Engine), Responsive Web (PWA)
 - **Data Mobility:** Експорт та імпорт у JSON / CSV
 
