@@ -27,12 +27,12 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#1E1E1E] border border-[#333] text-magy-light-text font-body max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-heading text-magy-error">
+          <DialogTitle className="text-lg font-heading text-magy-error-text">
             Видалити задачу?
           </DialogTitle>
-          <DialogDescription className="text-gray-400 text-sm">
+          <DialogDescription className="text-magy-muted text-sm">
             Задача «{task.title}» та всі її підзадачі будуть видалені безповоротно. Цю дію неможливо
             скасувати.
           </DialogDescription>
@@ -42,7 +42,7 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
           <Button
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-gray-400 hover:text-magy-light-text"
+            className="text-magy-muted hover:text-magy-text"
           >
             Скасувати
           </Button>

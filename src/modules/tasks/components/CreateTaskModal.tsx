@@ -63,9 +63,9 @@ export const CreateTaskModal: React.FC = () => {
         }
       />
 
-      <DialogContent className="bg-[#1E1E1E] border border-[#333] text-magy-light-text font-body max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl font-heading text-magy-lime-primary">
+          <DialogTitle className="text-xl font-heading text-magy-lime-text">
             Створити задачу
           </DialogTitle>
         </DialogHeader>
@@ -73,23 +73,23 @@ export const CreateTaskModal: React.FC = () => {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
           {/* Назва задачі */}
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Назва задачі</label>
+            <label className="text-xs text-magy-muted mb-1 block">Назва задачі</label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Наприклад: Підготувати звіт за Q3"
-              className="bg-[#2C2C2C] border-[#444] text-magy-light-text focus:border-magy-violet-primary"
+              className="bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary"
             />
           </div>
 
           {/* Тип та Пріоритет */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Тип задачі</label>
+              <label className="text-xs text-magy-muted mb-1 block">Тип задачі</label>
               <select
                 value={type}
                 onChange={(e) => handleTypeChange(e.target.value as TaskType)}
-                className="w-full bg-[#2C2C2C] border border-[#444] rounded-md p-2 text-sm text-magy-light-text"
+                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
               >
                 <option value="ONE_TIME">Одноразова</option>
                 <option value="EVENT_TRIGGERED">Повторювана (Event)</option>
@@ -98,11 +98,11 @@ export const CreateTaskModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Пріоритет</label>
+              <label className="text-xs text-magy-muted mb-1 block">Пріоритет</label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className="w-full bg-[#2C2C2C] border border-[#444] rounded-md p-2 text-sm text-magy-light-text"
+                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
               >
                 <option value="LOW">Низький</option>
                 <option value="MEDIUM">Середній</option>
@@ -118,21 +118,21 @@ export const CreateTaskModal: React.FC = () => {
 
           {/* Дедлайн (кастомний календар) */}
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Дедлайн (необов'язково)</label>
+            <label className="text-xs text-magy-muted mb-1 block">Дедлайн (необов'язково)</label>
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full justify-start bg-[#2C2C2C] border-[#444] text-magy-light-text hover:bg-[#333] hover:text-magy-light-text font-body font-normal"
+                  className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
                 >
-                  <CalendarIcon className="text-magy-lime-primary" />
+                  <CalendarIcon className="text-magy-lime-text" />
                   {dueDate ? formatDateString(dueDate) : 'Обрати дату'}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
                 align="start"
-                className="w-72 bg-[#1E1E1E] border border-[#333] text-magy-light-text p-2"
+                className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
               >
                 <Calendar
                   mode="single"
@@ -150,7 +150,7 @@ export const CreateTaskModal: React.FC = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => setDueDate(undefined)}
-                    className="w-full text-magy-teal-primary hover:text-teal-300"
+                    className="w-full text-magy-teal-text hover:text-magy-teal-text"
                   >
                     Очистити дату
                   </Button>
@@ -161,7 +161,7 @@ export const CreateTaskModal: React.FC = () => {
 
           {/* Послідовні підзадачі */}
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">
+            <label className="text-xs text-magy-muted mb-1 block">
               Підзадачі (послідовні кроки)
             </label>
             {subtasks.map((st, index) => (
@@ -170,7 +170,7 @@ export const CreateTaskModal: React.FC = () => {
                 value={st}
                 onChange={(e) => handleSubtaskChange(index, e.target.value)}
                 placeholder={`Крок ${index + 1}`}
-                className="bg-[#2C2C2C] border-[#444] text-magy-light-text text-sm mb-2"
+                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm mb-2"
               />
             ))}
             <Button
@@ -178,7 +178,7 @@ export const CreateTaskModal: React.FC = () => {
               variant="ghost"
               size="sm"
               onClick={handleAddSubtaskInput}
-              className="text-magy-teal-primary text-xs hover:text-teal-300 p-0 h-auto"
+              className="text-magy-teal-text text-xs hover:text-magy-teal-text p-0 h-auto"
             >
               + Додати крок
             </Button>

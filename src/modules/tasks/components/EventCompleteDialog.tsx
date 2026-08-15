@@ -35,12 +35,12 @@ export const EventCompleteDialog: React.FC<EventCompleteDialogProps> = ({ task, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#1E1E1E] border border-[#333] text-magy-light-text font-body max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-heading text-magy-teal-primary">
+          <DialogTitle className="text-lg font-heading text-magy-teal-text">
             Подію виконано ✅
           </DialogTitle>
-          <DialogDescription className="text-gray-400 text-sm">
+          <DialogDescription className="text-magy-muted text-sm">
             «{task.title}» повторюється за подією. Оберіть дату наступного виконання або залиште
             задачу в «Незапланованих».
           </DialogDescription>
@@ -49,21 +49,21 @@ export const EventCompleteDialog: React.FC<EventCompleteDialogProps> = ({ task, 
         <Calendar
           mode="single"
           onSelect={handlePickDate}
-          className="bg-[#2C2C2C] rounded-md border border-[#333]"
+          className="bg-magy-surface-2 rounded-md border border-magy-border"
         />
 
         <DialogFooter>
           <Button
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="text-gray-400 hover:text-magy-light-text"
+            className="text-magy-muted hover:text-magy-text"
           >
             Скасувати
           </Button>
           <Button
             variant="outline"
             onClick={handleLeaveUnscheduled}
-            className="border-magy-violet-primary/50 text-magy-violet-secondary hover:bg-[#333] hover:text-magy-light-text"
+            className="border-magy-violet-primary/50 text-magy-violet-secondary-text hover:bg-magy-surface-hover hover:text-magy-text"
           >
             Залишити в незапланованих
           </Button>

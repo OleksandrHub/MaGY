@@ -1,5 +1,44 @@
 @import "tailwindcss";
 
+/* Токени, з яких Tailwind v4 генерує утиліти (text-magy-*, bg-magy-*, font-heading, ...) */
+@theme inline {
+  --font-heading: 'Rubik Mono One', sans-serif;
+  --font-body: 'Comfortaa', cursive, sans-serif;
+  --font-sans: 'Comfortaa', cursive, sans-serif;
+
+  --color-magy-dark-bg: var(--color-dark-bg);
+  --color-magy-light-bg: var(--color-light-bg);
+  --color-magy-dark-text: var(--color-dark-text);
+  --color-magy-light-text: var(--color-light-text);
+  --color-magy-lime-primary: var(--color-lime-primary);
+  --color-magy-lime-secondary: var(--color-lime-secondary);
+  --color-magy-violet-primary: var(--color-violet-primary);
+  --color-magy-violet-secondary: var(--color-violet-secondary);
+  --color-magy-teal-primary: var(--color-teal-primary);
+  --color-magy-teal-secondary: var(--color-teal-secondary);
+  --color-magy-error: var(--color-error);
+  --color-magy-info: var(--color-info);
+  --color-magy-warning: var(--color-warning);
+  --color-magy-success: var(--color-success);
+
+  /* Семантичні поверхні (перемикаються темою dark/light) */
+  --color-magy-bg: var(--magy-bg);
+  --color-magy-surface: var(--magy-surface);
+  --color-magy-surface-2: var(--magy-surface-2);
+  --color-magy-surface-hover: var(--magy-surface-hover);
+  --color-magy-border: var(--magy-border);
+  --color-magy-text: var(--magy-text);
+  --color-magy-muted: var(--magy-muted);
+
+  /* Текстові варіанти акцентних/статусних кольорів (контраст ≥ 4.5:1 на поверхнях) */
+  --color-magy-lime-text: var(--color-lime-text);
+  --color-magy-violet-text: var(--color-violet-text);
+  --color-magy-violet-secondary-text: var(--color-violet-secondary-text);
+  --color-magy-teal-text: var(--color-teal-text);
+  --color-magy-error-text: var(--color-error-text);
+  --color-magy-warning-text: var(--color-warning-text);
+}
+
 @layer base {
   :root {
     --color-dark-bg: #2C2C2C;
@@ -12,15 +51,97 @@
     --color-lime-secondary: #A1C938;
     --color-teal-primary: #1ABC9C;
     --color-teal-secondary: #48C9B0;
-    --font-heading: 'Rubik Mono One', sans-serif;
-    --font-body: 'Comfortaa', cursive, sans-serif;
+    --color-error: #FFCACA;
+    --color-info: #0EA5E9;
+    --color-warning: #FDE88A;
+    --color-success: #9BFCD0;
+
+    /* Текстові варіанти (у темній темі = самі фірмові кольори, контраст на тёмному високий) */
+    --color-lime-text: #C7EA46;
+    --color-violet-text: #BF7CE8;
+    --color-violet-secondary-text: #E4B6FF;
+    --color-teal-text: #1ABC9C;
+    --color-error-text: #FFCACA;
+    --color-warning-text: #FDE88A;
+
+    /* Семантичні поверхні — темна тема за замовчуванням */
+    --magy-bg: #2C2C2C;
+    --magy-surface: #1E1E1E;
+    --magy-surface-2: #2C2C2C;
+    --magy-surface-hover: #333333;
+    --magy-border: #444444;
+    --magy-text: #F5F5F5;
+    --magy-muted: #9CA3AF;
+
+    /* Shadcn — темна тема за замовчуванням */
+    --background: oklch(0.205 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.85 0.18 120);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --destructive-foreground: oklch(0.985 0 0);
+    --border: oklch(1 0 0 / 15%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.75 0.18 120);
+    --radius: 0.625rem;
+  }
+
+  /* Світла тема: клас на <html> — діє і на портали (модалки, popover) */
+  .light {
+    --magy-bg: #FAFAFA;
+    --magy-surface: #FFFFFF;
+    --magy-surface-2: #F5F5F7;
+    --magy-surface-hover: #E4E4E7;
+    --magy-border: #D4D4D8;
+    --magy-text: #27272A;
+    --magy-muted: #6B7280;
+
+    /* Текстові варіанти — темніші відтінки, щоб контраст на білому був ≥ 4.5:1.
+       Фонові фірмові/статусні кольори (--color-lime-primary тощо) лишаються
+       незмінними в обох темах — на них темний текст уже контрастний. */
+    --color-lime-text: #4D7C0F;
+    --color-violet-text: #6D28D9;
+    --color-violet-secondary-text: #7C3AED;
+    --color-teal-text: #0F766E;
+    --color-error-text: #DC2626;
+    --color-warning-text: #B45309;
+
+    /* Shadcn — світла тема */
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.45 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --destructive-foreground: oklch(0.985 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --primary: oklch(0.75 0.18 120);
+    --primary-foreground: oklch(0.205 0 0);
   }
 
   body {
     margin: 0;
     padding: 0;
-    background-color: #2C2C2C;
-    color: #F5F5F5;
+    background-color: var(--magy-bg);
+    color: var(--magy-text);
     font-family: 'Comfortaa', cursive, sans-serif;
   }
 

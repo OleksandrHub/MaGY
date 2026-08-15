@@ -73,7 +73,7 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
 
   return (
     <div>
-      <label className="text-xs text-gray-400 mb-1 block">Формула повторення (Habit)</label>
+      <label className="text-xs text-magy-muted mb-1 block">Формула повторення (Habit)</label>
       <select
         value={habitRule?.formulaType ?? ''}
         onChange={(e) =>
@@ -81,7 +81,7 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
             ? onChange(undefined)
             : handleFormulaTypeChange(e.target.value as HabitFormulaType)
         }
-        className="w-full bg-[#2C2C2C] border border-[#444] rounded-md p-2 text-sm text-magy-light-text"
+        className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
       >
         <option value="">Без формули</option>
         {HABIT_FORMULA_OPTIONS.map((option) => (
@@ -93,22 +93,22 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
 
       {habitRule?.formulaType === 'EVERY_N_DAYS' && (
         <div className="mt-2 flex items-center gap-2">
-          <span className="text-xs text-gray-400">Кожні</span>
+          <span className="text-xs text-magy-muted">Кожні</span>
           <DraftNumberInput
             value={habitRule.intervalValue ?? 1}
             min={1}
             max={365}
             onChange={(value) => onChange({ ...habitRule, intervalValue: value })}
-            className="w-20 bg-[#2C2C2C] border-[#444] text-magy-light-text text-sm text-center"
+            className="w-20 bg-magy-surface-2 border-magy-border text-magy-text text-sm text-center"
           />
-          <span className="text-xs text-gray-400">
-            днів <span className="text-gray-500">(n + X)</span>
+          <span className="text-xs text-magy-muted">
+            днів <span className="text-magy-muted">(n + X)</span>
           </span>
         </div>
       )}
 
       {habitRule?.formulaType === 'PROGRESSIVE_2N' && (
-        <p className="mt-2 text-[11px] text-gray-400">
+        <p className="mt-2 text-[11px] text-magy-muted">
           Інтервал подвоюється після кожного виконання: через 1, 2, 4, 8 днів…
         </p>
       )}
@@ -127,7 +127,7 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
                     'px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer border',
                     active
                       ? 'bg-magy-lime-primary text-magy-dark-bg border-magy-lime-primary'
-                      : 'bg-[#2C2C2C] text-gray-400 border-[#444] hover:text-magy-light-text'
+                      : 'bg-magy-surface-2 text-magy-muted border-magy-border hover:text-magy-text'
                   )}
                 >
                   {weekday.short}
@@ -136,22 +136,22 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
             })}
           </div>
           {noWeekdays && (
-            <p className="mt-1.5 text-[11px] text-magy-error">Оберіть хоча б один день тижня</p>
+            <p className="mt-1.5 text-[11px] text-magy-error-text">Оберіть хоча б один день тижня</p>
           )}
         </div>
       )}
 
       {habitRule?.formulaType === 'MONTHLY' && (
         <div className="mt-2 flex items-center gap-2">
-          <span className="text-xs text-gray-400">Щомісяця</span>
+          <span className="text-xs text-magy-muted">Щомісяця</span>
           <DraftNumberInput
             value={habitRule.dayOfMonth ?? 1}
             min={1}
             max={31}
             onChange={(value) => onChange({ ...habitRule, dayOfMonth: value })}
-            className="w-20 bg-[#2C2C2C] border-[#444] text-magy-light-text text-sm text-center"
+            className="w-20 bg-magy-surface-2 border-magy-border text-magy-text text-sm text-center"
           />
-          <span className="text-xs text-gray-400">числа</span>
+          <span className="text-xs text-magy-muted">числа</span>
         </div>
       )}
     </div>

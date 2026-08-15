@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Task } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { addDays, toDateString, todayDateString, formatShortDateString } from '../dateUtils';
 import { habitRuleLabel } from '../habitRule';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -26,6 +27,7 @@ interface TaskCardProps {
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const { toggleTask, toggleSubtask, postponeTask, moveSubtask } = useTaskStore();
+  const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
@@ -45,7 +47,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   };
 
   return (
-    <Card className="bg-[#1E1E1E] border border-[#333] text-magy-light-text mb-4 shadow-md">
+    <Card className="bg-magy-surface border border-magy-border text-magy-text mb-4 shadow-md">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <div className="flex items-center gap-3 min-w-0">
           <Checkbox
@@ -54,7 +56,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             className="border-magy-violet-primary data-[state=checked]:bg-magy-lime-primary data-[state=checked]:text-magy-dark-bg"
           />
           <CardTitle
-            className={`text-lg font-body break-words ${task.isCompleted ? 'line-through text-gray-500' : 'text-magy-light-text'
+            className={`text-lg font-body break-words ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
               }`}
           >
             {task.title}
@@ -69,7 +71,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                   ? 'bg-magy-error text-magy-dark-bg font-bold'
                   : !task.isCompleted && isDueToday
                     ? 'bg-magy-lime-primary text-magy-dark-bg font-bold'
-                    : 'bg-[#333] text-gray-300 border border-magy-violet-primary/40'
+                    : 'bg-magy-surface-2 text-magy-muted border border-magy-violet-primary/40'
               }
             >
               {isOverdue && !task.isCompleted ? '⚠️ ' : ''}
@@ -93,7 +95,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             size="icon-sm"
             onClick={() => setEditOpen(true)}
             aria-label="Редагувати задачу"
-            className="text-gray-400 hover:text-magy-lime-primary"
+            className="text-magy-muted hover:text-magy-lime-text"
           >
             <PencilIcon />
           </Button>
@@ -102,7 +104,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             size="icon-sm"
             onClick={() => setDeleteOpen(true)}
             aria-label="Видалити задачу"
-            className="text-gray-400 hover:text-magy-error"
+            className="text-magy-muted hover:text-magy-error-text"
           >
             <Trash2Icon />
           </Button>
@@ -127,12 +129,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     onCheckedChange={() => toggleSubtask(task.id, st.id)}
                     className="border-magy-teal-primary data-[state=checked]:bg-magy-teal-primary"
                   />
-                  <span
-                    className={`text-sm font-body flex-1 ${st.isCompleted
-                        ? 'line-through text-gray-500'
+                  <span                      className={`text-sm font-body flex-1 ${st.isCompleted
+                        ? 'line-through text-magy-muted'
                         : isLocked
-                          ? 'text-gray-600 cursor-not-allowed'
-                          : 'text-magy-light-text'
+                          ? 'text-magy-muted cursor-not-allowed'
+                          : 'text-magy-text'
                       }`}
                   >
                     Крок {st.order}: {st.title} {isLocked && '🔒 (Заблоковано)'}
@@ -145,7 +146,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                       disabled={!canMoveUp}
                       onClick={() => moveSubtask(task.id, st.id, 'up')}
                       aria-label={`Перемістити крок «${st.title}» вище`}
-                      className="text-gray-400 hover:text-magy-lime-primary disabled:opacity-30"
+                      className="text-magy-muted hover:text-magy-lime-text disabled:opacity-30"
                     >
                       <ArrowUpIcon />
                     </Button>
@@ -155,7 +156,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                       disabled={!canMoveDown}
                       onClick={() => moveSubtask(task.id, st.id, 'down')}
                       aria-label={`Перемістити крок «${st.title}» нижче`}
-                      className="text-gray-400 hover:text-magy-lime-primary disabled:opacity-30"
+                      className="text-magy-muted hover:text-magy-lime-text disabled:opacity-30"
                     >
                       <ArrowDownIcon />
                     </Button>
@@ -166,8 +167,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           </div>
         )}
 
-        {task.postponeCount >= 2 && !task.isCompleted && (
-          <div className="mt-4 p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning flex items-center justify-between">
+        {task.postponeCount >= postponeThreshold && !task.isCompleted && (
+          <div className="mt-4 p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text flex items-center justify-between">
             <span>💡 Цю задачу відкладено {task.postponeCount} рази. Розбити її на дрібніші кроки?</span>
             <Button size="sm" className="bg-magy-warning text-magy-dark-bg font-bold hover:bg-yellow-400">
               Декомпозувати
@@ -181,14 +182,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-gray-400 hover:text-magy-lime-primary"
+                className="text-magy-muted hover:text-magy-lime-text"
               >
                 Відкласти на дату
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-72 bg-[#1E1E1E] border border-[#333] text-magy-light-text">
+            <PopoverContent className="w-72 bg-magy-surface border border-magy-border text-magy-text">
               <div className="flex flex-col gap-1">
-                <p className="text-xs text-gray-400 mb-1">Перенести задачу на:</p>
+                <p className="text-xs text-magy-muted mb-1">Перенести задачу на:</p>
                 {QUICK_POSTPONE_OPTIONS.map((option) => (
                   <Button
                     key={option.label}
@@ -198,7 +199,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                       postponeTask(task.id, toDateString(addDays(new Date(), option.days)));
                       setPostponeOpen(false);
                     }}
-                    className="justify-start w-full text-magy-light-text hover:text-magy-lime-primary hover:bg-[#333]"
+                    className="justify-start w-full text-magy-text hover:text-magy-lime-text hover:bg-magy-surface-hover"
                   >
                     {option.label}
                   </Button>
@@ -210,11 +211,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
                     postponeTask(task.id, undefined);
                     setPostponeOpen(false);
                   }}
-                  className="justify-start w-full text-magy-violet-secondary hover:text-magy-light-text hover:bg-[#333]"
+                  className="justify-start w-full text-magy-violet-secondary-text hover:text-magy-text hover:bg-magy-surface-hover"
                 >
                   Перенести в незаплановані
                 </Button>
-                <div className="my-2 h-px bg-[#333]" />
+                <div className="my-2 h-px bg-magy-border" />
                 <Calendar
                   mode="single"
                   onSelect={(date) => {
