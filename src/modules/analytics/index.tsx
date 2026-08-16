@@ -5,11 +5,12 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { useGoalStore } from '@/modules/goals/store/useGoalStore';
 import { useModuleStore } from '@/store/useModulesStore';
+import { useBudgetStore, toUAH, formatUAH } from '@/modules/budget/store/useBudgetStore';
 import { goalProgress } from '@/lib/progress';
 import { parseDateString, addDays, toDateString } from '@/modules/tasks/dateUtils';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { BarChart, Donut, ProgressBar } from './charts';
-import { BarChart3Icon, Clock3Icon, CircleGaugeIcon, TargetIcon, TimerIcon, ScaleIcon } from 'lucide-react';
+import { BarChart3Icon, Clock3Icon, CircleGaugeIcon, TargetIcon, TimerIcon, ScaleIcon, WalletIcon } from 'lucide-react';
 
 /** Days of the week in Mon-first order (0 = Monday … 6 = Sunday). */
 const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -34,6 +35,9 @@ export const AnalyticsModule: React.FC = () => {
   const projects = useProjectStore((state) => state.projects);
   const goals = useGoalStore((state) => state.goals);
   const modules = useModuleStore((state) => state.modules);
+  const transactions = useBudgetStore((state) => state.transactions);
+  const wallets = useBudgetStore((state) => state.wallets);
+  const rates = useBudgetStore((state) => state.rates);
 
   /* ---------- 1. Tasks completion rate (Mon–Sun) ---------- */
   /** Completed tasks grouped by the weekday of their completion date. */
@@ -150,7 +154,58 @@ export const AnalyticsModule: React.FC = () => {
   const deviationPct =
     estimatedTotal > 0 ? Math.round(((actualTotal - estimatedTotal) / estimatedTotal) * 100) : 0;
 
-  /* ---------- 5. Goal progress ---------- */
+  /* ---------- 5. Finance (when the Budget module is enabled) ---------- */
+  /** Wallet lookup to convert each transaction into UAH. */
+  const walletById = (id: string) => wallets.find((wallet) => wallet.id === id);
+
+  /** Income and expenses per day over the last 7 days, in UAH. */
+  const cashByDay = last7Days.map((day) => {
+    let income = 0;
+    let expenses = 0;
+    transactions.forEach((tx) => {
+      if (tx.at.slice(0, 10) !== day) return;
+      const uah = toUAH(Math.abs(tx.amount), walletById(tx.walletId)?.currency ?? 'UAH', rates);
+      if (tx.amount >= 0) income += uah;
+      else expenses += uah;
+    });
+    return { income: Math.round(income), expenses: Math.round(expenses) };
+  });
+
+  /** Spending by category this month, in UAH. */
+  const monthKey = toDateString(new Date()).slice(0, 7);
+  const categoryTotals = new Map<string, number>();
+  transactions.forEach((tx) => {
+    if (tx.amount >= 0 || tx.at.slice(0, 7) !== monthKey) return;
+    const uah = toUAH(-tx.amount, walletById(tx.walletId)?.currency ?? 'UAH', rates);
+    categoryTotals.set(tx.category, (categoryTotals.get(tx.category) ?? 0) + uah);
+  });
+  const CATEGORY_COLORS: Record<string, string> = {
+    'finance.category.food': '#C7EA46',
+    'finance.category.coffee': '#BF7CE8',
+    'finance.category.transport': '#1ABC9C',
+    'finance.category.tech': '#60A5FA',
+    'finance.category.entertainment': '#F472B6',
+    'finance.category.health': '#FDE88A',
+    'finance.category.taxes': '#FCA5A5',
+    'finance.category.other': '#A1A1AA',
+  };
+  const categorySlices = [...categoryTotals.entries()].map(([key, value]) => ({
+    label: t(key),
+    value: Math.round(value),
+    color: CATEGORY_COLORS[key] ?? '#A1A1AA',
+  }));
+
+  /** Monthly totals (1st of this month → now), in UAH. */
+  let monthIncome = 0;
+  let monthExpenses = 0;
+  transactions.forEach((tx) => {
+    if (tx.at.slice(0, 7) !== monthKey) return;
+    const uah = toUAH(Math.abs(tx.amount), walletById(tx.walletId)?.currency ?? 'UAH', rates);
+    if (tx.amount >= 0) monthIncome += uah;
+    else monthExpenses += uah;
+  });
+
+  /* ---------- 6. Goal progress ---------- */
   const tasksByProject = (projectId: string) => tasks.filter((task) => task.projectId === projectId);
   const goalRows = goals.map((goal) => ({
     goal,
@@ -163,7 +218,8 @@ export const AnalyticsModule: React.FC = () => {
     totalSessions > 0 ||
     wheelSlices.length > 0 ||
     tracked.length > 0 ||
-    goalRows.length > 0;
+    goalRows.length > 0 ||
+    transactions.length > 0;
 
   const cardClass = 'bg-magy-surface border-magy-border text-magy-text';
   const cardTitleClass = 'text-base font-heading flex items-center gap-2';
@@ -308,6 +364,85 @@ export const AnalyticsModule: React.FC = () => {
               )}
             </CardContent>
           </Card>
+
+          {/* Finance — only when the Budget module is enabled */}
+          {modules.budget && transactions.length > 0 && (
+            <Card className={cardClass}>
+              <CardHeader>
+                <CardTitle className={cardTitleClass}>
+                  <WalletIcon className="size-4 text-magy-lime-text" />
+                  {t('analytics.finance.title')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <div className="rounded-lg border border-magy-border bg-magy-surface-2 px-3 py-2">
+                    <p className="text-[10px] uppercase text-magy-muted">{t('analytics.finance.monthIncome')}</p>
+                    <p className="text-lg font-heading text-magy-teal-text">{formatUAH(Math.round(monthIncome))}</p>
+                  </div>
+                  <div className="rounded-lg border border-magy-border bg-magy-surface-2 px-3 py-2">
+                    <p className="text-[10px] uppercase text-magy-muted">{t('analytics.finance.monthExpenses')}</p>
+                    <p className="text-lg font-heading text-magy-error-text">{formatUAH(Math.round(monthExpenses))}</p>
+                  </div>
+                </div>
+                <p className="text-xs text-magy-muted mb-2">{t('analytics.finance.cashflow')}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-[10px] text-magy-muted mb-1">{t('analytics.finance.income')}</p>
+                    <BarChart
+                      data={last7Days.map((_, index) => ({
+                        label: focusData[index]?.label ?? '',
+                        value: Math.round(cashByDay[index].income),
+                        color: 'var(--color-magy-teal-primary, #1ABC9C)',
+                      }))}
+                      height={110}
+                    />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-magy-muted mb-1">{t('analytics.finance.expenses')}</p>
+                    <BarChart
+                      data={last7Days.map((_, index) => ({
+                        label: focusData[index]?.label ?? '',
+                        value: Math.round(cashByDay[index].expenses),
+                        color: 'var(--color-magy-error, #FFCACA)',
+                      }))}
+                      height={110}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Spending by category — only when the Budget module is enabled */}
+          {modules.budget && categorySlices.length > 0 && (
+            <Card className={cardClass}>
+              <CardHeader>
+                <CardTitle className={cardTitleClass}>
+                  <CircleGaugeIcon className="size-4 text-magy-teal-text" />
+                  {t('analytics.finance.categories')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+                  <Donut slices={categorySlices} size={140}>
+                    <span className="text-lg font-heading text-magy-text text-center">
+                      {formatUAH(Math.round(categorySlices.reduce((sum, s) => sum + s.value, 0)))}
+                    </span>
+                  </Donut>
+                  <div className="flex flex-col gap-1.5 min-w-0">
+                    {categorySlices.map((slice) => (
+                      <div key={slice.label} className="flex items-center gap-2 text-xs">
+                        <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
+                        <span className="text-magy-text truncate">{slice.label}</span>
+                        <span className="text-magy-muted ml-auto shrink-0">{formatUAH(slice.value)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Goal progress — only when the Goals module is enabled */}
           {modules.goals && (

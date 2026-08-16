@@ -1,18 +1,44 @@
 import React, { useMemo, useState } from 'react';
-import { useBudgetStore, toUAH, formatMoney, formatUAH, EXPENSE_CATEGORIES } from './store/useBudgetStore';
-import { useTaxStore, buildQuarterReports, currentTaxReserve } from './store/useTaxStore';
-import { useT } from '@/i18n/useI18nStore';
+import type { Transaction, Wallet } from '@/types';
+import {
+  useBudgetStore,
+  toUAH,
+  formatMoney,
+  formatUAH,
+  EXPENSE_CATEGORIES,
+  type ExchangeRates,
+} from './store/useBudgetStore';
+import { useTaxStore, buildPeriodReports, currentTaxReserve, type PeriodReport } from './store/useTaxStore';
+import { useI18nStore, useT } from '@/i18n/useI18nStore';
+import { parseDateString, addDays, toDateString } from '@/modules/tasks/dateUtils';
 import { Masonry } from '@/components/Masonry';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { WalletModal } from './components/WalletModal';
 import { TransactionModal } from './components/TransactionModal';
 import { TaxEntryModal } from './components/TaxEntryModal';
-import { PencilIcon, Trash2Icon, PlusIcon, WalletIcon, PiggyBankIcon, FlameIcon, SnowflakeIcon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, PlusIcon, WalletIcon, PiggyBankIcon, FlameIcon, SnowflakeIcon, Settings2Icon } from 'lucide-react';
 
 const QUARTER_LABELS: Record<1 | 2 | 3 | 4, string> = { 1: 'Q1', 2: 'Q2', 3: 'Q3', 4: 'Q4' };
+
+/** Ukrainian month name for the monthly tax reports (index 0 = Січень). */
+const MONTH_KEYS = [
+  'month.jan',
+  'month.feb',
+  'month.mar',
+  'month.apr',
+  'month.may',
+  'month.jun',
+  'month.jul',
+  'month.aug',
+  'month.sep',
+  'month.oct',
+  'month.nov',
+  'month.dec',
+];
 
 const CATEGORY_EMOJI: Record<string, string> = {
   'finance.category.food': '🍔',
@@ -37,8 +63,12 @@ export const BudgetModule: React.FC = () => {
   const deleteTransaction = useBudgetStore((state) => state.deleteTransaction);
   const setRates = useBudgetStore((state) => state.setRates);
   const entries = useTaxStore((state) => state.entries);
+  const taxConfig = useTaxStore((state) => state.config);
+  const setTaxConfig = useTaxStore((state) => state.setConfig);
   const markQuarterPaid = useTaxStore((state) => state.markQuarterPaid);
   const reopenQuarter = useTaxStore((state) => state.reopenQuarter);
+  const markMonthPaid = useTaxStore((state) => state.markMonthPaid);
+  const reopenMonth = useTaxStore((state) => state.reopenMonth);
   const deleteEntry = useTaxStore((state) => state.deleteEntry);
 
   const [walletModal, setWalletModal] = useState(false);
@@ -47,6 +77,7 @@ export const BudgetModule: React.FC = () => {
   const [txWalletId, setTxWalletId] = useState<string | undefined>(undefined);
   const [txIncome, setTxIncome] = useState(false);
   const [taxModal, setTaxModal] = useState(false);
+  const [historyWalletId, setHistoryWalletId] = useState('');
 
   /** All wallet balances converted to UAH (total assets). */
   const totalUAH = useMemo(
@@ -62,8 +93,11 @@ export const BudgetModule: React.FC = () => {
   );
   const coldUAH = totalUAH - hotUAH;
 
-  /** Tax reserve for the current quarter (kept aside from hot money). */
-  const taxReserve = useMemo(() => currentTaxReserve(entries), [entries]);
+  /** Tax reserve for the active period (kept aside from hot money). */
+  const taxReserve = useMemo(
+    () => (taxConfig.enabled ? currentTaxReserve(entries) : 0),
+    [entries, taxConfig.enabled]
+  );
   const availableToday = hotUAH - taxReserve;
 
   /** Transactions of the current week (Mon–Sun), sorted newest first. */
@@ -81,7 +115,10 @@ export const BudgetModule: React.FC = () => {
   const weekExpenses = weekTransactions.filter((tx) => tx.amount < 0);
 
   const year = new Date().getFullYear();
-  const quarterReports = useMemo(() => buildQuarterReports(entries, year), [entries, year]);
+  const periodReports = useMemo(
+    () => buildPeriodReports(entries, year, taxConfig.dueDay),
+    [entries, year, taxConfig.dueDay]
+  );
 
   const walletById = (id: string) => wallets.find((wallet) => wallet.id === id);
 
@@ -89,6 +126,12 @@ export const BudgetModule: React.FC = () => {
     setEditingWallet(walletId ? { id: walletId } : undefined);
     setWalletModal(true);
   };
+
+  /** Period display name: «Q3 2026» or «Серпень 2026». */
+  const periodLabel = (report: PeriodReport) =>
+    report.period === 'QUARTERLY'
+      ? `${QUARTER_LABELS[report.periodNumber as 1 | 2 | 3 | 4]} ${report.year}`
+      : `${t(MONTH_KEYS[(report.periodNumber - 1) % 12])} ${report.year}`;
 
   const statusBadge = (status: 'ACCUMULATING' | 'DUE' | 'PAID') => {
     if (status === 'PAID')
@@ -371,103 +414,241 @@ export const BudgetModule: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* ── Tax ledger ── */}
+        {/* ── Transaction history ── */}
         <Card className="bg-magy-surface border-magy-border text-magy-text">
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="text-lg font-heading text-magy-violet-text">
-              {t('finance.tax.ledgerTitle')}
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <CardTitle className="text-lg font-heading text-magy-teal-text">
+              {t('finance.history.title')}
             </CardTitle>
-            <Button
-              size="sm"
-              onClick={() => setTaxModal(true)}
-              className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold"
+            <select
+              value={historyWalletId}
+              onChange={(e) => setHistoryWalletId(e.target.value)}
+              className="bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
+              aria-label={t('finance.history.filter')}
             >
-              <PlusIcon className="size-4" />
-              {t('finance.tax.addEntry')}
-            </Button>
+              <option value="">{t('finance.history.allWallets')}</option>
+              {wallets.map((wallet) => (
+                <option key={wallet.id} value={wallet.id}>
+                  {wallet.name}
+                </option>
+              ))}
+            </select>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            {quarterReports.length === 0 && (
-              <p className="text-sm text-magy-muted">{t('finance.tax.empty')}</p>
+          <CardContent>
+            {transactions.length === 0 ? (
+              <p className="text-sm text-magy-muted">{t('finance.history.empty')}</p>
+            ) : (
+              <HistoryList
+                transactions={transactions}
+                wallets={wallets}
+                rates={rates}
+                walletFilter={historyWalletId}
+                deleteTransaction={deleteTransaction}
+              />
             )}
-            {quarterReports.map((report) => (
-              <div
-                key={`${report.year}-${report.quarter}`}
-                className="rounded-lg border border-magy-border bg-magy-surface-2 p-3"
-              >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <span className="font-heading text-sm text-magy-text">
-                      {QUARTER_LABELS[report.quarter]} {report.year}
-                    </span>
-                    {statusBadge(report.status)}
-                  </div>
-                  <div className="flex gap-1">
-                    {report.status === 'PAID' ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text"
-                        onClick={() => reopenQuarter(report.quarter, report.year)}
-                      >
-                        {t('finance.tax.reopen')}
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text"
-                        onClick={() => markQuarterPaid(report.quarter, report.year)}
-                      >
-                        ✓ {t('finance.tax.markPaid')}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <p className="text-magy-muted">{t('finance.tax.income')}</p>
-                    <p className="font-bold text-magy-text">{moneyUAH(report.totalIncome)}</p>
-                  </div>
-                  <div>
-                    <p className="text-magy-muted">{t('finance.tax.taxDue')}</p>
-                    <p className="font-bold text-magy-error-text">{moneyUAH(report.totalTaxDue)}</p>
-                  </div>
-                </div>
-                <p className="mt-2 text-[11px] text-magy-muted">
-                  {t('finance.tax.deadline')}: {report.dueDate}
-                </p>
-
-                {entries
-                  .filter((entry) => entry.quarter === report.quarter && entry.year === report.year)
-                  .map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="mt-2 flex items-center justify-between gap-2 rounded-md bg-magy-surface px-2 py-1.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <span className="text-magy-text">{moneyUAH(entry.incomeAmount)}</span>
-                        {entry.note && <span className="text-magy-muted"> · {entry.note}</span>}
-                        <span className="text-magy-muted"> · {entry.date.slice(0, 10)}</span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-bold text-magy-error-text">{moneyUAH(entry.calculatedTax)}</span>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={t('goals.deleteAria')}
-                          onClick={() => deleteEntry(entry.id)}
-                          className="text-magy-muted hover:text-magy-error-text"
-                        >
-                          <Trash2Icon />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            ))}
           </CardContent>
         </Card>
+
+        {/* ── Tax config ── */}
+        <Card className="bg-magy-surface border-magy-border text-magy-text">
+          <CardHeader className="flex-row items-center gap-2">
+            <Settings2Icon className="size-4 text-magy-violet-primary shrink-0" />
+            <CardTitle className="text-lg font-heading text-magy-violet-text">
+              {t('finance.tax.settingsTitle')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-sm text-magy-text block">{t('finance.tax.enabled')}</span>
+                <span className="text-[11px] text-magy-muted">{t('finance.tax.enabledHint')}</span>
+              </div>
+              <Switch checked={taxConfig.enabled} onCheckedChange={(v) => setTaxConfig({ ...taxConfig, enabled: v })} />
+            </div>
+
+            {taxConfig.enabled && (
+              <>
+                <div className="h-px bg-magy-border" />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs text-magy-muted mb-1 block">
+                      {t('finance.tax.defaultPercentage')}
+                    </label>
+                    <DraftNumberInput
+                      value={taxConfig.defaultPercentage}
+                      step={0.1}
+                      min={0}
+                      max={100}
+                      onChange={(value) => setTaxConfig({ ...taxConfig, defaultPercentage: value })}
+                      className="bg-magy-surface-2 border-magy-border text-magy-text"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-magy-muted mb-1 block">
+                      {t('finance.tax.monthlyFixed')}
+                    </label>
+                    <DraftNumberInput
+                      value={taxConfig.monthlyFixed}
+                      step={0.01}
+                      min={0}
+                      onChange={(value) => setTaxConfig({ ...taxConfig, monthlyFixed: value })}
+                      className="bg-magy-surface-2 border-magy-border text-magy-text"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs text-magy-muted mb-1 block">{t('finance.tax.period')}</label>
+                  <div className="flex gap-1 bg-magy-surface-2 rounded-md p-1">
+                    {(['MONTHLY', 'QUARTERLY'] as const).map((period) => (
+                      <button
+                        key={period}
+                        type="button"
+                        onClick={() => setTaxConfig({ ...taxConfig, period })}
+                        className={`flex-1 py-2 text-sm rounded-md cursor-pointer transition-colors ${
+                          taxConfig.period === period
+                            ? 'bg-magy-violet-primary text-magy-dark-bg font-bold'
+                            : 'text-magy-muted hover:text-magy-text'
+                        }`}
+                      >
+                        {t(period === 'MONTHLY' ? 'finance.tax.periodMonthly' : 'finance.tax.periodQuarterly')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {taxConfig.period === 'MONTHLY' && (
+                  <div>
+                    <label className="text-xs text-magy-muted mb-1 block">
+                      {t('finance.tax.dueDay')}
+                    </label>
+                    <DraftNumberInput
+                      value={taxConfig.dueDay}
+                      min={1}
+                      max={28}
+                      onChange={(value) => setTaxConfig({ ...taxConfig, dueDay: value })}
+                      className="bg-magy-surface-2 border-magy-border text-magy-text w-24"
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* ── Tax ledger (only when the tax system is enabled) ── */}
+        {taxConfig.enabled && (
+          <Card className="bg-magy-surface border-magy-border text-magy-text">
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle className="text-lg font-heading text-magy-violet-text">
+                {t('finance.tax.ledgerTitle')}
+              </CardTitle>
+              <Button
+                size="sm"
+                onClick={() => setTaxModal(true)}
+                className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold"
+              >
+                <PlusIcon className="size-4" />
+                {t('finance.tax.addEntry')}
+              </Button>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {periodReports.length === 0 && (
+                <p className="text-sm text-magy-muted">{t('finance.tax.empty')}</p>
+              )}
+              {periodReports.map((report) => (
+                <div
+                  key={report.key}
+                  className="rounded-lg border border-magy-border bg-magy-surface-2 p-3"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <span className="font-heading text-sm text-magy-text">
+                        {periodLabel(report)}
+                      </span>
+                      {statusBadge(report.status)}
+                    </div>
+                    <div className="flex gap-1">
+                      {report.status === 'PAID' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text"
+                          onClick={() =>
+                            report.period === 'QUARTERLY'
+                              ? reopenQuarter(report.periodNumber as 1 | 2 | 3 | 4, report.year)
+                              : reopenMonth(report.year, report.periodNumber - 1)
+                          }
+                        >
+                          {t('finance.tax.reopen')}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text"
+                          onClick={() =>
+                            report.period === 'QUARTERLY'
+                              ? markQuarterPaid(report.periodNumber as 1 | 2 | 3 | 4, report.year)
+                              : markMonthPaid(report.year, report.periodNumber - 1)
+                          }
+                        >
+                          ✓ {t('finance.tax.markPaid')}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <p className="text-magy-muted">{t('finance.tax.income')}</p>
+                      <p className="font-bold text-magy-text">{moneyUAH(report.totalIncome)}</p>
+                    </div>
+                    <div>
+                      <p className="text-magy-muted">{t('finance.tax.taxDue')}</p>
+                      <p className="font-bold text-magy-error-text">{moneyUAH(report.totalTaxDue)}</p>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-[11px] text-magy-muted">
+                    {t('finance.tax.deadline')}: {report.dueDate}
+                  </p>
+
+                  {entries
+                    .filter((entry) =>
+                      report.period === 'QUARTERLY'
+                        ? entry.period === 'QUARTERLY' && entry.quarter === report.periodNumber && entry.year === report.year
+                        : entry.period === 'MONTHLY' &&
+                          entry.year === report.year &&
+                          parseDateString(String(entry.date).slice(0, 10)).getMonth() === report.periodNumber - 1
+                    )
+                    .map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="mt-2 flex items-center justify-between gap-2 rounded-md bg-magy-surface px-2 py-1.5 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-magy-text">{moneyUAH(entry.incomeAmount)}</span>
+                          {entry.note && <span className="text-magy-muted"> · {entry.note}</span>}
+                          <span className="text-magy-muted"> · {entry.date.slice(0, 10)}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-bold text-magy-error-text">{moneyUAH(entry.calculatedTax)}</span>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={t('goals.deleteAria')}
+                            onClick={() => deleteEntry(entry.id)}
+                            className="text-magy-muted hover:text-magy-error-text"
+                          >
+                            <Trash2Icon />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
 
         {/* ── Weekly expense summary by category ── */}
         <Card className="bg-magy-surface border-magy-border text-magy-text">
@@ -508,6 +689,124 @@ export const BudgetModule: React.FC = () => {
       <WalletModal open={walletModal} onOpenChange={setWalletModal} wallet={wallets.find((w) => w.id === editingWallet?.id)} />
       <TransactionModal open={txModal} onOpenChange={setTxModal} defaultWalletId={txWalletId} defaultIncome={txIncome} />
       <TaxEntryModal open={taxModal} onOpenChange={setTaxModal} />
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Transaction history (grouped by day)                                */
+/* ------------------------------------------------------------------ */
+
+interface HistoryListProps {
+  transactions: Transaction[];
+  wallets: Wallet[];
+  rates: ExchangeRates;
+  walletFilter: string;
+  deleteTransaction: (id: string) => void;
+}
+
+/**
+ * Full history of money movements: newest first, grouped by day with a
+ * per-day income/expense summary. Filterable by wallet.
+ */
+const HistoryList: React.FC<HistoryListProps> = ({
+  transactions,
+  wallets,
+  rates,
+  walletFilter,
+  deleteTransaction,
+}) => {
+  const t = useT();
+  const language = useI18nStore((state) => state.language);
+
+  const filtered = transactions
+    .filter((tx) => !walletFilter || tx.walletId === walletFilter)
+    .sort((a, b) => b.at.localeCompare(a.at));
+
+  /** Group by day key, preserving newest-first order. */
+  const groups = new Map<string, Transaction[]>();
+  filtered.forEach((tx) => {
+    const day = tx.at.slice(0, 10);
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day)!.push(tx);
+  });
+
+  const walletById = (id: string) => wallets.find((wallet) => wallet.id === id);
+
+  /** Day label: «Сьогодні», «Вчора» or the formatted date. */
+  const dayLabel = (day: string): string => {
+    const today = toDateString(new Date());
+    if (day === today) return t('finance.history.today');
+    if (day === toDateString(addDays(new Date(), -1))) return t('finance.history.yesterday');
+    return parseDateString(day).toLocaleDateString(language === 'en' ? 'en-US' : 'uk-UA', {
+      day: 'numeric',
+      month: 'long',
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-4 max-h-[480px] overflow-y-auto pr-1">
+      {filtered.length === 0 ? (
+        <p className="text-sm text-magy-muted">{t('finance.history.noMatch')}</p>
+      ) : (
+        [...groups.entries()].map(([day, dayTx]) => {
+          const dayIncome = dayTx
+            .filter((tx) => tx.amount >= 0)
+            .reduce((sum, tx) => sum + toUAH(tx.amount, walletById(tx.walletId)?.currency ?? 'UAH', rates), 0);
+          const dayExpenses = dayTx
+            .filter((tx) => tx.amount < 0)
+            .reduce((sum, tx) => sum + toUAH(-tx.amount, walletById(tx.walletId)?.currency ?? 'UAH', rates), 0);
+          return (
+            <div key={day}>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold text-magy-muted uppercase">{dayLabel(day)}</span>
+                <span className="text-[11px] text-magy-muted">
+                  {dayIncome > 0 && <span className="text-magy-teal-text">+{formatUAH(Math.round(dayIncome))}</span>}
+                  {dayIncome > 0 && dayExpenses > 0 && '  '}
+                  {dayExpenses > 0 && <span className="text-magy-error-text">−{formatUAH(Math.round(dayExpenses))}</span>}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1">
+                {dayTx.map((tx) => {
+                  const wallet = walletById(tx.walletId);
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-magy-surface-2 px-3 py-2 text-sm"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-base shrink-0">{CATEGORY_EMOJI[tx.category] ?? '📦'}</span>
+                        <div className="min-w-0">
+                          <p className="truncate text-magy-text">{t(tx.category)}</p>
+                          <p className="text-[11px] text-magy-muted truncate">
+                            {wallet?.name}
+                            {tx.note ? ` · ${tx.note}` : ''} · {tx.at.slice(11, 16)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={tx.amount >= 0 ? 'font-bold text-magy-teal-text' : 'font-bold text-magy-error-text'}>
+                          {tx.amount >= 0 ? '+' : '−'}
+                          {wallet ? formatMoney(Math.abs(tx.amount), wallet.currency) : ''}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={t('goals.deleteAria')}
+                          onClick={() => deleteTransaction(tx.id)}
+                          className="text-magy-muted hover:text-magy-error-text"
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })
+      )}
     </div>
   );
 };

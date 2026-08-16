@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTaxStore } from '../store/useTaxStore';
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString } from '@/modules/tasks/dateUtils';
@@ -17,13 +17,26 @@ interface TaxEntryModalProps {
 export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange }) => {
   const t = useT();
   const addEntry = useTaxStore((state) => state.addEntry);
+  const config = useTaxStore((state) => state.config);
 
   const [income, setIncome] = useState<number>(0);
   const [kind, setKind] = useState<TaxKind>('percentage');
-  const [percentage, setPercentage] = useState<number>(5);
-  const [fixed, setFixed] = useState<number>(0);
+  const [percentage, setPercentage] = useState<number>(config.defaultPercentage);
+  const [fixed, setFixed] = useState<number>(config.monthlyFixed);
   const [note, setNote] = useState('');
   const [date, setDate] = useState(toDateString(new Date()));
+
+  /** Prefill from the configured tax system every time the modal opens. */
+  useEffect(() => {
+    if (open) {
+      setIncome(0);
+      setKind('percentage');
+      setPercentage(config.defaultPercentage);
+      setFixed(config.monthlyFixed);
+      setNote('');
+      setDate(toDateString(new Date()));
+    }
+  }, [open, config.defaultPercentage, config.monthlyFixed]);
 
   const calculated =
     kind === 'percentage'
@@ -39,6 +52,7 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
       fixedTaxAmount: kind === 'fixed' ? fixed : undefined,
       note: note.trim() || undefined,
       date: `${date}T12:00:00`,
+      period: config.period,
     });
     onOpenChange(false);
   };

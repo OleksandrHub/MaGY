@@ -101,6 +101,9 @@ export interface Transaction {
 export type TaxType = 'PERCENTAGE' | 'FIXED' | 'CUSTOM';
 export type QuarterStatus = 'ACCUMULATING' | 'DUE' | 'PAID';
 
+/** Payment period of a tax entry: monthly or quarterly. */
+export type TaxPeriod = 'MONTHLY' | 'QUARTERLY';
+
 /** A single tax ledger entry (income → calculated tax). */
 export interface TaxEntry {
   id: string;
@@ -113,7 +116,9 @@ export interface TaxEntry {
   note?: string;
   quarter: 1 | 2 | 3 | 4;
   year: number;
-  /** When this entry was settled (marks the whole quarter as paid). */
+  /** How this entry is paid off: monthly (own day) or quarterly. */
+  period: TaxPeriod;
+  /** When this entry was settled (marks the whole period as paid). */
   paidAt?: string;
 }
 

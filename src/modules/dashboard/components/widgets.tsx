@@ -5,6 +5,8 @@ import type { Note } from '@/types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { usePomodoroStore, type PomodoroMode } from '@/modules/pomodoro/store/usePomodoroStore';
 import { nextTaxDeadline } from '@/modules/budget/store/useTaxStore';
+import { useTaxStore } from '@/modules/budget/store/useTaxStore';
+import { useBudgetStore, toUAH, formatUAH } from '@/modules/budget/store/useBudgetStore';
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import { projectProgress } from '@/lib/progress';
 import { addDays, toDateString, todayDateString } from '@/modules/tasks/dateUtils';
@@ -26,6 +28,7 @@ import {
   CheckCircle2Icon,
   SunIcon,
   ReceiptTextIcon,
+  WalletIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -430,17 +433,115 @@ export const MiniCalendarWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Money widget (module 9, budget)                                     */
+/* ------------------------------------------------------------------ */
+
+/** Total assets + this week's income/expenses with a mini bar summary. */
+export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNavigateBudget }) => {
+  const t = useT();
+  const wallets = useBudgetStore((state) => state.wallets);
+  const transactions = useBudgetStore((state) => state.transactions);
+  const rates = useBudgetStore((state) => state.rates);
+
+  const walletById = (id: string) => wallets.find((wallet) => wallet.id === id);
+
+  /** Total assets in UAH (hot + cold). */
+  const total = wallets.reduce((sum, wallet) => sum + toUAH(wallet.currentBalance, wallet.currency, rates), 0);
+
+  /** Income/expenses of the current week (Mon–Sun) in UAH. */
+  const stats = useMemo(() => {
+    const now = new Date();
+    const monday = addDays(now, 1 - ((now.getDay() + 6) % 7));
+    const weekStart = toDateString(monday);
+    let income = 0;
+    let expenses = 0;
+    transactions.forEach((tx) => {
+      if (tx.at.slice(0, 10) < weekStart) return;
+      const uah = toUAH(Math.abs(tx.amount), walletById(tx.walletId)?.currency ?? 'UAH', rates);
+      if (tx.amount >= 0) income += uah;
+      else expenses += uah;
+    });
+    return { income: Math.round(income), expenses: Math.round(expenses) };
+  }, [transactions, wallets, rates]);
+
+  const maxBar = Math.max(1, stats.income, stats.expenses);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="text-[10px] uppercase text-magy-muted">{t('dashboard.money.balance')}</p>
+          <p className="text-2xl font-heading text-magy-lime-text">{formatUAH(Math.round(total))}</p>
+        </div>
+        {onNavigateBudget && (
+          <button
+            type="button"
+            onClick={onNavigateBudget}
+            className="text-[11px] text-magy-teal-text hover:underline cursor-pointer"
+          >
+            {t('dashboard.money.details')} →
+          </button>
+        )}
+      </div>
+      <div className="flex gap-4">
+        <div className="flex-1">
+          <p className="text-[10px] text-magy-muted mb-1">+ {t('dashboard.money.income')}</p>
+          <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-magy-teal-primary transition-all duration-500"
+              style={{ width: `${(stats.income / maxBar) * 100}%` }}
+            />
+          </div>
+          <p className="text-xs font-bold text-magy-teal-text mt-1">{formatUAH(stats.income)}</p>
+        </div>
+        <div className="flex-1">
+          <p className="text-[10px] text-magy-muted mb-1">− {t('dashboard.money.expenses')}</p>
+          <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-magy-error transition-all duration-500"
+              style={{ width: `${(stats.expenses / maxBar) * 100}%` }}
+            />
+          </div>
+          <p className="text-xs font-bold text-magy-error-text mt-1">{formatUAH(stats.expenses)}</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
 /* Tax deadline reminder (module 9, tax ledger)                        */
 /* ------------------------------------------------------------------ */
 
 /** Next unpaid tax deadline with days remaining, or a hint when all paid. */
 export const TaxDeadlineWidget: React.FC<{ entries: import('@/types').TaxEntry[] }> = ({ entries }) => {
   const t = useT();
-  const deadline = useMemo(() => nextTaxDeadline(entries), [entries]);
+  const dueDay = useTaxStore((state) => state.config.dueDay);
+  const deadline = useMemo(() => nextTaxDeadline(entries, dueDay), [entries, dueDay]);
 
   if (!deadline) {
     return <p className="text-sm text-magy-muted py-2">{t('dashboard.tax.none')}</p>;
   }
+
+  const periodLabel =
+    deadline.period === 'QUARTERLY'
+      ? `Q${deadline.periodNumber}`
+      : t(
+          [
+            'month.jan',
+            'month.feb',
+            'month.mar',
+            'month.apr',
+            'month.may',
+            'month.jun',
+            'month.jul',
+            'month.aug',
+            'month.sep',
+            'month.oct',
+            'month.nov',
+            'month.dec',
+          ][(deadline.periodNumber - 1) % 12]
+        );
 
   const daysLeft = Math.ceil(
     (new Date(`${deadline.dueDate}T23:59:59`).getTime() - Date.now()) / 86400000
@@ -467,7 +568,7 @@ export const TaxDeadlineWidget: React.FC<{ entries: import('@/types').TaxEntry[]
             )}
           />
           <span className="text-sm font-bold text-magy-text">
-            {t('dashboard.tax.deadline')} · Q{deadline.quarter} {deadline.year}
+            {t('dashboard.tax.deadline')} · {periodLabel} {deadline.year}
           </span>
         </div>
         <p className="text-xs text-magy-muted">
@@ -505,4 +606,5 @@ export const WidgetHeaderIcons = {
   notes: <StickyNoteIcon className="size-4 text-magy-teal-text" />,
   calendar: <CalendarDaysIcon className="size-4 text-magy-lime-text" />,
   tax: <ReceiptTextIcon className="size-4 text-magy-violet-text" />,
+  money: <WalletIcon className="size-4 text-magy-lime-text" />,
 };

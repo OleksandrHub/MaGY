@@ -17,6 +17,7 @@ import {
   NotesWidget,
   MiniCalendarWidget,
   TaxDeadlineWidget,
+  MoneyWidget,
   WidgetHeaderIcons,
 } from './components/widgets';
 import { GuidedTip } from '@/components/GuidedTip';
@@ -39,6 +40,7 @@ const WIDGET_META: Record<WidgetKey, { labelKey: string; moduleKey?: 'projects' 
   inbox: { labelKey: 'dashboard.widget.inbox' },
   notes: { labelKey: 'dashboard.widget.notes', moduleKey: 'notes' },
   tax: { labelKey: 'dashboard.widget.tax', moduleKey: 'budget' },
+  money: { labelKey: 'dashboard.widget.money', moduleKey: 'budget' },
 };
 
 /**
@@ -130,6 +132,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
         break;
       case 'tax':
         content = <TaxDeadlineWidget entries={taxEntries} />;
+        break;
+      case 'money':
+        content = <MoneyWidget onNavigateBudget={goTo('budget')} />;
         break;
     }
 
