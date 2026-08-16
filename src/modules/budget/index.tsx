@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import type { Transaction, Wallet } from '@/types';
+import type { TaxEntry, Transaction, Wallet } from '@/types';
 import {
   useBudgetStore,
   toUAH,
@@ -8,7 +8,14 @@ import {
   EXPENSE_CATEGORIES,
   type ExchangeRates,
 } from './store/useBudgetStore';
-import { useTaxStore, buildPeriodReports, currentTaxReserve, type PeriodReport } from './store/useTaxStore';
+import {
+  useTaxStore,
+  buildPeriodReports,
+  currentTaxReserve,
+  taxBreakdown,
+  type PeriodReport,
+  type TaxPart,
+} from './store/useTaxStore';
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import { parseDateString, addDays, toDateString } from '@/modules/tasks/dateUtils';
 import { Masonry } from '@/components/Masonry';
@@ -70,6 +77,7 @@ export const BudgetModule: React.FC = () => {
   const markMonthPaid = useTaxStore((state) => state.markMonthPaid);
   const reopenMonth = useTaxStore((state) => state.reopenMonth);
   const deleteEntry = useTaxStore((state) => state.deleteEntry);
+  const [editingEntry, setEditingEntry] = useState<TaxEntry | undefined>(undefined);
 
   const [walletModal, setWalletModal] = useState(false);
   const [editingWallet, setEditingWallet] = useState<undefined | { id: string }>(undefined);
@@ -125,6 +133,13 @@ export const BudgetModule: React.FC = () => {
   const openWalletModal = (walletId?: string) => {
     setEditingWallet(walletId ? { id: walletId } : undefined);
     setWalletModal(true);
+  };
+
+  /** Label of a tax part: «5%» / «ЄСВ» / «1.5%» / «Додатковий». */
+  const partLabel = (part: TaxPart): string => {
+    if (part.kind === 'percent') return `${part.raw}%`;
+    if (part.kind === 'fixed') return t('finance.tax.breakdown.fixed');
+    return part.isPercent ? `${part.raw}%` : t('finance.tax.breakdown.custom');
   };
 
   /** Period display name: «Q3 2026» or «Серпень 2026». */
@@ -545,7 +560,10 @@ export const BudgetModule: React.FC = () => {
               </CardTitle>
               <Button
                 size="sm"
-                onClick={() => setTaxModal(true)}
+                onClick={() => {
+                  setEditingEntry(undefined);
+                  setTaxModal(true);
+                }}
                 className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold"
               >
                 <PlusIcon className="size-4" />
@@ -620,30 +638,57 @@ export const BudgetModule: React.FC = () => {
                           entry.year === report.year &&
                           parseDateString(String(entry.date).slice(0, 10)).getMonth() === report.periodNumber - 1
                     )
-                    .map((entry) => (
-                      <div
-                        key={entry.id}
-                        className="mt-2 flex items-center justify-between gap-2 rounded-md bg-magy-surface px-2 py-1.5 text-xs"
-                      >
-                        <div className="min-w-0">
-                          <span className="text-magy-text">{moneyUAH(entry.incomeAmount)}</span>
-                          {entry.note && <span className="text-magy-muted"> · {entry.note}</span>}
-                          <span className="text-magy-muted"> · {entry.date.slice(0, 10)}</span>
+                    .map((entry) => {
+                      const parts = taxBreakdown(entry);
+                      return (
+                        <div
+                          key={entry.id}
+                          className="mt-2 flex items-start justify-between gap-2 rounded-md bg-magy-surface px-2 py-1.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-magy-text">{moneyUAH(entry.incomeAmount)}</span>
+                              {parts.map((part, index) => (
+                                <span
+                                  key={index}
+                                  className="text-magy-muted"
+                                  title={`${partLabel(part)} = ${moneyUAH(part.amount)}`}
+                                >
+                                  {partLabel(part)} = {moneyUAH(part.amount)}
+                                  {index < parts.length - 1 ? ' +' : ''}
+                                </span>
+                              ))}
+                            </div>
+                            {entry.note && <p className="text-magy-muted truncate">{entry.note}</p>}
+                            <p className="text-magy-muted">{entry.date.slice(0, 10)}</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-bold text-magy-error-text">{moneyUAH(entry.calculatedTax)}</span>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={t('goals.editAria')}
+                              onClick={() => {
+                                setEditingEntry(entry);
+                                setTaxModal(true);
+                              }}
+                              className="text-magy-muted hover:text-magy-lime-text"
+                            >
+                              <PencilIcon />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={t('goals.deleteAria')}
+                              onClick={() => deleteEntry(entry.id)}
+                              className="text-magy-muted hover:text-magy-error-text"
+                            >
+                              <Trash2Icon />
+                            </Button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-bold text-magy-error-text">{moneyUAH(entry.calculatedTax)}</span>
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            aria-label={t('goals.deleteAria')}
-                            onClick={() => deleteEntry(entry.id)}
-                            className="text-magy-muted hover:text-magy-error-text"
-                          >
-                            <Trash2Icon />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
               ))}
             </CardContent>
@@ -688,7 +733,7 @@ export const BudgetModule: React.FC = () => {
 
       <WalletModal open={walletModal} onOpenChange={setWalletModal} wallet={wallets.find((w) => w.id === editingWallet?.id)} />
       <TransactionModal open={txModal} onOpenChange={setTxModal} defaultWalletId={txWalletId} defaultIncome={txIncome} />
-      <TaxEntryModal open={taxModal} onOpenChange={setTaxModal} />
+      <TaxEntryModal open={taxModal} onOpenChange={setTaxModal} entry={editingEntry} />
     </div>
   );
 };

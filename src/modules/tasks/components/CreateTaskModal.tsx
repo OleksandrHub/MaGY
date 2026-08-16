@@ -11,10 +11,12 @@ import { toDateString, formatDateString } from '../dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
 import { CalendarIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface CreateTaskModalProps {
   /** Controlled open state — the calendar uses this to create a task on a clicked day. */
@@ -49,6 +51,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [calendarOpen, setCalendarOpen] = useState(false);
   /** Soft Barrier: set when the new task would overload today's budget. */
   const [overloadWarning, setOverloadWarning] = useState(false);
+  const [titleError, setTitleError] = useState(false);
 
   /**
    * Sync the preset date every time the dialog opens: the modal stays mounted
@@ -110,7 +113,11 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setTitleError(true);
+      return;
+    }
+    setTitleError(false);
 
     /**
      * Soft Barrier (Time Budgeting): warn when the task is due today and its
@@ -154,10 +161,18 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <label className="text-xs text-magy-muted mb-1 block">{t('create.titleLabel')}</label>
             <Input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (titleError && e.target.value.trim()) setTitleError(false);
+              }}
               placeholder={t('create.titlePlaceholder')}
-              className="bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary"
+              aria-invalid={titleError}
+              className={cn(
+                'bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary',
+                titleError && 'border-magy-error-text/70 focus:border-magy-error-text'
+              )}
             />
+            <FormError message={titleError ? t('create.titleRequired') : undefined} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

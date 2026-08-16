@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
+import { FormError } from '@/components/ui/form-error';
 
 interface TransactionModalProps {
   open: boolean;
@@ -30,6 +31,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [amount, setAmount] = useState<number>(0);
   const [category, setCategory] = useState<BudgetCategory>('finance.category.other');
   const [note, setNote] = useState('');
+  /** Validation: the fields that failed on the last submit attempt. */
+  const [errorWallet, setErrorWallet] = useState(false);
+  const [errorAmount, setErrorAmount] = useState(false);
 
   /**
    * The dialog stays mounted, so reset fields every time it opens — the
@@ -46,7 +50,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!walletId || amount <= 0) return;
+    const walletMissing = !walletId;
+    const amountInvalid = amount <= 0;
+    setErrorWallet(walletMissing);
+    setErrorAmount(amountInvalid);
+    if (walletMissing || amountInvalid) return;
     const signed = income ? amount : -amount;
     addTransaction(walletId, signed, category, note.trim() || undefined);
     onOpenChange(false);
@@ -66,8 +74,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <label className="text-xs text-magy-muted mb-1 block">{t('finance.transaction.wallet')}</label>
             <select
               value={walletId}
-              onChange={(e) => setWalletId(e.target.value)}
-              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+              onChange={(e) => {
+                setWalletId(e.target.value);
+                if (errorWallet && e.target.value) setErrorWallet(false);
+              }}
+              aria-invalid={errorWallet}
+              className={`w-full bg-magy-surface-2 border rounded-md p-2 text-sm text-magy-text ${
+                errorWallet ? 'border-magy-error-text/70' : 'border-magy-border'
+              }`}
             >
               <option value="">—</option>
               {wallets.map((wallet) => (
@@ -76,6 +90,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </option>
               ))}
             </select>
+            <FormError message={errorWallet ? t('finance.transaction.walletRequired') : undefined} />
           </div>
 
           <div className="flex gap-1 bg-magy-surface-2 rounded-md p-1">
@@ -103,9 +118,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               value={amount}
               step={0.01}
               min={0}
-              onChange={setAmount}
-              className="bg-magy-surface-2 border-magy-border text-magy-text"
+              onChange={(value) => {
+                setAmount(value);
+                if (errorAmount && value > 0) setErrorAmount(false);
+              }}
+              className={`bg-magy-surface-2 text-magy-text ${
+                errorAmount ? 'border-magy-error-text/70' : 'border-magy-border'
+              }`}
             />
+            <FormError message={errorAmount ? t('finance.transaction.amountRequired') : undefined} />
           </div>
 
           <div>

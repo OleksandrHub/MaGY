@@ -34,6 +34,10 @@ export interface TaxDraft {
   taxPercentage?: number;
   /** Fixed amount (e.g. monthly ЄСВ). */
   fixedTaxAmount?: number;
+  /** Extra tax on the same income (e.g. military levy). */
+  customTaxAmount?: number;
+  /** How the custom tax is calculated: percent of income or flat amount. */
+  customTaxType?: 'PERCENT' | 'FIXED';
   note?: string;
   date?: string;
   /** Payment period of this entry. */
@@ -72,6 +76,8 @@ interface TaxState {
   init: () => Promise<void>;
   setConfig: (config: TaxConfig) => void;
   addEntry: (draft: TaxDraft) => void;
+  /** Replaces an existing entry (recalculating quarter/year from its date). */
+  updateEntry: (id: string, draft: TaxDraft) => void;
   deleteEntry: (id: string) => void;
   /** Marks the whole period as paid (closes the report). */
   markQuarterPaid: (quarter: 1 | 2 | 3 | 4, year: number) => void;
@@ -114,6 +120,10 @@ export const useTaxStore = create<TaxState>()(
         const percentageTax = draft.taxPercentage
           ? (draft.incomeAmount * draft.taxPercentage) / 100
           : 0;
+        const customTax =
+          draft.customTaxType === 'PERCENT'
+            ? (draft.incomeAmount * (draft.customTaxAmount ?? 0)) / 100
+            : draft.customTaxAmount ?? 0;
         const entry: TaxEntry = {
           id: crypto.randomUUID(),
           userId: 'local',
@@ -121,7 +131,10 @@ export const useTaxStore = create<TaxState>()(
           incomeAmount: draft.incomeAmount,
           taxPercentage: draft.taxPercentage,
           fixedTaxAmount: draft.fixedTaxAmount,
-          calculatedTax: Math.round((percentageTax + (draft.fixedTaxAmount ?? 0)) * 100) / 100,
+          customTaxAmount: draft.customTaxAmount,
+          customTaxType: draft.customTaxType,
+          calculatedTax:
+            Math.round((percentageTax + (draft.fixedTaxAmount ?? 0) + customTax) * 100) / 100,
           note: draft.note,
           quarter: quarterOf(dateObj),
           year: dateObj.getFullYear(),
@@ -131,6 +144,40 @@ export const useTaxStore = create<TaxState>()(
         set({ entries });
         void db.taxEntries.bulkPut(entries);
         toast.success(useI18nStore.getState().t('toast.taxEntryAdded'));
+      },
+
+      updateEntry: (id, draft) => {
+        const existing = get().entries.find((entry) => entry.id === id);
+        if (!existing) return;
+        const date = draft.date ?? existing.date;
+        const dateObj = parseDateString(String(date).slice(0, 10));
+        const period = draft.period ?? existing.period;
+        const percentageTax = draft.taxPercentage
+          ? (draft.incomeAmount * draft.taxPercentage) / 100
+          : 0;
+        const customTax =
+          draft.customTaxType === 'PERCENT'
+            ? (draft.incomeAmount * (draft.customTaxAmount ?? 0)) / 100
+            : draft.customTaxAmount ?? 0;
+        const updated: TaxEntry = {
+          ...existing,
+          date,
+          incomeAmount: draft.incomeAmount,
+          taxPercentage: draft.taxPercentage,
+          fixedTaxAmount: draft.fixedTaxAmount,
+          customTaxAmount: draft.customTaxAmount,
+          customTaxType: draft.customTaxType,
+          calculatedTax:
+            Math.round((percentageTax + (draft.fixedTaxAmount ?? 0) + customTax) * 100) / 100,
+          note: draft.note,
+          quarter: quarterOf(dateObj),
+          year: dateObj.getFullYear(),
+          period,
+        };
+        const entries = get().entries.map((entry) => (entry.id === id ? updated : entry));
+        set({ entries });
+        void db.taxEntries.bulkPut(entries);
+        toast.success(useI18nStore.getState().t('toast.taxEntryUpdated'));
       },
 
       deleteEntry: (id) => {
@@ -195,6 +242,52 @@ export const useTaxStore = create<TaxState>()(
     }
   )
 );
+
+/** One named part of a tax entry's total (percent, fixed contribution, custom). */
+export interface TaxPart {
+  kind: 'percent' | 'fixed' | 'custom';
+  /** Raw value the user entered: percent number (percent kind) or flat amount. */
+  raw: number;
+  /** Calculated tax amount for this part (percent converted to money). */
+  amount: number;
+  /** True when this part is a percentage of income (for percent & custom kinds). */
+  isPercent: boolean;
+}
+
+/**
+ * Splits a tax entry into its named parts so the UI can show every tax
+ * separately («5% = 90 · ЄСВ = 100 · 1.5% = 27»). Parts with zero/absent
+ * values are omitted.
+ */
+export const taxBreakdown = (entry: {
+  incomeAmount: number;
+  taxPercentage?: number;
+  fixedTaxAmount?: number;
+  customTaxAmount?: number;
+  customTaxType?: 'PERCENT' | 'FIXED';
+}): TaxPart[] => {
+  const parts: TaxPart[] = [];
+  const round = (value: number) => Math.round(value * 100) / 100;
+  if (entry.taxPercentage && entry.taxPercentage > 0) {
+    parts.push({
+      kind: 'percent',
+      raw: entry.taxPercentage,
+      amount: round((entry.incomeAmount * entry.taxPercentage) / 100),
+      isPercent: true,
+    });
+  }
+  if (entry.fixedTaxAmount && entry.fixedTaxAmount > 0) {
+    parts.push({ kind: 'fixed', raw: entry.fixedTaxAmount, amount: entry.fixedTaxAmount, isPercent: false });
+  }
+  if (entry.customTaxAmount && entry.customTaxAmount > 0) {
+    const isPercent = entry.customTaxType === 'PERCENT';
+    const amount = isPercent
+      ? round((entry.incomeAmount * entry.customTaxAmount) / 100)
+      : entry.customTaxAmount;
+    parts.push({ kind: 'custom', raw: entry.customTaxAmount, amount, isPercent });
+  }
+  return parts;
+};
 
 /** Aggregated report for one period, derived from its tax entries. */
 export interface PeriodReport {

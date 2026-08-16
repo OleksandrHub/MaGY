@@ -110,8 +110,11 @@ export interface TaxEntry {
   userId: string;
   date: string;
   incomeAmount: number;
-  taxPercentage?: number; // e.g. 5 (single tax)
-  fixedTaxAmount?: number; // e.g. the unified social contribution
+  taxPercentage?: number; // e.g. 5 (single tax, percent of income)
+  fixedTaxAmount?: number; // e.g. the unified social contribution (flat)
+  customTaxAmount?: number; // additional tax on the same income
+  /** How the custom tax is calculated: percent of income or flat amount. */
+  customTaxType?: 'PERCENT' | 'FIXED';
   calculatedTax: number;
   note?: string;
   quarter: 1 | 2 | 3 | 4;

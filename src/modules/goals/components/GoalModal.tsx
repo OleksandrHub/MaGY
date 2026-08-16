@@ -7,6 +7,7 @@ import { toDateString, formatDateString } from '@/modules/tasks/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, CheckIcon } from 'lucide-react';
@@ -33,6 +34,7 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
   const [targetDate, setTargetDate] = useState<string | undefined>(goal?.targetDate);
   const [projectIds, setProjectIds] = useState<string[]>(goal?.projectIds ?? []);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [titleError, setTitleError] = useState(false);
 
   const toggleProject = (id: string) => {
     setProjectIds((current) =>
@@ -42,7 +44,11 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim()) {
+      setTitleError(true);
+      return;
+    }
+    setTitleError(false);
     if (goal) {
       updateGoal(goal.id, { title: title.trim(), period, targetDate, projectIds });
     } else {
@@ -65,10 +71,18 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
             <label className="text-xs text-magy-muted mb-1 block">{t('goals.titleLabel')}</label>
             <Input
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (titleError && e.target.value.trim()) setTitleError(false);
+              }}
               placeholder={t('goals.titlePlaceholder')}
-              className="bg-magy-surface-2 border-magy-border text-magy-text"
+              aria-invalid={titleError}
+              className={cn(
+                'bg-magy-surface-2 border-magy-border text-magy-text',
+                titleError && 'border-magy-error-text/70 focus:border-magy-error-text'
+              )}
             />
+            <FormError message={titleError ? t('goals.titleRequired') : undefined} />
           </div>
 
           <div>

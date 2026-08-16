@@ -6,7 +6,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
+import { FormError } from '@/components/ui/form-error';
 import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 
 const CURRENCIES: { value: Currency; labelKey: string; symbol: string }[] = [
   { value: 'UAH', labelKey: 'finance.currency.uah', symbol: '₴' },
@@ -30,6 +32,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
   const [currency, setCurrency] = useState<Currency>(wallet?.currency ?? 'UAH');
   const [balance, setBalance] = useState<number>(wallet?.currentBalance ?? 0);
   const [isHotMoney, setIsHotMoney] = useState<boolean>(wallet?.isHotMoney ?? true);
+  const [nameError, setNameError] = useState(false);
 
   /**
    * The dialog stays mounted, so re-sync fields when it opens (editing a
@@ -46,7 +49,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setNameError(true);
+      return;
+    }
+    setNameError(false);
     if (wallet) {
       updateWallet(wallet.id, { name: name.trim(), currency, currentBalance: balance, isHotMoney });
     } else {
@@ -69,10 +76,18 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
             <label className="text-xs text-magy-muted mb-1 block">{t('finance.wallet.name')}</label>
             <Input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError && e.target.value.trim()) setNameError(false);
+              }}
               placeholder={t('finance.wallet.namePlaceholder')}
-              className="bg-magy-surface-2 border-magy-border text-magy-text"
+              aria-invalid={nameError}
+              className={cn(
+                'bg-magy-surface-2 border-magy-border text-magy-text',
+                nameError && 'border-magy-error-text/70 focus:border-magy-error-text'
+              )}
             />
+            <FormError message={nameError ? t('finance.wallet.nameRequired') : undefined} />
           </div>
 
           <div>

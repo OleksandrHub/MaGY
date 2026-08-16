@@ -6,6 +6,7 @@ import { toDateString, formatDateString } from '@/modules/tasks/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
@@ -30,10 +31,15 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
   const [color, setColor] = useState<ProjectColor>(project?.color ?? 'violet');
   const [deadline, setDeadline] = useState<string | undefined>(project?.deadline);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [nameError, setNameError] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setNameError(true);
+      return;
+    }
+    setNameError(false);
     if (project) {
       updateProject(project.id, { name: name.trim(), emoji: emoji.trim() || '📁', color, deadline });
     } else {
@@ -56,10 +62,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
             <label className="text-xs text-magy-muted mb-1 block">{t('projects.nameLabel')}</label>
             <Input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError && e.target.value.trim()) setNameError(false);
+              }}
               placeholder={t('projects.namePlaceholder')}
-              className="bg-magy-surface-2 border-magy-border text-magy-text"
+              aria-invalid={nameError}
+              className={cn(
+                'bg-magy-surface-2 border-magy-border text-magy-text',
+                nameError && 'border-magy-error-text/70 focus:border-magy-error-text'
+              )}
             />
+            <FormError message={nameError ? t('projects.nameRequired') : undefined} />
           </div>
 
           <div>
