@@ -40,6 +40,13 @@ const generateOccurrences = (base: Task, fromDate: Date, startCompletionCount: n
       completionCount,
       postponeCount: 0,
       createdAt: new Date().toISOString(),
+      /**
+       * A future date has no time spent yet. The base may be a completed
+       * occurrence carrying timeLog/actualMinutes — do NOT copy those, or the
+       * logged time would be multiplied across every materialized date.
+       */
+      actualMinutes: undefined,
+      timeLog: undefined,
       /** Fresh subtask copies per date — each occurrence is independently editable. */
       subtasks: base.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
     });

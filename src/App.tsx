@@ -12,6 +12,7 @@ import { NotesModule } from './modules/notes';
 import { CalendarModule } from './modules/calendar';
 import { PomodoroModule } from './modules/pomodoro';
 import { GoalsModule } from './modules/goals';
+import { AnalyticsModule } from './modules/analytics';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
@@ -167,6 +168,8 @@ function App() {
           <PomodoroModule />
         ) : activeView === 'goals' ? (
           <GoalsModule />
+        ) : activeView === 'analytics' ? (
+          <AnalyticsModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}
