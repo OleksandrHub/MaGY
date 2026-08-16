@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
+import type { Note } from '@/types';
 
 /**
  * MaGY local database (Local-First, offline-first).
@@ -15,8 +16,10 @@ export class MaGYDatabase extends Dexie {
   tasks!: Table<Task, string>;
   /** All projects. */
   projects!: Table<Project, string>;
-  /** Key-value store for future small entities (notes, goals, wallets...). */
+  /** Key-value store for future small entities (goals, wallets...). */
   kv!: Table<{ key: string; value: string }, string>;
+  /** Keep-style notes (module 6). */
+  notes!: Table<Note, string>;
 
   constructor() {
     super('magy-db');
@@ -25,20 +28,30 @@ export class MaGYDatabase extends Dexie {
       projects: 'id, isArchived',
       kv: 'key',
     });
+    this.version(2).stores({
+      tasks: 'id, projectId, dueDate, type, isCompleted',
+      projects: 'id, isArchived',
+      kv: 'key',
+      notes: 'id, pinned, projectId, taskId, updatedAt',
+    });
   }
 }
 
 export const db = new MaGYDatabase();
 
 /** Loads every entity table into one object (used at app startup). */
-export const loadAllData = async (): Promise<{ tasks: Task[]; projects: Project[] }> => {
-  const [tasks, projects] = await Promise.all([db.tasks.toArray(), db.projects.toArray()]);
-  return { tasks, projects };
+export const loadAllData = async (): Promise<{ tasks: Task[]; projects: Project[]; notes: Note[] }> => {
+  const [tasks, projects, notes] = await Promise.all([
+    db.tasks.toArray(),
+    db.projects.toArray(),
+    db.notes.toArray(),
+  ]);
+  return { tasks, projects, notes };
 };
 
 /** Wipes all local data (IndexedDB tables). Config in localStorage is untouched. */
 export const clearDatabase = async (): Promise<void> => {
-  await Promise.all([db.tasks.clear(), db.projects.clear(), db.kv.clear()]);
+  await Promise.all([db.tasks.clear(), db.projects.clear(), db.kv.clear(), db.notes.clear()]);
 };
 
 /** List of localStorage keys that belong to MaGY app config (for backup). */

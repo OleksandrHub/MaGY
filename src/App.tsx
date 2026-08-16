@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { useAuthStore } from './store/useAuthStore';
 import { useTaskStore } from './store/useTaskStore';
 import { useProjectStore } from './modules/projects/store/useProjectStore';
+import { useNoteStore } from './modules/notes/store/useNoteStore';
 import { AuthModule, OnboardingScreen, VerifyEmailScreen } from './modules/auth';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { TasksModule } from './modules/tasks';
 import { ProjectsModule } from './modules/projects';
+import { NotesModule } from './modules/notes';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
@@ -43,13 +45,15 @@ function App() {
 
   const initTasks = useTaskStore((state) => state.init);
   const initProjects = useProjectStore((state) => state.init);
+  const initNotes = useNoteStore((state) => state.init);
 
   useEffect(() => {
     initAuth();
     /** Hydrate the Local-First database (IndexedDB) into the in-memory stores. */
     initTasks();
     initProjects();
-  }, [initAuth, initTasks, initProjects]);
+    initNotes();
+  }, [initAuth, initTasks, initProjects, initNotes]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
@@ -149,6 +153,8 @@ function App() {
           <TasksModule />
         ) : activeView === 'projects' ? (
           <ProjectsModule />
+        ) : activeView === 'notes' ? (
+          <NotesModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}

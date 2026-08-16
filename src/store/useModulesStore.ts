@@ -14,7 +14,7 @@ const defaultModules: ModuleConfig = {
   dashboard: true,
   pomodoro: false,
   calendar: true,
-  notes: false,
+  notes: true,
   goals: false,
   budget: false,
   analytics: false,

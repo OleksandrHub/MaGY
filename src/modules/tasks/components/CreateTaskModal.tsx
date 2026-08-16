@@ -72,7 +72,7 @@ export const CreateTaskModal: React.FC = () => {
         }
       />
 
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
             {t('create.title')}

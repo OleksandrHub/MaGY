@@ -29,7 +29,7 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-heading text-magy-error-text">
             {t('delete.title')}

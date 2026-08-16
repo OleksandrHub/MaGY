@@ -44,7 +44,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
             {project ? t('projects.editTitle') : t('projects.newProject')}

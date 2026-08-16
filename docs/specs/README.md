@@ -17,7 +17,7 @@
 | [module-3-dashboard-pomodoro.md](./module-3-dashboard-pomodoro.md) | Модуль 3: Дашборд & Сьогодні + Помодоро | ⏳ очікує |
 | [module-4-time-tracking-budget.md](./module-4-time-tracking-budget.md) | Модуль 4: Оцінка часу + Добовий бюджет та Захист від перевантаження | ⏳ очікує |
 | [module-5-calendar.md](./module-5-calendar.md) | Модуль 5: Календар (Month / Week / Day, time-blocking, DnD) | ⏳ очікує |
-| [module-6-notes.md](./module-6-notes.md) | Модуль 6: Нотатки (Markdown, прив'язка до проєктів/задач) | ⏳ очікує |
+| [module-6-notes.md](./module-6-notes.md) | Модуль 6: Нотатки (Keep-стиль, masonry, кольори, Pin, Markdown) | ✅ реалізовано |
 | [module-7-goals.md](./module-7-goals.md) | Модуль 7: Цілі (рік/квартал/місяць, автоматичний прогрес) | ⏳ очікує |
 | [module-8-analytics.md](./module-8-analytics.md) | Модуль 8: Аналітика (Completion Rate, Focus Hours, Wheel of Life) | ⏳ очікує |
 | [architecture-local-first.md](./architecture-local-first.md) | Архітектура: Local-First БД за принципом Git (IndexedDB, CRDT, Sync) | 🟡 localStorage вже, синк ⏳ |
@@ -49,7 +49,7 @@
 **Помодоро** — ⏳ очікує (див. module-3-dashboard-pomodoro.md): 25/5/15, налаштування сесій, прив'язка до задач, Analytics.
 **Time Budgeting** — ⏳ очікує (див. module-4-time-tracking-budget.md): estimated/actual time, extra time, добовий бюджет, Overload Guard, Soft Barrier.
 **Календар** — ⏳ очікує (див. module-5-calendar.md): Month/Week/Day, time-blocking, DnD задач по днях.
-**Нотатки** — ⏳ очікує (див. module-6-notes.md): Markdown, прив'язка до проєктів/задач.
+**Нотатки** — ✅ реалізовано (див. module-6-notes.md): Keep-стиль masonry, кольори, Pin, Markdown (marked+dompurify), прив'язка до проєктів/задач, фільтр, таблиця notes у Dexie.
 **Цілі** — ⏳ очікує (див. module-7-goals.md): рік/квартал/місяць, декомпозиція у проєкти, автопрогрес.
 **Аналітика** — ⏳ очікує (див. module-8-analytics.md): Completion Rate, Focus Hours, Wheel of Life Balance. Блоки — динамічно від ввімкнених модулів.
 **Local-First БД** — 🟡 дані в localStorage (Zustand persist), ⏳ IndexedDB + синхронізація (CRDT) (див. architecture-local-first.md).
