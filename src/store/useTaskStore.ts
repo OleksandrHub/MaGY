@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { toast } from 'sonner';
 import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
@@ -125,6 +126,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const tasks = [newTask, ...get().tasks];
     set({ tasks });
     void db.tasks.bulkPut(tasks);
+    toast.success(useI18nStore.getState().t('toast.taskCreated'));
   },
 
   toggleTask: (taskId) => {
@@ -236,6 +238,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     );
     set({ tasks });
     void db.tasks.bulkPut(tasks);
+    if (newDueDate) {
+      toast.success(useI18nStore.getState().t('toast.taskPostponed'));
+    }
   },
 
   /** Event completed: the task resets and either gets a new date or stays in «Unscheduled». */
@@ -250,7 +255,10 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   deleteTask: (taskId) => {
     const tasks = get().tasks.filter((task) => task.id !== taskId);
     set({ tasks });
+    // Remove from IndexedDB too — bulkPut only adds/updates, it never deletes.
+    void db.tasks.delete(taskId);
     void db.tasks.bulkPut(tasks);
+    toast.success(useI18nStore.getState().t('toast.taskDeleted'));
   },
 
   dismissDecomposeHint: (taskId) => {
@@ -278,6 +286,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     });
     set({ tasks });
     void db.tasks.bulkPut(tasks);
+    toast.success(useI18nStore.getState().t('toast.taskUpdated'));
   },
 
   unlinkProject: (projectId) => {

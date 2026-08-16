@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { toast } from 'sonner';
 import type { Project, ProjectColor } from '../types';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -86,6 +87,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     ];
     set({ projects });
     void db.projects.bulkPut(projects);
+    toast.success(useI18nStore.getState().t('toast.projectCreated'));
   },
 
   updateProject: (id, updates) => {
@@ -94,14 +96,18 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     );
     set({ projects });
     void db.projects.bulkPut(projects);
+    toast.success(useI18nStore.getState().t('toast.projectUpdated'));
   },
 
   deleteProject: (id) => {
     const projects = get().projects.filter((project) => project.id !== id);
     set({ projects });
+    // Remove from IndexedDB too — bulkPut only adds/updates, it never deletes.
+    void db.projects.delete(id);
     void db.projects.bulkPut(projects);
     /** Detach the project's tasks so they are not left orphaned. */
     useTaskStore.getState().unlinkProject(id);
+    toast.success(useI18nStore.getState().t('toast.projectDeleted'));
   },
 
   toggleArchive: (id) => {

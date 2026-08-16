@@ -84,14 +84,14 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
     };
   }, [title, color, pinned, projectId, taskId]);
 
-  /** Persist changes while editing an existing note. No-op in create mode
-   * (a new note is only created explicitly via the submit button). */
+  /** Persist changes while editing an existing note (auto-save: no toast).
+   * No-op in create mode — a new note is only created via the submit button. */
   const save = useCallback(() => {
     if (!note) return;
-    updateNote(note.id, buildData());
+    updateNote(note.id, buildData(), { silent: true });
   }, [note, updateNote, buildData]);
 
-  /** Create a new note (create mode) or persist edits (edit mode). */
+  /** Create a new note (create mode) or persist edits (edit mode, with toast). */
   const submit = useCallback(() => {
     const data = buildData();
     if (note) {
