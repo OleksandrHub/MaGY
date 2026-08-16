@@ -72,6 +72,7 @@ export const SettingsModule: React.FC = () => {
   const setLanguage = useI18nStore((state) => state.setLanguage);
   const modules = useModuleStore((state) => state.modules);
   const toggleModule = useModuleStore((state) => state.toggleModule);
+  const enableAllModules = useModuleStore((state) => state.enableAllModules);
   const authUser = useAuthStore((state) => state.user);
   const t = useT();
 
@@ -334,16 +335,33 @@ export const SettingsModule: React.FC = () => {
           <CardContent className="flex flex-col gap-4">
             <p className="text-xs text-magy-muted">{t('settings.modules.description')}</p>
             <div className="flex flex-col gap-3">
-              {MODULES.map((module) => (
-                <div key={module.key} className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-magy-text">{t(module.labelKey)}</span>
-                  <Switch
-                    checked={modules[module.key]}
-                    onCheckedChange={() => toggleModule(module.key)}
-                  />
-                </div>
-              ))}
+              {MODULES.map((module) => {
+                const alwaysOn = module.key === 'tasks';
+                return (
+                  <div key={module.key} className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-magy-text">
+                      {t(module.labelKey)}
+                      {alwaysOn && (
+                        <span className="ml-2 text-xs text-magy-muted">{t('settings.modules.alwaysOn')}</span>
+                      )}
+                    </span>
+                    <Switch
+                      checked={modules[module.key]}
+                      disabled={alwaysOn}
+                      onCheckedChange={() => toggleModule(module.key)}
+                    />
+                  </div>
+                );
+              })}
             </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={enableAllModules}
+              className="self-start text-magy-lime-text hover:text-magy-lime-text"
+            >
+              {t('settings.modules.enableAll')}
+            </Button>
           </CardContent>
         </Card>
 

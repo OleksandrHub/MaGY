@@ -31,3 +31,6 @@ dev-dist
 
 # Local env with real secrets (never commit)
 .env
+
+# Firebase cache and local emulator data (never commit)
+.firebase/*

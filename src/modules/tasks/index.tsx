@@ -11,7 +11,7 @@ import { todayDateString } from './dateUtils';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react';
 
 type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue' | 'unscheduled';
 type TaskSort = 'created' | 'dueDate' | 'priority';
@@ -23,6 +23,8 @@ const FILTERS: { value: TaskFilter; labelKey: string }[] = [
   { value: 'today-overdue', labelKey: 'tasks.filter.todayOverdue' },
   { value: 'unscheduled', labelKey: 'tasks.filter.unscheduled' },
 ];
+
+const TIPS: string[] = ['tasks.tip', 'tasks.tip2', 'tasks.tip3'];
 
 const SORT_OPTIONS: { value: TaskSort; labelKey: string }[] = [
   { value: 'created', labelKey: 'tasks.sort.created' },
@@ -86,6 +88,7 @@ export const TasksModule: React.FC = () => {
   const [filter, setFilter] = useState<TaskFilter>('all');
   const [sort, setSort] = useState<TaskSort>('created');
   const [projectFilter, setProjectFilter] = useState<string>('all');
+  const [tipIndex, setTipIndex] = useState(0);
   const [tipDismissed, setTipDismissed] = useState(false);
   const projects = useProjectStore((state) => state.projects);
   const projectOptions = projects.filter((p) => !p.isArchived);
@@ -109,21 +112,33 @@ export const TasksModule: React.FC = () => {
     <div>
       <h2 className="text-2xl font-heading text-magy-lime-text mb-6">
         {t('tasks.title')}
+      </h2>
 
       {guidedMode && !tipDismissed && (
         <div className="mb-4 p-3 bg-magy-surface-2 border border-magy-border rounded-lg text-xs text-magy-muted flex items-center justify-between gap-2">
-          <span>💡 {t('tasks.tip')}</span>
-          <button
-            type="button"
-            onClick={() => setTipDismissed(true)}
-            aria-label={t('tasks.tip.dismiss')}
-            className="shrink-0 cursor-pointer text-magy-muted hover:text-magy-text"
-          >
-            <XIcon size={14} />
-          </button>
+          <span>💡 {t(TIPS[tipIndex % TIPS.length])}</span>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTipIndex((i) => (i + 1) % TIPS.length)}
+              aria-label={t('tasks.tip.next')}
+              title={t('tasks.tip.next')}
+              className="cursor-pointer p-1 text-magy-muted hover:text-magy-lime-text"
+            >
+              <ArrowRightIcon size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setTipDismissed(true)}
+              aria-label={t('tasks.tip.dismiss')}
+              title={t('tasks.tip.dismiss')}
+              className="cursor-pointer p-1 text-magy-muted hover:text-magy-text"
+            >
+              <XIcon size={14} />
+            </button>
+          </div>
         </div>
       )}
-      </h2>
 
       <CreateTaskModal />
 

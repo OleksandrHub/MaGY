@@ -43,6 +43,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'tasks.empty': 'Список задач порожній.',
     'tasks.create': '+ Нова задача',
     'tasks.tip': 'Порада: великі задачі легше виконувати, якщо розбити їх на дрібні кроки (підзадачі). Спробуйте планувати не більше 3-5 справ на день.',
+    'tasks.tip2': 'Порада: регулярні задачі (звички) можна налаштувати за формулою — наприклад, кожні 3 дні або по прогресивному інтервалу 1→2→4→8 днів.',
+    'tasks.tip3': 'Порада: якщо задача відкладається вже кілька разів, спробуйте декомпозицію — розбийте її на 15-хвилинні кроки.',
+    'tasks.tip.next': 'Наступна порада',
     'tasks.tip.dismiss': 'Приховати підказку',
 
     // Create task modal
@@ -88,6 +91,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.locked': '🔒 (Заблоковано)',
     'task.subtasks.done': 'Підзадачі: {done} з {total} виконано',
     'task.streak.title': 'Стрік: {count} днів поспіль',
+    'task.start': 'Почати задачу',
+    'task.complete': 'Завершити задачу',
+    'task.inProgress': 'В процесі',
     'task.postpone': 'Відкласти на дату',
     'task.postponeTo': 'Перенести задачу на:',
     'task.postpone.tomorrow': 'Завтра',
@@ -221,6 +227,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'settings.modules.budget': 'Бюджет та податки',
     'settings.modules.analytics': 'Аналітика',
     'settings.modules.blog': 'Блог',
+    'settings.modules.alwaysOn': 'завжди увімкнено',
+    'settings.modules.enableAll': 'Увімкнути всі модулі',
 
     // Tasks (store)
     'task.lockedFirst': 'Спочатку виконайте попередній крок!',
@@ -259,6 +267,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'onboarding.proDesc': 'Максимально чистий і швидкий інтерфейс без підказок',
     'onboarding.start': 'Почати роботу',
     'onboarding.changeLater': 'Це можна змінити будь-коли в Налаштуваннях',
+
+    // Offline
+    'offline.banner': '📡 Ви офлайн — усі зміни зберігаються локально',
   },
 
   en: {
@@ -303,6 +314,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'tasks.empty': 'The task list is empty.',
     'tasks.create': '+ New task',
     'tasks.tip': 'Tip: big tasks are easier when broken into small steps (subtasks). Try planning no more than 3-5 things per day.',
+    'tasks.tip2': 'Tip: habits can be scheduled with a formula — e.g. every 3 days or with a progressive interval 1→2→4→8 days.',
+    'tasks.tip3': 'Tip: if a task keeps getting postponed, try decomposition — break it into 15-minute steps.',
+    'tasks.tip.next': 'Next tip',
     'tasks.tip.dismiss': 'Dismiss tip',
 
     // Create task modal
@@ -348,6 +362,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.locked': '🔒 (Locked)',
     'task.subtasks.done': 'Subtasks: {done} of {total} done',
     'task.streak.title': 'Streak: {count} days in a row',
+    'task.start': 'Start task',
+    'task.complete': 'Complete task',
+    'task.inProgress': 'In progress',
     'task.postpone': 'Postpone to date',
     'task.postponeTo': 'Move task to:',
     'task.postpone.tomorrow': 'Tomorrow',
@@ -481,6 +498,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'settings.modules.budget': 'Budget & Taxes',
     'settings.modules.analytics': 'Analytics',
     'settings.modules.blog': 'Blog',
+    'settings.modules.alwaysOn': 'always on',
+    'settings.modules.enableAll': 'Enable all modules',
 
     // Tasks (store)
     'task.lockedFirst': 'Complete the previous step first!',
@@ -519,5 +538,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'onboarding.proDesc': 'Clean, fast interface without tips',
     'onboarding.start': 'Get started',
     'onboarding.changeLater': 'You can change this anytime in Settings',
+
+    // Offline
+    'offline.banner': '📡 You are offline — all changes are saved locally',
   },
 };

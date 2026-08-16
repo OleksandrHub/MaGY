@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Task, TaskType, TaskPriority, HabitRule } from '../modules/tasks/types';
+import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
 import { addDays, toDateString } from '../modules/tasks/dateUtils';
@@ -18,6 +18,8 @@ interface TaskState {
   ) => void;
   toggleTask: (taskId: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
+  /** Moves a ONE_TIME task through TODO → IN_PROGRESS → COMPLETED. */
+  setTaskStatus: (taskId: string, status: TaskStatus) => void;
   postponeTask: (taskId: string, newDueDate?: string) => void;
   completeEventTask: (taskId: string, newDueDate?: string) => void;
   deleteTask: (taskId: string) => void;
@@ -119,11 +121,27 @@ export const useTaskStore = create<TaskState>()(
           }
 
           return {
-            tasks: state.tasks.map((task) =>
-              task.id === taskId ? { ...task, isCompleted: !task.isCompleted } : task
-            ),
+            tasks: state.tasks.map((task) => {
+              if (task.id !== taskId) return task;
+              const isCompleted = !task.isCompleted;
+              // Keep the ONE_TIME lifecycle in sync with the completion flag.
+              const status: TaskStatus | undefined =
+                task.type === 'ONE_TIME' ? (isCompleted ? 'COMPLETED' : 'TODO') : task.status;
+              return { ...task, isCompleted, status };
+            }),
           };
         }),
+
+      // ONE_TIME tasks move through TODO → IN_PROGRESS → COMPLETED; starting or
+      // completing also updates isCompleted so filters and archives keep working.
+      setTaskStatus: (taskId, status) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) =>
+            task.id === taskId
+              ? { ...task, status, isCompleted: status === 'COMPLETED' }
+              : task
+          ),
+        })),
 
       toggleSubtask: (taskId, subtaskId) =>
         set((state) => ({
@@ -152,6 +170,8 @@ export const useTaskStore = create<TaskState>()(
               ...task,
               subtasks: updatedSubtasks,
               isCompleted: allDone,
+              // Completing the last subtask also completes a ONE_TIME task.
+              status: task.type === 'ONE_TIME' && allDone ? 'COMPLETED' : task.status,
             };
           }),
         })),

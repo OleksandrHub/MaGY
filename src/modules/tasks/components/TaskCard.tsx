@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import type { Task, TaskPriority } from '../types';
+import type { Task, TaskPriority, TaskStatus } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
@@ -10,7 +10,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { EditTaskModal } from './EditTaskModal';
@@ -40,7 +40,7 @@ interface TaskCardProps {
 }
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
-  const { toggleTask, toggleSubtask, postponeTask, moveSubtask, moveSubtaskToIndex, dismissDecomposeHint } = useTaskStore();
+  const { toggleTask, toggleSubtask, setTaskStatus, postponeTask, moveSubtask, moveSubtaskToIndex, dismissDecomposeHint } = useTaskStore();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
   const project = useProjectStore((state) =>
     state.projects.find((p) => p.id === task.projectId && !p.isArchived)
@@ -65,6 +65,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     toggleTask(task.id);
   };
 
+  // ONE_TIME tasks have a lifecycle: TODO → IN_PROGRESS → COMPLETED.
+  // Legacy tasks without a stored status derive it from isCompleted.
+  const oneTimeStatus: TaskStatus =
+    task.type === 'ONE_TIME' ? (task.status ?? (task.isCompleted ? 'COMPLETED' : 'TODO')) : 'TODO';
+
   return (
     <Card
       className={`bg-magy-surface border border-magy-border text-magy-text shadow-md ${task.isCompleted ? 'opacity-80' : ''
@@ -73,11 +78,43 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     >
       <CardHeader className="pb-2">
         <div className="flex items-center gap-3 min-w-0">
-          <Checkbox
-            checked={task.isCompleted}
-            onCheckedChange={handleToggle}
-            className="border-magy-violet-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
-          />
+          {task.type === 'ONE_TIME' ? (
+            oneTimeStatus === 'TODO' ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setTaskStatus(task.id, 'IN_PROGRESS')}
+                aria-label={t('task.start')}
+                title={t('task.start')}
+                className="shrink-0 text-magy-violet-primary! hover:text-magy-violet-secondary!"
+              >
+                <PlayIcon className="size-5" />
+              </Button>
+            ) : oneTimeStatus === 'IN_PROGRESS' ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setTaskStatus(task.id, 'COMPLETED')}
+                aria-label={t('task.complete')}
+                title={t('task.complete')}
+                className="shrink-0 text-magy-teal-primary! hover:text-magy-teal-secondary!"
+              >
+                <Loader2Icon className="size-5 animate-spin" />
+              </Button>
+            ) : (
+              <Checkbox
+                checked
+                onCheckedChange={() => setTaskStatus(task.id, 'TODO')}
+                className="border-magy-lime-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
+              />
+            )
+          ) : (
+            <Checkbox
+              checked={task.isCompleted}
+              onCheckedChange={handleToggle}
+              className="border-magy-violet-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
+            />
+          )}
           <CardTitle
             className={`text-lg font-body break-words flex-1 ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
               }`}
@@ -138,6 +175,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           {task.streak && task.streak >= 2 && (
             <Badge className="bg-magy-warning! text-magy-dark-bg! font-bold" title={t('task.streak.title', { count: task.streak })}>
               🔥 {task.streak}
+            </Badge>
+          )}
+          {task.type === 'ONE_TIME' && oneTimeStatus === 'IN_PROGRESS' && (
+            <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold">
+              ⏳ {t('task.inProgress')}
             </Badge>
           )}
           <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">

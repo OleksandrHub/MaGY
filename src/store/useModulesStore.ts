@@ -36,7 +36,7 @@ export const useModuleStore = create<ModuleState>()(
 
       enableAllModules: () =>
         set(() => ({
-          modules: defaultModules,
+          modules: Object.fromEntries(Object.keys(defaultModules).map((key) => [key, true])) as unknown as ModuleConfig,
         })),
     }),
     {

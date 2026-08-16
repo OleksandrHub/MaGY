@@ -1,5 +1,7 @@
 export type TaskType = 'ONE_TIME' | 'EVENT_TRIGGERED' | 'HABIT';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
+/** Lifecycle status used by ONE_TIME tasks: TODO → IN_PROGRESS → COMPLETED. */
+export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'COMPLETED';
 
 export type HabitFormulaType = 'EVERY_N_DAYS' | 'PROGRESSIVE_2N' | 'WEEKDAYS' | 'MONTHLY';
 
@@ -39,6 +41,8 @@ export interface Task {
   lastCompletedDate?: string;
   /** True once the user dismissed the decompose suggestion for this task. */
   decomposeHintDismissed?: boolean;
+  /** Lifecycle status for ONE_TIME tasks; other types rely on isCompleted. */
+  status?: TaskStatus;
   isCompleted: boolean;
   subtasks: Subtask[];
   postponeCount: number;

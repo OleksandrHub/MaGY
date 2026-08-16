@@ -9,6 +9,8 @@ import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
 import { useModuleStore } from './store/useModulesStore';
+import { NAV_ITEMS } from './components/layout/navItems';
+import { OfflineBanner } from './components/OfflineBanner';
 import { Toaster } from '@/components/ui/sonner';
 import type { ModuleKey } from './types/modules';
 
@@ -39,10 +41,13 @@ function App() {
     initAuth();
   }, [initAuth]);
 
-  // If the currently open module gets disabled in Settings, fall back to Tasks.
-  // Adjusting state during render (React-recommended), not inside an effect.
-  if (activeView !== 'settings' && activeView !== 'tasks' && !modules[activeView as ModuleKey]) {
-    setActiveView('tasks');
+  // If the currently open module gets disabled in Settings, fall back to the
+  // first enabled module (or Settings when nothing is left). Adjusting state
+  // during render is React-recommended for this pattern, not inside an effect.
+  if (activeView !== 'settings' && !modules[activeView as ModuleKey]) {
+    const fallback =
+      NAV_ITEMS.find((item) => item.moduleKey && modules[item.moduleKey])?.view ?? 'settings';
+    setActiveView(fallback);
   }
 
   // Theme and accent are applied to <html>: modals and popovers render in portals
@@ -135,6 +140,7 @@ function App() {
       </main>
       {/* Telegram-style bottom nav, mobile only */}
       <BottomNav activeView={activeView} onNavigate={setActiveView} />
+      <OfflineBanner />
       <Toaster />
     </div>
   );
