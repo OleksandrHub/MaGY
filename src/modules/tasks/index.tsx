@@ -54,6 +54,28 @@ const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
   }
 };
 
+/**
+ * Collapses a habit series to its current occurrence: each materialized date
+ * is a separate task (see useTaskStore), but the list must show only the
+ * earliest non-completed one — future dates live in the Calendar module.
+ */
+const collapseHabitSeries = (tasks: Task[]): Task[] => {
+  const currentBySeries = new Map<string, string>();
+  for (const task of tasks) {
+    if (!task.seriesId || task.isCompleted) continue;
+    const current = currentBySeries.get(task.seriesId);
+    if (!current || (task.dueDate ?? '') < (tasks.find((t) => t.id === current)?.dueDate ?? '')) {
+      currentBySeries.set(task.seriesId, task.id);
+    }
+  }
+  return tasks.filter((task) => {
+    if (!task.seriesId) return true;
+    /** Completed occurrences keep showing in the Completed filter (archive). */
+    if (task.isCompleted) return true;
+    return currentBySeries.get(task.seriesId) === task.id;
+  });
+};
+
 const compareDueDates = (a: Task, b: Task): number => {
   if (!a.dueDate && !b.dueDate) return 0;
   if (!a.dueDate) return 1;
@@ -96,12 +118,14 @@ export const TasksModule: React.FC = () => {
   const visibleTasks = useMemo(
     () =>
       sortTasks(
-        tasks.filter(
-          (task) =>
-            matchesFilter(task, filter) &&
-            (projectFilter === 'all' || task.projectId === projectFilter) &&
-            /** Auto-archive: completed tasks are hidden everywhere except the «Completed» tab. */
-            !(autoArchiveCompleted && filter !== 'completed' && task.isCompleted)
+        collapseHabitSeries(
+          tasks.filter(
+            (task) =>
+              matchesFilter(task, filter) &&
+              (projectFilter === 'all' || task.projectId === projectFilter) &&
+              /** Auto-archive: completed tasks are hidden everywhere except the «Completed» tab. */
+              !(autoArchiveCompleted && filter !== 'completed' && task.isCompleted)
+          )
         ),
         sort
       ),

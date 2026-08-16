@@ -61,6 +61,8 @@ export const SettingsModule: React.FC = () => {
     setPostponeThreshold,
     autoArchiveCompleted,
     toggleAutoArchive,
+    keepHistory,
+    setKeepHistory,
     userLevel,
     setUserLevel,
     exportData,
@@ -322,6 +324,35 @@ export const SettingsModule: React.FC = () => {
                 ))}
               </RadioGroup>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* 📜 History & Archive */}
+        <Card className={cardClassName}>
+          <CardHeader>
+            <CardTitle className="text-lg font-heading text-magy-teal-text">
+              {t('settings.history.title')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <p className="text-xs text-magy-muted">{t('settings.history.description')}</p>
+
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-magy-text">
+                {t('settings.history.keepHistory')}
+              </span>
+              <Switch
+                checked={keepHistory}
+                onCheckedChange={setKeepHistory}
+              />
+            </div>
+
+            <Button
+              onClick={useTaskStore.getState().clearHistory}
+              className="bg-magy-warning! text-magy-dark-bg! hover:bg-yellow-400! font-bold self-start"
+            >
+              {t('settings.history.clear')}
+            </Button>
           </CardContent>
         </Card>
 

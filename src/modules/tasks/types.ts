@@ -42,6 +42,8 @@ export interface Task {
   scheduledTime?: string;
   /** ISO date (YYYY-MM-DD) when the task was last completed — calendar retrospective. */
   completedAt?: string;
+  /** Groups all occurrences of one habit; each date is an independent task with its own subtasks. */
+  seriesId?: string;
   /** Recurrence rule for HABIT tasks. */
   habitRule?: HabitRule;
   /** Completion counter (needed by the progressive 2n formula). */

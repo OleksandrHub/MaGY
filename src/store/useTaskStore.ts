@@ -2,9 +2,67 @@ import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
+import { useSettingsStore } from '../modules/settings/store/useSettingsStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
-import { addDays, todayDateString, toDateString } from '../modules/tasks/dateUtils';
+import { addDays, parseDateString, todayDateString, toDateString } from '../modules/tasks/dateUtils';
 import { db } from '../lib/db';
+
+/** How far ahead (in days) future habit occurrences are materialized. */
+const HORIZON_DAYS = 60;
+/** Upper bound on materialized occurrences per habit series. */
+const MAX_AHEAD = 15;
+
+/**
+ * Generates the future occurrences of a habit series.
+ *
+ * Every date becomes an independent task (own id + own subtasks) sharing the
+ * base `seriesId` — so the calendar shows the whole recurrence ahead and each
+ * date can carry different subtasks. The first date is `fromDate` itself.
+ */
+const generateOccurrences = (base: Task, fromDate: Date, startCompletionCount: number): Task[] => {
+  if (!base.habitRule) return [];
+  const occurrences: Task[] = [];
+  let cursor = fromDate;
+  let completionCount = startCompletionCount;
+  const horizon = Date.now() + HORIZON_DAYS * 86400000;
+  for (let i = 0; i < MAX_AHEAD; i += 1) {
+    const next = computeNextDueDate(base.habitRule, cursor, completionCount);
+    if (!next) break;
+    if (next.getTime() > horizon) break;
+    completionCount += 1;
+    cursor = next;
+    occurrences.push({
+      ...base,
+      id: crypto.randomUUID(),
+      dueDate: toDateString(next),
+      isCompleted: false,
+      completedAt: undefined,
+      completionCount,
+      postponeCount: 0,
+      createdAt: new Date().toISOString(),
+      /** Fresh subtask copies per date — each occurrence is independently editable. */
+      subtasks: base.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
+    });
+  }
+  return occurrences;
+};
+
+/**
+ * Tops a series up to the horizon: generates occurrences after the latest
+ * existing one, skipping dates already materialized.
+ */
+const topUpSeries = (seriesId: string, allTasks: Task[]): Task[] => {
+  const base = allTasks.find((t) => t.seriesId === seriesId);
+  if (!base?.habitRule) return [];
+  const existingDates = new Set(allTasks.filter((t) => t.seriesId === seriesId).map((t) => t.dueDate));
+  const latest = allTasks
+    .filter((t) => t.seriesId === seriesId && t.dueDate)
+    .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))
+    .at(-1);
+  const from = latest?.dueDate ? parseDateString(latest.dueDate) : new Date();
+  const startCount = latest?.completionCount ?? base.completionCount ?? 0;
+  return generateOccurrences(base, from, startCount).filter((t) => !existingDates.has(t.dueDate));
+};
 
 /** Demo task shown on the very first run (before any user data exists). */
 const seedTasks: Task[] = [
@@ -80,6 +138,8 @@ interface TaskState {
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
   /** Moves a subtask to a concrete index (drag-and-drop). */
   moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
+  /** Deletes every completed task (clears the archive/history). */
+  clearHistory: () => void;
 }
 
 /**
@@ -91,20 +151,30 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: seedTasks,
 
   init: async () => {
+    let loaded: Task[];
     const stored = await db.tasks.toArray();
     if (stored.length > 0) {
-      set({ tasks: stored.map(normalizeTask) });
-      localStorage.removeItem('magy-tasks-storage');
-      return;
-    }
-    const legacy = readLegacyTasks();
-    if (legacy.length > 0) {
-      await db.tasks.bulkPut(legacy);
-      set({ tasks: legacy });
+      loaded = stored.map(normalizeTask);
     } else {
-      /** First run: persist the seed so deleting it stays deleted across reloads. */
-      await db.tasks.bulkPut(get().tasks);
+      const legacy = readLegacyTasks();
+      loaded = legacy.length > 0 ? legacy : get().tasks;
     }
+    /**
+     * Backfill: legacy habits have no seriesId. Give each its own series and
+     * materialize future occurrences so the calendar shows them ahead.
+     */
+    let withSeries = loaded.map((task) =>
+      task.type === 'HABIT' && task.habitRule && !task.seriesId
+        ? { ...task, seriesId: crypto.randomUUID() }
+        : task
+    );
+    const seriesIds = new Set(withSeries.filter((t) => t.type === 'HABIT' && t.habitRule).map((t) => t.seriesId));
+    for (const seriesId of seriesIds) {
+      if (!seriesId) continue;
+      withSeries = [...withSeries, ...topUpSeries(seriesId, withSeries)];
+    }
+    await db.tasks.bulkPut(withSeries);
+    set({ tasks: withSeries });
     localStorage.removeItem('magy-tasks-storage');
   },
 
@@ -128,6 +198,23 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         order: index + 1,
       })),
     };
+    /**
+     * A habit with a formula becomes a series: the base task plus the next
+     * occurrences materialized ahead (one task per date, own subtasks). The
+     * calendar then shows the whole recurrence at a glance.
+     */
+    if (type === 'HABIT' && habitRule) {
+      const seriesId = crypto.randomUUID();
+      const base: Task = { ...newTask, seriesId };
+      const from = dueDate ? parseDateString(dueDate) : new Date();
+      const occurrences = generateOccurrences(base, from, base.completionCount ?? 0);
+      const tasks = [base, ...occurrences, ...get().tasks];
+      set({ tasks });
+      void db.tasks.bulkPut(tasks);
+      toast.success(useI18nStore.getState().t('toast.taskCreated'));
+      return;
+    }
+
     const tasks = [newTask, ...get().tasks];
     set({ tasks });
     void db.tasks.bulkPut(tasks);
@@ -139,39 +226,42 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     if (!target) return;
 
     /**
-     * A HABIT with a formula: complete the current occurrence and clone it to
-     * the next date computed by the Frequency Formula Engine.
+     * A HABIT with a formula: complete the current occurrence of the series.
+     * Future occurrences are already materialized (one task per date), so the
+     * series is only topped up; the completed occurrence stays in the archive
+     * unless the user disabled history.
      */
     if (target.type === 'HABIT' && target.habitRule && !target.isCompleted) {
-      const today = toDateString(new Date());
+      const today = todayDateString();
       const yesterday = toDateString(addDays(new Date(), -1));
-      /** Streak continues only when the habit was completed yesterday. */
-      const streak = target.lastCompletedDate === yesterday ? (target.streak ?? 0) + 1 : 1;
-      const completedCount = (target.completionCount ?? 0) + 1;
-      const next = computeNextDueDate(target.habitRule, new Date(), target.completionCount ?? 0);
+      const seriesId = target.seriesId ?? crypto.randomUUID();
+      /** Streak continues when the last completed occurrence was yesterday. */
+      const completedInSeries = get().tasks
+        .filter((t) => t.seriesId === seriesId && t.isCompleted && t.completedAt)
+        .sort((a, b) => (a.completedAt ?? '').localeCompare(b.completedAt ?? ''));
+      const lastCompleted = completedInSeries.at(-1);
+      const streak = lastCompleted?.completedAt === yesterday ? (lastCompleted.streak ?? 0) + 1 : 1;
+      const completedCount = (lastCompleted?.completionCount ?? 0) + 1;
+
       const completed: Task = {
         ...target,
+        seriesId,
         isCompleted: true,
+        completedAt: today,
         completionCount: completedCount,
         streak,
         lastCompletedDate: today,
       };
-      const tasks = get().tasks.map((task) => (task.id === taskId ? completed : task));
 
-      if (next) {
-        const clone: Task = {
-          ...target,
-          id: crypto.randomUUID(),
-          isCompleted: false,
-          dueDate: toDateString(next),
-          completionCount: completedCount,
-          streak,
-          lastCompletedDate: today,
-          postponeCount: 0,
-          createdAt: new Date().toISOString(),
-        };
-        const index = tasks.findIndex((task) => task.id === taskId);
-        tasks.splice(index + 1, 0, clone);
+      let tasks = get().tasks.map((task) => (task.id === taskId ? completed : task));
+      /** Keep the horizon materialized (generate more dates after the latest). */
+      const added = topUpSeries(seriesId, tasks);
+      if (added.length > 0) tasks = [...tasks, ...added];
+
+      /** History disabled → the completed occurrence is deleted, not archived. */
+      if (!useSettingsStore.getState().keepHistory) {
+        tasks = tasks.filter((t) => t.id !== taskId);
+        void db.tasks.delete(taskId);
       }
 
       set({ tasks });
@@ -179,7 +269,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       return;
     }
 
-    const tasks = get().tasks.map((task) => {
+    let tasks = get().tasks.map((task) => {
       if (task.id !== taskId) return task;
       const isCompleted = !task.isCompleted;
       /** Keep the ONE_TIME lifecycle in sync with the completion flag. */
@@ -189,12 +279,21 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       const completedAt = isCompleted ? todayDateString() : undefined;
       return { ...task, isCompleted, status, completedAt };
     });
+    /** History disabled → the completed task is deleted instead of archived. */
+    if (!useSettingsStore.getState().keepHistory) {
+      const targetAfter = tasks.find((t) => t.id === taskId);
+      if (targetAfter?.isCompleted) {
+        tasks = tasks.filter((t) => t.id !== taskId);
+        void db.tasks.delete(taskId);
+      }
+    }
     set({ tasks });
     void db.tasks.bulkPut(tasks);
   },
 
   toggleSubtask: (taskId, subtaskId) => {
-    const tasks = get().tasks.map((task) => {
+    let completedTaskId: string | null = null;
+    let tasks = get().tasks.map((task) => {
       if (task.id !== taskId) return task;
 
       const targetIndex = task.subtasks.findIndex((st) => st.id === subtaskId);
@@ -213,14 +312,23 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
       const allDone = updatedSubtasks.every((st) => st.isCompleted);
 
+      /** Completing the last subtask also completes a ONE_TIME task. */
+      if (task.type === 'ONE_TIME' && allDone) completedTaskId = task.id;
+
       return {
         ...task,
         subtasks: updatedSubtasks,
         isCompleted: allDone,
-        /** Completing the last subtask also completes a ONE_TIME task. */
         status: task.type === 'ONE_TIME' && allDone ? 'COMPLETED' : task.status,
+        /** Record completion for the calendar retrospective. */
+        completedAt: allDone ? todayDateString() : undefined,
       };
     });
+    /** History disabled → the just-completed task is deleted, not archived. */
+    if (completedTaskId && !useSettingsStore.getState().keepHistory) {
+      tasks = tasks.filter((t) => t.id !== completedTaskId);
+      void db.tasks.delete(completedTaskId);
+    }
     set({ tasks });
     void db.tasks.bulkPut(tasks);
   },
@@ -230,7 +338,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
    * completing also updates isCompleted so filters and archives keep working.
    */
   setTaskStatus: (taskId, status) => {
-    const tasks = get().tasks.map((task) =>
+    let tasks = get().tasks.map((task) =>
       task.id === taskId
         ? {
             ...task,
@@ -241,6 +349,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           }
         : task
     );
+    /** History disabled → a completed task is deleted, not archived. */
+    if (status === 'COMPLETED' && !useSettingsStore.getState().keepHistory) {
+      tasks = tasks.filter((t) => t.id !== taskId);
+      void db.tasks.delete(taskId);
+    }
     set({ tasks });
     void db.tasks.bulkPut(tasks);
   },
@@ -348,6 +461,21 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     );
     set({ tasks });
     void db.tasks.bulkPut(tasks);
+  },
+
+  /** Deletes every completed task (clears the archive/history). */
+  clearHistory: () => {
+    const completed = get().tasks.filter((t) => t.isCompleted);
+    if (completed.length === 0) {
+      toast.info(useI18nStore.getState().t('toast.historyEmpty'));
+      return;
+    }
+    const ids = completed.map((t) => t.id);
+    const tasks = get().tasks.filter((t) => !t.isCompleted);
+    set({ tasks });
+    void db.tasks.bulkDelete(ids);
+    void db.tasks.bulkPut(tasks);
+    toast.success(useI18nStore.getState().t('toast.historyCleared'));
   },
 
   moveSubtaskToIndex: (taskId, subtaskId, targetIndex) => {

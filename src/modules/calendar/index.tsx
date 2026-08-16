@@ -5,8 +5,9 @@ import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/use
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString, addDays, todayDateString } from '../tasks/dateUtils';
 import { CreateTaskModal } from '../tasks/components/CreateTaskModal';
+import { EditTaskModal } from '../tasks/components/EditTaskModal';
 import { Button } from '@/components/ui/button';
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, PencilIcon } from 'lucide-react';
 import {
   HOURS,
   WEEKDAY_KEYS,
@@ -30,7 +31,7 @@ const VIEW_KEYS: Record<CalendarView, string> = {
 
 const FILTER_KEYS: Record<RetroFilter, string> = {
   all: 'calendar.filter.all',
-  completed: 'calendar.filter.completed',
+  completed: 'calendar.filter.archive',
   habits: 'calendar.filter.habits',
 };
 
@@ -40,23 +41,30 @@ const taskColorHex = (task: Task, projectsById: Map<string, { color: keyof typeo
   return project ? PROJECT_COLOR_HEX[project.color] : '#BF7CE8';
 };
 
-/** A compact colored task chip used in month cells and week/day strips. */
-const TaskChip: React.FC<{ task: Task; colorHex: string; onDragStart: (e: React.DragEvent) => void }> = ({
-  task,
-  colorHex,
-  onDragStart,
-}) => (
+/**
+ * A compact colored task chip used in month cells and week/day strips.
+ * Clicking a chip opens the edit modal for that exact occurrence, so each
+ * date of a habit series keeps its own subtasks.
+ */
+const TaskChip: React.FC<{
+  task: Task;
+  colorHex: string;
+  onDragStart: (e: React.DragEvent) => void;
+  onEdit: (task: Task) => void;
+}> = ({ task, colorHex, onDragStart, onEdit }) => (
   <div
     draggable
     onDragStart={onDragStart}
+    onClick={() => onEdit(task)}
     title={task.title}
-    className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-grab active:cursor-grabbing select-none border-l-2 ${
+    className={`group flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-pointer active:cursor-grabbing select-none border-l-2 hover:brightness-125 transition-[filter] ${
       task.isCompleted ? 'opacity-50' : ''
     }`}
     style={{ borderColor: colorHex, backgroundColor: `${colorHex}1A` }}
   >
     {task.isCompleted && <span>✓</span>}
     <span className={`truncate ${task.isCompleted ? 'line-through' : ''}`}>{task.title}</span>
+    <PencilIcon className="size-3 opacity-0 group-hover:opacity-70 shrink-0" />
   </div>
 );
 
@@ -70,22 +78,30 @@ export const CalendarModule: React.FC = () => {
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const [createOpen, setCreateOpen] = useState(false);
   const [createDate, setCreateDate] = useState<string | undefined>(undefined);
+  /** Task whose edit modal is open (from a chip click — per-date editing). */
+  const [editTask, setEditTask] = useState<Task | null>(null);
   /** Task id being dragged across the calendar. */
   const draggedTaskId = React.useRef<string | null>(null);
 
   const today = todayDateString();
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
-  /** Tasks grouped by dueDate, then filtered by the retrospective filter. */
+  /**
+   * Tasks grouped by day, then filtered by the retrospective filter.
+   * Completed tasks stay on their due date (history visible where the user
+   * scheduled them); tasks without a due date fall back to the completion
+   * date. Habit series stay visible on every future occurrence.
+   */
   const tasksByDate = useMemo(() => {
     const map = new Map<string, Task[]>();
     for (const task of tasks) {
-      if (!task.dueDate) continue;
+      const key = task.dueDate ?? (task.isCompleted ? task.completedAt : undefined);
+      if (!key) continue;
       if (filter === 'completed' && !task.isCompleted) continue;
       if (filter === 'habits' && task.type !== 'HABIT') continue;
-      const list = map.get(task.dueDate) ?? [];
+      const list = map.get(key) ?? [];
       list.push(task);
-      map.set(task.dueDate, list);
+      map.set(key, list);
     }
     return map;
   }, [tasks, filter]);
@@ -234,7 +250,7 @@ export const CalendarModule: React.FC = () => {
                   </div>
                   <div className="flex flex-col gap-0.5">
                     {dayTasks.slice(0, 4).map((task) => (
-                      <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} />
+                      <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} onEdit={setEditTask} />
                     ))}
                     {dayTasks.length > 4 && (
                       <span className="text-[10px] text-magy-violet-secondary-text pl-1">
@@ -300,7 +316,7 @@ export const CalendarModule: React.FC = () => {
                         className="h-12 border-l border-b border-magy-border/60 p-0.5 flex flex-col gap-0.5 overflow-hidden hover:bg-magy-surface-hover/40"
                       >
                         {slotTasks.map((task) => (
-                          <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} />
+                          <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} onEdit={setEditTask} />
                         ))}
                       </div>
                     );
@@ -319,7 +335,7 @@ export const CalendarModule: React.FC = () => {
               return (
                 <div key={key} className="flex flex-col gap-0.5 border-l border-magy-border/60 pl-1">
                   {dayTasks.map((task) => (
-                    <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} />
+                    <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} onEdit={setEditTask} />
                   ))}
                 </div>
               );
@@ -330,6 +346,10 @@ export const CalendarModule: React.FC = () => {
 
       {/** Controlled create modal — preset with the clicked calendar day. */}
       <CreateTaskModal open={createOpen} onOpenChange={setCreateOpen} initialDueDate={createDate} />
+      {/** Per-date edit modal — each habit occurrence keeps its own subtasks. */}
+      {editTask && (
+        <EditTaskModal task={editTask} open onOpenChange={(open) => !open && setEditTask(null)} />
+      )}
     </div>
   );
 };

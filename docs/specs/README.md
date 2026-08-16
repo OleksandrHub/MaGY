@@ -48,7 +48,7 @@
 **Дашборд** — ⏳ очікує (див. module-3-dashboard-pomodoro.md): Today's Focus, Active Projects, Pomodoro Widget, Calendar/Progress Summary.
 **Помодоро** — ⏳ очікує (див. module-3-dashboard-pomodoro.md): 25/5/15, налаштування сесій, прив'язка до задач, Analytics.
 **Time Budgeting** — ⏳ очікує (див. module-4-time-tracking-budget.md): estimated/actual time, extra time, добовий бюджет, Overload Guard, Soft Barrier.
-**Календар** — ✅ реалізовано (див. module-5-calendar.md): Month/Week/Day, time-blocking по годинах (`scheduledTime`), DnD задач між днями й часовими слотами, створення задачі кліком на день, ретроспектива виконаного (✓, фільтри Усі/Виконані/Звички).
+**Календар** — ✅ реалізовано (див. module-5-calendar.md): Month/Week/Day, time-blocking по годинах (`scheduledTime`), DnD задач між днями й часовими слотами, створення задачі кліком на день, ретроспектива виконаного (✓, фільтри Усі/Архів/Звички). Звички — серії задач (`seriesId`): майбутні дати видно наперед, кожна дата зі своїми підзадачами; виконані показуються на дату виконання (`completedAt`); «Історія та Архів» у Налаштуваннях (очищення + keepHistory).
 **Нотатки** — ✅ реалізовано (див. module-6-notes.md): Keep-стиль masonry, кольори, Pin, Markdown (marked+dompurify), прив'язка до проєктів/задач, фільтр, таблиця notes у Dexie.
 **Цілі** — ⏳ очікує (див. module-7-goals.md): рік/квартал/місяць, декомпозиція у проєкти, автопрогрес.
 **Аналітика** — ⏳ очікує (див. module-8-analytics.md): Completion Rate, Focus Hours, Wheel of Life Balance. Блоки — динамічно від ввімкнених модулів.

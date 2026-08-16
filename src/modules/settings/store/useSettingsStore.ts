@@ -17,6 +17,8 @@ export interface SettingsState {
   /** After how many postpones to suggest decomposition. */
   postponeThreshold: number;
   autoArchiveCompleted: boolean;
+  /** Keep completed tasks as history/archive (off = delete on completion). */
+  keepHistory: boolean;
   /** Beginner mode: show onboarding tips and guides (Pro mode hides them). */
   guidedMode: boolean;
   /** Beginner (tips/guides) vs Pro (clean UI) — synced with guidedMode. */
@@ -28,6 +30,7 @@ export interface SettingsState {
   setThemeMode: (mode: ThemeMode) => void;
   setPostponeThreshold: (threshold: number) => void;
   toggleAutoArchive: () => void;
+  setKeepHistory: (enabled: boolean) => void;
   setGuidedMode: (enabled: boolean) => void;
   setUserLevel: (level: UserLevel) => void;
   completeOnboarding: () => void;
@@ -44,6 +47,7 @@ export const useSettingsStore = create<SettingsState>()(
       themeMode: 'dark',
       postponeThreshold: 2,
       autoArchiveCompleted: false,
+      keepHistory: true,
       guidedMode: true,
       userLevel: 'beginner',
       onboardingDone: false,
@@ -53,6 +57,7 @@ export const useSettingsStore = create<SettingsState>()(
       setThemeMode: (mode) => set({ themeMode: mode }),
       setPostponeThreshold: (threshold) => set({ postponeThreshold: threshold }),
       toggleAutoArchive: () => set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
+      setKeepHistory: (enabled) => set({ keepHistory: enabled }),
       setGuidedMode: (enabled) => set({ guidedMode: enabled }),
       /** Choosing a level also sets guidedMode so tips match the choice. */
       setUserLevel: (level) => set({ userLevel: level, guidedMode: level === 'beginner' }),
