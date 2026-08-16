@@ -7,28 +7,31 @@ import { computeNextDueDate } from '../modules/tasks/habitRule';
 import { addDays, parseDateString, todayDateString, toDateString } from '../modules/tasks/dateUtils';
 import { db } from '../lib/db';
 
-/** How far ahead (in days) future habit occurrences are materialized. */
-const HORIZON_DAYS = 60;
-/** Upper bound on materialized occurrences per habit series. */
-const MAX_AHEAD = 15;
+/** How many future habit occurrences are materialized (settings-overridable). */
+const defaultAheadCount = (): number => useSettingsStore.getState().habitAheadCount;
 
 /**
- * Generates the future occurrences of a habit series.
+ * Generates up to `maxCount` future occurrences of a habit series.
  *
  * Every date becomes an independent task (own id + own subtasks) sharing the
  * base `seriesId` — so the calendar shows the whole recurrence ahead and each
  * date can carry different subtasks. The first date is `fromDate` itself.
+ * The count comes from Settings («habit tasks ahead»), default 7.
  */
-const generateOccurrences = (base: Task, fromDate: Date, startCompletionCount: number): Task[] => {
+const generateOccurrences = (
+  base: Task,
+  fromDate: Date,
+  startCompletionCount: number,
+  maxCount?: number
+): Task[] => {
   if (!base.habitRule) return [];
+  const limit = maxCount ?? defaultAheadCount();
   const occurrences: Task[] = [];
   let cursor = fromDate;
   let completionCount = startCompletionCount;
-  const horizon = Date.now() + HORIZON_DAYS * 86400000;
-  for (let i = 0; i < MAX_AHEAD; i += 1) {
+  for (let i = 0; i < limit; i += 1) {
     const next = computeNextDueDate(base.habitRule, cursor, completionCount);
     if (!next) break;
-    if (next.getTime() > horizon) break;
     completionCount += 1;
     cursor = next;
     occurrences.push({
@@ -55,20 +58,93 @@ const generateOccurrences = (base: Task, fromDate: Date, startCompletionCount: n
 };
 
 /**
- * Tops a series up to the horizon: generates occurrences after the latest
- * existing one, skipping dates already materialized.
+ * Tops a series up to the configured «ahead» count: generates only the
+ * missing occurrences after the latest existing one, skipping dates already
+ * materialized. Called after completing/skipping an occurrence, so the list
+ * always keeps ~habitAheadCount future tasks and nothing more.
  */
 const topUpSeries = (seriesId: string, allTasks: Task[]): Task[] => {
-  const base = allTasks.find((t) => t.seriesId === seriesId);
+  const base = allTasks.find((t) => t.seriesId === seriesId && t.habitRule);
   if (!base?.habitRule) return [];
-  const existingDates = new Set(allTasks.filter((t) => t.seriesId === seriesId).map((t) => t.dueDate));
-  const latest = allTasks
-    .filter((t) => t.seriesId === seriesId && t.dueDate)
+  const seriesTasks = allTasks.filter((t) => t.seriesId === seriesId);
+  const existingDates = new Set(seriesTasks.map((t) => t.dueDate));
+  /** Only active (not completed / not skipped) occurrences count as «ahead». */
+  const ahead = seriesTasks.filter((t) => !t.isCompleted && !t.skipped).length;
+  const shortfall = Math.max(0, defaultAheadCount() - ahead);
+  if (shortfall === 0) return [];
+  const latest = seriesTasks
+    .filter((t) => t.dueDate)
     .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))
     .at(-1);
   const from = latest?.dueDate ? parseDateString(latest.dueDate) : new Date();
   const startCount = latest?.completionCount ?? base.completionCount ?? 0;
-  return generateOccurrences(base, from, startCount).filter((t) => !existingDates.has(t.dueDate));
+  return generateOccurrences(base, from, startCount, shortfall).filter((t) => !existingDates.has(t.dueDate));
+};
+
+/**
+ * Trims every habit series to the configured «ahead» count (drops the excess
+ * future occurrences) and then tops up the shortfall. Used on init and when
+ * the user changes the setting, so a series never grows beyond the limit.
+ */
+const normalizeSeries = (allTasks: Task[]): { tasks: Task[]; deletedIds: string[] } => {
+  let tasks = allTasks;
+  const deletedIds: string[] = [];
+  const seriesIds = new Set(
+    tasks.filter((t) => t.type === 'HABIT' && t.seriesId).map((t) => t.seriesId)
+  );
+  for (const seriesId of seriesIds) {
+    if (!seriesId) continue;
+    const seriesTasks = tasks.filter((t) => t.seriesId === seriesId);
+    const ahead = seriesTasks
+      .filter((t) => !t.isCompleted && !t.skipped)
+      .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
+    const excess = ahead.slice(defaultAheadCount());
+    if (excess.length > 0) {
+      const excessIds = new Set(excess.map((t) => t.id));
+      deletedIds.push(...excessIds);
+      tasks = tasks.filter((t) => !excessIds.has(t.id));
+    }
+    const added = topUpSeries(seriesId, tasks);
+    if (added.length > 0) tasks = [...tasks, ...added];
+  }
+  return { tasks, deletedIds };
+};
+
+/**
+ * Compacts old completed tasks: once a completed task is older than
+ * `compactHistoryDays` (settings), its heavy fields (subtasks, timeLog, habit
+ * rule, description) are stripped so the database stays small on the phone.
+ * The record itself (date, title, series link, streak) is kept for the
+ * calendar retrospective.
+ */
+const compactOldCompleted = (allTasks: Task[]): Task[] => {
+  const days = useSettingsStore.getState().compactHistoryDays;
+  if (!days || days <= 0) return allTasks;
+  const cutoff = toDateString(addDays(new Date(), -days));
+  return allTasks.map((task) => {
+    if (!task.isCompleted || !task.completedAt || task.completedAt >= cutoff) return task;
+    return {
+      id: task.id,
+      title: task.title,
+      type: task.type,
+      priority: task.priority,
+      projectId: task.projectId,
+      dueDate: task.dueDate,
+      scheduledTime: task.scheduledTime,
+      completedAt: task.completedAt,
+      skipped: task.skipped,
+      skippedAt: task.skippedAt,
+      seriesId: task.seriesId,
+      streak: task.streak,
+      lastCompletedDate: task.lastCompletedDate,
+      completionCount: task.completionCount,
+      status: task.status,
+      isCompleted: true,
+      postponeCount: task.postponeCount,
+      createdAt: task.createdAt,
+      subtasks: [],
+    };
+  });
 };
 
 /** Demo task shown on the very first run (before any user data exists). */
@@ -152,6 +228,12 @@ interface TaskState {
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
   /** Moves a subtask to a concrete index (drag-and-drop). */
   moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
+  /**
+   * Re-applies the configured «habit tasks ahead» limit to every series:
+   * trims excess future occurrences and tops up the shortfall. Called when
+   * the user changes the setting.
+   */
+  rebalanceSeries: () => void;
   /** Deletes every completed task (clears the archive/history). */
   clearHistory: () => void;
   /**
@@ -205,11 +287,10 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         ? { ...task, seriesId: crypto.randomUUID() }
         : task
     );
-    const seriesIds = new Set(withSeries.filter((t) => t.type === 'HABIT' && t.habitRule).map((t) => t.seriesId));
-    for (const seriesId of seriesIds) {
-      if (!seriesId) continue;
-      withSeries = [...withSeries, ...topUpSeries(seriesId, withSeries)];
-    }
+    /** Apply the «ahead» limit + compact old completed tasks on every start. */
+    const normalized = normalizeSeries(withSeries);
+    withSeries = compactOldCompleted(normalized.tasks);
+    if (normalized.deletedIds.length > 0) void db.tasks.bulkDelete(normalized.deletedIds);
     await db.tasks.bulkPut(withSeries);
     set({ tasks: withSeries });
     localStorage.removeItem('magy-tasks-storage');
@@ -596,6 +677,18 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     );
     set({ tasks });
     void db.tasks.bulkPut(tasks);
+  },
+
+  /**
+   * Re-applies the task rules after a settings change: trims/tops up habit
+   * series to the configured «ahead» count and compacts old completed tasks.
+   */
+  rebalanceSeries: () => {
+    const { tasks, deletedIds } = normalizeSeries(get().tasks);
+    const compacted = compactOldCompleted(tasks);
+    set({ tasks: compacted });
+    if (deletedIds.length > 0) void db.tasks.bulkDelete(deletedIds);
+    void db.tasks.bulkPut(compacted);
   },
 
   /** Deletes every completed task (clears the archive/history). */

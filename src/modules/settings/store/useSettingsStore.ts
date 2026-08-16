@@ -43,6 +43,18 @@ export interface SettingsState {
   /** Keep completed tasks as history/archive (off = delete on completion). */
   keepHistory: boolean;
   /**
+   * How many future habit occurrences to materialize per series. Tasks are
+   * created N days ahead; when they run out (completed/skipped) the next
+   * batch is generated. Default 7.
+   */
+  habitAheadCount: number;
+  /**
+   * Completed tasks older than this many days get compacted (subtasks,
+   * timeLog and heavy fields stripped) to keep the DB small on the phone.
+   * Default 30.
+   */
+  compactHistoryDays: number;
+  /**
    * Daily time budget (Time Budgeting) per weekday: hours for sleep/rest and
    * fixed routines. The free focus budget = 24 - sleep - routine. Kept per
    * weekday because weekends have no routines and sleep varies by day.
@@ -62,6 +74,8 @@ export interface SettingsState {
   setPostponeThreshold: (threshold: number) => void;
   toggleAutoArchive: () => void;
   setKeepHistory: (enabled: boolean) => void;
+  setHabitAheadCount: (count: number) => void;
+  setCompactHistoryDays: (days: number) => void;
   setDayCapacity: (day: WeekdayKey, capacity: DayCapacity) => void;
   setTimeBudgetEnabled: (enabled: boolean) => void;
   setGuidedMode: (enabled: boolean) => void;
@@ -81,6 +95,8 @@ export const useSettingsStore = create<SettingsState>()(
       postponeThreshold: 2,
       autoArchiveCompleted: false,
       keepHistory: true,
+      habitAheadCount: 7,
+      compactHistoryDays: 30,
       dayCapacity: makeDefaultCapacity(),
       timeBudgetEnabled: true,
       guidedMode: true,
@@ -93,6 +109,10 @@ export const useSettingsStore = create<SettingsState>()(
       setPostponeThreshold: (threshold) => set({ postponeThreshold: threshold }),
       toggleAutoArchive: () => set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
       setKeepHistory: (enabled) => set({ keepHistory: enabled }),
+      setHabitAheadCount: (habitAheadCount) =>
+        set({ habitAheadCount: Math.min(30, Math.max(1, habitAheadCount)) }),
+      setCompactHistoryDays: (compactHistoryDays) =>
+        set({ compactHistoryDays: Math.min(365, Math.max(0, compactHistoryDays)) }),
       setDayCapacity: (day, capacity) =>
         set((state) => ({ dayCapacity: { ...state.dayCapacity, [day]: capacity } })),
       setTimeBudgetEnabled: (timeBudgetEnabled) => set({ timeBudgetEnabled }),

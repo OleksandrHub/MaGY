@@ -63,6 +63,10 @@ export const SettingsModule: React.FC = () => {
     toggleAutoArchive,
     keepHistory,
     setKeepHistory,
+    habitAheadCount,
+    setHabitAheadCount,
+    compactHistoryDays,
+    setCompactHistoryDays,
     dayCapacity,
     setDayCapacity,
     timeBudgetEnabled,
@@ -264,6 +268,57 @@ export const SettingsModule: React.FC = () => {
                   </label>
                 ))}
               </RadioGroup>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 🔁 Habit series */}
+        <Card className={cardClassName}>
+          <CardHeader>
+            <CardTitle className="text-lg font-heading text-magy-violet-text">
+              {t('settings.habits.title')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <p className="text-xs text-magy-muted">{t('settings.habits.description')}</p>
+
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('settings.habits.aheadLabel')}
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={30}
+                value={habitAheadCount}
+                onChange={(e) => {
+                  setHabitAheadCount(Number(e.target.value));
+                  /** Apply the new limit to every series immediately. */
+                  useTaskStore.getState().rebalanceSeries();
+                }}
+                className={`${inputClassName} w-24`}
+              />
+              <p className="text-[11px] text-magy-muted mt-1">{t('settings.habits.aheadHint')}</p>
+            </div>
+
+            <div className="h-px bg-magy-border" />
+
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('settings.habits.compactLabel')}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                max={365}
+                value={compactHistoryDays}
+                onChange={(e) => {
+                  setCompactHistoryDays(Number(e.target.value));
+                  useTaskStore.getState().rebalanceSeries();
+                }}
+                className={`${inputClassName} w-24`}
+              />
+              <p className="text-[11px] text-magy-muted mt-1">{t('settings.habits.compactHint')}</p>
             </div>
           </CardContent>
         </Card>
