@@ -26,7 +26,7 @@ export const parseDateString = (value: string): Date => {
 /** Today's date as YYYY-MM-DD. */
 export const todayDateString = (): string => toDateString(new Date());
 
-/** Formats a date as "15 Aug 2026" / "15 серп. 2026 р." depending on language. */
+/** Formats a date per the UI language, e.g. "15 Aug 2026". */
 export const formatDateString = (value: string): string =>
   parseDateString(value).toLocaleDateString(currentLocale(), {
     day: 'numeric',
@@ -34,7 +34,7 @@ export const formatDateString = (value: string): string =>
     year: 'numeric',
   });
 
-/** Formats a date without the year: "15 Aug" / "15 серп.". */
+/** Formats a date without the year, e.g. "15 Aug". */
 export const formatShortDateString = (value: string): string =>
   parseDateString(value).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' });
 

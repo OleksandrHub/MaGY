@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type { Project, ProjectColor } from '../types';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import { useTaskStore } from '@/store/useTaskStore';
+import { db } from '@/lib/db';
 
 interface ProjectState {
   projects: Project[];
+  /** Loads projects from IndexedDB (migrating legacy localStorage on first run). */
+  init: () => Promise<void>;
   addProject: (name: string, emoji: string, color: ProjectColor, deadline?: string) => void;
   updateProject: (id: string, updates: Partial<Pick<Project, 'name' | 'emoji' | 'color' | 'deadline'>>) => void;
   deleteProject: (id: string) => void;
@@ -34,51 +36,79 @@ const seedDefaults = (): Project[] => {
   ];
 };
 
-export const useProjectStore = create<ProjectState>()(
-  persist(
-    (set) => ({
-      projects: seedDefaults(),
+/** Reads the pre-Dexie projects from localStorage (one-time migration). */
+const readLegacyProjects = (): Project[] => {
+  const raw = localStorage.getItem('magy-projects-storage');
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    const list: Project[] = Array.isArray(parsed) ? parsed : (parsed?.state?.projects ?? []);
+    return list;
+  } catch {
+    return [];
+  }
+};
 
-      addProject: (name, emoji, color, deadline) =>
-        set((state) => ({
-          projects: [
-            ...state.projects,
-            {
-              id: crypto.randomUUID(),
-              name,
-              emoji,
-              color,
-              deadline,
-              isArchived: false,
-              createdAt: new Date().toISOString(),
-            },
-          ],
-        })),
+/** Project store backed by the Dexie `projects` table (see useTaskStore). */
+export const useProjectStore = create<ProjectState>((set, get) => ({
+  projects: seedDefaults(),
 
-      updateProject: (id, updates) =>
-        set((state) => ({
-          projects: state.projects.map((project) =>
-            project.id === id ? { ...project, ...updates } : project
-          ),
-        })),
+  init: async () => {
+    const stored = await db.projects.toArray();
+    if (stored.length > 0) {
+      set({ projects: stored });
+      localStorage.removeItem('magy-projects-storage');
+      return;
+    }
+    const legacy = readLegacyProjects();
+    if (legacy.length > 0) {
+      await db.projects.bulkPut(legacy);
+      set({ projects: legacy });
+    } else {
+      // First run: persist the seed defaults.
+      await db.projects.bulkPut(get().projects);
+    }
+    localStorage.removeItem('magy-projects-storage');
+  },
 
-      deleteProject: (id) => {
-        set((state) => ({ projects: state.projects.filter((project) => project.id !== id) }));
-        // Detach the project's tasks so they are not left orphaned.
-        useTaskStore.setState((state) => ({
-          tasks: state.tasks.map((task) =>
-            task.projectId === id ? { ...task, projectId: undefined } : task
-          ),
-        }));
+  addProject: (name, emoji, color, deadline) => {
+    const projects = [
+      ...get().projects,
+      {
+        id: crypto.randomUUID(),
+        name,
+        emoji,
+        color,
+        deadline,
+        isArchived: false,
+        createdAt: new Date().toISOString(),
       },
+    ];
+    set({ projects });
+    void db.projects.bulkPut(projects);
+  },
 
-      toggleArchive: (id) =>
-        set((state) => ({
-          projects: state.projects.map((project) =>
-            project.id === id ? { ...project, isArchived: !project.isArchived } : project
-          ),
-        })),
-    }),
-    { name: 'magy-projects-storage' }
-  )
-);
+  updateProject: (id, updates) => {
+    const projects = get().projects.map((project) =>
+      project.id === id ? { ...project, ...updates } : project
+    );
+    set({ projects });
+    void db.projects.bulkPut(projects);
+  },
+
+  deleteProject: (id) => {
+    const projects = get().projects.filter((project) => project.id !== id);
+    set({ projects });
+    void db.projects.bulkPut(projects);
+    /** Detach the project's tasks so they are not left orphaned. */
+    useTaskStore.getState().unlinkProject(id);
+  },
+
+  toggleArchive: (id) => {
+    const projects = get().projects.map((project) =>
+      project.id === id ? { ...project, isArchived: !project.isArchived } : project
+    );
+    set({ projects });
+    void db.projects.bulkPut(projects);
+  },
+}));

@@ -22,7 +22,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
       <nav>
         <ul style={{ listStyle: 'none', padding: 0 }}>
           {NAV_ITEMS.map((item) => {
-            // Settings is always available; other modules follow the config
+            /** Settings is always available; other modules follow the config. */
             const enabled = !item.moduleKey || modules[item.moduleKey];
             if (!enabled) return null;
 

@@ -161,7 +161,7 @@ export const ProjectsModule: React.FC = () => {
     );
   };
 
-  // Detail view: tasks belonging to the selected project, manageable inline.
+  /** Detail view: tasks belonging to the selected project, manageable inline. */
   const selected = projects.find((p) => p.id === selectedId) ?? null;
   if (selected) {
     const projectTasks = tasks.filter((task) => task.projectId === selected.id);

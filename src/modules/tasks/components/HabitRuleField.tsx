@@ -27,7 +27,7 @@ const DraftNumberInput: React.FC<{
   const [draft, setDraft] = useState(String(value));
   const [prevValue, setPrevValue] = useState(value);
 
-  // Sync the draft when the value changes externally («adjusting state during render»)
+  /** Sync the draft when the value changes externally («adjusting state during render»). */
   if (prevValue !== value) {
     setPrevValue(value);
     setDraft(String(value));
@@ -63,8 +63,10 @@ interface HabitRuleFieldProps {
 export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onChange }) => {
   const t = useT();
 
-  // Live preview of the next occurrence for the currently selected formula.
-  // completionCount = 0 shows the very first repetition after the first completion.
+  /**
+   * Live preview of the next occurrence for the currently selected formula.
+   * completionCount = 0 shows the very first repetition after the first completion.
+   */
   const nextDate = habitRule ? computeNextDueDate(habitRule, new Date(), 0) : undefined;
 
   const handleFormulaTypeChange = (value: HabitFormulaType) => {

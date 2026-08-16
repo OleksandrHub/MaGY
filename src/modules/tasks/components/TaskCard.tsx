@@ -58,15 +58,17 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   const handleToggle = () => {
     if (task.type === 'EVENT_TRIGGERED' && !task.isCompleted) {
-      // Event completed — open the dialog to pick the next occurrence date
+      /** Event completed — open the dialog to pick the next occurrence date. */
       setEventCompleteOpen(true);
       return;
     }
     toggleTask(task.id);
   };
 
-  // ONE_TIME tasks have a lifecycle: TODO → IN_PROGRESS → COMPLETED.
-  // Legacy tasks without a stored status derive it from isCompleted.
+  /**
+   * ONE_TIME tasks have a lifecycle: TODO → IN_PROGRESS → COMPLETED.
+   * Legacy tasks without a stored status derive it from isCompleted.
+   */
   const oneTimeStatus: TaskStatus =
     task.type === 'ONE_TIME' ? (task.status ?? (task.isCompleted ? 'COMPLETED' : 'TODO')) : 'TODO';
 
@@ -167,6 +169,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               {project.emoji} {project.name}
             </Badge>
           )}
+          {task.estimatedMinutes ? (
+            <Badge
+              className="bg-magy-surface-2 text-magy-muted border border-magy-teal-primary/40"
+              title={t('task.estimatedTitle', { min: task.estimatedMinutes })}
+            >
+              ⏱ {t('task.estimatedMinutes', { n: task.estimatedMinutes })}
+            </Badge>
+          ) : null}
           {task.habitRule && (
             <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold max-w-[160px] truncate">
               {habitRuleLabel(task.habitRule)}

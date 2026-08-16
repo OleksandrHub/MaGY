@@ -100,7 +100,7 @@ export const TasksModule: React.FC = () => {
           (task) =>
             matchesFilter(task, filter) &&
             (projectFilter === 'all' || task.projectId === projectFilter) &&
-            // Auto-archive: completed tasks are hidden everywhere except the «Completed» tab
+            /** Auto-archive: completed tasks are hidden everywhere except the «Completed» tab. */
             !(autoArchiveCompleted && filter !== 'completed' && task.isCompleted)
         ),
         sort

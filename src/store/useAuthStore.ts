@@ -27,7 +27,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   status: 'loading',
 
-  // Subscribes once; sets 'unconfigured' when Firebase env vars are missing.
+  /** Subscribes once; sets 'unconfigured' when Firebase env vars are missing. */
   initAuth: () => {
     const auth = getFirebaseAuth();
     if (!auth) {

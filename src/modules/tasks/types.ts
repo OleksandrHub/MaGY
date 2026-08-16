@@ -3,6 +3,13 @@ export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 /** Lifecycle status used by ONE_TIME tasks: TODO → IN_PROGRESS → COMPLETED. */
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'COMPLETED';
 
+/** A single actual-time entry (from the Pomodoro timer or entered manually). */
+export interface TimeLogEntry {
+  minutes: number;
+  /** ISO date-time when the time was logged. */
+  at: string;
+}
+
 export type HabitFormulaType = 'EVERY_N_DAYS' | 'PROGRESSIVE_2N' | 'WEEKDAYS' | 'MONTHLY';
 
 export interface HabitRule {
@@ -43,6 +50,12 @@ export interface Task {
   decomposeHintDismissed?: boolean;
   /** Lifecycle status for ONE_TIME tasks; other types rely on isCompleted. */
   status?: TaskStatus;
+  /** Estimated time for the task (minutes) — for Time Budgeting / Analytics. */
+  estimatedMinutes?: number;
+  /** Actual time spent (minutes) — from the Pomodoro timer or entered manually. */
+  actualMinutes?: number;
+  /** Time-spent history (filled in by the Pomodoro timer). */
+  timeLog?: TimeLogEntry[];
   isCompleted: boolean;
   subtasks: Subtask[];
   postponeCount: number;

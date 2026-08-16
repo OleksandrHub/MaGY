@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuthStore } from './store/useAuthStore';
+import { useTaskStore } from './store/useTaskStore';
+import { useProjectStore } from './modules/projects/store/useProjectStore';
 import { AuthModule, OnboardingScreen, VerifyEmailScreen } from './modules/auth';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
@@ -17,10 +19,12 @@ import type { ModuleKey } from './types/modules';
 /** All navigable views: implemented modules plus placeholders for the rest. */
 export type AppView = ModuleKey | 'settings';
 
-// Per-accent palette applied to the "lime slot": primary/secondary (surfaces,
-// hovers), text (headings, active nav) and the shadcn --primary/--ring tokens
-// (switch tracks, checkboxes, focus rings). In light mode the text variant uses
-// a darker shade so contrast on white stays >= 4.5:1.
+/**
+ * Per-accent palette applied to the "lime slot": primary/secondary (surfaces,
+ * hovers), text (headings, active nav) and the shadcn --primary/--ring tokens
+ * (switch tracks, checkboxes, focus rings). In light mode the text variant uses
+ * a darker shade so contrast on white stays >= 4.5:1.
+ */
 const ACCENT_HEXES: Record<AccentColor, { primary: string; secondary: string; text: string; textLight: string }> = {
   lime: { primary: '#C7EA46', secondary: '#A1C938', text: '#C7EA46', textLight: '#4D7C0F' },
   violet: { primary: '#BF7CE8', secondary: '#E4B6FF', text: '#BF7CE8', textLight: '#6D28D9' },
@@ -37,21 +41,32 @@ function App() {
   const onboardingDone = useSettingsStore((state) => state.onboardingDone);
   const initAuth = useAuthStore((state) => state.initAuth);
 
+  const initTasks = useTaskStore((state) => state.init);
+  const initProjects = useProjectStore((state) => state.init);
+
   useEffect(() => {
     initAuth();
-  }, [initAuth]);
+    /** Hydrate the Local-First database (IndexedDB) into the in-memory stores. */
+    initTasks();
+    initProjects();
+  }, [initAuth, initTasks, initProjects]);
 
-  // If the currently open module gets disabled in Settings, fall back to the
-  // first enabled module (or Settings when nothing is left). Adjusting state
-  // during render is React-recommended for this pattern, not inside an effect.
+  /**
+   * If the currently open module gets disabled in Settings, fall back to the
+   * first enabled module (or Settings when nothing is left). Adjusting state
+   * during render is React-recommended for this pattern, not inside an effect.
+   */
   if (activeView !== 'settings' && !modules[activeView as ModuleKey]) {
     const fallback =
       NAV_ITEMS.find((item) => item.moduleKey && modules[item.moduleKey])?.view ?? 'settings';
     setActiveView(fallback);
   }
 
-  // Theme and accent are applied to <html>: modals and popovers render in portals
-  // (outside the root div), so classes/vars on the app root would not reach them.
+  /**
+   * Theme and accent are applied to <html>: modals and popovers render in
+   * portals (outside the root div), so classes/vars on the app root would not
+   * reach them.
+   */
   useEffect(() => {
     const root = document.documentElement;
     const isLight = themeMode === 'light';
@@ -63,7 +78,7 @@ function App() {
     };
 
     if (accentColor === 'lime') {
-      // Default lime: let the stylesheet define everything for each theme.
+      /** Default lime: let the stylesheet define everything for each theme. */
       apply('--color-lime-primary', null);
       apply('--color-lime-secondary', null);
       apply('--color-lime-text', null);
@@ -86,7 +101,7 @@ function App() {
     };
   }, [accentColor, themeMode]);
 
-  // Auth gate: Firebase unconfigured → app runs as before; otherwise require a verified account.
+  /** Auth gate: Firebase unconfigured → app runs as before; otherwise require a verified account. */
   if (authStatus === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-magy-bg text-magy-muted">
@@ -102,7 +117,7 @@ function App() {
       </>
     );
   }
-  // First-run onboarding: asked right after sign-in, before email verification.
+  /** First-run onboarding: asked right after sign-in, before email verification. */
   if (authStatus === 'ready' && authUser && !onboardingDone) {
     return (
       <>

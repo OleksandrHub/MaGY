@@ -22,6 +22,7 @@ export const CreateTaskModal: React.FC = () => {
   const [dueDate, setDueDate] = useState<string | undefined>(undefined);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
   const [projectId, setProjectId] = useState<string | undefined>(undefined);
+  const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   const { addTask } = useTaskStore();
@@ -38,7 +39,7 @@ export const CreateTaskModal: React.FC = () => {
 
   const handleTypeChange = (value: TaskType) => {
     setType(value);
-    // Recurrence formula applies to HABIT only
+    /** Recurrence formula applies to HABIT only. */
     if (value !== 'HABIT') setHabitRule(undefined);
   };
 
@@ -47,9 +48,9 @@ export const CreateTaskModal: React.FC = () => {
     if (!title.trim()) return;
 
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectId);
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectId, estimatedMinutes);
 
-    // Reset the form and close the modal
+    /** Reset the form and close the modal. */
     setTitle('');
     setType('ONE_TIME');
     setPriority('MEDIUM');
@@ -57,6 +58,7 @@ export const CreateTaskModal: React.FC = () => {
     setDueDate(undefined);
     setHabitRule(undefined);
     setProjectId(undefined);
+    setEstimatedMinutes(undefined);
     setOpen(false);
   };
 
@@ -135,6 +137,23 @@ export const CreateTaskModal: React.FC = () => {
           {type === 'HABIT' && (
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">
+              {t('create.estimatedLabel')}
+            </label>
+            <Input
+              type="number"
+              min={1}
+              value={estimatedMinutes ?? ''}
+              onChange={(e) =>
+                setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
+              }
+              placeholder="90"
+              className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
+            />
+            <p className="text-[11px] text-magy-muted mt-1">{t('create.estimatedHint')}</p>
+          </div>
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>

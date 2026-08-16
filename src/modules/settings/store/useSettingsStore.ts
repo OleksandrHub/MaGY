@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useI18nStore } from '../../../i18n/useI18nStore';
+import { db, clearDatabase, APP_CONFIG_KEYS } from '../../../lib/db';
+import type { Task } from '../../../modules/tasks/types';
+import type { Project } from '../../../modules/projects/types';
 
 export type AccentColor = 'lime' | 'violet' | 'teal';
 export type ThemeMode = 'dark' | 'light';
@@ -28,9 +31,9 @@ export interface SettingsState {
   setGuidedMode: (enabled: boolean) => void;
   setUserLevel: (level: UserLevel) => void;
   completeOnboarding: () => void;
-  exportData: () => void;
-  importData: (jsonString: string) => boolean;
-  clearAllData: () => void;
+  exportData: () => Promise<void> | void;
+  importData: (jsonString: string) => Promise<boolean> | boolean;
+  clearAllData: () => Promise<void> | void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -51,18 +54,26 @@ export const useSettingsStore = create<SettingsState>()(
       setPostponeThreshold: (threshold) => set({ postponeThreshold: threshold }),
       toggleAutoArchive: () => set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
       setGuidedMode: (enabled) => set({ guidedMode: enabled }),
-      // Choosing a level also sets guidedMode so tips match the choice.
+      /** Choosing a level also sets guidedMode so tips match the choice. */
       setUserLevel: (level) => set({ userLevel: level, guidedMode: level === 'beginner' }),
       completeOnboarding: () => set({ onboardingDone: true }),
 
-      // Exports all persisted app data as a JSON file.
-      // Note: {...localStorage} yields only indices, not key/value pairs.
-      exportData: () => {
-        const data: Record<string, string> = {};
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key) data[key] = localStorage.getItem(key) ?? '';
+      /** Exports all app data (Dexie entities + localStorage config) as a JSON file. */
+      exportData: async () => {
+        const [tasks, projects] = await Promise.all([db.tasks.toArray(), db.projects.toArray()]);
+        const config: Record<string, string> = {};
+        for (const key of APP_CONFIG_KEYS) {
+          const value = localStorage.getItem(key);
+          if (value !== null) config[key] = value;
         }
+        const data = {
+          app: 'magy-backup',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          tasks,
+          projects,
+          config,
+        };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -72,13 +83,32 @@ export const useSettingsStore = create<SettingsState>()(
         URL.revokeObjectURL(url);
       },
 
-      // Imports a backup file: writes every key back to localStorage, then reloads.
-      importData: (jsonString: string) => {
+      /**
+       * Imports a backup: restores Dexie entities + config, then reloads.
+       * Supports both v2 (structured) and v1 (flat localStorage map) formats.
+       */
+      importData: async (jsonString: string) => {
         try {
           const parsed = JSON.parse(jsonString);
-          Object.keys(parsed).forEach((key) => {
-            localStorage.setItem(key, parsed[key]);
-          });
+          if (parsed?.app === 'magy-backup' && parsed.version === 2) {
+            await db.tasks.bulkPut((parsed.tasks ?? []) as Task[]);
+            await db.projects.bulkPut((parsed.projects ?? []) as Project[]);
+            for (const [key, value] of Object.entries(parsed.config ?? {})) {
+              localStorage.setItem(key, value as string);
+            }
+          } else {
+            // Legacy v1: flat { storageKey: JSON-string } map.
+            for (const [key, value] of Object.entries(parsed)) {
+              if (key === 'magy-tasks-storage' || key === 'magy-projects-storage') {
+                const row = JSON.parse(value as string);
+                const list = row?.state?.[key === 'magy-tasks-storage' ? 'tasks' : 'projects'] ?? [];
+                if (key === 'magy-tasks-storage') await db.tasks.bulkPut(list as Task[]);
+                else await db.projects.bulkPut(list as Project[]);
+              } else {
+                localStorage.setItem(key, value as string);
+              }
+            }
+          }
           window.location.reload();
           return true;
         } catch {
@@ -87,9 +117,10 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
 
-      // Wipes all data after confirmation.
-      clearAllData: () => {
+      /** Wipes all app data (Dexie tables + localStorage config) after confirmation. */
+      clearAllData: async () => {
         if (confirm(useI18nStore.getState().t('settings.backup.resetConfirm'))) {
+          await clearDatabase();
           localStorage.clear();
           window.location.reload();
         }

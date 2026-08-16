@@ -46,14 +46,16 @@ export const Masonry: React.FC<MasonryProps> = ({
     return () => window.removeEventListener('resize', compute);
   }, [maxColumns, twoColBreakpoint, threeColBreakpoint]);
 
-  // Send each card to the currently shortest column.
+  /** Send each card to the currently shortest column. */
   const applyMasonry = useCallback(() => {
     const el = containerRef.current;
     if (!el || items.length === 0) return;
     const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-masonry-item]'));
     if (cards.length !== items.length) return;
-    // Cards appear in column order in the DOM, so map each measured height
-    // back to its item via the stable data-masonry-index attribute.
+    /**
+     * Cards appear in column order in the DOM, so map each measured height
+     * back to its item via the stable data-masonry-index attribute.
+     */
     const heights: number[] = [];
     cards.forEach((card) => {
       heights[Number(card.dataset.masonryIndex)] = card.offsetHeight;
@@ -78,7 +80,7 @@ export const Masonry: React.FC<MasonryProps> = ({
     applyMasonry();
   }, [applyMasonry, items]);
 
-  // Re-pack whenever any card's height changes (subtasks, toggles, …).
+  /** Re-pack whenever any card's height changes (subtasks, toggles, …). */
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -87,8 +89,10 @@ export const Masonry: React.FC<MasonryProps> = ({
     return () => observer.disconnect();
   }, [applyMasonry]);
 
-  // Before the first measurement (or after a column-count change), distribute
-  // round-robin so every card exists in the DOM for measuring.
+  /**
+   * Before the first measurement (or after a column-count change), distribute
+   * round-robin so every card exists in the DOM for measuring.
+   */
   const layoutValid =
     layout.length === items.length && layout.every((col) => col < columnCount);
   const effective = layoutValid ? layout : items.map((_, i) => i % columnCount);

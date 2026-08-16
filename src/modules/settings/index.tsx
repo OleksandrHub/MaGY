@@ -129,7 +129,7 @@ export const SettingsModule: React.FC = () => {
       <h2 className="text-2xl font-heading text-magy-lime-text mb-6">{t('settings.title')}</h2>
 
       <Masonry>
-        {/* 👤 Профіль користувача */}
+        {/* 👤 User profile */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-violet-text">
@@ -163,7 +163,7 @@ export const SettingsModule: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 🌐 Мова */}
+        {/* 🌐 Language */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-teal-text">
@@ -194,7 +194,7 @@ export const SettingsModule: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 🎨 Персоналізація теми */}
+        {/* 🎨 Theme customization */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-lime-text">
@@ -262,7 +262,7 @@ export const SettingsModule: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* ⚙️ Параметри задач та декомпозиції */}
+        {/* ⚙️ Tasks & decomposition */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-teal-text">
@@ -325,7 +325,7 @@ export const SettingsModule: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* ⚙️ Модулі */}
+        {/* ⚙️ Modules */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-violet-text">
@@ -365,7 +365,7 @@ export const SettingsModule: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* 💾 Дані та Резервне копіювання (Local-First) */}
+        {/* 💾 Data & backup (Local-First) */}
         <Card className={cardClassName}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-lime-text">
