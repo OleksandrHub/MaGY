@@ -97,7 +97,7 @@ export const useSettingsStore = create<SettingsState>()(
               localStorage.setItem(key, value as string);
             }
           } else {
-            // Legacy v1: flat { storageKey: JSON-string } map.
+            /** Legacy v1: flat { storageKey: JSON-string } map. */
             for (const [key, value] of Object.entries(parsed)) {
               if (key === 'magy-tasks-storage' || key === 'magy-projects-storage') {
                 const row = JSON.parse(value as string);

@@ -65,7 +65,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       await db.projects.bulkPut(legacy);
       set({ projects: legacy });
     } else {
-      // First run: persist the seed defaults.
+      /** First run: persist the seed defaults. */
       await db.projects.bulkPut(get().projects);
     }
     localStorage.removeItem('magy-projects-storage');

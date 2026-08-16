@@ -81,7 +81,7 @@ export const SettingsModule: React.FC = () => {
     if (auth) await signOut(auth);
   };
 
-  // Exports tasks as a CSV file (for spreadsheets) without touching other data.
+  /** Exports tasks as a CSV file (for spreadsheets) without touching other data. */
   const exportTasksCsv = () => {
     const tasks = useTaskStore.getState().tasks;
     const escape = (value: string) => `"${value.replaceAll('"', '""')}"`;

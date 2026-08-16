@@ -7,7 +7,7 @@
  * their types here per the specifications in docs/specs/.
  */
 
-// --- Domain: Tasks (canonical types from src/modules/tasks/types.ts) ---
+/* --- Domain: Tasks (canonical types from src/modules/tasks/types.ts) --- */
 export type {
   Task,
   TaskStatus,
@@ -19,20 +19,20 @@ export type {
   TimeLogEntry,
 } from '@/modules/tasks/types';
 
-// --- Domain: Projects (canonical types from src/modules/projects/types.ts) ---
+/* --- Domain: Projects (canonical types from src/modules/projects/types.ts) --- */
 export type { Project, ProjectColor } from '@/modules/projects/types';
 
-// --- Modules (enable/disable config) ---
+/* --- Modules (enable/disable config) --- */
 export type { ModuleConfig, ModuleKey } from './modules';
 
-// ====================================================================
-// Module 4: Task time tracking — spec: module-4-time-tracking-budget.md
-// (TimeLogEntry is defined in src/modules/tasks/types.ts, re-exported above)
-// ====================================================================
+/* ====================================================================
+ * Module 4: Task time tracking — spec: module-4-time-tracking-budget.md
+ * (TimeLogEntry is defined in src/modules/tasks/types.ts, re-exported above)
+ * ==================================================================== */
 
-// ====================================================================
-// Module 6: Notes — spec: module-6-notes.md
-// ====================================================================
+/* ====================================================================
+ * Module 6: Notes — spec: module-6-notes.md
+ * ==================================================================== */
 
 export type NoteColor = 'default' | 'lime' | 'violet' | 'teal' | 'warning';
 
@@ -49,9 +49,9 @@ export interface Note {
   updatedAt: string;
 }
 
-// ====================================================================
-// Module 7: Goals — spec: module-7-goals.md
-// ====================================================================
+/* ====================================================================
+ * Module 7: Goals — spec: module-7-goals.md
+ * ==================================================================== */
 
 export type GoalPeriod = 'YEAR' | 'QUARTER' | 'MONTH';
 
@@ -66,9 +66,9 @@ export interface Goal {
   createdAt: string;
 }
 
-// ====================================================================
-// Module 9: Budget & Finance — spec: module-9-budget-finance.md
-// ====================================================================
+/* ====================================================================
+ * Module 9: Budget & Finance — spec: module-9-budget-finance.md
+ * ==================================================================== */
 
 export type Currency = 'UAH' | 'USD' | 'EUR';
 
@@ -94,9 +94,9 @@ export interface Transaction {
   note?: string;
 }
 
-// ====================================================================
-// Tax Ledger — spec: module-9-tax-ledger.md
-// ====================================================================
+/* ====================================================================
+ * Tax Ledger — spec: module-9-tax-ledger.md
+ * ==================================================================== */
 
 export type TaxType = 'PERCENTAGE' | 'FIXED' | 'CUSTOM';
 export type QuarterStatus = 'ACCUMULATING' | 'DUE' | 'PAID';
@@ -108,7 +108,7 @@ export interface TaxEntry {
   date: string;
   incomeAmount: number;
   taxPercentage?: number; // e.g. 5 (single tax)
-  fixedTaxAmount?: number; // e.g. unified social contribution (ЄСВ)
+  fixedTaxAmount?: number; // e.g. the unified social contribution
   calculatedTax: number;
   note?: string;
   quarter: 1 | 2 | 3 | 4;
@@ -128,9 +128,9 @@ export interface QuarterlyTaxReport {
   receiptUrl?: string;
 }
 
-// ====================================================================
-// Module 10: Blog & Guides — spec: module-10-blog-guides.md
-// ====================================================================
+/* ====================================================================
+ * Module 10: Blog & Guides — spec: module-10-blog-guides.md
+ * ==================================================================== */
 
 /** Knowledge-base article (static Markdown content). */
 export interface Article {
@@ -143,9 +143,9 @@ export interface Article {
   createdAt: string;
 }
 
-// ====================================================================
-// Module 11: Community — spec: module-11-community.md
-// ====================================================================
+/* ====================================================================
+ * Module 11: Community — spec: module-11-community.md
+ * ==================================================================== */
 
 export type FriendRequestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
 
@@ -170,9 +170,9 @@ export interface Share {
   permission: SharePermission;
 }
 
-// ====================================================================
-// Module 12: Support & Suggestions — spec: module-12-support.md
-// ====================================================================
+/* ====================================================================
+ * Module 12: Support & Suggestions — spec: module-12-support.md
+ * ==================================================================== */
 
 export type SuggestionType = 'IDEA' | 'BUG' | 'IMPROVEMENT';
 export type SuggestionStatus = 'NEW' | 'REVIEWED' | 'PLANNED' | 'DONE' | 'DECLINED';
