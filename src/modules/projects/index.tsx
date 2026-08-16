@@ -14,22 +14,7 @@ import { ProjectModal } from './components/ProjectModal';
 import { TaskCard } from '@/modules/tasks/components/TaskCard';
 import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-/** Progress (%) = completed tasks/subtasks ÷ total, per the spec formula. */
-const projectProgress = (tasks: { isCompleted: boolean; subtasks: { isCompleted: boolean }[] }[]): number => {
-  let done = 0;
-  let total = 0;
-  tasks.forEach((task) => {
-    if (task.subtasks.length > 0) {
-      total += task.subtasks.length;
-      done += task.subtasks.filter((st) => st.isCompleted).length;
-    } else {
-      total += 1;
-      if (task.isCompleted) done += 1;
-    }
-  });
-  return total === 0 ? 0 : Math.round((done / total) * 100);
-};
+import { projectProgress } from '@/lib/progress';
 
 export const ProjectsModule: React.FC = () => {
   const t = useT();

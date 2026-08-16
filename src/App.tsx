@@ -11,9 +11,11 @@ import { ProjectsModule } from './modules/projects';
 import { NotesModule } from './modules/notes';
 import { CalendarModule } from './modules/calendar';
 import { PomodoroModule } from './modules/pomodoro';
+import { GoalsModule } from './modules/goals';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
+import { useGoalStore } from './modules/goals/store/useGoalStore';
 import { useModuleStore } from './store/useModulesStore';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -48,6 +50,7 @@ function App() {
   const initTasks = useTaskStore((state) => state.init);
   const initProjects = useProjectStore((state) => state.init);
   const initNotes = useNoteStore((state) => state.init);
+  const initGoals = useGoalStore((state) => state.init);
 
   useEffect(() => {
     initAuth();
@@ -55,7 +58,8 @@ function App() {
     initTasks();
     initProjects();
     initNotes();
-  }, [initAuth, initTasks, initProjects, initNotes]);
+    initGoals();
+  }, [initAuth, initTasks, initProjects, initNotes, initGoals]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
@@ -161,6 +165,8 @@ function App() {
           <CalendarModule />
         ) : activeView === 'pomodoro' ? (
           <PomodoroModule />
+        ) : activeView === 'goals' ? (
+          <GoalsModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}
