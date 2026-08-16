@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { usePomodoroStore, type PomodoroMode } from './store/usePomodoroStore';
 import { useT } from '@/i18n/useI18nStore';
 import { todayDateString } from '../tasks/dateUtils';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -15,62 +14,19 @@ const MODE_KEYS: Record<PomodoroMode, string> = {
   longBreak: 'pomodoro.mode.long',
 };
 
-/** Plays a short completion beep via the Web Audio API (no asset needed). */
-const playBeep = (count = 3) => {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    for (let i = 0; i < count; i += 1) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.frequency.value = 880;
-      const t = ctx.currentTime + i * 0.25;
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      osc.start(t);
-      osc.stop(t + 0.22);
-    }
-  } catch {
-    /* audio unavailable — ignore */
-  }
-};
-
 /**
- * Countdown runs in a Web Worker so it stays accurate while the tab is in the
- * background — browser timers are throttled there, workers are not. The worker
- * just ticks remaining ms and posts a `done` message when time is up.
+ * Pomodoro module. The timer itself (countdown, worker, notifications) lives
+ * in usePomodoroStore, so it keeps running even when this module is not the
+ * active view — the component is just a view over the store's state.
  */
-const WORKER_CODE = `
-let timer = null;
-let endAt = 0;
-self.onmessage = (e) => {
-  const data = e.data || {};
-  if (data.type === 'start') {
-    endAt = data.endAt;
-    if (timer) clearInterval(timer);
-    timer = setInterval(() => {
-      const remaining = endAt - Date.now();
-      if (remaining <= 0) {
-        clearInterval(timer);
-        timer = null;
-        self.postMessage({ type: 'done' });
-      } else {
-        self.postMessage({ type: 'tick', remaining });
-      }
-    }, 250);
-  } else if (data.type === 'stop') {
-    if (timer) clearInterval(timer);
-    timer = null;
-  }
-};
-`;
-
 export const PomodoroModule: React.FC = () => {
   const t = useT();
   const {
+    mode,
+    running,
+    secondsLeft,
+    cycleCount,
+    taskId,
     focusMinutes,
     shortBreakMinutes,
     longBreakMinutes,
@@ -84,22 +40,14 @@ export const PomodoroModule: React.FC = () => {
     setSessionsBeforeLongBreak,
     setAutoStartBreaks,
     setSoundEnabled,
+    start,
+    pause,
+    reset,
+    switchMode,
+    setTaskId,
     setNotificationsEnabled,
   } = usePomodoroStore();
-  const { tasks, logTime } = useTaskStore();
-
-  const [mode, setMode] = useState<PomodoroMode>('focus');
-  const [secondsLeft, setSecondsLeft] = useState(focusMinutes * 60);
-  const [running, setRunning] = useState(false);
-  /** Focus sessions completed in the current cycle (resets at the long break). */
-  const [cycleCount, setCycleCount] = useState(0);
-  const [taskId, setTaskId] = useState<string>('');
-  /** Background countdown worker (accurate while the tab is hidden). */
-  const workerRef = useRef<Worker | null>(null);
-  /** Guards against the worker firing `done` twice for one session. */
-  const completedRef = useRef(false);
-  /** Latest completeSession, read by the worker handler (avoids stale closures). */
-  const completeSessionRef = useRef<() => void>(() => {});
+  const { tasks } = useTaskStore();
 
   const durationSeconds =
     mode === 'focus' ? focusMinutes * 60 : mode === 'shortBreak' ? shortBreakMinutes * 60 : longBreakMinutes * 60;
@@ -116,136 +64,6 @@ export const PomodoroModule: React.FC = () => {
       })
       .slice(0, 40);
   }, [tasks, today]);
-
-  const resetTimer = useCallback(
-    (nextMode: PomodoroMode = mode) => {
-      const seconds =
-        nextMode === 'focus'
-          ? focusMinutes * 60
-          : nextMode === 'shortBreak'
-            ? shortBreakMinutes * 60
-            : longBreakMinutes * 60;
-      setSecondsLeft(seconds);
-      setMode(nextMode);
-    },
-    [mode, focusMinutes, shortBreakMinutes, longBreakMinutes]
-  );
-
-  /** Lazy worker creation — one worker per module mount. */
-  const getWorker = (): Worker => {
-    if (!workerRef.current) {
-      const blob = new Blob([WORKER_CODE], { type: 'application/javascript' });
-      const url = URL.createObjectURL(blob);
-      workerRef.current = new Worker(url);
-      workerRef.current.onmessage = (e) => {
-        const { type, remaining } = e.data ?? {};
-        if (type === 'tick') {
-          setSecondsLeft(Math.max(0, Math.ceil(remaining / 1000)));
-        } else if (type === 'done') {
-          /** Only the first `done` ends the session (auto-start may restart it). */
-          if (completedRef.current) return;
-          completedRef.current = true;
-          setSecondsLeft(0);
-          completeSessionRef.current();
-        }
-      };
-    }
-    return workerRef.current;
-  };
-
-  /** Starts the countdown from the current secondsLeft. */
-  const startCountdown = () => {
-    completedRef.current = false;
-    getWorker().postMessage({ type: 'start', endAt: Date.now() + secondsLeft * 1000 });
-  };
-
-  const stopCountdown = () => {
-    workerRef.current?.postMessage({ type: 'stop' });
-  };
-
-  /** Ends the current session: logs focus time, switches mode, optionally auto-starts. */
-  const completeSession = () => {
-    if (soundEnabled) playBeep();
-    if (mode === 'focus') {
-      if (taskId) logTime(taskId, focusMinutes);
-      const nextCycle = cycleCount + 1;
-      setCycleCount(nextCycle);
-      const nextMode: PomodoroMode =
-        nextCycle % sessionsBeforeLongBreak === 0 ? 'longBreak' : 'shortBreak';
-      setMode(nextMode);
-      setSecondsLeft(nextMode === 'longBreak' ? longBreakMinutes * 60 : shortBreakMinutes * 60);
-      if (notificationsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          new Notification(t('pomodoro.notifyTitle.focus'), { body: t('pomodoro.notifyBody.focus') });
-        } catch {
-          /* notification unavailable — ignore */
-        }
-      }
-      setRunning(autoStartBreaks);
-      /** Auto-start the next break from this moment. */
-      if (autoStartBreaks) startCountdown();
-    } else {
-      if (notificationsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          new Notification(t('pomodoro.notifyTitle.break'), { body: t('pomodoro.notifyBody.break') });
-        } catch {
-          /* notification unavailable — ignore */
-        }
-      }
-      setMode('focus');
-      setSecondsLeft(focusMinutes * 60);
-      setRunning(false);
-    }
-  };
-
-  /** Keep the worker handler pointed at the latest session logic. */
-  completeSessionRef.current = completeSession;
-
-  /** Switching a mode manually resets the timer for that mode. */
-  const switchMode = (next: PomodoroMode) => {
-    stopCountdown();
-    setRunning(false);
-    resetTimer(next);
-  };
-
-  const toggle = () => {
-    if (secondsLeft <= 0) resetTimer();
-    if (running) {
-      stopCountdown();
-      setRunning(false);
-    } else {
-      startCountdown();
-      setRunning(true);
-    }
-  };
-
-  /** Reset: stop the countdown and restore the full duration for the current mode. */
-  const handleReset = () => {
-    stopCountdown();
-    setRunning(false);
-    resetTimer();
-  };
-
-  /** Terminate the worker when the module unmounts. */
-  useEffect(() => () => {
-    workerRef.current?.terminate();
-    workerRef.current = null;
-  }, []);
-
-  /** Enables notifications, requesting browser permission the first time. */
-  const handleToggleNotifications = (enabled: boolean) => {
-    if (enabled && typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
-      void Notification.requestPermission().then((permission) => {
-        if (permission === 'granted') setNotificationsEnabled(true);
-        else {
-          setNotificationsEnabled(false);
-          toast.error(t('pomodoro.notifyDenied'));
-        }
-      });
-    } else {
-      setNotificationsEnabled(enabled);
-    }
-  };
 
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = secondsLeft % 60;
@@ -328,7 +146,7 @@ export const PomodoroModule: React.FC = () => {
 
               <div className="mt-8 flex items-center gap-3">
                 <Button
-                  onClick={toggle}
+                  onClick={() => (running ? pause() : start())}
                   className={modeBg}
                   aria-label={running ? t('pomodoro.pause') : t('pomodoro.start')}
                 >
@@ -337,7 +155,7 @@ export const PomodoroModule: React.FC = () => {
                 </Button>
                 <Button
                   variant="ghost"
-                  onClick={handleReset}
+                  onClick={reset}
                   aria-label={t('pomodoro.reset')}
                   className="text-magy-muted hover:text-magy-text"
                 >
@@ -417,7 +235,7 @@ export const PomodoroModule: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-magy-text">{t('pomodoro.notify')}</span>
-                  <Switch checked={notificationsEnabled} onCheckedChange={handleToggleNotifications} />
+                  <Switch checked={notificationsEnabled} onCheckedChange={setNotificationsEnabled} />
                 </div>
                 <p className="text-[11px] text-magy-muted">{t('pomodoro.notifyHint')}</p>
               </CardContent>
