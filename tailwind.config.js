@@ -24,7 +24,7 @@ export default {
         }
       },
       fontFamily: {
-        heading: ['JetBrains Mono', 'monospace', 'sans-serif'],
+        heading: ['Unbounded', 'sans-serif'],
         body: ['Comfortaa', 'cursive', 'sans-serif'],
       }
     },

@@ -36,7 +36,7 @@
   --gradient-blue-chart: linear-gradient(180deg, #60A5FA 0%, rgba(96, 165, 250, 0) 100%);
 
   /* --- ШРИФТИ З LAB 9 --- */
-  --font-heading: 'JetBrains Mono', monospace, sans-serif;
+  --font-heading: 'Unbounded', sans-serif;
   --font-body: 'Comfortaa', cursive, sans-serif;
 
   /* --- SHADCN INTEGRATION VARIABLES --- */
@@ -65,7 +65,7 @@
 
 /* Прив'язуємо шрифти в Tailwind Theme */
 @theme inline {
-  --font-heading: 'JetBrains Mono', monospace, sans-serif;
+  --font-heading: 'Unbounded', sans-serif;
   --font-sans: 'Comfortaa', cursive, sans-serif;
 }
 
@@ -85,7 +85,7 @@ body {
 h1,
 .h1 {
   font-family: var(--font-heading);
-  font-weight: 400;
+  font-weight: 800;
   font-size: 48px;
   line-height: 1.3;
   margin: 0 0 16px 0;
@@ -94,7 +94,7 @@ h1,
 h2,
 .h2 {
   font-family: var(--font-heading);
-  font-weight: 400;
+  font-weight: 700;
   font-size: 36px;
   line-height: 1.3;
   margin: 0 0 12px 0;
@@ -103,7 +103,7 @@ h2,
 h3,
 .h3 {
   font-family: var(--font-heading);
-  font-weight: 400;
+  font-weight: 700;
   font-size: 24px;
   line-height: 1.3;
   margin: 0 0 8px 0;

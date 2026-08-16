@@ -2,7 +2,7 @@
 
 /* Tokens that Tailwind v4 turns into utilities (text-magy-*, bg-magy-*, font-heading, ...) */
 @theme inline {
-  --font-heading: 'JetBrains Mono', monospace, sans-serif;
+  --font-heading: 'Unbounded', sans-serif;
   --font-body: 'Comfortaa', cursive, sans-serif;
   --font-sans: 'Comfortaa', cursive, sans-serif;
 
@@ -179,8 +179,20 @@
   }
 
   h1,
+  .h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 800;
+  }
+
   h2,
-  h3 {
-    font-family: 'JetBrains Mono', monospace, sans-serif;
+  .h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 700;
+  }
+
+  h3,
+  .h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 700;
   }
 }

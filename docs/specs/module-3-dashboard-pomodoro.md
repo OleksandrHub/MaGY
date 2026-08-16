@@ -44,8 +44,9 @@
 
 ---
 
-## 🚀 Далі: Календар, Нотатки, Цілі, Аналітика
-1. **Модуль 5: Календар (Calendar)** — перегляди Month / Week / Day, drag-and-drop задач по днях.
-2. **Модуль 6: Нотатки (Notes)** — швидкий редактор, прив'язка до проєктів.
-3. **Модуль 7: Цілі (Goals)** — довгострокові цілі (рік/квартал) та зв'язок із проєктами.
-4. **Модуль 8: Аналітика (Analytics)** — графіки продуктивності, дашборд успішності, баланс категорій.
+## 🚀 Далі: окремі файли специфікацій
+1. **Модуль 4: Оцінка часу + Time Budgeting** → [module-4-time-tracking-budget.md](./module-4-time-tracking-budget.md)
+2. **Модуль 5: Календар (Calendar)** → [module-5-calendar.md](./module-5-calendar.md)
+3. **Модуль 6: Нотатки (Notes)** → [module-6-notes.md](./module-6-notes.md)
+4. **Модуль 7: Цілі (Goals)** → [module-7-goals.md](./module-7-goals.md)
+5. **Модуль 8: Аналітика (Analytics)** → [module-8-analytics.md](./module-8-analytics.md)
