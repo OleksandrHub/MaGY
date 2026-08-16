@@ -14,10 +14,13 @@ import { CalendarModule } from './modules/calendar';
 import { PomodoroModule } from './modules/pomodoro';
 import { GoalsModule } from './modules/goals';
 import { AnalyticsModule } from './modules/analytics';
+import { BudgetModule } from './modules/budget';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
 import { useGoalStore } from './modules/goals/store/useGoalStore';
+import { useBudgetStore } from './modules/budget/store/useBudgetStore';
+import { useTaxStore } from './modules/budget/store/useTaxStore';
 import { useModuleStore } from './store/useModulesStore';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -53,6 +56,8 @@ function App() {
   const initProjects = useProjectStore((state) => state.init);
   const initNotes = useNoteStore((state) => state.init);
   const initGoals = useGoalStore((state) => state.init);
+  const initBudget = useBudgetStore((state) => state.init);
+  const initTax = useTaxStore((state) => state.init);
 
   useEffect(() => {
     initAuth();
@@ -61,7 +66,9 @@ function App() {
     initProjects();
     initNotes();
     initGoals();
-  }, [initAuth, initTasks, initProjects, initNotes, initGoals]);
+    initBudget();
+    initTax();
+  }, [initAuth, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
@@ -173,6 +180,8 @@ function App() {
           <GoalsModule />
         ) : activeView === 'analytics' ? (
           <AnalyticsModule />
+        ) : activeView === 'budget' ? (
+          <BudgetModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}

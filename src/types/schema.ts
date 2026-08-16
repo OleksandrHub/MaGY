@@ -113,6 +113,8 @@ export interface TaxEntry {
   note?: string;
   quarter: 1 | 2 | 3 | 4;
   year: number;
+  /** When this entry was settled (marks the whole quarter as paid). */
+  paidAt?: string;
 }
 
 /** Quarterly report: accumulated tax due over 3 months. */

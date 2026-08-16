@@ -9,7 +9,8 @@ export type WidgetKey =
   | 'calendar'
   | 'weekly'
   | 'inbox'
-  | 'notes';
+  | 'notes'
+  | 'tax';
 
 /** Default widget lineup shown on the first run. */
 export const DEFAULT_WIDGETS: WidgetKey[] = [
@@ -31,6 +32,7 @@ const DEFAULT_WIDTHS: WidgetWidths = {
   weekly: true,
   inbox: false,
   notes: false,
+  tax: false,
 };
 
 interface DashboardState {

@@ -16,7 +16,7 @@ const defaultModules: ModuleConfig = {
   calendar: true,
   notes: true,
   goals: true,
-  budget: false,
+  budget: true,
   analytics: true,
   blog: false,
 };

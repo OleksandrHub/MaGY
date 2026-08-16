@@ -1,0 +1,123 @@
+import React, { useState } from 'react';
+import type { Currency, Wallet } from '@/types';
+import { useBudgetStore } from '../store/useBudgetStore';
+import { useT } from '@/i18n/useI18nStore';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+
+const CURRENCIES: { value: Currency; labelKey: string; symbol: string }[] = [
+  { value: 'UAH', labelKey: 'finance.currency.uah', symbol: '₴' },
+  { value: 'USD', labelKey: 'finance.currency.usd', symbol: '$' },
+  { value: 'EUR', labelKey: 'finance.currency.eur', symbol: '€' },
+];
+
+interface WalletModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Existing wallet for editing; undefined when creating a new one. */
+  wallet?: Wallet;
+}
+
+export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wallet }) => {
+  const t = useT();
+  const addWallet = useBudgetStore((state) => state.addWallet);
+  const updateWallet = useBudgetStore((state) => state.updateWallet);
+
+  const [name, setName] = useState(wallet?.name ?? '');
+  const [currency, setCurrency] = useState<Currency>(wallet?.currency ?? 'UAH');
+  const [balance, setBalance] = useState<number>(wallet?.currentBalance ?? 0);
+  const [isHotMoney, setIsHotMoney] = useState<boolean>(wallet?.isHotMoney ?? true);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    if (wallet) {
+      updateWallet(wallet.id, { name: name.trim(), currency, currentBalance: balance, isHotMoney });
+    } else {
+      addWallet(name.trim(), currency, balance, isHotMoney);
+    }
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-heading text-magy-lime-text">
+            {wallet ? t('finance.wallet.editTitle') : t('finance.wallet.newTitle')}
+          </DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('finance.wallet.name')}</label>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('finance.wallet.namePlaceholder')}
+              className="bg-magy-surface-2 border-magy-border text-magy-text"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-2 block">{t('finance.wallet.currency')}</label>
+            <div className="flex gap-2 flex-wrap">
+              {CURRENCIES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setCurrency(option.value)}
+                  className={`px-3 py-1.5 rounded-md border text-sm cursor-pointer transition-colors ${
+                    currency === option.value
+                      ? 'border-magy-lime-primary bg-magy-surface-2 text-magy-lime-text'
+                      : 'border-magy-border text-magy-muted hover:text-magy-text'
+                  }`}
+                >
+                  {option.symbol} {t(option.labelKey)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('finance.wallet.balance')}</label>
+            <Input
+              type="number"
+              step="0.01"
+              value={balance}
+              onChange={(e) => setBalance(Number(e.target.value))}
+              className="bg-magy-surface-2 border-magy-border text-magy-text"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <span className="text-sm text-magy-text block">{t('finance.wallet.hot')}</span>
+              <span className="text-[11px] text-magy-muted">{t('finance.wallet.hotHint')}</span>
+            </div>
+            <Switch checked={isHotMoney} onCheckedChange={setIsHotMoney} />
+          </div>
+
+          <DialogFooter className="mt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onOpenChange(false)}
+              className="text-magy-muted hover:text-magy-text"
+            >
+              {t('delete.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+            >
+              {t('goals.save')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};

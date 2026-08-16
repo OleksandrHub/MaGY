@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
-import type { Goal, Note } from '@/types';
+import type { Goal, Note, Transaction, Wallet } from '@/types';
+import type { TaxEntry } from '@/types';
 
 /**
  * MaGY local database (Local-First, offline-first).
@@ -22,6 +23,12 @@ export class MaGYDatabase extends Dexie {
   notes!: Table<Note, string>;
   /** Long-term goals (module 7). */
   goals!: Table<Goal, string>;
+  /** Budget wallets (module 9). */
+  wallets!: Table<Wallet, string>;
+  /** Budget transactions (module 9). */
+  transactions!: Table<Transaction, string>;
+  /** Tax ledger entries (module 9, tax ledger). */
+  taxEntries!: Table<TaxEntry, string>;
 
   constructor() {
     super('magy-db');
@@ -43,6 +50,16 @@ export class MaGYDatabase extends Dexie {
       notes: 'id, pinned, projectId, taskId, updatedAt',
       goals: 'id, period, targetDate',
     });
+    this.version(4).stores({
+      tasks: 'id, projectId, dueDate, type, isCompleted',
+      projects: 'id, isArchived',
+      kv: 'key',
+      notes: 'id, pinned, projectId, taskId, updatedAt',
+      goals: 'id, period, targetDate',
+      wallets: 'id, isHotMoney, currency',
+      transactions: 'id, walletId, at, category',
+      taxEntries: 'id, year, quarter, date',
+    });
   }
 }
 
@@ -54,14 +71,20 @@ export const loadAllData = async (): Promise<{
   projects: Project[];
   notes: Note[];
   goals: Goal[];
+  wallets: Wallet[];
+  transactions: Transaction[];
+  taxEntries: TaxEntry[];
 }> => {
-  const [tasks, projects, notes, goals] = await Promise.all([
+  const [tasks, projects, notes, goals, wallets, transactions, taxEntries] = await Promise.all([
     db.tasks.toArray(),
     db.projects.toArray(),
     db.notes.toArray(),
     db.goals.toArray(),
+    db.wallets.toArray(),
+    db.transactions.toArray(),
+    db.taxEntries.toArray(),
   ]);
-  return { tasks, projects, notes, goals };
+  return { tasks, projects, notes, goals, wallets, transactions, taxEntries };
 };
 
 /** Wipes all local data (IndexedDB tables). Config in localStorage is untouched. */
@@ -72,6 +95,9 @@ export const clearDatabase = async (): Promise<void> => {
     db.kv.clear(),
     db.notes.clear(),
     db.goals.clear(),
+    db.wallets.clear(),
+    db.transactions.clear(),
+    db.taxEntries.clear(),
   ]);
 };
 

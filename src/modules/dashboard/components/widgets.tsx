@@ -4,6 +4,7 @@ import type { Project } from '@/modules/projects/types';
 import type { Note } from '@/types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { usePomodoroStore, type PomodoroMode } from '@/modules/pomodoro/store/usePomodoroStore';
+import { nextTaxDeadline } from '@/modules/budget/store/useTaxStore';
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import { projectProgress } from '@/lib/progress';
 import { addDays, toDateString, todayDateString } from '@/modules/tasks/dateUtils';
@@ -24,6 +25,7 @@ import {
   ChevronRightIcon,
   CheckCircle2Icon,
   SunIcon,
+  ReceiptTextIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -428,6 +430,69 @@ export const MiniCalendarWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
 };
 
 /* ------------------------------------------------------------------ */
+/* Tax deadline reminder (module 9, tax ledger)                        */
+/* ------------------------------------------------------------------ */
+
+/** Next unpaid tax deadline with days remaining, or a hint when all paid. */
+export const TaxDeadlineWidget: React.FC<{ entries: import('@/types').TaxEntry[] }> = ({ entries }) => {
+  const t = useT();
+  const deadline = useMemo(() => nextTaxDeadline(entries), [entries]);
+
+  if (!deadline) {
+    return <p className="text-sm text-magy-muted py-2">{t('dashboard.tax.none')}</p>;
+  }
+
+  const daysLeft = Math.ceil(
+    (new Date(`${deadline.dueDate}T23:59:59`).getTime() - Date.now()) / 86400000
+  );
+  const overdue = daysLeft < 0;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        className={cn(
+          'rounded-lg border p-3 flex flex-col gap-1',
+          overdue
+            ? 'border-magy-error/60 bg-magy-error/10'
+            : daysLeft <= 7
+              ? 'border-magy-warning/60 bg-magy-warning/10'
+              : 'border-magy-border bg-magy-surface-2/50'
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <ReceiptTextIcon
+            className={cn(
+              'size-4',
+              overdue ? 'text-magy-error-text' : daysLeft <= 7 ? 'text-magy-warning-text' : 'text-magy-violet-primary'
+            )}
+          />
+          <span className="text-sm font-bold text-magy-text">
+            {t('dashboard.tax.deadline')} · Q{deadline.quarter} {deadline.year}
+          </span>
+        </div>
+        <p className="text-xs text-magy-muted">
+          {t('dashboard.tax.due')}: {deadline.dueDate}
+        </p>
+        <p
+          className={cn(
+            'text-sm font-bold',
+            overdue ? 'text-magy-error-text' : daysLeft <= 7 ? 'text-magy-warning-text' : 'text-magy-lime-text'
+          )}
+        >
+          {overdue
+            ? t('dashboard.tax.overdue', { days: Math.abs(daysLeft) })
+            : daysLeft === 0
+              ? t('dashboard.tax.today')
+              : t('dashboard.tax.daysLeft', { days: daysLeft })}
+          {' · '}
+          {deadline.amount.toFixed(0)} ₴
+        </p>
+      </div>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
 /* Widget header icons (shared with the module)                        */
 /* ------------------------------------------------------------------ */
 
@@ -439,4 +504,5 @@ export const WidgetHeaderIcons = {
   inbox: <InboxIcon className="size-4 text-magy-violet-text" />,
   notes: <StickyNoteIcon className="size-4 text-magy-teal-text" />,
   calendar: <CalendarDaysIcon className="size-4 text-magy-lime-text" />,
+  tax: <ReceiptTextIcon className="size-4 text-magy-violet-text" />,
 };

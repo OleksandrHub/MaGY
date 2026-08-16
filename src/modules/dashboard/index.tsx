@@ -3,6 +3,7 @@ import { useDashboardStore, type WidgetKey } from './store/useDashboardStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useNoteStore } from '@/modules/notes/store/useNoteStore';
+import { useTaxStore } from '@/modules/budget/store/useTaxStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
@@ -15,6 +16,7 @@ import {
   InboxWidget,
   NotesWidget,
   MiniCalendarWidget,
+  TaxDeadlineWidget,
   WidgetHeaderIcons,
 } from './components/widgets';
 import { GuidedTip } from '@/components/GuidedTip';
@@ -28,7 +30,7 @@ interface DashboardModuleProps {
 }
 
 /** Widget metadata: i18n label key + optional module dependency. */
-const WIDGET_META: Record<WidgetKey, { labelKey: string; moduleKey?: 'projects' | 'pomodoro' | 'notes' }> = {
+const WIDGET_META: Record<WidgetKey, { labelKey: string; moduleKey?: 'projects' | 'pomodoro' | 'notes' | 'budget' }> = {
   today: { labelKey: 'dashboard.widget.today' },
   projects: { labelKey: 'dashboard.widget.projects', moduleKey: 'projects' },
   pomodoro: { labelKey: 'dashboard.widget.pomodoro', moduleKey: 'pomodoro' },
@@ -36,6 +38,7 @@ const WIDGET_META: Record<WidgetKey, { labelKey: string; moduleKey?: 'projects' 
   weekly: { labelKey: 'dashboard.widget.weekly' },
   inbox: { labelKey: 'dashboard.widget.inbox' },
   notes: { labelKey: 'dashboard.widget.notes', moduleKey: 'notes' },
+  tax: { labelKey: 'dashboard.widget.tax', moduleKey: 'budget' },
 };
 
 /**
@@ -62,6 +65,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
   const tasks = useTaskStore((state) => state.tasks);
   const projects = useProjectStore((state) => state.projects);
   const notes = useNoteStore((state) => state.notes);
+  const taxEntries = useTaxStore((state) => state.entries);
   const modules = useModuleStore((state) => state.modules);
   const guidedMode = useSettingsStore((state) => state.guidedMode);
   const [tipDismissed, setTipDismissed] = useState(false);
@@ -123,6 +127,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
         break;
       case 'calendar':
         content = <MiniCalendarWidget tasks={tasks} />;
+        break;
+      case 'tax':
+        content = <TaxDeadlineWidget entries={taxEntries} />;
         break;
     }
 
