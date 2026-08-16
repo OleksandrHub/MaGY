@@ -48,6 +48,7 @@ const MODULES: { key: ModuleKey; labelKey: string }[] = [
   { key: 'budget', labelKey: 'settings.modules.budget' },
   { key: 'analytics', labelKey: 'settings.modules.analytics' },
   { key: 'blog', labelKey: 'settings.modules.blog' },
+  { key: 'community', labelKey: 'settings.modules.community' },
 ];
 
 export const SettingsModule: React.FC = () => {

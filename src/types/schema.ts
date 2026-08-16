@@ -178,6 +178,8 @@ export interface Share {
   entityType: 'PROJECT' | 'TASK';
   entityId: string;
   permission: SharePermission;
+  /** ISO timestamp of the share. */
+  at: string;
 }
 
 /* ====================================================================

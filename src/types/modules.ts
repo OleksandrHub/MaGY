@@ -9,6 +9,7 @@ export interface ModuleConfig {
   budget: boolean;      // Budget & taxes
   analytics: boolean;   // Analytics
   blog: boolean;        // Blog & guides
+  community: boolean;   // Community & friends
 }
 
 export type ModuleKey = keyof ModuleConfig;

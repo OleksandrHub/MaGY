@@ -11,8 +11,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
+import { ShareDialog } from './components/ShareDialog';
 import { TaskCard } from '@/modules/tasks/components/TaskCard';
-import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon, Share2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { projectProgress } from '@/lib/progress';
 
@@ -27,6 +28,7 @@ export const ProjectsModule: React.FC = () => {
   const [editing, setEditing] = useState<Project | undefined>(undefined);
   const [tipDismissed, setTipDismissed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<Project | undefined>(undefined);
 
   const handleDelete = (project: Project) => {
     if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
@@ -89,6 +91,18 @@ export const ProjectsModule: React.FC = () => {
                 className="text-magy-muted hover:text-magy-teal-text"
               >
                 {project.isArchived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShareTarget(project);
+                }}
+                aria-label={t('projects.shareAria')}
+                className="text-magy-muted hover:text-magy-violet-text"
+              >
+                <Share2Icon />
               </Button>
               <Button
                 variant="ghost"
@@ -220,6 +234,14 @@ export const ProjectsModule: React.FC = () => {
       )}
 
       <ProjectModal open={modalOpen} onOpenChange={setModalOpen} project={editing} />
+      <ShareDialog
+        open={shareTarget !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setShareTarget(undefined);
+        }}
+        entityId={shareTarget?.id ?? ''}
+        entityName={shareTarget?.name ?? ''}
+      />
     </div>
   );
 };

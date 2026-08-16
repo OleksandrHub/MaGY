@@ -19,6 +19,7 @@ const defaultModules: ModuleConfig = {
   budget: true,
   analytics: true,
   blog: false,
+  community: true,
 };
 
 export const useModuleStore = create<ModuleState>()(

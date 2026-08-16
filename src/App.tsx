@@ -15,12 +15,14 @@ import { PomodoroModule } from './modules/pomodoro';
 import { GoalsModule } from './modules/goals';
 import { AnalyticsModule } from './modules/analytics';
 import { BudgetModule } from './modules/budget';
+import { CommunityModule } from './modules/community';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
 import { useGoalStore } from './modules/goals/store/useGoalStore';
 import { useBudgetStore } from './modules/budget/store/useBudgetStore';
 import { useTaxStore } from './modules/budget/store/useTaxStore';
+import { useCommunityStore } from './modules/community/store/useCommunityStore';
 import { useModuleStore } from './store/useModulesStore';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -58,6 +60,8 @@ function App() {
   const initGoals = useGoalStore((state) => state.init);
   const initBudget = useBudgetStore((state) => state.init);
   const initTax = useTaxStore((state) => state.init);
+  const initCommunity = useCommunityStore((state) => state.init);
+  const resetCommunity = useCommunityStore((state) => state.reset);
 
   useEffect(() => {
     initAuth();
@@ -69,6 +73,20 @@ function App() {
     initBudget();
     initTax();
   }, [initAuth, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
+
+  /**
+   * Community data (friends, requests, shares) lives in Firestore — start the
+   * live subscriptions once the user is authenticated, and tear them down on
+   * sign-out.
+   */
+  useEffect(() => {
+    if (authStatus === 'ready' && authUser && authUser.emailVerified) {
+      const displayName = useSettingsStore.getState().userName;
+      initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
+    } else {
+      resetCommunity();
+    }
+  }, [authStatus, authUser, initCommunity, resetCommunity]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
@@ -182,6 +200,8 @@ function App() {
           <AnalyticsModule />
         ) : activeView === 'budget' ? (
           <BudgetModule />
+        ) : activeView === 'community' ? (
+          <CommunityModule onNavigate={(view) => setActiveView(view as AppView)} />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}
