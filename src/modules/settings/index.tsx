@@ -10,6 +10,7 @@ import type { Language } from '../../i18n/translations';
 import type { ModuleKey } from '../../types/modules';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -286,13 +287,12 @@ export const SettingsModule: React.FC = () => {
               <label className="text-xs text-magy-muted mb-1 block">
                 {t('settings.habits.aheadLabel')}
               </label>
-              <Input
-                type="number"
+              <DraftNumberInput
+                value={habitAheadCount}
                 min={1}
                 max={30}
-                value={habitAheadCount}
-                onChange={(e) => {
-                  setHabitAheadCount(Number(e.target.value));
+                onChange={(value) => {
+                  setHabitAheadCount(value);
                   /** Apply the new limit to every series immediately. */
                   useTaskStore.getState().rebalanceSeries();
                 }}
@@ -307,13 +307,12 @@ export const SettingsModule: React.FC = () => {
               <label className="text-xs text-magy-muted mb-1 block">
                 {t('settings.habits.compactLabel')}
               </label>
-              <Input
-                type="number"
+              <DraftNumberInput
+                value={compactHistoryDays}
                 min={0}
                 max={365}
-                value={compactHistoryDays}
-                onChange={(e) => {
-                  setCompactHistoryDays(Number(e.target.value));
+                onChange={(value) => {
+                  setCompactHistoryDays(value);
                   useTaskStore.getState().rebalanceSeries();
                 }}
                 className={`${inputClassName} w-24`}
@@ -335,12 +334,11 @@ export const SettingsModule: React.FC = () => {
               <label className="text-xs text-magy-muted mb-1 block">
                 {t('settings.tasks.thresholdLabel')}
               </label>
-              <Input
-                type="number"
+              <DraftNumberInput
+                value={postponeThreshold}
                 min={1}
                 max={10}
-                value={postponeThreshold}
-                onChange={(e) => setPostponeThreshold(Number(e.target.value))}
+                onChange={setPostponeThreshold}
                 className={`${inputClassName} w-24`}
               />
             </div>
@@ -418,28 +416,26 @@ export const SettingsModule: React.FC = () => {
                   className="grid grid-cols-[3.5rem_1fr_1fr] gap-2 items-center"
                 >
                   <span className="text-xs text-magy-text">{t(`weekday.${day}`)}</span>
-                  <Input
-                    type="number"
+                  <DraftNumberInput
+                    value={dayCapacity[day].sleepHours}
                     min={0}
                     max={16}
-                    value={dayCapacity[day].sleepHours}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       setDayCapacity(day, {
                         ...dayCapacity[day],
-                        sleepHours: Math.max(0, Number(e.target.value)),
+                        sleepHours: value,
                       })
                     }
                     className={`${inputClassName} h-8 text-sm`}
                   />
-                  <Input
-                    type="number"
+                  <DraftNumberInput
+                    value={dayCapacity[day].routineHours}
                     min={0}
                     max={16}
-                    value={dayCapacity[day].routineHours}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       setDayCapacity(day, {
                         ...dayCapacity[day],
-                        routineHours: Math.max(0, Number(e.target.value)),
+                        routineHours: value,
                       })
                     }
                     className={`${inputClassName} h-8 text-sm`}

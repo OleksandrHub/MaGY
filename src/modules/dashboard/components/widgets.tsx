@@ -485,7 +485,7 @@ export const TaxDeadlineWidget: React.FC<{ entries: import('@/types').TaxEntry[]
               ? t('dashboard.tax.today')
               : t('dashboard.tax.daysLeft', { days: daysLeft })}
           {' · '}
-          {deadline.amount.toFixed(0)} ₴
+          {deadline.amount.toLocaleString('uk-UA', { maximumFractionDigits: 0 })} ₴
         </p>
       </div>
     </div>

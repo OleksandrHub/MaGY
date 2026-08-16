@@ -159,9 +159,12 @@ export const toUAH = (amount: number, currency: Currency, rates: ExchangeRates):
 export const currencySymbol = (currency: Currency): string =>
   currency === 'UAH' ? '₴' : currency === 'USD' ? '$' : '€';
 
-/** Formats an amount with its currency symbol. */
+/**
+ * Formats an amount with its currency symbol. Thousands are separated with a
+ * narrow space (45 000), decimals use a comma (1 234,50) — uk-UA style.
+ */
 export const formatMoney = (amount: number, currency: Currency): string =>
-  `${amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2)} ${currencySymbol(currency)}`;
+  `${formatAmount(amount)} ${currencySymbol(currency)}`;
 
 /**
  * Today's date key (YYYY-MM-DD) used to group transactions by day/week.
@@ -169,5 +172,11 @@ export const formatMoney = (amount: number, currency: Currency): string =>
 export const todayKey = (): string => todayDateString();
 
 /** Sums a currency amount into UAH and formats it (for totals). */
-export const formatUAH = (amount: number): string =>
-  `${amount % 1 === 0 ? amount.toFixed(0) : amount.toFixed(2)} ₴`;
+export const formatUAH = (amount: number): string => `${formatAmount(amount)} ₴`;
+
+/**
+ * Number formatting shared by every money display: narrow-space thousands
+ * separator and up to two decimal digits.
+ */
+const formatAmount = (amount: number): string =>
+  amount.toLocaleString('uk-UA', { maximumFractionDigits: 2 });

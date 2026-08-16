@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBudgetStore, EXPENSE_CATEGORIES, type BudgetCategory } from '../store/useBudgetStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 
 interface TransactionModalProps {
   open: boolean;
@@ -29,6 +30,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [amount, setAmount] = useState<number>(0);
   const [category, setCategory] = useState<BudgetCategory>('finance.category.other');
   const [note, setNote] = useState('');
+
+  /**
+   * The dialog stays mounted, so reset fields every time it opens — the
+   * defaults (wallet, income/expense) can differ per open.
+   */
+  useEffect(() => {
+    if (open) {
+      setWalletId(defaultWalletId ?? '');
+      setIncome(defaultIncome ?? false);
+      setAmount(0);
+      setNote('');
+    }
+  }, [open, defaultWalletId, defaultIncome]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,12 +99,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('finance.transaction.amount')}</label>
-            <Input
-              type="number"
-              step="0.01"
+            <DraftNumberInput
+              value={amount}
+              step={0.01}
               min={0}
-              value={amount || ''}
-              onChange={(e) => setAmount(Number(e.target.value))}
+              onChange={setAmount}
               className="bg-magy-surface-2 border-magy-border text-magy-text"
             />
           </div>

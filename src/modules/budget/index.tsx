@@ -6,6 +6,7 @@ import { Masonry } from '@/components/Masonry';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { WalletModal } from './components/WalletModal';
 import { TransactionModal } from './components/TransactionModal';
 import { TaxEntryModal } from './components/TaxEntryModal';
@@ -297,13 +298,12 @@ export const BudgetModule: React.FC = () => {
                 {(['USD', 'EUR'] as const).map((currency) => (
                   <label key={currency} className="flex items-center gap-2 text-xs text-magy-text">
                     <span>{currency}/UAH</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min={0}
+                    <DraftNumberInput
                       value={rates[currency]}
-                      onChange={(e) => setRates({ ...rates, [currency]: Number(e.target.value) })}
-                      className="w-20 bg-magy-surface-2 border border-magy-border rounded-md px-2 py-1 text-sm text-magy-text"
+                      step={0.01}
+                      min={0}
+                      onChange={(value) => setRates({ ...rates, [currency]: value })}
+                      className="w-20 bg-magy-surface-2 border-magy-border text-magy-text text-sm"
                     />
                   </label>
                 ))}

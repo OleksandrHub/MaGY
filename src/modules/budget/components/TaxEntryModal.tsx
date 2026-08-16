@@ -5,6 +5,7 @@ import { toDateString } from '@/modules/tasks/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 
 type TaxKind = 'percentage' | 'fixed';
 
@@ -54,12 +55,11 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('finance.tax.income')}</label>
-            <Input
-              type="number"
-              step="0.01"
+            <DraftNumberInput
+              value={income}
+              step={0.01}
               min={0}
-              value={income || ''}
-              onChange={(e) => setIncome(Number(e.target.value))}
+              onChange={setIncome}
               className="bg-magy-surface-2 border-magy-border text-magy-text"
             />
           </div>
@@ -87,25 +87,23 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
           {kind === 'percentage' ? (
             <div>
               <label className="text-xs text-magy-muted mb-1 block">{t('finance.tax.percentageValue')}</label>
-              <Input
-                type="number"
-                step="0.1"
+              <DraftNumberInput
+                value={percentage}
+                step={0.1}
                 min={0}
                 max={100}
-                value={percentage}
-                onChange={(e) => setPercentage(Number(e.target.value))}
+                onChange={setPercentage}
                 className="bg-magy-surface-2 border-magy-border text-magy-text"
               />
             </div>
           ) : (
             <div>
               <label className="text-xs text-magy-muted mb-1 block">{t('finance.tax.fixedValue')}</label>
-              <Input
-                type="number"
-                step="0.01"
+              <DraftNumberInput
+                value={fixed}
+                step={0.01}
                 min={0}
-                value={fixed || ''}
-                onChange={(e) => setFixed(Number(e.target.value))}
+                onChange={setFixed}
                 className="bg-magy-surface-2 border-magy-border text-magy-text"
               />
             </div>

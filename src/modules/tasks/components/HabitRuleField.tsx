@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import type { HabitFormulaType, HabitRule } from '../types';
 import { HABIT_FORMULA_OPTIONS, WEEKDAY_LABELS, computeNextDueDate } from '../habitRule';
 import { formatDateString, toDateString } from '../dateUtils';
 import { useT } from '@/i18n/useI18nStore';
-import { Input } from '@/components/ui/input';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { cn } from '@/lib/utils';
 
 const FORMULA_HINTS: Record<HabitFormulaType, string> = {
@@ -11,48 +11,6 @@ const FORMULA_HINTS: Record<HabitFormulaType, string> = {
   PROGRESSIVE_2N: 'habit.hint.progressive',
   WEEKDAYS: 'habit.hint.weekdays',
   MONTHLY: 'habit.hint.monthly',
-};
-
-/**
- * Controlled numeric input backed by local draft state: the field can be
- * cleared while typing without snapping back to the previous value.
- */
-const DraftNumberInput: React.FC<{
-  value: number;
-  min: number;
-  max: number;
-  className?: string;
-  onChange: (value: number) => void;
-}> = ({ value, min, max, className, onChange }) => {
-  const [draft, setDraft] = useState(String(value));
-  const [prevValue, setPrevValue] = useState(value);
-
-  /** Sync the draft when the value changes externally («adjusting state during render»). */
-  if (prevValue !== value) {
-    setPrevValue(value);
-    setDraft(String(value));
-  }
-
-  return (
-    <Input
-      type="number"
-      min={min}
-      max={max}
-      value={draft}
-      onChange={(e) => {
-        const raw = e.target.value;
-        setDraft(raw);
-        if (raw === '') return;
-        const num = Number(raw);
-        if (Number.isNaN(num)) return;
-        onChange(Math.min(max, Math.max(min, Math.floor(num))));
-      }}
-      onBlur={() => {
-        if (draft === '') setDraft(String(value));
-      }}
-      className={className}
-    />
-  );
 };
 
 interface HabitRuleFieldProps {

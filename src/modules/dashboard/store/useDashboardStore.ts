@@ -19,6 +19,7 @@ export const DEFAULT_WIDGETS: WidgetKey[] = [
   'pomodoro',
   'weekly',
   'inbox',
+  'tax',
 ];
 
 /** Whether each widget is displayed at full width (true) or half (false). */
@@ -117,6 +118,24 @@ export const useDashboardStore = create<DashboardState>()(
         widths: state.widths,
         pinnedTaskIds: state.pinnedTaskIds,
       }),
+      /**
+       * Migration for users with an older saved lineup: newly added widgets
+       * are appended to the stored order instead of being dropped.
+       */
+      migrate: (persisted) => {
+        const state = persisted as Partial<{
+          widgets: WidgetKey[];
+          widths: WidgetWidths;
+          pinnedTaskIds: string[];
+        }>;
+        const stored = state.widgets ?? [];
+        const missing = (Object.keys(DEFAULT_WIDTHS) as WidgetKey[]).filter((key) => !stored.includes(key));
+        return {
+          widgets: missing.length > 0 ? [...stored, ...missing] : stored,
+          widths: { ...DEFAULT_WIDTHS, ...(state.widths ?? {}) },
+          pinnedTaskIds: state.pinnedTaskIds ?? [],
+        };
+      },
     }
   )
 );

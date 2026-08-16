@@ -5,6 +5,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { todayDateString } from '../tasks/dateUtils';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { PlayIcon, PauseIcon, RotateCcwIcon, CheckCircle2Icon } from 'lucide-react';
 
@@ -214,13 +215,12 @@ export const PomodoroModule: React.FC = () => {
                   ].map((field) => (
                     <div key={field.label}>
                       <label className="text-xs text-magy-muted mb-1 block">{field.label}</label>
-                      <input
-                        type="number"
+                      <DraftNumberInput
+                        value={field.value}
                         min={1}
                         max={180}
-                        value={field.value}
-                        onChange={(e) => field.set(Math.max(1, Number(e.target.value)))}
-                        className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+                        onChange={field.set}
+                        className="w-full bg-magy-surface-2 border-magy-border text-magy-text text-sm"
                       />
                     </div>
                   ))}

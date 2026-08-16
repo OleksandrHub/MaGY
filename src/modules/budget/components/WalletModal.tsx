@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Currency, Wallet } from '@/types';
 import { useBudgetStore } from '../store/useBudgetStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Switch } from '@/components/ui/switch';
 
 const CURRENCIES: { value: Currency; labelKey: string; symbol: string }[] = [
@@ -29,6 +30,19 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
   const [currency, setCurrency] = useState<Currency>(wallet?.currency ?? 'UAH');
   const [balance, setBalance] = useState<number>(wallet?.currentBalance ?? 0);
   const [isHotMoney, setIsHotMoney] = useState<boolean>(wallet?.isHotMoney ?? true);
+
+  /**
+   * The dialog stays mounted, so re-sync fields when it opens (editing a
+   * different wallet than the previous time).
+   */
+  useEffect(() => {
+    if (open) {
+      setName(wallet?.name ?? '');
+      setCurrency(wallet?.currency ?? 'UAH');
+      setBalance(wallet?.currentBalance ?? 0);
+      setIsHotMoney(wallet?.isHotMoney ?? true);
+    }
+  }, [open, wallet]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,11 +97,10 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('finance.wallet.balance')}</label>
-            <Input
-              type="number"
-              step="0.01"
+            <DraftNumberInput
               value={balance}
-              onChange={(e) => setBalance(Number(e.target.value))}
+              step={0.01}
+              onChange={setBalance}
               className="bg-magy-surface-2 border-magy-border text-magy-text"
             />
           </div>
