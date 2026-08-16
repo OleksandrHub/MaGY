@@ -16,12 +16,15 @@ interface PomodoroState {
   autoStartBreaks: boolean;
   /** Play a sound when a session completes. */
   soundEnabled: boolean;
+  /** Show a browser notification when a session completes (works in background). */
+  notificationsEnabled: boolean;
   setFocusMinutes: (minutes: number) => void;
   setShortBreakMinutes: (minutes: number) => void;
   setLongBreakMinutes: (minutes: number) => void;
   setSessionsBeforeLongBreak: (count: number) => void;
   setAutoStartBreaks: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setNotificationsEnabled: (enabled: boolean) => void;
 }
 
 /**
@@ -37,6 +40,7 @@ export const usePomodoroStore = create<PomodoroState>()(
       sessionsBeforeLongBreak: 4,
       autoStartBreaks: false,
       soundEnabled: true,
+      notificationsEnabled: false,
 
       setFocusMinutes: (focusMinutes) => set({ focusMinutes }),
       setShortBreakMinutes: (shortBreakMinutes) => set({ shortBreakMinutes }),
@@ -44,6 +48,7 @@ export const usePomodoroStore = create<PomodoroState>()(
       setSessionsBeforeLongBreak: (sessionsBeforeLongBreak) => set({ sessionsBeforeLongBreak }),
       setAutoStartBreaks: (autoStartBreaks) => set({ autoStartBreaks }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      setNotificationsEnabled: (notificationsEnabled) => set({ notificationsEnabled }),
     }),
     { name: 'magy-pomodoro-storage' }
   )

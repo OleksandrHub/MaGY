@@ -68,8 +68,9 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   /** Free focus budget in minutes for today: 24h minus this weekday's sleep/routines. */
   const todayCapacity = capacityForDate(dayCapacity, today);
   const budgetMinutes = Math.max(0, 24 - todayCapacity.sleepHours - todayCapacity.routineHours) * 60;
+  /** Completed tasks count too — the day's load includes what was already done. */
   const plannedToday = allTasks
-    .filter((task) => task.dueDate === todayStr && !task.isCompleted)
+    .filter((task) => task.dueDate === todayStr)
     .reduce((sum, task) => sum + (task.estimatedMinutes ?? 0), 0);
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
@@ -225,7 +226,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             </div>
             <div>
               <label className="text-xs text-magy-muted mb-1 block">
-                {t('edit.timeLabel')}
+                {t('create.timeLabel')}
               </label>
               <Input
                 type="time"

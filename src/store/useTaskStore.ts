@@ -122,6 +122,12 @@ interface TaskState {
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
   postponeTask: (taskId: string, newDueDate?: string) => void;
   completeEventTask: (taskId: string, newDueDate?: string) => void;
+  /** Skips a habit occurrence: it leaves the active list without breaking anything. */
+  skipTask: (taskId: string) => void;
+  /** Creates an independent copy of a task (fresh ids, not completed). */
+  duplicateTask: (taskId: string) => void;
+  /** Deletes every occurrence of a habit series. */
+  deleteTaskSeries: (seriesId: string) => void;
   deleteTask: (taskId: string) => void;
   /** Hides the decompose suggestion for a task without changing its data. */
   dismissDecomposeHint: (taskId: string) => void;
@@ -424,6 +430,82 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     );
     set({ tasks });
     void db.tasks.bulkPut(tasks);
+  },
+
+  /**
+   * Skips a habit occurrence for today: the user does not want to (or cannot)
+   * do it, but it is not a miss and must not stay in the active list. The
+   * occurrence is marked skipped and the series simply moves on to the next
+   * materialized date. Skipped dates still show in the calendar (greyed).
+   */
+  skipTask: (taskId) => {
+    const target = get().tasks.find((t) => t.id === taskId);
+    if (!target || target.type !== 'HABIT' || target.isCompleted) return;
+    const today = todayDateString();
+    const tasks = get().tasks.map((task) =>
+      task.id === taskId ? { ...task, skipped: true, skippedAt: today } : task
+    );
+    set({ tasks });
+    void db.tasks.bulkPut(tasks);
+    toast.success(useI18nStore.getState().t('toast.taskSkipped'));
+  },
+
+  /**
+   * Duplicates a task with all its fields (subtasks, date, time, priority,
+   * project). The copy is fresh: not completed, no postpone/streak history.
+   * Duplicating a habit starts an independent new series from the same rule.
+   */
+  duplicateTask: (taskId) => {
+    const source = get().tasks.find((t) => t.id === taskId);
+    if (!source) return;
+    const base: Task = {
+      ...source,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      isCompleted: false,
+      completedAt: undefined,
+      skipped: undefined,
+      skippedAt: undefined,
+      status: source.type === 'ONE_TIME' ? 'TODO' : undefined,
+      postponeCount: 0,
+      decomposeHintDismissed: false,
+      streak: undefined,
+      lastCompletedDate: undefined,
+      completionCount: undefined,
+      seriesId: undefined,
+      actualMinutes: undefined,
+      timeLog: undefined,
+      /** Fresh subtask copies — the duplicate starts from zero. */
+      subtasks: source.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
+    };
+
+    if (base.type === 'HABIT' && base.habitRule) {
+      /** A duplicated habit becomes its own series, starting today (or from its date when future). */
+      const seriesId = crypto.randomUUID();
+      const from =
+        base.dueDate && base.dueDate >= todayDateString() ? parseDateString(base.dueDate) : new Date();
+      const withSeries: Task = { ...base, seriesId, dueDate: toDateString(from) };
+      const occurrences = generateOccurrences(withSeries, from, 0);
+      const tasks = [withSeries, ...occurrences, ...get().tasks];
+      set({ tasks });
+      void db.tasks.bulkPut(tasks);
+    } else {
+      const tasks = [base, ...get().tasks];
+      set({ tasks });
+      void db.tasks.bulkPut(tasks);
+    }
+    toast.success(useI18nStore.getState().t('toast.taskDuplicated'));
+  },
+
+  /** Deletes every occurrence of a habit series (all materialized dates). */
+  deleteTaskSeries: (seriesId) => {
+    const ids = get().tasks.filter((t) => t.seriesId === seriesId).map((t) => t.id);
+    if (ids.length === 0) return;
+    const tasks = get().tasks.filter((t) => t.seriesId !== seriesId);
+    set({ tasks });
+    void db.tasks.bulkDelete(ids);
+    void db.tasks.bulkPut(tasks);
+    toast.success(useI18nStore.getState().t('toast.seriesDeleted'));
   },
 
   deleteTask: (taskId) => {

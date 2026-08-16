@@ -30,8 +30,9 @@ export const DayCapacity: React.FC = () => {
   /** Weekday of today (Monday-first) for the label. */
   const todayWeekday = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
 
+  /** Completed tasks count too — time already spent today is still capacity used. */
   const plannedMinutes = tasks
-    .filter((task) => task.dueDate === today && !task.isCompleted)
+    .filter((task) => task.dueDate === today)
     .reduce((sum, task) => sum + (task.estimatedMinutes ?? 0), 0);
 
   const percent = budgetMinutes > 0 ? (plannedMinutes / budgetMinutes) * 100 : 0;

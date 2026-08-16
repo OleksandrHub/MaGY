@@ -165,7 +165,16 @@ export const ProjectsModule: React.FC = () => {
   /** Detail view: tasks belonging to the selected project, manageable inline. */
   const selected = projects.find((p) => p.id === selectedId) ?? null;
   if (selected) {
-    const projectTasks = tasks.filter((task) => task.projectId === selected.id);
+    /** Sort by due date (undated last), completed tasks at the bottom. */
+    const projectTasks = tasks
+      .filter((task) => task.projectId === selected.id)
+      .sort((a, b) => {
+        if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+        if (!a.dueDate && !b.dueDate) return b.createdAt.localeCompare(a.createdAt);
+        if (!a.dueDate) return 1;
+        if (!b.dueDate) return -1;
+        return a.dueDate.localeCompare(b.dueDate);
+      });
     return (
       <div className="font-body">
         <button

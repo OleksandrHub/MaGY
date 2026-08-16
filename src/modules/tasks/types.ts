@@ -42,6 +42,10 @@ export interface Task {
   scheduledTime?: string;
   /** ISO date (YYYY-MM-DD) when the task was last completed — calendar retrospective. */
   completedAt?: string;
+  /** True when a habit occurrence was skipped instead of completed (no streak impact). */
+  skipped?: boolean;
+  /** ISO date (YYYY-MM-DD) the occurrence was skipped on. */
+  skippedAt?: string;
   /** Groups all occurrences of one habit; each date is an independent task with its own subtasks. */
   seriesId?: string;
   /** Recurrence rule for HABIT tasks. */

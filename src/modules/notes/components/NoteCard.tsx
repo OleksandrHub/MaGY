@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Note, NoteColor } from '@/types';
+import type { Note } from '@/types';
 import { useNoteStore } from '../store/useNoteStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -8,15 +8,7 @@ import { renderMarkdown } from '../markdown';
 import { Button } from '@/components/ui/button';
 import { PinIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { NoteModal } from './NoteModal';
-
-/** Card surface per note color (translucent tint over the dark theme). */
-export const NOTE_COLOR_CLASSES: Record<NoteColor, string> = {
-  default: 'bg-magy-surface border-magy-border',
-  lime: 'bg-lime-500/10 border-lime-400/30',
-  violet: 'bg-violet-500/10 border-violet-400/30',
-  teal: 'bg-teal-500/10 border-teal-400/30',
-  warning: 'bg-yellow-500/10 border-yellow-400/30',
-};
+import { NOTE_COLOR_CLASSES } from '../noteColors';
 
 interface NoteCardProps {
   note: Note;
@@ -110,7 +102,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
 
       {html && (
         <div
-          className="mt-2 text-sm leading-relaxed line-clamp-6 [&_a]:text-magy-lime-text [&_code]:bg-magy-surface-2 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-magy-surface-2 [&_pre]:p-2 [&_pre]:rounded-md [&_pre]:overflow-x-auto [&_li]:mb-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+          className="mt-2 text-sm leading-relaxed line-clamp-6 [&_a]:text-magy-lime-text [&_code]:bg-magy-surface-2 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-magy-surface-2 [&_pre]:p-2 [&_pre]:rounded-md [&_pre]:overflow-x-auto [&_li]:mb-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h1]:font-heading [&_h2]:text-sm [&_h2]:font-heading [&_h3]:text-sm [&_h3]:font-heading"
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}

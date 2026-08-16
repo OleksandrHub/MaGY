@@ -12,14 +12,16 @@ import { weekDays, addMonths, formatMonthLabel } from './calendarUtils';
 import { SegmentedControl } from './components/SegmentedControl';
 import { MonthView } from './components/MonthView';
 import { TimeGridView } from './components/TimeGridView';
+import { TaskTimelineView } from './components/TaskTimelineView';
 
-type CalendarView = 'month' | 'week' | 'day';
+type CalendarView = 'month' | 'week' | 'day' | 'task';
 type RetroFilter = 'all' | 'completed' | 'habits';
 
 const VIEW_OPTIONS = [
   { value: 'month' as const, labelKey: 'calendar.view.month' },
   { value: 'week' as const, labelKey: 'calendar.view.week' },
   { value: 'day' as const, labelKey: 'calendar.view.day' },
+  { value: 'task' as const, labelKey: 'calendar.view.task' },
 ];
 
 const FILTER_OPTIONS = [
@@ -36,6 +38,8 @@ export const CalendarModule: React.FC = () => {
   const [view, setView] = useState<CalendarView>('month');
   const [filter, setFilter] = useState<RetroFilter>('all');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
+  /** Task picked in the «By task» view (series base occurrence or a standalone task). */
+  const [taskViewId, setTaskViewId] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [createDate, setCreateDate] = useState<string | undefined>(undefined);
   /** Task whose edit modal is open (from a chip click — per-date editing). */
@@ -126,27 +130,32 @@ export const CalendarModule: React.FC = () => {
           onChange={setView}
         />
 
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" onClick={goPrev} aria-label={t('calendar.prev')} className="text-magy-muted hover:text-magy-lime-text">
-            <ChevronLeftIcon />
-          </Button>
-          <span className="min-w-32 text-center text-sm font-bold text-magy-text">{formatMonthLabel(anchor)}</span>
-          <Button variant="ghost" size="icon-sm" onClick={goNext} aria-label={t('calendar.next')} className="text-magy-muted hover:text-magy-lime-text">
-            <ChevronRightIcon />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={goToday} className="ml-1 text-magy-teal-text! hover:bg-magy-surface-hover">
-            {t('calendar.today')}
-          </Button>
-        </div>
+        {/** Period navigation is only meaningful for the grid views. */}
+        {view !== 'task' && (
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon-sm" onClick={goPrev} aria-label={t('calendar.prev')} className="text-magy-muted hover:text-magy-lime-text">
+              <ChevronLeftIcon />
+            </Button>
+            <span className="min-w-32 text-center text-sm font-bold text-magy-text">{formatMonthLabel(anchor)}</span>
+            <Button variant="ghost" size="icon-sm" onClick={goNext} aria-label={t('calendar.next')} className="text-magy-muted hover:text-magy-lime-text">
+              <ChevronRightIcon />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={goToday} className="ml-1 text-magy-teal-text! hover:bg-magy-surface-hover">
+              {t('calendar.today')}
+            </Button>
+          </div>
+        )}
 
         <div className="flex items-center gap-2 ml-auto">
-          <SegmentedControl
-            size="xs"
-            options={FILTER_OPTIONS}
-            value={filter}
-            onChange={setFilter}
-            activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
-          />
+          {view !== 'task' && (
+            <SegmentedControl
+              size="xs"
+              options={FILTER_OPTIONS}
+              value={filter}
+              onChange={setFilter}
+              activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
+            />
+          )}
           <Button
             onClick={() => openCreateOn(undefined)}
             className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
@@ -156,7 +165,14 @@ export const CalendarModule: React.FC = () => {
         </div>
       </div>
 
-      {view === 'month' ? (
+      {view === 'task' ? (
+        <TaskTimelineView
+          tasks={tasks}
+          selectedTaskId={taskViewId}
+          onSelectTask={setTaskViewId}
+          onEdit={setEditTask}
+        />
+      ) : view === 'month' ? (
         <MonthView
           anchor={anchor}
           tasksByDate={tasksByDate}

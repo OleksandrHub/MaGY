@@ -19,12 +19,22 @@ interface DeleteTaskDialogProps {
 }
 
 export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, onOpenChange }) => {
-  const { deleteTask } = useTaskStore();
+  const { deleteTask, deleteTaskSeries } = useTaskStore();
   const t = useT();
 
-  const handleConfirm = () => {
+  const close = () => onOpenChange(false);
+
+  const handleDeleteOne = () => {
     deleteTask(task.id);
-    onOpenChange(false);
+    close();
+  };
+
+  /** A habit occurrence belongs to a series — deleting it can target one date or the whole habit. */
+  const seriesId = task.type === 'HABIT' ? task.seriesId : undefined;
+
+  const handleDeleteSeries = () => {
+    if (seriesId) deleteTaskSeries(seriesId);
+    close();
   };
 
   return (
@@ -35,24 +45,35 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
             {t('delete.title')}
           </DialogTitle>
           <DialogDescription className="text-magy-muted text-sm">
-            {t('delete.description', { title: task.title })}
+            {seriesId
+              ? t('delete.seriesDescription', { title: task.title })
+              : t('delete.description', { title: task.title })}
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter>
-          <Button
-            variant="ghost"
-            onClick={() => onOpenChange(false)}
-            className="text-magy-muted hover:text-magy-text"
-          >
-            {t('delete.cancel')}
-          </Button>
+        <DialogFooter className="flex-col sm:flex-row gap-2">
+          {seriesId && (
+            <Button
+              variant="destructive"
+              onClick={handleDeleteSeries}
+              className="bg-magy-error! text-magy-dark-bg! font-bold hover:bg-red-400! sm:order-3"
+            >
+              {t('delete.wholeSeries')}
+            </Button>
+          )}
           <Button
             variant="destructive"
-            onClick={handleConfirm}
-            className="bg-magy-error! text-magy-dark-bg! font-bold hover:bg-red-400!"
+            onClick={handleDeleteOne}
+            className="bg-magy-error/70! text-magy-dark-bg! font-bold hover:bg-red-400! sm:order-2"
           >
-            {t('delete.confirm')}
+            {seriesId ? t('delete.onlyThisDate') : t('delete.confirm')}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={close}
+            className="text-magy-muted hover:text-magy-text sm:order-1"
+          >
+            {t('delete.cancel')}
           </Button>
         </DialogFooter>
       </DialogContent>

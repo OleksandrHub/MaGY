@@ -10,7 +10,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon, CopyIcon, SkipForwardIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { EditTaskModal } from './EditTaskModal';
@@ -40,7 +40,7 @@ interface TaskCardProps {
 }
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
-  const { toggleTask, toggleSubtask, setTaskStatus, postponeTask, moveSubtask, moveSubtaskToIndex, dismissDecomposeHint } = useTaskStore();
+  const { toggleTask, toggleSubtask, setTaskStatus, postponeTask, skipTask, duplicateTask, moveSubtask, moveSubtaskToIndex, dismissDecomposeHint } = useTaskStore();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
   const project = useProjectStore((state) =>
     state.projects.find((p) => p.id === task.projectId && !p.isArchived)
@@ -124,6 +124,16 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             {task.title}
           </CardTitle>
           <div className="flex items-center gap-1 shrink-0">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => duplicateTask(task.id)}
+              aria-label={t('task.duplicate.aria')}
+              title={t('task.duplicate.aria')}
+              className="text-magy-muted hover:text-magy-teal-text"
+            >
+              <CopyIcon />
+            </Button>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -324,6 +334,18 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         )}
 
         <div className="mt-3 flex justify-end gap-2">
+          {task.type === 'HABIT' && !task.isCompleted && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => skipTask(task.id)}
+              aria-label={t('task.skip')}
+              className="text-magy-muted hover:text-magy-warning-text"
+            >
+              <SkipForwardIcon className="size-4" />
+              {t('task.skip')}
+            </Button>
+          )}
           <Popover open={postponeOpen} onOpenChange={setPostponeOpen}>
             <PopoverTrigger asChild>
               <Button

@@ -7,6 +7,7 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
 import { renderMarkdown } from '../markdown';
 import TurndownService from 'turndown';
+import { NOTE_COLOR_CLASSES, NOTE_COLOR_SWATCHES } from '../noteColors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -24,13 +25,7 @@ import {
   XIcon,
 } from 'lucide-react';
 
-const COLOR_OPTIONS: { value: NoteColor; className: string }[] = [
-  { value: 'default', className: 'bg-magy-surface-2 border border-magy-border' },
-  { value: 'lime', className: 'bg-lime-500/60' },
-  { value: 'violet', className: 'bg-violet-500/60' },
-  { value: 'teal', className: 'bg-teal-500/60' },
-  { value: 'warning', className: 'bg-yellow-500/60' },
-];
+
 
 /** HTML → Markdown converter used to persist content edited in place. */
 const turndown = new TurndownService({
@@ -69,11 +64,29 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
   const project = projects.find((p) => p.id === projectId && !p.isArchived);
   const task = tasks.find((x) => x.id === taskId);
 
-  /** Build the note payload from the current editor state. */
+  /**
+   * Build the note payload from the current editor state.
+   *
+   * The editor is contentEditable, so formatting done via the toolbar is real
+   * HTML and is converted straight to Markdown. But a user may also type raw
+   * Markdown (`## Heading`, `- item`) as plain text — in that case the text is
+   * rendered to HTML first so the raw syntax actually becomes a heading or a
+   * list instead of staying literal forever.
+   */
   const buildData = useCallback((): NoteUpdates => {
-    const md = editorRef.current
-      ? turndown.turndown(editorRef.current.innerHTML).trim()
-      : '';
+    const editor = editorRef.current;
+    let md = '';
+    if (editor) {
+      const html = editor.innerHTML;
+      const hasStructure = /<(h[1-6]|ul|ol|li|blockquote|pre|strong|b|em|i|a|code)\b/i.test(html);
+      if (hasStructure) {
+        md = turndown.turndown(html);
+      } else {
+        const text = editor.innerText;
+        md = text.trim() === '' ? '' : turndown.turndown(renderMarkdown(text));
+      }
+      md = md.trim();
+    }
     return {
       title: title.trim() === '' ? undefined : title.trim(),
       contentMd: md,
@@ -185,9 +198,9 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
         aria-hidden="true"
       />
 
-      {/* Panel */}
+      {/* Panel — tinted with the note color so the choice is visible while viewing */}
       <div
-        className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl bg-magy-surface border border-magy-border text-magy-text font-body p-4 shadow-xl"
+        className={`relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-xl border text-magy-text font-body p-4 shadow-xl ${NOTE_COLOR_CLASSES[color]}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
@@ -217,10 +230,10 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
           <ToolbarButton label={t('notes.tb.italic')} onClick={() => exec('italic')}>
             <ItalicIcon className="size-4" />
           </ToolbarButton>
-          <ToolbarButton label={t('notes.tb.h1')} onClick={() => exec('formatBlock', 'h2')}>
+          <ToolbarButton label={t('notes.tb.h1')} onClick={() => exec('formatBlock', 'h1')}>
             <Heading1Icon className="size-4" />
           </ToolbarButton>
-          <ToolbarButton label={t('notes.tb.h2')} onClick={() => exec('formatBlock', 'h3')}>
+          <ToolbarButton label={t('notes.tb.h2')} onClick={() => exec('formatBlock', 'h2')}>
             <Heading2Icon className="size-4" />
           </ToolbarButton>
           <ToolbarButton label={t('notes.tb.list')} onClick={() => exec('insertUnorderedList')}>
@@ -271,7 +284,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
         {/* Footer controls */}
         <div className="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-magy-border">
           <div className="flex items-center gap-1.5">
-            {COLOR_OPTIONS.map((option) => (
+            {NOTE_COLOR_SWATCHES.map((option) => (
               <button
                 key={option.value}
                 type="button"

@@ -33,12 +33,13 @@ export const TaskChip: React.FC<{
       onClick={() => onEdit(task)}
       title={task.title}
       className={`group flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-pointer active:cursor-grabbing select-none border-l-2 hover:brightness-125 transition-[filter] ${
-        task.isCompleted ? 'opacity-50' : ''
+        task.isCompleted || task.skipped ? 'opacity-50' : ''
       } ${block ? 'h-full w-full flex-col items-start gap-0.5 overflow-hidden' : ''}`}
       style={{ borderColor: colorHex, backgroundColor: `${colorHex}1A` }}
     >
       {task.isCompleted && <span>✓</span>}
-      <span className={`truncate ${task.isCompleted ? 'line-through' : ''}`}>{task.title}</span>
+      {task.skipped && !task.isCompleted && <span title={t('calendar.taskView.status.skipped')}>⏭</span>}
+      <span className={`truncate ${task.isCompleted || task.skipped ? 'line-through' : ''}`}>{task.title}</span>
       {block && task.scheduledTime && (
         <span className="text-[10px] opacity-70">
           {task.scheduledTime}

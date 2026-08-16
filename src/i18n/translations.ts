@@ -84,6 +84,19 @@ export const translations: Record<Language, Record<string, string>> = {
     'calendar.addOnDay': 'Додати задачу на {day}',
     'calendar.noTime': 'Без часу',
     'calendar.min': 'хв',
+    'calendar.view.task': 'За задачею',
+    'calendar.taskView.select': 'Оберіть задачу',
+    'calendar.taskView.empty': 'Оберіть задачу, щоб побачити її історію',
+    'calendar.taskView.noTasks': 'Немає задач із датою чи історією',
+    'calendar.taskView.status.completed': 'Виконано',
+    'calendar.taskView.status.skipped': 'Пропущено',
+    'calendar.taskView.status.upcoming': 'Заплановано',
+    'calendar.taskView.status.overdue': 'Прострочено',
+    'calendar.taskView.completedOn': '✓ {date}',
+    'calendar.taskView.subtasks': 'Підзадачі',
+    'calendar.taskView.noSubtasks': 'Немає підзадач',
+    'calendar.taskView.seriesSummary': '{done} з {total} виконано · стрік {streak}',
+    'calendar.taskView.edit': 'Редагувати цю дату',
 
     // Tasks module
     'tasks.title': 'Задачі та Підзадачі',
@@ -164,6 +177,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.decompose.dismiss': 'Приховати пропозицію',
     'task.edit.aria': 'Редагувати задачу',
     'task.delete.aria': 'Видалити задачу',
+    'task.skip': 'Пропустити',
+    'task.duplicate.aria': 'Дублювати задачу',
     'task.subtask.moveUp.aria': 'Перемістити крок «{title}» вище',
     'task.subtask.moveDown.aria': 'Перемістити крок «{title}» нижче',
 
@@ -188,17 +203,23 @@ export const translations: Record<Language, Record<string, string>> = {
     'create.stepPlaceholder': 'Крок {n}',
     'create.addStep': '+ Додати крок',
     'create.submit': 'Створити задачу',
+    'create.timeLabel': 'Час (початок)',
 
     // Edit
     'edit.title': 'Редагувати задачу',
     'edit.save': 'Зберегти зміни',
     'edit.removeSubtask.aria': 'Видалити підзадачу',
+    'edit.timeLabel': 'Час (початок)',
+    'edit.durationLabel': 'Тривалість (хв)',
 
     // Delete
     'delete.title': 'Видалити задачу?',
     'delete.description': 'Задача «{title}» та всі її підзадачі будуть видалені безповоротно. Цю дію неможливо скасувати.',
     'delete.cancel': 'Скасувати',
     'delete.confirm': 'Так, видалити',
+    'delete.seriesDescription': 'Задача «{title}» — одне з входжень звички. Що видалити?',
+    'delete.onlyThisDate': 'Лише цю дату',
+    'delete.wholeSeries': 'Видалити всю серію звички',
 
     // Event
     'event.title': 'Подію виконано ✅',
@@ -263,6 +284,13 @@ export const translations: Record<Language, Record<string, string>> = {
     'pomodoro.sessionsBeforeLong': 'Сесій до довгої перерви',
     'pomodoro.autoStart': 'Автостарт перерв',
     'pomodoro.sound': 'Звук завершення сесії',
+    'pomodoro.notify': 'Сповіщення про завершення сесії',
+    'pomodoro.notifyHint': 'Працює у фоні; браузер попросить дозвіл',
+    'pomodoro.notifyTitle.focus': '🍅 Фокус завершено!',
+    'pomodoro.notifyBody.focus': 'Час перерви — відпочиньте',
+    'pomodoro.notifyTitle.break': '🍅 Перерва завершена',
+    'pomodoro.notifyBody.break': 'Повертаємось до фокусу',
+    'pomodoro.notifyDenied': 'Сповіщення заборонені в налаштуваннях браузера',
 
     // Time Budgeting
     'budget.title': 'Ємність дня (Time Budget)',
@@ -362,6 +390,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'toast.taskUpdated': 'Задачу оновлено ✅',
     'toast.taskDeleted': 'Задачу видалено 🗑️',
     'toast.taskPostponed': 'Задачу перенесено 📅',
+    'toast.taskSkipped': 'Задачу пропущено ⏭️',
+    'toast.taskDuplicated': 'Задачу продубльовано 📋',
+    'toast.seriesDeleted': 'Серію звички видалено 🗑️',
     'toast.projectCreated': 'Проєкт створено ✅',
     'toast.historyCleared': 'Історію виконаних задач очищено 🗑️',
     'toast.historyEmpty': 'Історія вже порожня',
@@ -474,6 +505,19 @@ export const translations: Record<Language, Record<string, string>> = {
     'calendar.addOnDay': 'Add a task on {day}',
     'calendar.noTime': 'No time',
     'calendar.min': 'min',
+    'calendar.view.task': 'By task',
+    'calendar.taskView.select': 'Select a task',
+    'calendar.taskView.empty': 'Select a task to see its history',
+    'calendar.taskView.noTasks': 'No tasks with a date or history',
+    'calendar.taskView.status.completed': 'Completed',
+    'calendar.taskView.status.skipped': 'Skipped',
+    'calendar.taskView.status.upcoming': 'Upcoming',
+    'calendar.taskView.status.overdue': 'Overdue',
+    'calendar.taskView.completedOn': '✓ {date}',
+    'calendar.taskView.subtasks': 'Subtasks',
+    'calendar.taskView.noSubtasks': 'No subtasks',
+    'calendar.taskView.seriesSummary': '{done} of {total} done · streak {streak}',
+    'calendar.taskView.edit': 'Edit this date',
 
     // Tasks module
     'tasks.title': 'Tasks & Subtasks',
@@ -554,6 +598,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'task.decompose.dismiss': 'Dismiss suggestion',
     'task.edit.aria': 'Edit task',
     'task.delete.aria': 'Delete task',
+    'task.skip': 'Skip',
+    'task.duplicate.aria': 'Duplicate task',
     'task.subtask.moveUp.aria': 'Move step "{title}" up',
     'task.subtask.moveDown.aria': 'Move step "{title}" down',
 
@@ -578,17 +624,23 @@ export const translations: Record<Language, Record<string, string>> = {
     'create.stepPlaceholder': 'Step {n}',
     'create.addStep': '+ Add step',
     'create.submit': 'Create task',
+    'create.timeLabel': 'Time (start)',
 
     // Edit
     'edit.title': 'Edit task',
     'edit.save': 'Save changes',
     'edit.removeSubtask.aria': 'Remove subtask',
+    'edit.timeLabel': 'Time (start)',
+    'edit.durationLabel': 'Duration (min)',
 
     // Delete
     'delete.title': 'Delete task?',
     'delete.description': 'Task "{title}" and all of its subtasks will be permanently deleted. This action cannot be undone.',
     'delete.cancel': 'Cancel',
     'delete.confirm': 'Yes, delete',
+    'delete.seriesDescription': 'Task "{title}" is one occurrence of a habit. What should be deleted?',
+    'delete.onlyThisDate': 'Only this date',
+    'delete.wholeSeries': 'Delete the whole habit series',
 
     // Event
     'event.title': 'Event completed ✅',
@@ -653,6 +705,13 @@ export const translations: Record<Language, Record<string, string>> = {
     'pomodoro.sessionsBeforeLong': 'Sessions before long break',
     'pomodoro.autoStart': 'Auto-start breaks',
     'pomodoro.sound': 'Session end sound',
+    'pomodoro.notify': 'Session completion notifications',
+    'pomodoro.notifyHint': 'Works in the background; the browser will ask for permission',
+    'pomodoro.notifyTitle.focus': '🍅 Focus finished!',
+    'pomodoro.notifyBody.focus': 'Time for a break — rest a bit',
+    'pomodoro.notifyTitle.break': '🍅 Break finished',
+    'pomodoro.notifyBody.break': 'Back to focus',
+    'pomodoro.notifyDenied': 'Notifications are blocked in browser settings',
 
     // Time Budgeting
     'budget.title': 'Day Capacity (Time Budget)',
@@ -752,6 +811,9 @@ export const translations: Record<Language, Record<string, string>> = {
     'toast.taskUpdated': 'Task updated ✅',
     'toast.taskDeleted': 'Task deleted 🗑️',
     'toast.taskPostponed': 'Task postponed 📅',
+    'toast.taskSkipped': 'Task skipped ⏭️',
+    'toast.taskDuplicated': 'Task duplicated 📋',
+    'toast.seriesDeleted': 'Habit series deleted 🗑️',
     'toast.projectCreated': 'Project created ✅',
     'toast.historyCleared': 'Completed tasks history cleared 🗑️',
     'toast.historyEmpty': 'History is already empty',

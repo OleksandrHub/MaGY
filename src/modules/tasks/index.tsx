@@ -83,23 +83,33 @@ const compareDueDates = (a: Task, b: Task): number => {
   return a.dueDate.localeCompare(b.dueDate);
 };
 
+/**
+ * Sorts the task list. Completed tasks always sink to the bottom (in every
+ * filter and every sort), so the active work is always at the top; within
+ * each group the chosen comparator applies.
+ */
 const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
-  const sorted = [...tasks];
-  switch (sort) {
-    case 'dueDate':
-      return sorted.sort(compareDueDates);
-    case 'priority':
-      return sorted.sort((a, b) => {
+  const comparator = (a: Task, b: Task): number => {
+    switch (sort) {
+      case 'dueDate':
+        return compareDueDates(a, b);
+      case 'priority': {
         const rankDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
         if (rankDiff !== 0) return rankDiff;
         const dateDiff = compareDueDates(a, b);
         if (dateDiff !== 0) return dateDiff;
         return b.createdAt.localeCompare(a.createdAt);
-      });
-    case 'created':
-    default:
-      return sorted;
-  }
+      }
+      case 'created':
+      default:
+        /** Stable sort keeps the insertion order (newest first) within groups. */
+        return 0;
+    }
+  };
+  return [...tasks].sort((a, b) => {
+    if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+    return comparator(a, b);
+  });
 };
 
 export const TasksModule: React.FC = () => {
