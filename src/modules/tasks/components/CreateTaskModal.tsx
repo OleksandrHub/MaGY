@@ -45,6 +45,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
   const [projectId, setProjectId] = useState<string | undefined>(undefined);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
+  const [scheduledTime, setScheduledTime] = useState<string | undefined>(undefined);
   const [calendarOpen, setCalendarOpen] = useState(false);
   /** Soft Barrier: set when the new task would overload today's budget. */
   const [overloadWarning, setOverloadWarning] = useState(false);
@@ -90,7 +91,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   /** Actually creates the task and resets the form (used by the Soft Barrier flow). */
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectId, estimatedMinutes);
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectId, estimatedMinutes, scheduledTime);
 
     /** Reset the form and close the modal. */
     setTitle('');
@@ -101,6 +102,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setHabitRule(undefined);
     setProjectId(undefined);
     setEstimatedMinutes(undefined);
+    setScheduledTime(undefined);
     setOverloadWarning(false);
     setOpen(false);
   };
@@ -205,22 +207,35 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('create.estimatedLabel')}
-            </label>
-            <Input
-              type="number"
-              min={1}
-              value={estimatedMinutes ?? ''}
-              onChange={(e) =>
-                setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
-              }
-              placeholder="90"
-              className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
-            />
-            <p className="text-[11px] text-magy-muted mt-1">{t('create.estimatedHint')}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('create.estimatedLabel')}
+              </label>
+              <Input
+                type="number"
+                min={1}
+                value={estimatedMinutes ?? ''}
+                onChange={(e) =>
+                  setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
+                }
+                placeholder="60"
+                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('edit.timeLabel')}
+              </label>
+              <Input
+                type="time"
+                value={scheduledTime ?? ''}
+                onChange={(e) => setScheduledTime(e.target.value || undefined)}
+                className="bg-magy-surface-2 border-magy-border text-magy-text [color-scheme:dark]"
+              />
+            </div>
           </div>
+          <p className="text-[11px] text-magy-muted -mt-2">{t('create.estimatedHint')}</p>
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>

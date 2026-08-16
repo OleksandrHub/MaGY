@@ -6,13 +6,12 @@ import { useT } from '@/i18n/useI18nStore';
 import { TaskCard } from './components/TaskCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { DayCapacity } from './components/DayCapacity';
+import { FilterDropdown, type FilterOption } from './components/FilterDropdown';
 import { Masonry } from '@/components/Masonry';
+import { GuidedTip } from '@/components/GuidedTip';
 import type { Task } from './types';
 import { todayDateString } from './dateUtils';
 import { cn } from '@/lib/utils';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import { ArrowRightIcon, CheckIcon, ChevronDownIcon, XIcon } from 'lucide-react';
 
 type TaskFilter = 'all' | 'active' | 'completed' | 'today-overdue' | 'unscheduled';
 type TaskSort = 'created' | 'dueDate' | 'priority';
@@ -140,29 +139,11 @@ export const TasksModule: React.FC = () => {
       </h2>
 
       {guidedMode && !tipDismissed && (
-        <div className="mb-4 p-3 bg-magy-surface-2 border border-magy-border rounded-lg text-xs text-magy-muted flex items-center justify-between gap-2">
-          <span>💡 {t(TIPS[tipIndex % TIPS.length])}</span>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => setTipIndex((i) => (i + 1) % TIPS.length)}
-              aria-label={t('tasks.tip.next')}
-              title={t('tasks.tip.next')}
-              className="cursor-pointer p-1 text-magy-muted hover:text-magy-lime-text"
-            >
-              <ArrowRightIcon size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTipDismissed(true)}
-              aria-label={t('tasks.tip.dismiss')}
-              title={t('tasks.tip.dismiss')}
-              className="cursor-pointer p-1 text-magy-muted hover:text-magy-text"
-            >
-              <XIcon size={14} />
-            </button>
-          </div>
-        </div>
+        <GuidedTip
+          messageKey={TIPS[tipIndex % TIPS.length]}
+          onNext={() => setTipIndex((i) => (i + 1) % TIPS.length)}
+          onDismiss={() => setTipDismissed(true)}
+        />
       )}
 
       <CreateTaskModal />
@@ -190,82 +171,35 @@ export const TasksModule: React.FC = () => {
 
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         <label className="text-xs text-magy-muted">{t('tasks.sort.label')}</label>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                size="sm"
-                className="bg-magy-surface border-magy-border text-magy-text font-body font-normal"
-              >
-                {t(SORT_OPTIONS.find((o) => o.value === sort)?.labelKey ?? 'tasks.sort.created')}
-                <ChevronDownIcon className="size-4" />
-              </Button>
-            }
-          />
-          <DropdownMenuContent className="bg-magy-surface border border-magy-border text-magy-text">
-            {SORT_OPTIONS.map((option) => (
-              <DropdownMenuItem
-                key={option.value}
-                onClick={() => setSort(option.value)}
-                className={cn(
-                  'flex items-center justify-between gap-2 cursor-pointer',
-                  sort === option.value && 'font-bold text-magy-lime-text'
-                )}
-              >
-                {t(option.labelKey)}
-                {sort === option.value && <CheckIcon className="size-4" />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <FilterDropdown
+          triggerLabel={t(SORT_OPTIONS.find((o) => o.value === sort)?.labelKey ?? 'tasks.sort.created')}
+          options={SORT_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+          value={sort}
+          onChange={setSort}
+        />
 
         {projectOptions.length > 0 && (
           <>
             <label className="text-xs text-magy-muted">{t('tasks.filter.project')}</label>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="bg-magy-surface border-magy-border text-magy-text font-body font-normal"
-                  >
-                    {projectFilter === 'all'
-                      ? t('tasks.filter.projectAll')
-                      : projectOptions.find((p) => p.id === projectFilter)?.emoji +
-                        ' ' +
-                        (projectOptions.find((p) => p.id === projectFilter)?.name ?? '')}
-                    <ChevronDownIcon className="size-4" />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent className="bg-magy-surface border border-magy-border text-magy-text max-h-64 overflow-y-auto">
-                <DropdownMenuItem
-                  onClick={() => setProjectFilter('all')}
-                  className={cn(
-                    'flex items-center justify-between gap-2 cursor-pointer',
-                    projectFilter === 'all' && 'font-bold text-magy-lime-text'
-                  )}
-                >
-                  {t('tasks.filter.projectAll')}
-                  {projectFilter === 'all' && <CheckIcon className="size-4" />}
-                </DropdownMenuItem>
-                {projectOptions.map((project) => (
-                  <DropdownMenuItem
-                    key={project.id}
-                    onClick={() => setProjectFilter(project.id)}
-                    className={cn(
-                      'flex items-center justify-between gap-2 cursor-pointer',
-                      projectFilter === project.id && 'font-bold text-magy-lime-text'
-                    )}
-                  >
-                    {project.emoji} {project.name}
-                    {projectFilter === project.id && <CheckIcon className="size-4" />}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <FilterDropdown
+              triggerLabel={
+                projectFilter === 'all'
+                  ? t('tasks.filter.projectAll')
+                  : (projectOptions.find((p) => p.id === projectFilter)?.emoji ?? '') +
+                    ' ' +
+                    (projectOptions.find((p) => p.id === projectFilter)?.name ?? '')
+              }
+              options={[
+                { value: 'all', label: t('tasks.filter.projectAll') },
+                ...projectOptions.map((project) => ({
+                  value: project.id,
+                  label: `${project.emoji} ${project.name}`,
+                })),
+              ] satisfies FilterOption<string>[]}
+              value={projectFilter}
+              onChange={setProjectFilter}
+              contentClassName="max-h-64 overflow-y-auto"
+            />
           </>
         )}
       </div>

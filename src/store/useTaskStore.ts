@@ -113,7 +113,8 @@ interface TaskState {
     dueDate?: string,
     habitRule?: HabitRule,
     projectId?: string,
-    estimatedMinutes?: number
+    estimatedMinutes?: number,
+    scheduledTime?: string
   ) => void;
   toggleTask: (taskId: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
@@ -126,7 +127,7 @@ interface TaskState {
   dismissDecomposeHint: (taskId: string) => void;
   updateTask: (
     taskId: string,
-    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule' | 'projectId' | 'estimatedMinutes'>>
+    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule' | 'projectId' | 'estimatedMinutes' | 'scheduledTime'>>
   ) => void;
   /** Removes the project binding from all its tasks (used when a project is deleted). */
   unlinkProject: (projectId: string) => void;
@@ -201,7 +202,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     localStorage.removeItem('magy-tasks-storage');
   },
 
-  addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectId, estimatedMinutes) => {
+  addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectId, estimatedMinutes, scheduledTime) => {
     const newTask: Task = {
       id: crypto.randomUUID(),
       title,
@@ -210,6 +211,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       projectId,
       dueDate,
       estimatedMinutes,
+      scheduledTime,
       habitRule: type === 'HABIT' ? habitRule : undefined,
       isCompleted: false,
       postponeCount: 0,

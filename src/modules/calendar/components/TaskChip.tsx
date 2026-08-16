@@ -1,0 +1,84 @@
+import React from 'react';
+import type { Task } from '@/modules/tasks/types';
+import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { useT } from '@/i18n/useI18nStore';
+import { PencilIcon } from 'lucide-react';
+
+/**
+ * Color of a task block: the bound project's palette color, or the violet
+ * accent when the task has no project.
+ */
+export const taskColorHex = (task: Task, projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>): string => {
+  const project = task.projectId ? projectsById.get(task.projectId) : undefined;
+  return project ? PROJECT_COLOR_HEX[project.color] : '#BF7CE8';
+};
+
+/**
+ * A compact colored task chip used in month cells and week/day strips.
+ * Clicking a chip opens the edit modal for that exact occurrence, so each
+ * date of a habit series keeps its own subtasks.
+ */
+export const TaskChip: React.FC<{
+  task: Task;
+  colorHex: string;
+  onDragStart: (e: React.DragEvent) => void;
+  onEdit: (task: Task) => void;
+  block?: boolean;
+}> = ({ task, colorHex, onDragStart, onEdit, block }) => {
+  const t = useT();
+  return (
+    <div
+      draggable
+      onDragStart={onDragStart}
+      onClick={() => onEdit(task)}
+      title={task.title}
+      className={`group flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-pointer active:cursor-grabbing select-none border-l-2 hover:brightness-125 transition-[filter] ${
+        task.isCompleted ? 'opacity-50' : ''
+      } ${block ? 'h-full w-full flex-col items-start gap-0.5 overflow-hidden' : ''}`}
+      style={{ borderColor: colorHex, backgroundColor: `${colorHex}1A` }}
+    >
+      {task.isCompleted && <span>✓</span>}
+      <span className={`truncate ${task.isCompleted ? 'line-through' : ''}`}>{task.title}</span>
+      {block && task.scheduledTime && (
+        <span className="text-[10px] opacity-70">
+          {task.scheduledTime}
+          {task.estimatedMinutes ? ` · ${task.estimatedMinutes} ${t('calendar.min')}` : ''}
+        </span>
+      )}
+      <PencilIcon className="size-3 opacity-0 group-hover:opacity-70 shrink-0" />
+    </div>
+  );
+};
+
+interface TaskChipListProps {
+  tasks: Task[];
+  projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>;
+  onDragStart: (e: React.DragEvent, taskId: string) => void;
+  onEdit: (task: Task) => void;
+  block?: boolean;
+}
+
+/**
+ * Renders a list of TaskChips with the shared color/drag/edit wiring, so the
+ * month grid, the hour-grid blocks and the no-time strip stay one-liners.
+ */
+export const TaskChipList: React.FC<TaskChipListProps> = ({
+  tasks,
+  projectsById,
+  onDragStart,
+  onEdit,
+  block,
+}) => (
+  <>
+    {tasks.map((task) => (
+      <TaskChip
+        key={task.id}
+        task={task}
+        block={block}
+        colorHex={taskColorHex(task, projectsById)}
+        onDragStart={(e) => onDragStart(e, task.id)}
+        onEdit={onEdit}
+      />
+    ))}
+  </>
+);

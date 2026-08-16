@@ -6,12 +6,13 @@ import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { Masonry } from '@/components/Masonry';
+import { GuidedTip } from '@/components/GuidedTip';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
 import { TaskCard } from '@/modules/tasks/components/TaskCard';
-import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, XIcon, PlusIcon, ArrowLeftIcon, EyeIcon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** Progress (%) = completed tasks/subtasks ÷ total, per the spec formula. */
@@ -212,17 +213,7 @@ export const ProjectsModule: React.FC = () => {
       </div>
 
       {guidedMode && !tipDismissed && (
-        <div className="mb-4 p-3 bg-magy-surface-2 border border-magy-border rounded-lg text-xs text-magy-muted flex items-center justify-between gap-2">
-          <span>💡 {t('projects.tip')}</span>
-          <button
-            type="button"
-            onClick={() => setTipDismissed(true)}
-            aria-label={t('tasks.tip.dismiss')}
-            className="shrink-0 cursor-pointer text-magy-muted hover:text-magy-text"
-          >
-            <XIcon size={14} />
-          </button>
-        </div>
+        <GuidedTip messageKey="projects.tip" onDismiss={() => setTipDismissed(true)} />
       )}
 
       {active.length === 0 && archived.length === 0 ? (

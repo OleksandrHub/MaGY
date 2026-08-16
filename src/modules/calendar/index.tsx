@@ -1,72 +1,32 @@
 import React, { useMemo, useState } from 'react';
 import type { Task } from '@/modules/tasks/types';
 import { useTaskStore } from '@/store/useTaskStore';
-import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import { toDateString, addDays, todayDateString } from '../tasks/dateUtils';
+import { toDateString, addDays } from '../tasks/dateUtils';
 import { CreateTaskModal } from '../tasks/components/CreateTaskModal';
 import { EditTaskModal } from '../tasks/components/EditTaskModal';
 import { Button } from '@/components/ui/button';
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, PencilIcon } from 'lucide-react';
-import {
-  HOURS,
-  WEEKDAY_KEYS,
-  monthCells,
-  weekDays,
-  addMonths,
-  dayIndexOf,
-  formatMonthLabel,
-  formatDayLabel,
-  parseTime,
-} from './calendarUtils';
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
+import { weekDays, addMonths, formatMonthLabel } from './calendarUtils';
+import { SegmentedControl } from './components/SegmentedControl';
+import { MonthView } from './components/MonthView';
+import { TimeGridView } from './components/TimeGridView';
 
 type CalendarView = 'month' | 'week' | 'day';
 type RetroFilter = 'all' | 'completed' | 'habits';
 
-const VIEW_KEYS: Record<CalendarView, string> = {
-  month: 'calendar.view.month',
-  week: 'calendar.view.week',
-  day: 'calendar.view.day',
-};
+const VIEW_OPTIONS = [
+  { value: 'month' as const, labelKey: 'calendar.view.month' },
+  { value: 'week' as const, labelKey: 'calendar.view.week' },
+  { value: 'day' as const, labelKey: 'calendar.view.day' },
+];
 
-const FILTER_KEYS: Record<RetroFilter, string> = {
-  all: 'calendar.filter.all',
-  completed: 'calendar.filter.archive',
-  habits: 'calendar.filter.habits',
-};
-
-/** Color of a task block: project color when bound, accent color otherwise. */
-const taskColorHex = (task: Task, projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>): string => {
-  const project = task.projectId ? projectsById.get(task.projectId) : undefined;
-  return project ? PROJECT_COLOR_HEX[project.color] : '#BF7CE8';
-};
-
-/**
- * A compact colored task chip used in month cells and week/day strips.
- * Clicking a chip opens the edit modal for that exact occurrence, so each
- * date of a habit series keeps its own subtasks.
- */
-const TaskChip: React.FC<{
-  task: Task;
-  colorHex: string;
-  onDragStart: (e: React.DragEvent) => void;
-  onEdit: (task: Task) => void;
-}> = ({ task, colorHex, onDragStart, onEdit }) => (
-  <div
-    draggable
-    onDragStart={onDragStart}
-    onClick={() => onEdit(task)}
-    title={task.title}
-    className={`group flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-tight truncate cursor-pointer active:cursor-grabbing select-none border-l-2 hover:brightness-125 transition-[filter] ${
-      task.isCompleted ? 'opacity-50' : ''
-    }`}
-    style={{ borderColor: colorHex, backgroundColor: `${colorHex}1A` }}
-  >
-    {task.isCompleted && <span>✓</span>}
-    <span className={`truncate ${task.isCompleted ? 'line-through' : ''}`}>{task.title}</span>
-    <PencilIcon className="size-3 opacity-0 group-hover:opacity-70 shrink-0" />
-  </div>
-);
+const FILTER_OPTIONS = [
+  { value: 'all' as const, labelKey: 'calendar.filter.all' },
+  { value: 'completed' as const, labelKey: 'calendar.filter.archive' },
+  { value: 'habits' as const, labelKey: 'calendar.filter.habits' },
+];
 
 export const CalendarModule: React.FC = () => {
   const t = useT();
@@ -83,7 +43,6 @@ export const CalendarModule: React.FC = () => {
   /** Task id being dragged across the calendar. */
   const draggedTaskId = React.useRef<string | null>(null);
 
-  const today = todayDateString();
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
   /**
@@ -106,8 +65,6 @@ export const CalendarModule: React.FC = () => {
     return map;
   }, [tasks, filter]);
 
-  const tasksForDate = (date: Date): Task[] => tasksByDate.get(toDateString(date)) ?? [];
-
   /** Handles dropping a dragged task onto a specific day (and optional hour). */
   const handleDrop = (e: React.DragEvent, targetDate: Date, hour?: number) => {
     e.preventDefault();
@@ -115,6 +72,22 @@ export const CalendarModule: React.FC = () => {
     draggedTaskId.current = null;
     if (!taskId) return;
     const time = hour !== undefined ? `${String(hour).padStart(2, '0')}:00` : undefined;
+    moveTaskDate(taskId, toDateString(targetDate), time);
+  };
+
+  /**
+   * Drops a task onto a specific hour of the week/day grid. The exact minute
+   * is derived from the pointer position inside the hour cell (0–59), so a
+   * task can be placed at e.g. 15:33, not only on the hour.
+   */
+  const handleMinuteDrop = (e: React.DragEvent, targetDate: Date, hour: number) => {
+    e.preventDefault();
+    const taskId = draggedTaskId.current;
+    draggedTaskId.current = null;
+    if (!taskId) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const minute = Math.min(59, Math.max(0, Math.round(((e.clientY - rect.top) / rect.height) * 60)));
+    const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     moveTaskDate(taskId, toDateString(targetDate), time);
   };
 
@@ -127,10 +100,6 @@ export const CalendarModule: React.FC = () => {
     setCreateDate(date ? toDateString(date) : undefined);
     setCreateOpen(true);
   };
-
-  /** Month grid: 6 rows × 7 columns. */
-  const cells = useMemo(() => monthCells(anchor), [anchor]);
-  const currentMonth = anchor.getMonth();
 
   /** Week / day views share the hour grid; day = single column. */
   const days = useMemo(() => (view === 'week' ? weekDays(anchor) : [anchor]), [view, anchor]);
@@ -151,20 +120,11 @@ export const CalendarModule: React.FC = () => {
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <h2 className="text-2xl font-heading text-magy-lime-text">{t('calendar.title')}</h2>
 
-        <div className="flex rounded-lg overflow-hidden border border-magy-border">
-          {(Object.keys(VIEW_KEYS) as CalendarView[]).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setView(v)}
-              className={`px-3 py-1.5 text-sm font-bold transition-colors cursor-pointer ${
-                view === v ? 'bg-magy-lime-primary! text-magy-dark-bg!' : 'bg-magy-surface text-magy-muted hover:text-magy-text'
-              }`}
-            >
-              {t(VIEW_KEYS[v])}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          options={VIEW_OPTIONS}
+          value={view}
+          onChange={setView}
+        />
 
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon-sm" onClick={goPrev} aria-label={t('calendar.prev')} className="text-magy-muted hover:text-magy-lime-text">
@@ -180,20 +140,13 @@ export const CalendarModule: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 ml-auto">
-          <div className="flex rounded-lg overflow-hidden border border-magy-border">
-            {(Object.keys(FILTER_KEYS) as RetroFilter[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
-                  filter === f ? 'bg-magy-violet-primary! text-magy-dark-bg!' : 'bg-magy-surface text-magy-muted hover:text-magy-text'
-                }`}
-              >
-                {t(FILTER_KEYS[f])}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            size="xs"
+            options={FILTER_OPTIONS}
+            value={filter}
+            onChange={setFilter}
+            activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
+          />
           <Button
             onClick={() => openCreateOn(undefined)}
             className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
@@ -203,145 +156,26 @@ export const CalendarModule: React.FC = () => {
         </div>
       </div>
 
-      {/* ------------------------- MONTH VIEW ------------------------- */}
-      {view === 'month' && (
-        <div className="bg-magy-surface border border-magy-border rounded-xl overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-magy-border">
-            {WEEKDAY_KEYS.map((key) => (
-              <div key={key} className="py-2 text-center text-xs font-bold text-magy-muted">
-                {t(key)}
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7">
-            {cells.map((date) => {
-              const key = toDateString(date);
-              const dayTasks = tasksForDate(date);
-              const inMonth = date.getMonth() === currentMonth;
-              const isToday = key === today;
-              return (
-                <div
-                  key={key}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                  }}
-                  onDrop={(e) => handleDrop(e, date)}
-                  className={`min-h-24 p-1.5 border-b border-r border-magy-border/60 transition-colors ${
-                    inMonth ? 'bg-magy-surface' : 'bg-magy-surface/40'
-                  } hover:bg-magy-surface-hover/50`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <button
-                      type="button"
-                      onClick={() => openCreateOn(date)}
-                      aria-label={t('calendar.addOnDay', { day: formatDayLabel(date) })}
-                      className={`text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center cursor-pointer transition-colors ${
-                        isToday
-                          ? 'bg-magy-lime-primary! text-magy-dark-bg!'
-                          : 'text-magy-muted hover:text-magy-text hover:bg-magy-surface-hover'
-                      }`}
-                    >
-                      {date.getDate()}
-                    </button>
-                    {dayTasks.length > 0 && (
-                      <span className="text-[10px] text-magy-muted">{dayTasks.length}</span>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    {dayTasks.slice(0, 4).map((task) => (
-                      <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} onEdit={setEditTask} />
-                    ))}
-                    {dayTasks.length > 4 && (
-                      <span className="text-[10px] text-magy-violet-secondary-text pl-1">
-                        +{dayTasks.length - 4}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* --------------------- WEEK / DAY VIEWS ---------------------- */}
-      {view !== 'month' && (
-        <div className="bg-magy-surface border border-magy-border rounded-xl overflow-hidden">
-          {/* Day headers */}
-          <div className="grid border-b border-magy-border" style={{ gridTemplateColumns: `4rem repeat(${days.length}, 1fr)` }}>
-            <div />
-            {days.map((date) => {
-              const key = toDateString(date);
-              const isToday = key === today;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => openCreateOn(date)}
-                  className={`flex flex-col items-center py-2 cursor-pointer border-l border-magy-border/60 ${
-                    isToday ? 'bg-magy-lime-primary/10' : 'hover:bg-magy-surface-hover/50'
-                  }`}
-                >
-                  <span className="text-[10px] uppercase text-magy-muted">{t(WEEKDAY_KEYS[dayIndexOf(date)])}</span>
-                  <span className={`text-sm font-bold ${isToday ? 'text-magy-lime-text' : 'text-magy-text'}`}>
-                    {date.getDate()}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Hour grid */}
-          <div className="overflow-y-auto max-h-[60vh]">
-            <div className="grid" style={{ gridTemplateColumns: `4rem repeat(${days.length}, 1fr)` }}>
-              {HOURS.map((hour) => (
-                <React.Fragment key={hour}>
-                  <div className="h-12 flex items-start justify-end pr-2 pt-1 text-[10px] text-magy-muted border-r border-magy-border/60">
-                    {String(hour).padStart(2, '0')}:00
-                  </div>
-                  {days.map((date) => {
-                    const key = toDateString(date);
-                    const dayTasks = tasksForDate(date);
-                    /** Tasks whose scheduledTime falls in this hour. */
-                    const slotTasks = dayTasks.filter((task) => parseTime(task.scheduledTime) === hour);
-                    return (
-                      <div
-                        key={`${key}-${hour}`}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          e.dataTransfer.dropEffect = 'move';
-                        }}
-                        onDrop={(e) => handleDrop(e, date, hour)}
-                        className="h-12 border-l border-b border-magy-border/60 p-0.5 flex flex-col gap-0.5 overflow-hidden hover:bg-magy-surface-hover/40"
-                      >
-                        {slotTasks.map((task) => (
-                          <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} onEdit={setEditTask} />
-                        ))}
-                      </div>
-                    );
-                  })}
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
-
-          {/* Unscheduled-time tasks (no scheduledTime) pinned under each day */}
-          <div className="border-t border-magy-border p-2 grid gap-1" style={{ gridTemplateColumns: `4rem repeat(${days.length}, 1fr)` }}>
-            <div className="text-[10px] text-magy-muted pr-2 pt-1 text-right">{t('calendar.noTime')}</div>
-            {days.map((date) => {
-              const key = toDateString(date);
-              const dayTasks = tasksForDate(date).filter((task) => !task.scheduledTime);
-              return (
-                <div key={key} className="flex flex-col gap-0.5 border-l border-magy-border/60 pl-1">
-                  {dayTasks.map((task) => (
-                    <TaskChip key={task.id} task={task} colorHex={taskColorHex(task, projectsById)} onDragStart={(e) => onDragStart(e, task.id)} onEdit={setEditTask} />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      {view === 'month' ? (
+        <MonthView
+          anchor={anchor}
+          tasksByDate={tasksByDate}
+          projectsById={projectsById}
+          onDrop={handleDrop}
+          onCreate={openCreateOn}
+          onDragStart={onDragStart}
+          onEdit={setEditTask}
+        />
+      ) : (
+        <TimeGridView
+          days={days}
+          tasksByDate={tasksByDate}
+          projectsById={projectsById}
+          onMinuteDrop={handleMinuteDrop}
+          onCreate={openCreateOn}
+          onDragStart={onDragStart}
+          onEdit={setEditTask}
+        />
       )}
 
       {/** Controlled create modal — preset with the clicked calendar day. */}

@@ -83,6 +83,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'calendar.addTask': 'Задача',
     'calendar.addOnDay': 'Додати задачу на {day}',
     'calendar.noTime': 'Без часу',
+    'calendar.min': 'хв',
 
     // Tasks module
     'tasks.title': 'Задачі та Підзадачі',
@@ -472,6 +473,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'calendar.addTask': 'Task',
     'calendar.addOnDay': 'Add a task on {day}',
     'calendar.noTime': 'No time',
+    'calendar.min': 'min',
 
     // Tasks module
     'tasks.title': 'Tasks & Subtasks',

@@ -34,6 +34,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [projectId, setProjectId] = useState<string | undefined>(task.projectId);
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [scheduledTime, setScheduledTime] = useState<string | undefined>(task.scheduledTime);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(task.estimatedMinutes);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
@@ -57,6 +58,8 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       title: title.trim(),
       projectId,
       dueDate,
+      /** Exact time-blocking slot (e.g. "15:33") used by the calendar. */
+      scheduledTime: scheduledTime || undefined,
       estimatedMinutes,
       subtasks: filteredSubtasks,
       habitRule: task.type === 'HABIT' ? habitRule : undefined,
@@ -117,20 +120,34 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('create.estimatedLabel')}
-            </label>
-            <Input
-              type="number"
-              min={1}
-              value={estimatedMinutes ?? ''}
-              onChange={(e) =>
-                setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
-              }
-              placeholder="90"
-              className="bg-magy-surface-2 border-magy-border text-magy-text text-sm w-32"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('edit.timeLabel')}
+              </label>
+              <Input
+                type="time"
+                value={scheduledTime ?? ''}
+                onChange={(e) => setScheduledTime(e.target.value || undefined)}
+                className="bg-magy-surface-2 border-magy-border text-magy-text [color-scheme:dark]"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('edit.durationLabel')}
+              </label>
+              <Input
+                type="number"
+                min={5}
+                step={5}
+                value={estimatedMinutes ?? ''}
+                onChange={(e) =>
+                  setEstimatedMinutes(e.target.value === '' ? undefined : Math.max(5, Number(e.target.value)))
+                }
+                placeholder="60"
+                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
+              />
+            </div>
           </div>
 
           <div>

@@ -1,3 +1,4 @@
+import type React from 'react';
 import { addDays, currentLocale, toDateString } from '../tasks/dateUtils';
 
 /** Weekday columns: Monday-first (1 = Monday ... 7 = Sunday). */
@@ -49,6 +50,15 @@ export const formatMonthLabel = (date: Date): string =>
 
 /** YYYY-MM-DD for a given cell; used as a stable DnD target key. */
 export const cellKey = (date: Date): string => toDateString(date);
+
+/**
+ * Shared drag-over handler for calendar drop zones: allows the drop and
+ * hints the cursor that the element is a valid move target.
+ */
+export const allowDrop = (e: React.DragEvent): void => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+};
 
 /** Parses a "HH:mm" slot or returns undefined for empty input. */
 export const parseTime = (value?: string): number | undefined => {

@@ -1,0 +1,148 @@
+import React from 'react';
+import type { Task } from '@/modules/tasks/types';
+import { useT } from '@/i18n/useI18nStore';
+import { toDateString, todayDateString } from '@/modules/tasks/dateUtils';
+import { HOURS, WEEKDAY_KEYS, dayIndexOf, parseTime, allowDrop } from '../calendarUtils';
+import { TaskChipList } from './TaskChip';
+import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+
+/** Grid row height in px — one hour of the time grid. */
+const HOUR_HEIGHT = 48;
+
+interface TimeGridViewProps {
+  /** The days to render: 7 for week view, 1 for day view. */
+  days: Date[];
+  tasksByDate: Map<string, Task[]>;
+  projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>;
+  onMinuteDrop: (e: React.DragEvent, date: Date, hour: number) => void;
+  onCreate: (date: Date) => void;
+  onDragStart: (e: React.DragEvent, taskId: string) => void;
+  onEdit: (task: Task) => void;
+}
+
+const gridColumns = (dayCount: number): React.CSSProperties => ({
+  gridTemplateColumns: `4rem repeat(${dayCount}, 1fr)`,
+});
+
+/**
+ * Week / day views share one hour grid: hour labels on the left, a relative
+ * day column per day. Task blocks are absolutely positioned by their exact
+ * start time and sized by their estimated duration (60 min → one hour row).
+ */
+export const TimeGridView: React.FC<TimeGridViewProps> = ({
+  days,
+  tasksByDate,
+  projectsById,
+  onMinuteDrop,
+  onCreate,
+  onDragStart,
+  onEdit,
+}) => {
+  const t = useT();
+  const today = todayDateString();
+
+  return (
+    <div className="bg-magy-surface border border-magy-border rounded-xl overflow-hidden">
+      {/* Day headers */}
+      <div className="grid border-b border-magy-border" style={gridColumns(days.length)}>
+        <div />
+        {days.map((date) => {
+          const key = toDateString(date);
+          const isToday = key === today;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onCreate(date)}
+              className={`flex flex-col items-center py-2 cursor-pointer border-l border-magy-border/60 ${
+                isToday ? 'bg-magy-lime-primary/10' : 'hover:bg-magy-surface-hover/50'
+              }`}
+            >
+              <span className="text-[10px] uppercase text-magy-muted">{t(WEEKDAY_KEYS[dayIndexOf(date)])}</span>
+              <span className={`text-sm font-bold ${isToday ? 'text-magy-lime-text' : 'text-magy-text'}`}>
+                {date.getDate()}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Hour grid */}
+      <div className="overflow-y-auto max-h-[60vh]">
+        <div className="grid" style={gridColumns(days.length)}>
+          {/* Hour labels (stacked column, aligned with the day grid) */}
+          <div className="relative border-r border-magy-border/60" style={{ height: HOURS.length * HOUR_HEIGHT }}>
+            {HOURS.map((hour) => (
+              <div
+                key={hour}
+                className="absolute right-0 pr-2 pt-1 text-[10px] text-magy-muted"
+                style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
+              >
+                {String(hour).padStart(2, '0')}:00
+              </div>
+            ))}
+          </div>
+          {days.map((date) => {
+            const key = toDateString(date);
+            const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => task.scheduledTime);
+            return (
+              <div
+                key={key}
+                className="relative border-l border-magy-border/60 overflow-hidden"
+                style={{ height: HOURS.length * HOUR_HEIGHT }}
+              >
+                {/* Per-hour drop zones; drop minute is derived from pointer Y */}
+                {HOURS.map((hour) => (
+                  <div
+                    key={hour}
+                    onDragOver={allowDrop}
+                    onDrop={(e) => onMinuteDrop(e, date, hour)}
+                    className="absolute left-0 right-0 border-b border-magy-border/60 hover:bg-magy-surface-hover/40"
+                    style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
+                  />
+                ))}
+                {/* Task blocks: start = scheduledTime, height = estimatedMinutes */}
+                {dayTasks.map((task) => {
+                  const start = (parseTime(task.scheduledTime) ?? 0) * HOUR_HEIGHT;
+                  const duration = task.estimatedMinutes ?? 60;
+                  const pxPerMin = HOUR_HEIGHT / 60;
+                  const height = Math.min(Math.max(duration * pxPerMin, 24), HOURS.length * HOUR_HEIGHT - start);
+                  return (
+                    <div key={task.id} className="absolute left-1 right-1" style={{ top: start, height }}>
+                      <TaskChipList
+                        block
+                        tasks={[task]}
+                        projectsById={projectsById}
+                        onDragStart={onDragStart}
+                        onEdit={onEdit}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Unscheduled-time tasks (no scheduledTime) pinned under each day */}
+      <div className="border-t border-magy-border p-2 grid gap-1" style={gridColumns(days.length)}>
+        <div className="text-[10px] text-magy-muted pr-2 pt-1 text-right">{t('calendar.noTime')}</div>
+        {days.map((date) => {
+          const key = toDateString(date);
+          const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => !task.scheduledTime);
+          return (
+            <div key={key} className="flex flex-col gap-0.5 border-l border-magy-border/60 pl-1">
+              <TaskChipList
+                tasks={dayTasks}
+                projectsById={projectsById}
+                onDragStart={onDragStart}
+                onEdit={onEdit}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
