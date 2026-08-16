@@ -10,6 +10,7 @@ import { TasksModule } from './modules/tasks';
 import { ProjectsModule } from './modules/projects';
 import { NotesModule } from './modules/notes';
 import { CalendarModule } from './modules/calendar';
+import { PomodoroModule } from './modules/pomodoro';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
@@ -158,6 +159,8 @@ function App() {
           <NotesModule />
         ) : activeView === 'calendar' ? (
           <CalendarModule />
+        ) : activeView === 'pomodoro' ? (
+          <PomodoroModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}

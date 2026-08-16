@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSettingsStore, type AccentColor, type ThemeMode, type UserLevel } from './store/useSettingsStore';
+import { useSettingsStore, WEEKDAY_KEYS, type AccentColor, type ThemeMode, type UserLevel, type WeekdayKey } from './store/useSettingsStore';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useTaskStore } from '../../store/useTaskStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -63,6 +63,10 @@ export const SettingsModule: React.FC = () => {
     toggleAutoArchive,
     keepHistory,
     setKeepHistory,
+    dayCapacity,
+    setDayCapacity,
+    timeBudgetEnabled,
+    setTimeBudgetEnabled,
     userLevel,
     setUserLevel,
     exportData,
@@ -323,6 +327,70 @@ export const SettingsModule: React.FC = () => {
                   </label>
                 ))}
               </RadioGroup>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 🛡️ Day capacity (Time Budgeting) */}
+        <Card className={cardClassName}>
+          <CardHeader>
+            <CardTitle className="text-lg font-heading text-magy-lime-text">
+              {t('settings.budget.title')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-magy-text">
+                {t('settings.budget.enabled')}
+              </span>
+              <Switch
+                checked={timeBudgetEnabled}
+                onCheckedChange={setTimeBudgetEnabled}
+              />
+            </div>
+
+            <p className="text-xs text-magy-muted">{t('settings.budget.description')}</p>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-[3.5rem_1fr_1fr] gap-2 items-center text-[10px] uppercase text-magy-muted">
+                <span />
+                <span>{t('settings.budget.sleep')}</span>
+                <span>{t('settings.budget.routine')}</span>
+              </div>
+              {WEEKDAY_KEYS.map((day: WeekdayKey) => (
+                <div
+                  key={day}
+                  className="grid grid-cols-[3.5rem_1fr_1fr] gap-2 items-center"
+                >
+                  <span className="text-xs text-magy-text">{t(`weekday.${day}`)}</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={16}
+                    value={dayCapacity[day].sleepHours}
+                    onChange={(e) =>
+                      setDayCapacity(day, {
+                        ...dayCapacity[day],
+                        sleepHours: Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                    className={`${inputClassName} h-8 text-sm`}
+                  />
+                  <Input
+                    type="number"
+                    min={0}
+                    max={16}
+                    value={dayCapacity[day].routineHours}
+                    onChange={(e) =>
+                      setDayCapacity(day, {
+                        ...dayCapacity[day],
+                        routineHours: Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                    className={`${inputClassName} h-8 text-sm`}
+                  />
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>

@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { TaskCard } from './components/TaskCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
+import { DayCapacity } from './components/DayCapacity';
 import { Masonry } from '@/components/Masonry';
 import type { Task } from './types';
 import { todayDateString } from './dateUtils';
@@ -165,6 +166,9 @@ export const TasksModule: React.FC = () => {
       )}
 
       <CreateTaskModal />
+
+      {/** Time Budgeting: today's load vs the free focus budget. */}
+      <DayCapacity />
 
       <div className="flex flex-wrap gap-1 mb-4 border-b border-magy-border">
         {FILTERS.map(({ value, labelKey }) => (

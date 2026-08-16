@@ -140,7 +140,30 @@ interface TaskState {
   moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
   /** Deletes every completed task (clears the archive/history). */
   clearHistory: () => void;
+  /**
+   * Logs actual time spent on a task (called by the Pomodoro timer). Appends
+   * to `timeLog` and increments `actualMinutes`. Silent — no toast spam.
+   */
+  logTime: (taskId: string, minutes: number) => void;
 }
+
+/**
+ * Celebrates finishing a task faster than estimated (Time Budgeting 🎉).
+ * Fires only when actual time was actually tracked and beat the estimate.
+ */
+const celebrateIfEarly = (task: Task) => {
+  if (
+    task.estimatedMinutes &&
+    task.actualMinutes !== undefined &&
+    task.actualMinutes < task.estimatedMinutes
+  ) {
+    toast.success(
+      useI18nStore.getState().t('toast.timeFreed', {
+        saved: task.estimatedMinutes - task.actualMinutes,
+      })
+    );
+  }
+};
 
 /**
  * Task store backed by the Dexie `tasks` table.
@@ -279,10 +302,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       const completedAt = isCompleted ? todayDateString() : undefined;
       return { ...task, isCompleted, status, completedAt };
     });
-    /** History disabled → the completed task is deleted instead of archived. */
-    if (!useSettingsStore.getState().keepHistory) {
-      const targetAfter = tasks.find((t) => t.id === taskId);
-      if (targetAfter?.isCompleted) {
+    /** Celebrate finishing faster than estimated; keep history rules. */
+    const targetAfter = tasks.find((t) => t.id === taskId);
+    if (targetAfter?.isCompleted) {
+      if (target.type !== 'HABIT') celebrateIfEarly(target);
+      if (!useSettingsStore.getState().keepHistory) {
         tasks = tasks.filter((t) => t.id !== taskId);
         void db.tasks.delete(taskId);
       }
@@ -325,10 +349,28 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       };
     });
     /** History disabled → the just-completed task is deleted, not archived. */
-    if (completedTaskId && !useSettingsStore.getState().keepHistory) {
-      tasks = tasks.filter((t) => t.id !== completedTaskId);
-      void db.tasks.delete(completedTaskId);
+    if (completedTaskId) {
+      const completed = tasks.find((t) => t.id === completedTaskId);
+      if (completed) celebrateIfEarly(completed);
+      if (!useSettingsStore.getState().keepHistory) {
+        tasks = tasks.filter((t) => t.id !== completedTaskId);
+        void db.tasks.delete(completedTaskId);
+      }
     }
+    set({ tasks });
+    void db.tasks.bulkPut(tasks);
+  },
+
+  logTime: (taskId, minutes) => {
+    const tasks = get().tasks.map((task) =>
+      task.id === taskId
+        ? {
+            ...task,
+            actualMinutes: (task.actualMinutes ?? 0) + minutes,
+            timeLog: [...(task.timeLog ?? []), { minutes, at: new Date().toISOString() }],
+          }
+        : task
+    );
     set({ tasks });
     void db.tasks.bulkPut(tasks);
   },
@@ -338,6 +380,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
    * completing also updates isCompleted so filters and archives keep working.
    */
   setTaskStatus: (taskId, status) => {
+    const completed = get().tasks.find((t) => t.id === taskId);
+    if (status === 'COMPLETED' && completed) celebrateIfEarly(completed);
     let tasks = get().tasks.map((task) =>
       task.id === taskId
         ? {

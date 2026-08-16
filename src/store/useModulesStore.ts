@@ -12,7 +12,7 @@ const defaultModules: ModuleConfig = {
   tasks: true,
   projects: true,
   dashboard: true,
-  pomodoro: false,
+  pomodoro: true,
   calendar: true,
   notes: true,
   goals: false,

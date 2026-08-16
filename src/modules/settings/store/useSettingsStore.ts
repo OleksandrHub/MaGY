@@ -10,6 +10,29 @@ export type ThemeMode = 'dark' | 'light';
 /** UX level chosen at first run: beginner gets tips, pro gets a clean UI. */
 export type UserLevel = 'beginner' | 'pro';
 
+/** Monday-first weekday keys used for the per-day time budget. */
+export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+/** Hours reserved per day: sleep/rest and fixed routines. */
+export interface DayCapacity {
+  sleepHours: number;
+  routineHours: number;
+}
+
+/** Monday-first order; index matches `(date.getDay() + 6) % 7`. */
+export const WEEKDAY_KEYS: WeekdayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+const DEFAULT_DAY: DayCapacity = { sleepHours: 8, routineHours: 8 };
+
+const makeDefaultCapacity = (): Record<WeekdayKey, DayCapacity> =>
+  Object.fromEntries(WEEKDAY_KEYS.map((key) => [key, { ...DEFAULT_DAY }])) as Record<WeekdayKey, DayCapacity>;
+
+/** Resolves the capacity that applies to a concrete calendar date (per weekday). */
+export const capacityForDate = (
+  capacity: Record<WeekdayKey, DayCapacity>,
+  date: Date
+): DayCapacity => capacity[WEEKDAY_KEYS[(date.getDay() + 6) % 7]];
+
 export interface SettingsState {
   userName: string;
   accentColor: AccentColor;
@@ -19,6 +42,14 @@ export interface SettingsState {
   autoArchiveCompleted: boolean;
   /** Keep completed tasks as history/archive (off = delete on completion). */
   keepHistory: boolean;
+  /**
+   * Daily time budget (Time Budgeting) per weekday: hours for sleep/rest and
+   * fixed routines. The free focus budget = 24 - sleep - routine. Kept per
+   * weekday because weekends have no routines and sleep varies by day.
+   */
+  dayCapacity: Record<WeekdayKey, DayCapacity>;
+  /** Master switch — turns the whole Time Budgeting feature off. */
+  timeBudgetEnabled: boolean;
   /** Beginner mode: show onboarding tips and guides (Pro mode hides them). */
   guidedMode: boolean;
   /** Beginner (tips/guides) vs Pro (clean UI) — synced with guidedMode. */
@@ -31,6 +62,8 @@ export interface SettingsState {
   setPostponeThreshold: (threshold: number) => void;
   toggleAutoArchive: () => void;
   setKeepHistory: (enabled: boolean) => void;
+  setDayCapacity: (day: WeekdayKey, capacity: DayCapacity) => void;
+  setTimeBudgetEnabled: (enabled: boolean) => void;
   setGuidedMode: (enabled: boolean) => void;
   setUserLevel: (level: UserLevel) => void;
   completeOnboarding: () => void;
@@ -48,6 +81,8 @@ export const useSettingsStore = create<SettingsState>()(
       postponeThreshold: 2,
       autoArchiveCompleted: false,
       keepHistory: true,
+      dayCapacity: makeDefaultCapacity(),
+      timeBudgetEnabled: true,
       guidedMode: true,
       userLevel: 'beginner',
       onboardingDone: false,
@@ -58,6 +93,9 @@ export const useSettingsStore = create<SettingsState>()(
       setPostponeThreshold: (threshold) => set({ postponeThreshold: threshold }),
       toggleAutoArchive: () => set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
       setKeepHistory: (enabled) => set({ keepHistory: enabled }),
+      setDayCapacity: (day, capacity) =>
+        set((state) => ({ dayCapacity: { ...state.dayCapacity, [day]: capacity } })),
+      setTimeBudgetEnabled: (timeBudgetEnabled) => set({ timeBudgetEnabled }),
       setGuidedMode: (enabled) => set({ guidedMode: enabled }),
       /** Choosing a level also sets guidedMode so tips match the choice. */
       setUserLevel: (level) => set({ userLevel: level, guidedMode: level === 'beginner' }),
@@ -131,6 +169,30 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
     }),
-    { name: 'magy-settings-storage' }
+    {
+      name: 'magy-settings-storage',
+      version: 2,
+      /**
+       * Migrates the pre-2.0 flat dayCapacity `{sleepHours, routineHours}`
+       * into the per-weekday record (applied to every day) and defaults
+       * timeBudgetEnabled to true for older stores.
+       */
+      migrate: (persisted) => {
+        const state = persisted as Partial<SettingsState> | undefined;
+        if (state && !state.timeBudgetEnabled) state.timeBudgetEnabled = true;
+        const legacy = state?.dayCapacity as
+          | { sleepHours?: number; routineHours?: number }
+          | undefined;
+        if (legacy && !('mon' in legacy)) {
+          state!.dayCapacity = Object.fromEntries(
+            WEEKDAY_KEYS.map((key) => [
+              key,
+              { sleepHours: legacy.sleepHours ?? 8, routineHours: legacy.routineHours ?? 8 },
+            ])
+          ) as Record<WeekdayKey, DayCapacity>;
+        }
+        return state as Partial<SettingsState>;
+      },
+    }
   )
 );

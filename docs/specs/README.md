@@ -14,8 +14,8 @@
 |---|---|---|
 | [module-1-tasks-system.md](./module-1-tasks-system.md) | Модуль 1: Задачі та Підзадачі + Системні фічі (Навчальний режим, Імпорт/Експорт) | 🟡 більшість готово |
 | [module-2-projects-team.md](./module-2-projects-team.md) | Модуль 2: Проєкти + Командна робота + Прегляд Дашборду | 🟡 ядро готово, команда ⏳ |
-| [module-3-dashboard-pomodoro.md](./module-3-dashboard-pomodoro.md) | Модуль 3: Дашборд & Сьогодні + Помодоро | ⏳ очікує |
-| [module-4-time-tracking-budget.md](./module-4-time-tracking-budget.md) | Модуль 4: Оцінка часу + Добовий бюджет та Захист від перевантаження | ⏳ очікує |
+| [module-3-dashboard-pomodoro.md](./module-3-dashboard-pomodoro.md) | Модуль 3: Дашборд & Сьогодні + Помодоро | 🟡 Помодоро ✅, Дашборд ⏳ |
+| [module-4-time-tracking-budget.md](./module-4-time-tracking-budget.md) | Модуль 4: Оцінка часу + Добовий бюджет та Захист від перевантаження | 🟡 оцінка часу ✅, аналітика реалістичності ⏳ |
 | [module-5-calendar.md](./module-5-calendar.md) | Модуль 5: Календар (Month / Week / Day, time-blocking, DnD) | ✅ реалізовано |
 | [module-6-notes.md](./module-6-notes.md) | Модуль 6: Нотатки (Keep-стиль, masonry, кольори, Pin, Markdown) | ✅ реалізовано |
 | [module-7-goals.md](./module-7-goals.md) | Модуль 7: Цілі (рік/квартал/місяць, автоматичний прогрес) | ⏳ очікує |
@@ -46,8 +46,8 @@
 **Командна робота** (ролі, виконавці, Activity Feed) — ⏳ очікує.
 
 **Дашборд** — ⏳ очікує (див. module-3-dashboard-pomodoro.md): Today's Focus, Active Projects, Pomodoro Widget, Calendar/Progress Summary.
-**Помодоро** — ⏳ очікує (див. module-3-dashboard-pomodoro.md): 25/5/15, налаштування сесій, прив'язка до задач, Analytics.
-**Time Budgeting** — ⏳ очікує (див. module-4-time-tracking-budget.md): estimated/actual time, extra time, добовий бюджет, Overload Guard, Soft Barrier.
+**Помодоро** — ✅ реалізовано (див. module-3-dashboard-pomodoro.md): 25/5/15 (змінні), сесії до довгої перерви, прив'язка до задачі, запис у `timeLog`/`actualMinutes`, звук, автостарт перерв.
+**Time Budgeting** — 🟡 ядро реалізовано (див. module-4-time-tracking-budget.md): добовий бюджет (сон/рутини → фокус), індикатор ємності дня 0–80/80–100/>100%, Soft Barrier (додати/на завтра/скасувати), 🎉 вивільнення часу. ⏳ Аналітика реалістичності оцінок (Analytics).
 **Календар** — ✅ реалізовано (див. module-5-calendar.md): Month/Week/Day, time-blocking по годинах (`scheduledTime`), DnD задач між днями й часовими слотами, створення задачі кліком на день, ретроспектива виконаного (✓, фільтри Усі/Архів/Звички). Звички — серії задач (`seriesId`): майбутні дати видно наперед, кожна дата зі своїми підзадачами; виконані показуються на дату виконання (`completedAt`); «Історія та Архів» у Налаштуваннях (очищення + keepHistory).
 **Нотатки** — ✅ реалізовано (див. module-6-notes.md): Keep-стиль masonry, кольори, Pin, Markdown (marked+dompurify), прив'язка до проєктів/задач, фільтр, таблиця notes у Dexie.
 **Цілі** — ⏳ очікує (див. module-7-goals.md): рік/квартал/місяць, декомпозиція у проєкти, автопрогрес.
@@ -66,7 +66,7 @@
 | **1** | **Tasks & Subtasks** | 3 типи задач, заблоковані кроки, авто-декомпозиція застряглих задач | ✅/🟡 |
 | **2** | **Projects** | 5 дефолтних сфер, прогрес-бари, командний доступ | 🟡 ядро ✅, команда ⏳ |
 | **3** | **Dashboard & Today** | Кастомізовані Drag-and-Drop віджети, автоматичний список «Сьогодні» | ⏳ |
-| **4** | **Pomodoro Timer** | Інтервали, прив'язка до задач, лічильник сесій | ⏳ |
+| **4** | **Pomodoro Timer** | Інтервали, прив'язка до задач, лічильник сесій | ✅ |
 | **5** | **Calendar View** | Time-blocking, ретроспектива досягнень за минулі дні | ✅ |
 | **6** | **Notes** | Keep-style картки + Markdown, прив'язка до задач | ⏳ |
 | **7** | **Goals** | Довгострокові цілі, автоматичний розрахунок прогресу | ⏳ |

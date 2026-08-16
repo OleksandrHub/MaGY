@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
+import {
+  useSettingsStore,
+  capacityForDate,
+} from '@/modules/settings/store/useSettingsStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import type { TaskType, TaskPriority, HabitRule } from '../types';
@@ -42,6 +46,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [projectId, setProjectId] = useState<string | undefined>(undefined);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  /** Soft Barrier: set when the new task would overload today's budget. */
+  const [overloadWarning, setOverloadWarning] = useState(false);
 
   /**
    * Sync the preset date every time the dialog opens: the modal stays mounted
@@ -53,6 +59,17 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   }, [open, initialDueDate]);
 
   const { addTask } = useTaskStore();
+  const dayCapacity = useSettingsStore((state) => state.dayCapacity);
+  const timeBudgetEnabled = useSettingsStore((state) => state.timeBudgetEnabled);
+  const allTasks = useTaskStore((state) => state.tasks);
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  /** Free focus budget in minutes for today: 24h minus this weekday's sleep/routines. */
+  const todayCapacity = capacityForDate(dayCapacity, today);
+  const budgetMinutes = Math.max(0, 24 - todayCapacity.sleepHours - todayCapacity.routineHours) * 60;
+  const plannedToday = allTasks
+    .filter((task) => task.dueDate === todayStr && !task.isCompleted)
+    .reduce((sum, task) => sum + (task.estimatedMinutes ?? 0), 0);
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
 
@@ -70,10 +87,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     if (value !== 'HABIT') setHabitRule(undefined);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-
+  /** Actually creates the task and resets the form (used by the Soft Barrier flow). */
+  const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
     addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectId, estimatedMinutes);
 
@@ -86,7 +101,29 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setHabitRule(undefined);
     setProjectId(undefined);
     setEstimatedMinutes(undefined);
+    setOverloadWarning(false);
     setOpen(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    /**
+     * Soft Barrier (Time Budgeting): warn when the task is due today and its
+     * estimated time would push today's planned load over the free budget.
+     * Skipped entirely when the feature is disabled in Settings.
+     */
+    const wouldOverload =
+      timeBudgetEnabled &&
+      dueDate === todayStr &&
+      estimatedMinutes !== undefined &&
+      plannedToday + estimatedMinutes > budgetMinutes;
+    if (wouldOverload) {
+      setOverloadWarning(true);
+      return;
+    }
+    doSubmit();
   };
 
   return (
@@ -250,6 +287,55 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
               {t('create.addStep')}
             </Button>
           </div>
+
+          {overloadWarning && (
+            <div className="p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text">
+              <p className="font-bold mb-2">⚠️ {t('budget.softBarrier.title')}</p>
+              <p className="mb-3">
+                {t('budget.softBarrier.description', {
+                  planned: plannedToday + (estimatedMinutes ?? 0),
+                  limit: budgetMinutes,
+                })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={doSubmit}
+                  className="bg-magy-warning! text-magy-dark-bg! hover:bg-yellow-400! font-bold"
+                >
+                  {t('budget.softBarrier.addAnyway')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    /** Move the task to tomorrow and create it. */
+                    const tomorrow = new Date();
+                    tomorrow.setDate(tomorrow.getDate() + 1);
+                    setDueDate(
+                      `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+                    );
+                    setOverloadWarning(false);
+                    doSubmit();
+                  }}
+                  className="text-magy-warning-text hover:text-magy-text"
+                >
+                  {t('budget.softBarrier.moveToTomorrow')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setOverloadWarning(false)}
+                  className="text-magy-muted hover:text-magy-text"
+                >
+                  {t('budget.softBarrier.cancel')}
+                </Button>
+              </div>
+            </div>
+          )}
 
           <Button
             type="submit"
