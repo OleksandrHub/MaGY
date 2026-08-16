@@ -38,6 +38,10 @@ export interface Task {
   projectId?: string;
   /** ISO date string YYYY-MM-DD. If undefined, the task goes to «Unscheduled». */
   dueDate?: string;
+  /** Time-blocking slot (HH:mm) used by the Calendar week/day views. */
+  scheduledTime?: string;
+  /** ISO date (YYYY-MM-DD) when the task was last completed — calendar retrospective. */
+  completedAt?: string;
   /** Recurrence rule for HABIT tasks. */
   habitRule?: HabitRule;
   /** Completion counter (needed by the progressive 2n formula). */

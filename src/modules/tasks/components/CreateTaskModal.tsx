@@ -12,18 +12,45 @@ import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
 import { CalendarIcon } from 'lucide-react';
 
-export const CreateTaskModal: React.FC = () => {
+interface CreateTaskModalProps {
+  /** Controlled open state — the calendar uses this to create a task on a clicked day. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Pre-filled due date (YYYY-MM-DD) when opened from the calendar. */
+  initialDueDate?: string;
+}
+
+export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  initialDueDate,
+}) => {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  /** Controlled mode when `open` is passed; otherwise self-managed like before. */
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (value: boolean) => {
+    if (controlledOnOpenChange) controlledOnOpenChange(value);
+    else setInternalOpen(value);
+  };
   const [title, setTitle] = useState('');
   const [type, setType] = useState<TaskType>('ONE_TIME');
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [subtasks, setSubtasks] = useState<string[]>(['']);
-  const [dueDate, setDueDate] = useState<string | undefined>(undefined);
+  const [dueDate, setDueDate] = useState<string | undefined>(initialDueDate);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
   const [projectId, setProjectId] = useState<string | undefined>(undefined);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
   const [calendarOpen, setCalendarOpen] = useState(false);
+
+  /**
+   * Sync the preset date every time the dialog opens: the modal stays mounted
+   * (the calendar renders it permanently), so useState(initialDueDate) alone
+   * would read the prop only once and keep the stale value.
+   */
+  React.useEffect(() => {
+    if (open && initialDueDate) setDueDate(initialDueDate);
+  }, [open, initialDueDate]);
 
   const { addTask } = useTaskStore();
   const projects = useProjectStore((state) => state.projects);
@@ -64,13 +91,16 @@ export const CreateTaskModal: React.FC = () => {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold mb-6">
-            {t('tasks.create')}
-          </Button>
-        }
-      />
+      {/** The trigger is only rendered in self-managed mode; the calendar drives the dialog directly. */}
+      {controlledOpen === undefined && (
+        <DialogTrigger
+          render={
+            <Button className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold mb-6">
+              {t('tasks.create')}
+            </Button>
+          }
+        />
+      )}
 
       <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
         <DialogHeader>

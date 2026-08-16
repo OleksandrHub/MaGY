@@ -9,6 +9,7 @@ import { BottomNav } from './components/layout/BottomNav';
 import { TasksModule } from './modules/tasks';
 import { ProjectsModule } from './modules/projects';
 import { NotesModule } from './modules/notes';
+import { CalendarModule } from './modules/calendar';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
@@ -155,6 +156,8 @@ function App() {
           <ProjectsModule />
         ) : activeView === 'notes' ? (
           <NotesModule />
+        ) : activeView === 'calendar' ? (
+          <CalendarModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}

@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
-import { addDays, toDateString } from '../modules/tasks/dateUtils';
+import { addDays, todayDateString, toDateString } from '../modules/tasks/dateUtils';
 import { db } from '../lib/db';
 
 /** Demo task shown on the very first run (before any user data exists). */
@@ -72,6 +72,11 @@ interface TaskState {
   ) => void;
   /** Removes the project binding from all its tasks (used when a project is deleted). */
   unlinkProject: (projectId: string) => void;
+  /**
+   * Moves a task to a new day/time (calendar drag-and-drop). Silent on purpose:
+   * a drag is a continuous gesture and should not spam success toasts.
+   */
+  moveTaskDate: (taskId: string, dueDate: string | undefined, scheduledTime?: string) => void;
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
   /** Moves a subtask to a concrete index (drag-and-drop). */
   moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
@@ -180,7 +185,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       /** Keep the ONE_TIME lifecycle in sync with the completion flag. */
       const status: TaskStatus | undefined =
         task.type === 'ONE_TIME' ? (isCompleted ? 'COMPLETED' : 'TODO') : task.status;
-      return { ...task, isCompleted, status };
+      /** Record when the task was completed (calendar retrospective). */
+      const completedAt = isCompleted ? todayDateString() : undefined;
+      return { ...task, isCompleted, status, completedAt };
     });
     set({ tasks });
     void db.tasks.bulkPut(tasks);
@@ -224,7 +231,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
    */
   setTaskStatus: (taskId, status) => {
     const tasks = get().tasks.map((task) =>
-      task.id === taskId ? { ...task, status, isCompleted: status === 'COMPLETED' } : task
+      task.id === taskId
+        ? {
+            ...task,
+            status,
+            isCompleted: status === 'COMPLETED',
+            /** Record completion for the calendar retrospective. */
+            completedAt: status === 'COMPLETED' ? todayDateString() : undefined,
+          }
+        : task
     );
     set({ tasks });
     void db.tasks.bulkPut(tasks);
@@ -316,6 +331,21 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         subtasks: reordered.map((st, i) => ({ ...st, order: i + 1 })),
       };
     });
+    set({ tasks });
+    void db.tasks.bulkPut(tasks);
+  },
+
+  moveTaskDate: (taskId, dueDate, scheduledTime) => {
+    const tasks = get().tasks.map((task) =>
+      task.id === taskId
+        ? {
+            ...task,
+            dueDate,
+            /** When the time slot is dropped, keep it; otherwise clear stale time. */
+            scheduledTime: scheduledTime !== undefined ? scheduledTime : task.scheduledTime,
+          }
+        : task
+    );
     set({ tasks });
     void db.tasks.bulkPut(tasks);
   },

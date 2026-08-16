@@ -68,6 +68,21 @@ export const translations: Record<Language, Record<string, string>> = {
     'notes.empty': 'Нотаток ще немає — створіть першу!',
     'notes.tip': 'Порада: нотатки підтримують Markdown — заголовки, списки, кодові блоки та чекбокси. Прив\'язуйте нотатки до проєктів і задач для зручного доступу.',
 
+    // Calendar module
+    'calendar.title': 'Календар',
+    'calendar.view.month': 'Місяць',
+    'calendar.view.week': 'Тиждень',
+    'calendar.view.day': 'День',
+    'calendar.filter.all': 'Усі',
+    'calendar.filter.completed': 'Виконані',
+    'calendar.filter.habits': 'Звички',
+    'calendar.prev': 'Попередній період',
+    'calendar.next': 'Наступний період',
+    'calendar.today': 'Сьогодні',
+    'calendar.addTask': 'Задача',
+    'calendar.addOnDay': 'Додати задачу на {day}',
+    'calendar.noTime': 'Без часу',
+
     // Tasks module
     'tasks.title': 'Задачі та Підзадачі',
     'tasks.filter.all': 'Усі',
@@ -393,6 +408,21 @@ export const translations: Record<Language, Record<string, string>> = {
     'notes.deleteConfirm': 'Delete?',
     'notes.empty': 'No notes yet — create the first one!',
     'notes.tip': 'Tip: notes support Markdown — headings, lists, code blocks and checkboxes. Link notes to projects and tasks for easy access.',
+
+    // Calendar module
+    'calendar.title': 'Calendar',
+    'calendar.view.month': 'Month',
+    'calendar.view.week': 'Week',
+    'calendar.view.day': 'Day',
+    'calendar.filter.all': 'All',
+    'calendar.filter.completed': 'Completed',
+    'calendar.filter.habits': 'Habits',
+    'calendar.prev': 'Previous period',
+    'calendar.next': 'Next period',
+    'calendar.today': 'Today',
+    'calendar.addTask': 'Task',
+    'calendar.addOnDay': 'Add a task on {day}',
+    'calendar.noTime': 'No time',
 
     // Tasks module
     'tasks.title': 'Tasks & Subtasks',
