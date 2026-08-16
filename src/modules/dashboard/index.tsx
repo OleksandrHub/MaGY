@@ -1,0 +1,264 @@
+import React, { useRef, useState } from 'react';
+import { useDashboardStore, type WidgetKey } from './store/useDashboardStore';
+import { useTaskStore } from '@/store/useTaskStore';
+import { useProjectStore } from '@/modules/projects/store/useProjectStore';
+import { useNoteStore } from '@/modules/notes/store/useNoteStore';
+import { useModuleStore } from '@/store/useModulesStore';
+import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { useT } from '@/i18n/useI18nStore';
+import { Masonry } from '@/components/Masonry';
+import { TodayWidget } from './components/TodayWidget';
+import {
+  ProjectsWidget,
+  PomodoroWidget,
+  WeeklyWidget,
+  InboxWidget,
+  NotesWidget,
+  MiniCalendarWidget,
+  WidgetHeaderIcons,
+} from './components/widgets';
+import { GuidedTip } from '@/components/GuidedTip';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { GripVerticalIcon, PlusIcon, XIcon, Settings2Icon, Maximize2Icon, Minimize2Icon, ArrowUpIcon, ArrowDownIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface DashboardModuleProps {
+  onNavigate: (view: string) => void;
+}
+
+/** Widget metadata: i18n label key + optional module dependency. */
+const WIDGET_META: Record<WidgetKey, { labelKey: string; moduleKey?: 'projects' | 'pomodoro' | 'notes' }> = {
+  today: { labelKey: 'dashboard.widget.today' },
+  projects: { labelKey: 'dashboard.widget.projects', moduleKey: 'projects' },
+  pomodoro: { labelKey: 'dashboard.widget.pomodoro', moduleKey: 'pomodoro' },
+  calendar: { labelKey: 'dashboard.widget.calendar' },
+  weekly: { labelKey: 'dashboard.widget.weekly' },
+  inbox: { labelKey: 'dashboard.widget.inbox' },
+  notes: { labelKey: 'dashboard.widget.notes', moduleKey: 'notes' },
+};
+
+/**
+ * Custom dashboard: a grid of widgets the user arranges. Edit mode enables
+ * drag-and-drop reordering (or the up/down arrows), a full/half width toggle,
+ * and adding/removing widgets from the catalog. «Today» shows tasks due now
+ * plus manually pinned ones (My Day) and overdue ones on top.
+ */
+export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) => {
+  const t = useT();
+  const {
+    widgets,
+    widths,
+    pinnedTaskIds,
+    editMode,
+    setEditMode,
+    toggleWidget,
+    toggleWidth,
+    moveWidget,
+    moveWidgetToIndex,
+    pinTask,
+    unpinTask,
+  } = useDashboardStore();
+  const tasks = useTaskStore((state) => state.tasks);
+  const projects = useProjectStore((state) => state.projects);
+  const notes = useNoteStore((state) => state.notes);
+  const modules = useModuleStore((state) => state.modules);
+  const guidedMode = useSettingsStore((state) => state.guidedMode);
+  const [tipDismissed, setTipDismissed] = useState(false);
+  const dragKey = useRef<WidgetKey | null>(null);
+
+  /** Widgets whose module is disabled are hidden from the grid too. */
+  const visibleWidgets = widgets.filter((key) => {
+    const dep = WIDGET_META[key].moduleKey;
+    return !dep || modules[dep];
+  });
+
+  const goTo = (view: string) => () => onNavigate(view);
+
+  /**
+   * Drag-and-drop: inserts the dragged widget right where the target sits.
+   * Dropping onto an earlier widget places it before it, onto a later one —
+   * after it (mirroring how lists feel under the cursor). moveWidgetToIndex
+   * splices out first, so the target index is already correct in both cases.
+   */
+  const handleDrop = (targetKey: WidgetKey) => {
+    if (dragKey.current && dragKey.current !== targetKey) {
+      moveWidgetToIndex(dragKey.current, widgets.indexOf(targetKey));
+    }
+    dragKey.current = null;
+  };
+
+  const renderWidget = (key: WidgetKey) => {
+    const wide = widths[key];
+    const dep = WIDGET_META[key].moduleKey;
+    if (dep && !modules[dep]) return null;
+
+    let content: React.ReactNode = null;
+    switch (key) {
+      case 'today':
+        content = (
+          <TodayWidget
+            tasks={tasks}
+            pinnedTaskIds={pinnedTaskIds}
+            onPin={pinTask}
+            onUnpin={unpinTask}
+            onNavigateTasks={goTo('tasks')}
+          />
+        );
+        break;
+      case 'projects':
+        content = <ProjectsWidget projects={projects} tasks={tasks} onNavigateProjects={goTo('projects')} />;
+        break;
+      case 'pomodoro':
+        content = <PomodoroWidget />;
+        break;
+      case 'weekly':
+        content = <WeeklyWidget tasks={tasks} />;
+        break;
+      case 'inbox':
+        content = <InboxWidget tasks={tasks} onNavigateTasks={goTo('tasks')} />;
+        break;
+      case 'notes':
+        content = <NotesWidget notes={notes} onNavigateNotes={goTo('notes')} />;
+        break;
+      case 'calendar':
+        content = <MiniCalendarWidget tasks={tasks} />;
+        break;
+    }
+
+    return (
+      <Card
+        key={key}
+        draggable={editMode}
+        onDragStart={() => {
+          dragKey.current = key;
+        }}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={() => handleDrop(key)}
+        className={cn(
+          'bg-magy-surface border border-magy-border text-magy-text shadow-md',
+          editMode && 'cursor-grab active:cursor-grabbing ring-1 ring-magy-violet-primary/30'
+        )}
+      >
+        <CardHeader className="pb-2">
+          <div className="flex items-center gap-2">
+            {editMode && (
+              <GripVerticalIcon className="size-4 text-magy-violet-primary shrink-0" />
+            )}
+            <CardTitle className="text-sm font-heading flex items-center gap-2 flex-1 text-magy-text">
+              {WidgetHeaderIcons[key]}
+              {t(WIDGET_META[key].labelKey)}
+            </CardTitle>
+            {editMode && (
+              <div className="flex items-center gap-1 shrink-0">
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => toggleWidth(key)}
+                  aria-label={t('dashboard.edit.width')}
+                  title={t('dashboard.edit.width')}
+                  className="text-magy-muted hover:text-magy-lime-text"
+                >
+                  {wide ? <Minimize2Icon className="size-3.5" /> : <Maximize2Icon className="size-3.5" />}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => moveWidget(key, 'up')}
+                  aria-label={t('dashboard.edit.up')}
+                  className="text-magy-muted hover:text-magy-lime-text"
+                >
+                  <ArrowUpIcon className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => moveWidget(key, 'down')}
+                  aria-label={t('dashboard.edit.down')}
+                  className="text-magy-muted hover:text-magy-lime-text"
+                >
+                  <ArrowDownIcon className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => toggleWidget(key)}
+                  aria-label={t('dashboard.edit.remove')}
+                  className="text-magy-muted hover:text-magy-error-text"
+                >
+                  <XIcon className="size-3.5" />
+                </Button>
+              </div>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="pt-1">{content}</CardContent>
+      </Card>
+    );
+  };
+
+  /** Widgets available in the catalog that are not currently shown. */
+  const catalog = (Object.keys(WIDGET_META) as WidgetKey[]).filter(
+    (key) => !visibleWidgets.includes(key)
+  );
+
+  return (
+    <div className="font-body">
+      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl">📊</span>
+          <h2 className="text-2xl font-heading text-magy-lime-text">{t('dashboard.title')}</h2>
+        </div>
+        <div className="flex items-center gap-2">
+          {editMode && catalog.length > 0 && (
+            <select
+              value=""
+              onChange={(e) => {
+                if (e.target.value) toggleWidget(e.target.value as WidgetKey);
+              }}
+              className="bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+              aria-label={t('dashboard.edit.add')}
+            >
+              <option value="">{t('dashboard.edit.add')}…</option>
+              {catalog.map((key) => (
+                <option key={key} value={key}>
+                  {t(WIDGET_META[key].labelKey)}
+                </option>
+              ))}
+            </select>
+          )}
+          <Button
+            onClick={() => setEditMode(!editMode)}
+            variant={editMode ? 'default' : 'ghost'}
+            size="sm"
+            className={editMode ? 'bg-magy-violet-primary! text-magy-dark-bg! font-bold' : 'text-magy-muted hover:text-magy-lime-text'}
+          >
+            <Settings2Icon className="size-4" />
+            {editMode ? t('dashboard.edit.done') : t('dashboard.edit.title')}
+          </Button>
+        </div>
+      </div>
+
+      {guidedMode && !tipDismissed && (
+        <GuidedTip messageKey="dashboard.tip" onDismiss={() => setTipDismissed(true)} />
+      )}
+
+      {visibleWidgets.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+          <PlusIcon className="size-10 text-magy-violet-primary" />
+          <p className="text-magy-muted">{t('dashboard.empty')}</p>
+          <Button
+            onClick={() => setEditMode(true)}
+            className="bg-magy-lime-primary! text-magy-dark-bg! font-bold"
+          >
+            {t('dashboard.edit.title')}
+          </Button>
+        </div>
+      ) : (
+        <Masonry wide={visibleWidgets.map((key) => widths[key])}>
+          {visibleWidgets.map((key) => renderWidget(key))}
+        </Masonry>
+      )}
+    </div>
+  );
+};

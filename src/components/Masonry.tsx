@@ -8,27 +8,35 @@ interface MasonryProps {
   twoColBreakpoint?: number;
   /** Viewport width from which 3 columns are used. */
   threeColBreakpoint?: number;
+  /**
+   * Parallel to children: `true` makes that item span the full width as its
+   * own row (like a banner). Everything else packs into the shortest column.
+   */
+  wide?: boolean[];
   className?: string;
 }
 
 /**
  * Pinterest-style masonry grid. Every card goes into the column that is
  * currently the shortest, so cards of different heights pack without gaps.
+ * Items marked `wide` break the columns and take a full-width row instead.
  *
  * Column count follows the viewport (1 → 2 → 3 columns). Heights are
  * measured with `useLayoutEffect` (before paint, so there is no flicker)
  * and re-measured on any container resize.
  *
- * Use in any module: `<Masonry maxColumns={2}>...</Masonry>`.
+ * Use in any module: `<Masonry wide={[...]}>...</Masonry>`.
  */
 export const Masonry: React.FC<MasonryProps> = ({
   children,
   maxColumns = 3,
   twoColBreakpoint = 1280,
   threeColBreakpoint = 1760,
+  wide,
   className,
 }) => {
   const items = Children.toArray(children).filter(Boolean) as React.ReactElement[];
+  const isWide = (index: number) => wide?.[index] === true;
   const [columnCount, setColumnCount] = useState(1);
   const [layout, setLayout] = useState<number[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -46,35 +54,47 @@ export const Masonry: React.FC<MasonryProps> = ({
     return () => window.removeEventListener('resize', compute);
   }, [maxColumns, twoColBreakpoint, threeColBreakpoint]);
 
-  /** Send each card to the currently shortest column. */
+  /**
+   * Assigns each normal item to the shortest column, per segment. A segment is
+   * a run of normal items between wide items — wide items restart the columns,
+   * since they occupy their own row visually.
+   */
   const applyMasonry = useCallback(() => {
     const el = containerRef.current;
     if (!el || items.length === 0) return;
     const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-masonry-item]'));
     if (cards.length !== items.length) return;
     /**
-     * Cards appear in column order in the DOM, so map each measured height
-     * back to its item via the stable data-masonry-index attribute.
+     * Cards appear in DOM order, so map each measured height back to its item
+     * via the stable data-masonry-index attribute.
      */
     const heights: number[] = [];
     cards.forEach((card) => {
       heights[Number(card.dataset.masonryIndex)] = card.offsetHeight;
     });
-    const colHeights = Array(columnCount).fill(0);
-    const assignment = heights.map((height) => {
+
+    const assignment: number[] = [];
+    let colHeights: number[] = [];
+    items.forEach((_, index) => {
+      if (isWide(index)) {
+        assignment[index] = -1;
+        colHeights = [];
+        return;
+      }
+      if (colHeights.length === 0) colHeights = Array(columnCount).fill(0);
       const col = colHeights.indexOf(Math.min(...colHeights));
-      colHeights[col] += height;
-      return col;
+      colHeights[col] += heights[index] ?? 0;
+      assignment[index] = col;
     });
+
     const prev = layoutRef.current;
     const changed =
-      prev.count !== columnCount ||
-      assignment.some((col, i) => col !== prev.assignment[i]);
+      prev.count !== columnCount || assignment.some((col, i) => col !== prev.assignment[i]);
     if (changed) {
       layoutRef.current = { count: columnCount, assignment };
       setLayout(assignment);
     }
-  }, [columnCount, items.length]);
+  }, [columnCount, items, isWide]);
 
   useLayoutEffect(() => {
     applyMasonry();
@@ -90,26 +110,68 @@ export const Masonry: React.FC<MasonryProps> = ({
   }, [applyMasonry]);
 
   /**
-   * Before the first measurement (or after a column-count change), distribute
-   * round-robin so every card exists in the DOM for measuring.
+   * Before the first measurement (or after a column-count/width change),
+   * distribute round-robin so every card exists in the DOM for measuring.
+   * The stored layout must also match the CURRENT wide marks — a stale `-1`
+   * (item used to be wide) would otherwise send a normal item to column -1.
    */
   const layoutValid =
-    layout.length === items.length && layout.every((col) => col < columnCount);
-  const effective = layoutValid ? layout : items.map((_, i) => i % columnCount);
+    layout.length === items.length &&
+    layout.every((col, index) => (isWide(index) ? col === -1 : col >= 0 && col < columnCount));
+  const effective = layoutValid
+    ? layout
+    : items.map((_, i) => (isWide(i) ? -1 : i % columnCount));
+
+  /** Slices children into rows: normal runs split by wide items. */
+  const rows: React.ReactNode[] = [];
+  let buffer: { item: React.ReactElement; index: number; col: number }[] = [];
+  const flush = (keyBase: string) => {
+    if (buffer.length === 0) return;
+    const cols = Array.from({ length: columnCount }, () => [] as React.ReactElement[]);
+    buffer.forEach(({ item, col }) => cols[col].push(item));
+    rows.push(
+      <div key={keyBase} className="flex items-start gap-6 w-full">
+        {cols.map((colItems, colIndex) => (
+          <div key={colIndex} className="flex-1 min-w-0 flex flex-col gap-6">
+            {colItems.map((item) => {
+              const originalIndex = buffer.find(
+                (b) => b.col === colIndex && b.item === item
+              )!.index;
+              return (
+                <div key={item.key ?? originalIndex} data-masonry-item data-masonry-index={originalIndex}>
+                  {item}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    );
+    buffer = [];
+  };
+
+  items.forEach((item, index) => {
+    if (isWide(index)) {
+      flush(`row-${index}`);
+      rows.push(
+        <div
+          key={`wide-${index}`}
+          data-masonry-item
+          data-masonry-index={index}
+          className="w-full"
+        >
+          {item}
+        </div>
+      );
+    } else {
+      buffer.push({ item, index, col: effective[index] });
+    }
+  });
+  flush(`row-end`);
 
   return (
-    <div ref={containerRef} className={`flex items-start gap-6 ${className ?? ''}`}>
-      {Array.from({ length: columnCount }).map((_, col) => (
-        <div key={col} className="flex-1 min-w-0 flex flex-col gap-6">
-          {items.map((item, i) =>
-            effective[i] === col ? (
-              <div key={item.key ?? i} data-masonry-item data-masonry-index={i}>
-                {item}
-              </div>
-            ) : null
-          )}
-        </div>
-      ))}
+    <div ref={containerRef} className={`flex flex-col gap-6 w-full ${className ?? ''}`}>
+      {rows}
     </div>
   );
 };

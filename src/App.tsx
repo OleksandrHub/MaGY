@@ -6,6 +6,7 @@ import { useNoteStore } from './modules/notes/store/useNoteStore';
 import { AuthModule, OnboardingScreen, VerifyEmailScreen } from './modules/auth';
 import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
+import { DashboardModule } from './modules/dashboard';
 import { TasksModule } from './modules/tasks';
 import { ProjectsModule } from './modules/projects';
 import { NotesModule } from './modules/notes';
@@ -156,6 +157,8 @@ function App() {
       <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
         {activeView === 'settings' ? (
           <SettingsModule />
+        ) : activeView === 'dashboard' ? (
+          <DashboardModule onNavigate={(view) => setActiveView(view as AppView)} />
         ) : activeView === 'tasks' ? (
           <TasksModule />
         ) : activeView === 'projects' ? (
