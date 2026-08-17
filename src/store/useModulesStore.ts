@@ -18,7 +18,7 @@ const defaultModules: ModuleConfig = {
   goals: true,
   budget: true,
   analytics: true,
-  blog: false,
+  blog: true,
   community: true,
   support: true,
 };

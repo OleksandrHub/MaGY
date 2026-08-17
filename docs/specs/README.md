@@ -24,7 +24,7 @@
 | [settings-architecture.md](./settings-architecture.md) | Архітектура: Система Налаштувань (5 блоків, менеджер модулів) | 🟡 частково, модулі/бюджет часу ⏳ |
 | [module-9-budget-finance.md](./module-9-budget-finance.md) | Модуль 9: Бюджет & Фінанси (гаманці, гарячі/холодні, податки) | ⏳ очікує |
 | [module-9-tax-ledger.md](./module-9-tax-ledger.md) | Модуль 9 (продовж.): Книжка податків та Квартальний трекінг (Q1–Q4, резервування податку) + офіційна TS-схема | ⏳ очікує |
-| [module-10-blog-guides.md](./module-10-blog-guides.md) | Модуль 10: Блог & Гайди (база знань, банерна сітка) | ⏳ очікує |
+| [module-10-blog-guides.md](./module-10-blog-guides.md) | Модуль 10: Блог & Гайди (база знань, банерна сітка) | ✅ готово |
 | [module-11-community.md](./module-11-community.md) | Модуль 11: Community (пошук друзів, запити, шеринг) | ⏳ очікує |
 | [module-12-support.md](./module-12-support.md) | Модуль 12: Підтримка та Пропозиції (ідеї для модулів) | ✅ зроблено |
 | [module-13-admin-security.md](./module-13-admin-security.md) | Модуль 13: Адмін-портал та Безпека акаунта (зміна пароля, видалення акаунта, керування адмінами/банами) | ✅ реалізовано |

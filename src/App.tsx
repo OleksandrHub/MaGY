@@ -16,6 +16,7 @@ import { GoalsModule } from './modules/goals';
 import { AnalyticsModule } from './modules/analytics';
 import { BudgetModule } from './modules/budget';
 import { CommunityModule } from './modules/community';
+import { BlogModule } from './modules/blog';
 import { SupportModule } from './modules/support';
 import { AdminModule } from './modules/admin';
 import { SettingsModule } from './modules/settings';
@@ -212,6 +213,8 @@ function App() {
           <AnalyticsModule />
         ) : activeView === 'budget' ? (
           <BudgetModule />
+        ) : activeView === 'blog' ? (
+          <BlogModule />
         ) : activeView === 'community' ? (
           <CommunityModule onNavigate={(view) => setActiveView(view as AppView)} />
         ) : activeView === 'support' ? (

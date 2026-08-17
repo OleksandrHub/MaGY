@@ -689,6 +689,14 @@ export const translations: Record<Language, Record<string, string>> = {
     'support.status.DONE': 'Готово',
     'support.status.DECLINED': 'Відхилено',
 
+    // Blog & Guides (Модуль 10)
+    'blog.title': 'Блог та гайди',
+    'blog.subtitle': 'База знань: короткі гайди, як використовувати MaGY на повну',
+    'blog.all': 'Всі',
+    'blog.empty': 'Немає статей за цим фільтром',
+    'blog.back': 'Назад до статей',
+    'blog.tip': 'У блозі зібрані короткі гайди: time-blocking, декомпозиція задач, гарячі/холодні гроші та налаштування Помодоро. Відкрийте будь-яку статтю — і застосуйте пораду в модулі.',
+
     // Account & Security
     'settings.account.title': 'Акаунт та безпека',
     'settings.account.passwordHint': 'Введіть поточний пароль і новий — пароль буде змінено після перевірки.',
@@ -1493,6 +1501,14 @@ export const translations: Record<Language, Record<string, string>> = {
     'support.status.PLANNED': 'Planned',
     'support.status.DONE': 'Done',
     'support.status.DECLINED': 'Declined',
+
+    // Blog & Guides (Module 10)
+    'blog.title': 'Blog & Guides',
+    'blog.subtitle': 'Knowledge base: short guides on getting the most out of MaGY',
+    'blog.all': 'All',
+    'blog.empty': 'No articles match this filter',
+    'blog.back': 'Back to articles',
+    'blog.tip': 'The blog collects short guides: time-blocking, task decomposition, hot/cold money and Pomodoro tuning. Open any article and apply the advice in the module.',
 
     // Account & Security
     'settings.account.title': 'Account & Security',
