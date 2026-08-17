@@ -46,7 +46,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-magy-text truncate">
-                    {friend.displayName || t('community.noName')}
+                    {friend.username || friend.displayName || t('community.noName')}
                   </p>
                   <p className="text-[11px] text-magy-muted truncate">{friend.email}</p>
                 </div>

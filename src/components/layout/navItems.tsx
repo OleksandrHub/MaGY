@@ -11,6 +11,7 @@ import {
   BarChart3,
   BookOpen,
   Users,
+  ShieldCheck,
   Settings as SettingsIcon,
 } from 'lucide-react';
 import type { AppView } from '../../App';
@@ -20,6 +21,8 @@ export interface NavItem {
   view: AppView;
   /** Module config key; undefined for Settings, which is always available. */
   moduleKey?: ModuleKey;
+  /** Only shown to users with admin rights (admin portal). */
+  adminOnly?: boolean;
   labelKey: string;
   icon: React.ReactNode;
 }
@@ -38,4 +41,5 @@ export const NAV_ITEMS: NavItem[] = [
   { view: 'blog', moduleKey: 'blog', labelKey: 'modules.blog', icon: <BookOpen size={18} /> },
   { view: 'community', moduleKey: 'community', labelKey: 'modules.community', icon: <Users size={18} /> },
   { view: 'settings', labelKey: 'nav.settings', icon: <SettingsIcon size={18} /> },
+  { view: 'admin', adminOnly: true, labelKey: 'nav.admin', icon: <ShieldCheck size={18} /> },
 ];

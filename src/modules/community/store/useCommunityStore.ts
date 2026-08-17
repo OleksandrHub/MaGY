@@ -12,10 +12,11 @@ import {
   onSnapshot,
   getDocs,
   limit,
+  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { toast } from 'sonner';
-import type { FriendRequest, Share } from '@/types';
+import type { FriendRequest, Share, UserProfile } from '@/types';
 import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
 
@@ -23,7 +24,14 @@ import { useI18nStore } from '@/i18n/useI18nStore';
 export interface CommunityUser {
   uid: string;
   email: string;
+  emails?: string[];
+  username?: string;
   displayName?: string;
+  avatarEmoji?: string;
+  avatarColor?: string;
+  private?: boolean;
+  stars?: string[];
+  friendCount?: number;
 }
 
 export interface FriendRequestWithUser extends FriendRequest {
@@ -40,6 +48,8 @@ interface CommunityState {
   /** False when Firestore is unreachable/unconfigured — module shows a hint. */
   available: boolean;
   ready: boolean;
+  /** My own public profile (mirrors `users/{uid}`). */
+  profile: CommunityUser | null;
   friends: CommunityUser[];
   incoming: FriendRequestWithUser[];
   outgoing: FriendRequestWithUser[];
@@ -49,14 +59,75 @@ interface CommunityState {
   searching: boolean;
   init: (user: { uid: string; email: string }, displayName?: string) => void;
   reset: () => void;
-  searchUsers: (email: string) => Promise<void>;
+  searchUsers: (query: string) => Promise<void>;
   sendRequest: (toUid: string) => Promise<void>;
   respondRequest: (requestId: string, accept: boolean) => Promise<void>;
   shareEntity: (entityType: 'PROJECT' | 'TASK', entityId: string, toUid: string, permission: 'VIEW' | 'EDIT') => Promise<void>;
   unshare: (shareId: string) => Promise<void>;
+  /** Updates my profile; returns false + error key when the username is taken. */
+  updateProfile: (patch: Partial<UserProfile>) => Promise<{ ok: boolean; error?: string }>;
+  addEmail: (email: string) => Promise<boolean>;
+  removeEmail: (email: string) => Promise<boolean>;
+  /** Adds/removes a uid from my stars (allows them to request me when private). */
+  toggleStar: (uid: string) => Promise<void>;
 }
 
 const t = () => useI18nStore.getState().t;
+
+/** How long a Firestore search is allowed to run before giving up (ms). */
+const SEARCH_TIMEOUT_MS = 8000;
+
+/**
+ * Resolves with the given promise's value, or rejects with a timeout error
+ * when Firestore does not respond (e.g. the API is disabled in the console).
+ */
+const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Firestore request timed out')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+
+/**
+ * Probes whether Firestore actually responds (reads a doc from a known-empty
+ * collection with a short timeout). Used to surface the "unavailable" state
+ * when the API is disabled instead of waiting indefinitely.
+ */
+const probeFirestore = async (db: Firestore): Promise<boolean> => {
+  try {
+    // Read a collection that is actually allowed by firestore.rules — the
+    // `__probe` name would be denied by default, making a working database
+    // look unavailable.
+    await withTimeout(getDocs(query(collection(db, 'users'), limit(1))), 5000);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Maps a Firestore `users/{uid}` doc into the lightweight CommunityUser shape.
+ */
+const toCommunityUser = (uid: string, data: Record<string, unknown>): CommunityUser => ({
+  uid,
+  email: (data.email as string) ?? uid,
+  emails: (data.emails as string[]) ?? [(data.email as string) ?? uid],
+  username: (data.username as string) || undefined,
+  displayName: (data.displayName as string) || undefined,
+  avatarEmoji: (data.avatarEmoji as string) || undefined,
+  avatarColor: (data.avatarColor as string) || undefined,
+  private: (data.private as boolean) ?? false,
+  stars: (data.stars as string[]) ?? [],
+  friendCount: (data.friendCount as number) ?? 0,
+});
 
 /** Reads the public profile docs for a list of uids. */
 const fetchProfiles = async (uids: string[]): Promise<Map<string, CommunityUser>> => {
@@ -68,12 +139,7 @@ const fetchProfiles = async (uids: string[]): Promise<Map<string, CommunityUser>
       try {
         const snap = await getDoc(doc(db, 'users', uid));
         if (snap.exists()) {
-          const data = snap.data() as { email?: string; displayName?: string };
-          map.set(uid, {
-            uid,
-            email: data.email ?? uid,
-            displayName: data.displayName,
-          });
+          map.set(uid, toCommunityUser(uid, snap.data() as Record<string, unknown>));
         }
       } catch {
         /* profile missing — skip */
@@ -107,6 +173,13 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
           .map((uid) => profiles.get(uid))
           .filter((p): p is CommunityUser => !!p),
       });
+      // Keep the denormalized friendCount on my profile in sync.
+      getDoc(doc(db, 'users', me)).then((snap) => {
+        const current = snap.exists() ? (snap.data().friendCount as number) ?? 0 : 0;
+        if (current !== friendUids.length) {
+          updateDoc(doc(db, 'users', me), { friendCount: friendUids.length }).catch(() => {});
+        }
+      }).catch(() => {});
     };
 
     const loadIncoming = async (requests: FriendRequest[]) => {
@@ -147,6 +220,11 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
 
     /** One listener per direction; all request docs of this user in one snapshot. */
     unsubscribers.push(
+      onSnapshot(doc(db, 'users', me), (snap) => {
+        if (snap.exists()) {
+          set({ profile: toCommunityUser(me, snap.data() as Record<string, unknown>) });
+        }
+      }),
       onSnapshot(
         query(requestsRef, where('fromUserId', '==', me)),
         (snap) => {
@@ -188,6 +266,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
   return {
     available: false,
     ready: false,
+    profile: null,
     friends: [],
     incoming: [],
     outgoing: [],
@@ -203,13 +282,38 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
         set({ available: false, ready: true });
         return;
       }
-      /** Ensure the user has a public profile so others can find them. */
-      setDoc(
-        doc(db, 'users', user.uid),
-        { email: user.email.toLowerCase(), displayName: displayName ?? '', createdAt: new Date().toISOString() },
-        { merge: true }
-      ).catch(() => set({ available: false }));
+      // Subscribe immediately so the UI renders even before Firestore answers.
       subscribe(user);
+      void probeFirestore(db).then((ok) => set({ available: ok }));
+      // Profile bootstrap (merge, never clobbers existing fields) — best-effort.
+      void (async () => {
+        try {
+          const myRef = doc(db, 'users', user.uid);
+          const mySnap = await withTimeout(getDoc(myRef), 6000);
+          const existing = mySnap.exists() ? (mySnap.data() as Partial<UserProfile>) : null;
+          const base: Partial<UserProfile> = {
+            email: user.email.toLowerCase(),
+            emails: existing?.emails?.length
+              ? existing.emails
+              : Array.from(new Set([user.email.toLowerCase(), ...(existing?.email ? [existing.email] : [])])),
+            displayName: existing?.displayName ?? displayName ?? '',
+            avatarEmoji: existing?.avatarEmoji ?? '🙂',
+            avatarColor: existing?.avatarColor ?? 'violet',
+            private: existing?.private ?? false,
+            stars: existing?.stars ?? [],
+            friendCount: existing?.friendCount ?? 0,
+          };
+          // Claim a username from the settings name when the profile is fresh.
+          if (!existing?.username) {
+            base.username = (displayName ?? user.email.split('@')[0]).trim() || user.email.split('@')[0];
+          } else {
+            base.username = existing.username;
+          }
+          await setDoc(myRef, base, { merge: true });
+        } catch {
+          set({ available: false });
+        }
+      })();
     },
 
     reset: () => {
@@ -218,6 +322,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
       set({
         available: false,
         ready: false,
+        profile: null,
         friends: [],
         incoming: [],
         outgoing: [],
@@ -227,25 +332,34 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
       });
     },
 
-    searchUsers: async (email) => {
+    searchUsers: async (search) => {
       const db = getFirestoreDb();
-      if (!db || !email.trim()) {
+      const q = search.trim();
+      if (!db || !q) {
         set({ searchResults: [] });
         return;
       }
       set({ searching: true });
       try {
-        const snap = await getDocs(
-          query(collection(db, 'users'), where('email', '==', email.trim().toLowerCase()), limit(10))
+        /** Guard against a disabled/unreachable Firestore API hanging forever. */
+        const [byEmail, byUsername] = await withTimeout(
+          Promise.all([
+            getDocs(query(collection(db, 'users'), where('emails', 'array-contains', q.toLowerCase()), limit(10))),
+            getDocs(query(collection(db, 'users'), where('username', '==', q), limit(10))),
+          ]),
+          SEARCH_TIMEOUT_MS
         );
         const currentUid = useAuthUidRef.current;
         const friendUids = new Set(get().friends.map((f) => f.uid));
-        const results: CommunityUser[] = snap.docs
-          .filter((d) => d.id !== currentUid && !friendUids.has(d.id))
-          .map((d) => {
-            const data = d.data() as { email?: string; displayName?: string };
-            return { uid: d.id, email: data.email ?? email, displayName: data.displayName };
-          });
+        const seen = new Set<string>();
+        const results: CommunityUser[] = [];
+        for (const snap of [byEmail, byUsername]) {
+          for (const d of snap.docs) {
+            if (seen.has(d.id) || d.id === currentUid || friendUids.has(d.id)) continue;
+            seen.add(d.id);
+            results.push(toCommunityUser(d.id, d.data() as Record<string, unknown>));
+          }
+        }
         set({ searchResults: results });
       } catch {
         set({ searchResults: [], available: false });
@@ -258,6 +372,13 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
       const db = getFirestoreDb();
       if (!db) return;
       try {
+        // Private accounts only accept requests from users they have starred.
+        const targetSnap = await getDoc(doc(db, 'users', toUid));
+        const target = targetSnap.exists() ? (targetSnap.data() as Partial<UserProfile>) : null;
+        if (target?.private && !(target.stars ?? []).includes(useAuthUidRef.current)) {
+          toast.error(t()('community.privateBlocked'));
+          return;
+        }
         await addDoc(collection(db, 'friendRequests'), {
           fromUserId: useAuthUidRef.current,
           toUserId: toUid,
@@ -321,6 +442,92 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
       try {
         await deleteDoc(doc(db, 'shares', shareId));
         toast.success(t()('toast.shareRemoved'));
+      } catch {
+        toast.error(t()('community.error'));
+      }
+    },
+
+    updateProfile: async (patch) => {
+      const db = getFirestoreDb();
+      const uid = useAuthUidRef.current;
+      if (!db || !uid) return { ok: false };
+      try {
+        const normalized: Record<string, unknown> = { ...patch };
+        // Username changes must be unique across the whole app.
+        if (patch.username !== undefined) {
+          const name = patch.username.trim();
+          if (!name) return { ok: false, error: 'community.usernameEmpty' };
+          const clash = await getDocs(
+            query(collection(db, 'users'), where('username', '==', name), limit(2))
+          );
+          const takenByOther = clash.docs.some((d) => d.id !== uid);
+          if (takenByOther) return { ok: false, error: 'community.usernameTaken' };
+          normalized.username = name;
+        }
+        await updateDoc(doc(db, 'users', uid), normalized);
+        toast.success(t()('toast.profileSaved'));
+        return { ok: true };
+      } catch {
+        toast.error(t()('community.error'));
+        return { ok: false };
+      }
+    },
+
+    addEmail: async (email) => {
+      const db = getFirestoreDb();
+      const uid = useAuthUidRef.current;
+      const clean = email.trim().toLowerCase();
+      if (!db || !uid || !/^\S+@\S+\.\S+$/.test(clean)) return false;
+      try {
+        const mySnap = await getDoc(doc(db, 'users', uid));
+        const emails = mySnap.exists() ? ((mySnap.data().emails as string[]) ?? []) : [];
+        if (emails.includes(clean)) return true;
+        const clash = await getDocs(
+          query(collection(db, 'users'), where('emails', 'array-contains', clean), limit(1))
+        );
+        const takenByOther = clash.docs.some((d) => d.id !== uid);
+        if (takenByOther) {
+          toast.error(t()('community.emailTaken'));
+          return false;
+        }
+        await updateDoc(doc(db, 'users', uid), { emails: [...emails, clean] });
+        toast.success(t()('toast.emailAdded'));
+        return true;
+      } catch {
+        toast.error(t()('community.error'));
+        return false;
+      }
+    },
+
+    removeEmail: async (email) => {
+      const db = getFirestoreDb();
+      const uid = useAuthUidRef.current;
+      if (!db || !uid) return false;
+      try {
+        const mySnap = await getDoc(doc(db, 'users', uid));
+        const emails = mySnap.exists() ? ((mySnap.data().emails as string[]) ?? []) : [];
+        if (emails.length <= 1) {
+          toast.error(t()('community.emailLast'));
+          return false;
+        }
+        await updateDoc(doc(db, 'users', uid), { emails: emails.filter((e) => e !== email) });
+        toast.success(t()('toast.emailRemoved'));
+        return true;
+      } catch {
+        toast.error(t()('community.error'));
+        return false;
+      }
+    },
+
+    toggleStar: async (uid) => {
+      const db = getFirestoreDb();
+      const me = useAuthUidRef.current;
+      if (!db || !me || uid === me) return;
+      try {
+        const mySnap = await getDoc(doc(db, 'users', me));
+        const stars = mySnap.exists() ? ((mySnap.data().stars as string[]) ?? []) : [];
+        const next = stars.includes(uid) ? stars.filter((s) => s !== uid) : [...stars, uid];
+        await updateDoc(doc(db, 'users', me), { stars: next });
       } catch {
         toast.error(t()('community.error'));
       }

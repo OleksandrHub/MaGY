@@ -16,6 +16,7 @@ import { GoalsModule } from './modules/goals';
 import { AnalyticsModule } from './modules/analytics';
 import { BudgetModule } from './modules/budget';
 import { CommunityModule } from './modules/community';
+import { AdminModule } from './modules/admin';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
 import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
@@ -23,6 +24,7 @@ import { useGoalStore } from './modules/goals/store/useGoalStore';
 import { useBudgetStore } from './modules/budget/store/useBudgetStore';
 import { useTaxStore } from './modules/budget/store/useTaxStore';
 import { useCommunityStore } from './modules/community/store/useCommunityStore';
+import { useAdminStore } from './modules/admin/store/useAdminStore';
 import { useModuleStore } from './store/useModulesStore';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -30,7 +32,7 @@ import { Toaster } from '@/components/ui/sonner';
 import type { ModuleKey } from './types/modules';
 
 /** All navigable views: implemented modules plus placeholders for the rest. */
-export type AppView = ModuleKey | 'settings';
+export type AppView = ModuleKey | 'settings' | 'admin';
 
 /**
  * Per-accent palette applied to the "lime slot": primary/secondary (surfaces,
@@ -62,6 +64,8 @@ function App() {
   const initTax = useTaxStore((state) => state.init);
   const initCommunity = useCommunityStore((state) => state.init);
   const resetCommunity = useCommunityStore((state) => state.reset);
+  const initAdmin = useAdminStore((state) => state.init);
+  const resetAdmin = useAdminStore((state) => state.reset);
 
   useEffect(() => {
     initAuth();
@@ -77,23 +81,25 @@ function App() {
   /**
    * Community data (friends, requests, shares) lives in Firestore — start the
    * live subscriptions once the user is authenticated, and tear them down on
-   * sign-out.
+   * sign-out. The admin portal follows the same lifecycle.
    */
   useEffect(() => {
     if (authStatus === 'ready' && authUser && authUser.emailVerified) {
       const displayName = useSettingsStore.getState().userName;
       initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
+      initAdmin({ uid: authUser.uid, email: authUser.email });
     } else {
       resetCommunity();
+      resetAdmin();
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initAdmin, resetAdmin]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
    * first enabled module (or Settings when nothing is left). Adjusting state
    * during render is React-recommended for this pattern, not inside an effect.
    */
-  if (activeView !== 'settings' && !modules[activeView as ModuleKey]) {
+  if (activeView !== 'settings' && activeView !== 'admin' && !modules[activeView as ModuleKey]) {
     const fallback =
       NAV_ITEMS.find((item) => item.moduleKey && modules[item.moduleKey])?.view ?? 'settings';
     setActiveView(fallback);
@@ -202,6 +208,8 @@ function App() {
           <BudgetModule />
         ) : activeView === 'community' ? (
           <CommunityModule onNavigate={(view) => setActiveView(view as AppView)} />
+        ) : activeView === 'admin' ? (
+          <AdminModule />
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}

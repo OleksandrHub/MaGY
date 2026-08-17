@@ -147,23 +147,8 @@ const compactOldCompleted = (allTasks: Task[]): Task[] => {
   });
 };
 
-/** Demo task shown on the very first run (before any user data exists). */
-const seedTasks: Task[] = [
-  {
-    id: '1',
-    title: 'Розгорнути базі даних IndexedDB для MaGY',
-    type: 'ONE_TIME',
-    priority: 'HIGH',
-    isCompleted: false,
-    postponeCount: 0,
-    createdAt: new Date().toISOString(),
-    subtasks: [
-      { id: 's1', title: 'Створити схему повернення та збереження', isCompleted: true, order: 1 },
-      { id: 's2', title: 'Підключити Local-First Sync Engine', isCompleted: false, order: 2 },
-      { id: 's3', title: 'Протестувати роботу без мережі', isCompleted: false, order: 3 },
-    ],
-  },
-];
+/** Empty default list — no demo data on first run. */
+const seedTasks: Task[] = [];
 
 /** Normalizes a task read from storage (legacy ISO dates → YYYY-MM-DD). */
 const normalizeTask = (task: Task): Task => ({

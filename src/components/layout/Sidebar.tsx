@@ -2,6 +2,7 @@ import React from 'react';
 import { NAV_ITEMS } from './navItems';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useSettingsStore } from '../../modules/settings/store/useSettingsStore';
+import { useAdminStore } from '../../modules/admin/store/useAdminStore';
 import { useT } from '../../i18n/useI18nStore';
 import type { AppView } from '../../App';
 
@@ -13,6 +14,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const modules = useModuleStore((state) => state.modules);
   const userName = useSettingsStore((state) => state.userName);
+  const canViewAdmin = useAdminStore((state) => state.canView);
   const t = useT();
 
   return (
@@ -25,6 +27,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
             /** Settings is always available; other modules follow the config. */
             const enabled = !item.moduleKey || modules[item.moduleKey];
             if (!enabled) return null;
+            /** Admin portal is only shown to admins. */
+            if (item.adminOnly && !canViewAdmin) return null;
 
             const isActive = item.view === activeView;
 

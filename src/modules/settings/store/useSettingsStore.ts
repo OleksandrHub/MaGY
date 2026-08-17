@@ -27,6 +27,10 @@ const DEFAULT_DAY: DayCapacity = { sleepHours: 8, routineHours: 8 };
 const makeDefaultCapacity = (): Record<WeekdayKey, DayCapacity> =>
   Object.fromEntries(WEEKDAY_KEYS.map((key) => [key, { ...DEFAULT_DAY }])) as Record<WeekdayKey, DayCapacity>;
 
+/** Anonymous default profile name, e.g. "User 4829". */
+const makeDefaultUserName = (): string =>
+  `User ${Math.floor(1000 + Math.random() * 9000)}`;
+
 /** Resolves the capacity that applies to a concrete calendar date (per weekday). */
 export const capacityForDate = (
   capacity: Record<WeekdayKey, DayCapacity>,
@@ -89,7 +93,7 @@ export interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      userName: 'Олександр',
+      userName: makeDefaultUserName(),
       accentColor: 'lime',
       themeMode: 'dark',
       postponeThreshold: 2,
@@ -199,6 +203,10 @@ export const useSettingsStore = create<SettingsState>()(
        */
       migrate: (persisted) => {
         const state = persisted as Partial<SettingsState> | undefined;
+        /** Replace the old hardcoded default name with an anonymous one. */
+        if (state && (!state.userName || state.userName === 'Олександр')) {
+          state.userName = makeDefaultUserName();
+        }
         if (state && !state.timeBudgetEnabled) state.timeBudgetEnabled = true;
         const legacy = state?.dayCapacity as
           | { sleepHours?: number; routineHours?: number }

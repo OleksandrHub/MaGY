@@ -168,6 +168,29 @@ export interface FriendRequest {
   at: string;
 }
 
+/** Public profile document stored under `users/{uid}` (Firestore). */
+export interface UserProfile {
+  /** Primary email (first in the emails list). */
+  email: string;
+  /** Every email that resolves to this profile (searchable aliases). */
+  emails: string[];
+  /** Unique public handle, e.g. "OleksandrHub" — claimed by its owner. */
+  username: string;
+  /** Legacy display name (kept for backwards compatibility). */
+  displayName?: string;
+  /** Emoji shown as the avatar. */
+  avatarEmoji: string;
+  /** Avatar accent color (palette key or hex). */
+  avatarColor: string;
+  /** Private accounts only accept requests from starred users. */
+  private: boolean;
+  /** Uids whose friend requests are allowed despite a private account. */
+  stars: string[];
+  /** Denormalized friend count, maintained by the profile owner. */
+  friendCount: number;
+  createdAt: string;
+}
+
 export type SharePermission = 'VIEW' | 'EDIT';
 
 /** Sharing a project or task with a friend. */

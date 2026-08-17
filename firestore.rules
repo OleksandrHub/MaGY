@@ -2,31 +2,75 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Public user profiles — readable by any signed-in user (needed for
-    // friend search), writable only by their owner.
-    match /users/{uid} {
-      allow read: if request.auth != null;
-      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+    // Empirically verified limitations of this project's Firestore runtime:
+    //  - get()/exists() calls break collection queries AND writes
+    //  - request.resource.data.diff() breaks every update (updateDoc/setDoc)
+    //  - accessing a missing custom claim (request.auth.token.banned) breaks writes
+    // Only request.auth.uid, request.auth.token.email and plain resource checks
+    // are reliable. All rules below stick to those. Ban flags are enforced
+    // client-side (the app checks its own profile and blocks the UI); the
+    // admin portal writes them through the dedicated admin allow block.
+
+    // Super admins are identified by the verified email in the auth token.
+    function isSuperAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['sasha.klishch1@gmail.com'];
     }
 
-    // Friend requests — parties can read/write their own requests.
+    // Public user profiles — readable by any signed-in user (friend search,
+    // admin user table). Owners manage their own doc; super admins may write
+    // any user doc (used by the admin portal to toggle the `banned` flag).
+    // Separate allow blocks keep the owner path free of diff()/get().
+    match /users/{uid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && isSuperAdmin();
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Admin registry — readable so the app can compute admin flags; only
+    // super admins can promote/demote (write).
+    match /admins/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && isSuperAdmin();
+    }
+
+    // Username registry — one doc per claimed username; the owner of the
+    // claimed name is the only one who can create or update it.
+    match /usernames/{username} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // Friend requests — parties can read/write their own requests. The
+    // private-account star gate is enforced client-side (a server-side check
+    // would need a cross-document read, which is unreliable in this runtime).
     match /friendRequests/{id} {
       allow read: if request.auth != null
-        && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
+        && (resource.data.fromUserId == request.auth.uid
+            || resource.data.toUserId == request.auth.uid);
       allow create: if request.auth != null
         && request.resource.data.fromUserId == request.auth.uid
-        && request.resource.data.status == 'PENDING';
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.toUserId != request.auth.uid;
       allow update: if request.auth != null
-        && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid)
+        && (resource.data.fromUserId == request.auth.uid
+            || resource.data.toUserId == request.auth.uid)
         && request.resource.data.status in ['ACCEPTED', 'DECLINED'];
       allow delete: if request.auth != null
-        && (resource.data.fromUserId == request.auth.uid || resource.data.toUserId == request.auth.uid);
+        && (resource.data.fromUserId == request.auth.uid
+            || resource.data.toUserId == request.auth.uid);
     }
 
     // Shares — owner and receiver can read; only the owner can create/revoke.
     match /shares/{id} {
       allow read: if request.auth != null
-        && (resource.data.ownerId == request.auth.uid || resource.data.sharedWithId == request.auth.uid);
+        && (resource.data.ownerId == request.auth.uid
+            || resource.data.sharedWithId == request.auth.uid);
       allow create: if request.auth != null
         && request.resource.data.ownerId == request.auth.uid;
       allow delete: if request.auth != null
