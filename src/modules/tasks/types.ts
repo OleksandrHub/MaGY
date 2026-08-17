@@ -66,6 +66,10 @@ export interface Task {
   actualMinutes?: number;
   /** Time-spent history (filled in by the Pomodoro timer). */
   timeLog?: TimeLogEntry[];
+  /** Assigned user (team collaboration) — uid of the assignee. */
+  assigneeUid?: string;
+  /** Denormalized display name of the assignee (for offline/local rendering). */
+  assigneeName?: string;
   isCompleted: boolean;
   subtasks: Subtask[];
   postponeCount: number;

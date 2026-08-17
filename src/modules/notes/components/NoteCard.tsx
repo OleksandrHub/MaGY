@@ -6,9 +6,10 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
 import { renderMarkdown } from '../markdown';
 import { Button } from '@/components/ui/button';
-import { PinIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { PinIcon, PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
 import { NoteModal } from './NoteModal';
 import { NOTE_COLOR_CLASSES } from '../noteColors';
+import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
 
 interface NoteCardProps {
   note: Note;
@@ -24,6 +25,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [focusContent, setFocusContent] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const html = note.contentMd ? renderMarkdown(note.contentMd) : '';
 
@@ -70,6 +72,19 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
           </h3>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShareOpen(true);
+            }}
+            aria-label={t('notes.shareAria')}
+            title={t('notes.shareAria')}
+            className="text-magy-muted hover:text-magy-violet-text"
+          >
+            <Share2Icon className="size-4" />
+          </Button>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -133,6 +148,15 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
         open={modalOpen}
         onOpenChange={setModalOpen}
         focusContent={focusContent}
+      />
+      <ShareEntityDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        entityType="NOTE"
+        entityId={note.id}
+        entityTitle={note.title || note.contentMd.slice(0, 60)}
+        entityEmoji={note.color === 'default' ? '📝' : '🎨'}
+        entityContent={note.contentMd}
       />
     </article>
   );

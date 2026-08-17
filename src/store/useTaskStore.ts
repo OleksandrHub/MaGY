@@ -201,7 +201,20 @@ interface TaskState {
   dismissDecomposeHint: (taskId: string) => void;
   updateTask: (
     taskId: string,
-    updates: Partial<Pick<Task, 'title' | 'subtasks' | 'dueDate' | 'habitRule' | 'projectId' | 'estimatedMinutes' | 'scheduledTime'>>
+    updates: Partial<
+      Pick<
+        Task,
+        | 'title'
+        | 'subtasks'
+        | 'dueDate'
+        | 'habitRule'
+        | 'projectId'
+        | 'estimatedMinutes'
+        | 'scheduledTime'
+        | 'assigneeUid'
+        | 'assigneeName'
+      >
+    >
   ) => void;
   /** Removes the project binding from all its tasks (used when a project is deleted). */
   unlinkProject: (projectId: string) => void;

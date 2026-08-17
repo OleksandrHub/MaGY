@@ -16,7 +16,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { toast } from 'sonner';
-import type { FriendRequest, Share, UserProfile } from '@/types';
+import type { FriendRequest, Share, ShareEntityType, UserProfile } from '@/types';
 import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
 
@@ -62,7 +62,13 @@ interface CommunityState {
   searchUsers: (query: string) => Promise<void>;
   sendRequest: (toUid: string) => Promise<void>;
   respondRequest: (requestId: string, accept: boolean) => Promise<void>;
-  shareEntity: (entityType: 'PROJECT' | 'TASK', entityId: string, toUid: string, permission: 'VIEW' | 'EDIT') => Promise<void>;
+  shareEntity: (
+    entityType: ShareEntityType,
+    entityId: string,
+    toUid: string,
+    permission: 'VIEW' | 'EDIT',
+    snapshot?: { title: string; emoji?: string; content?: string }
+  ) => Promise<void>;
   unshare: (shareId: string) => Promise<void>;
   /** Updates my profile; returns false + error key when the username is taken. */
   updateProfile: (patch: Partial<UserProfile>) => Promise<{ ok: boolean; error?: string }>;
@@ -278,6 +284,9 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
     init: (user, displayName) => {
       get().reset();
       const db = getFirestoreDb();
+      // Always keep the uid ref in sync — share buttons live in other modules
+      // (tasks, notes, goals) and rely on it being set after init.
+      useAuthUidRef.current = user?.uid ?? '';
       if (!db || !user.uid) {
         set({ available: false, ready: true });
         return;
@@ -405,7 +414,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
       }
     },
 
-    shareEntity: async (entityType, entityId, toUid, permission) => {
+    shareEntity: async (entityType, entityId, toUid, permission, snapshot) => {
       const db = getFirestoreDb();
       if (!db) return;
       try {
@@ -422,14 +431,19 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
           toast.info(t()('toast.shareExists'));
           return;
         }
-        await addDoc(collection(db, 'shares'), {
+        /** Firestore rejects undefined field values — strip them before writing. */
+        const payload: Record<string, unknown> = {
           ownerId: useAuthUidRef.current,
           sharedWithId: toUid,
           entityType,
           entityId,
           permission,
+          entityTitle: snapshot?.title ?? '',
           at: new Date().toISOString(),
-        });
+        };
+        if (snapshot?.emoji) payload.entityEmoji = snapshot.emoji;
+        if (snapshot?.content) payload.entityContent = snapshot.content;
+        await addDoc(collection(db, 'shares'), payload);
         toast.success(t()('toast.shareSent'));
       } catch {
         toast.error(t()('community.error'));

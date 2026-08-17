@@ -1,0 +1,460 @@
+import { create } from 'zustand';
+import { toast } from 'sonner';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+  limit,
+  addDoc,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { getFirestoreDb } from '@/lib/firestore';
+import { useI18nStore } from '@/i18n/useI18nStore';
+import type { TeamProject, TeamRole, ActivityEntry } from '@/types';
+import type { Task } from '@/modules/tasks/types';
+import type { Project } from '@/modules/projects/types';
+import type { CommunityUser } from '@/modules/community/store/useCommunityStore';
+import { db as dexie } from '@/lib/db';
+import { useTaskStore } from '@/store/useTaskStore';
+
+/** Member row stored inside a teamProjects doc (denormalized for the UI). */
+export interface TeamMember {
+  uid: string;
+  role: TeamRole;
+  email: string;
+  displayName: string;
+  avatarEmoji: string;
+  avatarColor: string;
+  joinedAt: string;
+}
+
+/** A shared project with its members (joined from the Firestore doc). */
+export interface SharedProject extends TeamProject {
+  members: TeamMember[];
+}
+
+interface TeamState {
+  available: boolean;
+  ready: boolean;
+  /** Projects I own or am a member of. */
+  sharedProjects: SharedProject[];
+  /** Activity feed of the currently open project (live). */
+  activity: ActivityEntry[];
+  /** Mirrored tasks of the currently open shared project (live). */
+  mirrorTasks: Task[];
+  publishing: boolean;
+  init: (user: { uid: string }) => void;
+  reset: () => void;
+  /** Owner shares a project: creates/updates the teamProjects doc. */
+  shareProject: (
+    project: Project,
+    friends: { user: CommunityUser; role: Exclude<TeamRole, 'OWNER'> }[]
+  ) => Promise<void>;
+  /** Owner changes a member's role or removes them. */
+  updateMember: (projectId: string, uid: string, role: TeamRole | null) => Promise<void>;
+  /** Owner removes a member (role = null). */
+  removeMember: (projectId: string, uid: string) => Promise<void>;
+  /** Owner stops sharing: deletes the teamProjects doc + its tasks/activity. */
+  unshare: (projectId: string) => Promise<void>;
+  /** Owner pushes the local task list into the team mirror. */
+  publishTasks: (projectId: string, tasks: Task[]) => Promise<void>;
+  /** Any editor toggles a mirrored task (writes to the Firestore mirror). */
+  toggleMirrorTask: (projectId: string, taskId: string) => Promise<void>;
+  /** Owner merges member-side mirror changes back into local Dexie. */
+  pullMirrorChanges: (projectId: string) => Promise<void>;
+  /** Opens live subscriptions (activity + mirror tasks) for a project. */
+  subscribeProject: (projectId: string) => void;
+  /** Tears down the per-project subscriptions. */
+  unsubscribeProject: () => void;
+  /** Appends an activity entry (any member of the project). */
+  logActivity: (
+    projectId: string,
+    entry: Pick<ActivityEntry, 'action' | 'entityName'>,
+    actor?: { uid: string; name: string; emoji: string }
+  ) => Promise<void>;
+}
+
+const t = () => useI18nStore.getState().t;
+
+/**
+ * Firestore rejects `undefined` field values, but most entity fields are
+ * optional (dueDate, description, habitRule, ...). Strips undefined keys
+ * (recursively) so writes never fail with "Unsupported field value".
+ */
+const sanitize = <T,>(value: T): T => {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitize(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      if (item !== undefined) out[key] = sanitize(item);
+    }
+    return out as T;
+  }
+  return value;
+};
+
+/** Builds a TeamMember row from a friend profile + role. */
+const toMember = (
+  user: CommunityUser,
+  role: TeamRole,
+  joinedAt: string
+): TeamMember => ({
+  uid: user.uid,
+  role,
+  email: user.email,
+  displayName: user.displayName || user.username || user.email.split('@')[0],
+  avatarEmoji: user.avatarEmoji || '🙂',
+  avatarColor: user.avatarColor || 'violet',
+  joinedAt,
+});
+
+export const useTeamStore = create<TeamState>((set, get) => {
+  let projectUnsubs: Unsubscribe[] = [];
+
+  /** Live listeners for the currently open shared project. */
+  const subscribe = (projectId: string) => {
+    get().unsubscribeProject();
+    const fdb = getFirestoreDb();
+    if (!fdb) return;
+
+    const myUid = useTeamUidRef.current;
+    projectUnsubs.push(
+      /** Rules require the query to match the rule: array-contains on memberUids. */
+      onSnapshot(
+        query(
+          collection(fdb, 'activity'),
+          where('memberUids', 'array-contains', myUid),
+          orderBy('at', 'desc'),
+          limit(100)
+        ),
+        (snap) => {
+          const activity = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }) as ActivityEntry)
+            .filter((entry) => entry.projectId === projectId);
+          set({ activity });
+        },
+        () => set({ available: false })
+      ),
+      onSnapshot(
+        query(
+          collection(fdb, 'teamProjects', projectId, 'tasks'),
+          where('memberUids', 'array-contains', myUid)
+        ),
+        (snap) => {
+          const mirrorTasks = snap.docs.map(
+            (d) => ({ id: d.id, ...d.data() }) as Task
+          );
+          set({ mirrorTasks });
+        },
+        () => set({ available: false })
+      )
+    );
+  };
+
+  return {
+    available: false,
+    ready: false,
+    sharedProjects: [],
+    activity: [],
+    mirrorTasks: [],
+    publishing: false,
+
+    init: (user) => {
+      get().reset();
+      const fdb = getFirestoreDb();
+      if (!fdb || !user.uid) {
+        set({ available: false, ready: true });
+        return;
+      }
+      // Projects I own OR am a member of — one query via memberUids.
+      onSnapshot(
+        query(collection(fdb, 'teamProjects'), where('memberUids', 'array-contains', user.uid)),
+        (snap) => {
+          const sharedProjects: SharedProject[] = snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              ownerId: (data.ownerId as string) ?? '',
+              name: (data.name as string) ?? '',
+              emoji: (data.emoji as string) ?? '📁',
+              color: (data.color as string) ?? 'violet',
+              deadline: data.deadline as string | undefined,
+              memberUids: (data.memberUids as string[]) ?? [],
+              roles: (data.roles as Record<string, TeamRole>) ?? {},
+              updatedAt: (data.updatedAt as string) ?? '',
+              members: (data.members as TeamMember[]) ?? [],
+            };
+          });
+          set({ sharedProjects, available: true, ready: true });
+        },
+        () => set({ available: false, ready: true })
+      );
+    },
+
+    reset: () => {
+      get().unsubscribeProject();
+      set({
+        available: false,
+        ready: false,
+        sharedProjects: [],
+        activity: [],
+        mirrorTasks: [],
+      });
+    },
+
+    shareProject: async (project, friends) => {
+      const fdb = getFirestoreDb();
+      const myUid = useTeamUidRef.current;
+      if (!fdb || !myUid) return;
+      try {
+        const now = new Date().toISOString();
+        const existing = get().sharedProjects.find((p) => p.id === project.id);
+        const existingMembers = existing?.members ?? [];
+        // Owner is always the first member; friends keep their role or join as MEMBER.
+        const members: TeamMember[] = [
+          existingMembers.find((m) => m.uid === myUid) ??
+            toMember(
+              { uid: myUid, email: useTeamEmailRef.current } as CommunityUser,
+              'OWNER',
+              now
+            ),
+          ...friends.map(({ user, role }) => {
+            const current = existingMembers.find((m) => m.uid === user.uid);
+            return current ?? toMember(user, role, now);
+          }),
+        ];
+        const memberUids = members.map((m) => m.uid);
+        const roles = Object.fromEntries(members.map((m) => [m.uid, m.role])) as Record<string, TeamRole>;
+        await setDoc(
+          doc(fdb, 'teamProjects', project.id),
+          sanitize({
+            ownerId: myUid,
+            name: project.name,
+            emoji: project.emoji,
+            color: project.color,
+            deadline: project.deadline,
+            members,
+            memberUids,
+            roles,
+            updatedAt: now,
+          }),
+          { merge: true }
+        );
+        // Publish the current tasks so members immediately see them.
+        void get().publishTasks(project.id, useTaskStore.getState().tasks.filter((task) => task.projectId === project.id));
+        toast.success(t()('toast.projectShared'));
+      } catch {
+        toast.error(t()('team.error'));
+      }
+    },
+
+    updateMember: async (projectId, uid, role) => {
+      const fdb = getFirestoreDb();
+      if (!fdb) return;
+      try {
+        const ref = doc(fdb, 'teamProjects', projectId);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) return;
+        const data = snap.data() as SharedProject;
+        const members = data.members.map((m) => (m.uid === uid ? { ...m, role: role ?? m.role } : m));
+        const roles = Object.fromEntries(members.map((m) => [m.uid, m.role])) as Record<string, TeamRole>;
+        await updateDoc(ref, { members, roles, updatedAt: new Date().toISOString() });
+        if (role) toast.success(t()('toast.roleUpdated'));
+      } catch {
+        toast.error(t()('team.error'));
+      }
+    },
+
+    removeMember: async (projectId, uid) => {
+      const fdb = getFirestoreDb();
+      if (!fdb) return;
+      try {
+        const ref = doc(fdb, 'teamProjects', projectId);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) return;
+        const data = snap.data() as SharedProject;
+        const members = data.members.filter((m) => m.uid !== uid);
+        const memberUids = members.map((m) => m.uid);
+        const roles = Object.fromEntries(members.map((m) => [m.uid, m.role])) as Record<string, TeamRole>;
+        await updateDoc(ref, { members, memberUids, roles, updatedAt: new Date().toISOString() });
+        toast.success(t()('toast.memberRemoved'));
+      } catch {
+        toast.error(t()('team.error'));
+      }
+    },
+
+    unshare: async (projectId) => {
+      const fdb = getFirestoreDb();
+      if (!fdb) return;
+      try {
+        // Remove mirrored tasks first (subcollection), then activity, then the doc.
+        const myUid = useTeamUidRef.current;
+        const taskSnap = await getDocs(
+          query(collection(fdb, 'teamProjects', projectId, 'tasks'), where('memberUids', 'array-contains', myUid))
+        );
+        const actSnap = await getDocs(
+          query(collection(fdb, 'activity'), where('memberUids', 'array-contains', myUid))
+        );
+        // Filter to this project's activity only (the query is per-member).
+        const projectAct = actSnap.docs.filter((d) => d.data().projectId === projectId);
+        await Promise.all([
+          ...taskSnap.docs.map((d) => deleteDoc(d.ref)),
+          ...projectAct.map((d) => deleteDoc(d.ref)),
+          deleteDoc(doc(fdb, 'teamProjects', projectId)),
+        ]);
+        toast.success(t()('toast.projectUnshared'));
+      } catch {
+        toast.error(t()('team.error'));
+      }
+    },
+
+    publishTasks: async (projectId, tasks) => {
+      const fdb = getFirestoreDb();
+      const myUid = useTeamUidRef.current;
+      if (!fdb || !myUid) return;
+      const project = get().sharedProjects.find((p) => p.id === projectId);
+      if (!project) return;
+      const editors = project.members
+        .filter((m) => m.role === 'OWNER' || m.role === 'MEMBER')
+        .map((m) => m.uid);
+      set({ publishing: true });
+      try {
+        const tasksCol = collection(fdb, 'teamProjects', projectId, 'tasks');
+        const writes = tasks.map((task) =>
+          setDoc(
+            doc(tasksCol, task.id),
+            sanitize({
+              ...task,
+              projectId,
+              ownerId: project.ownerId,
+              memberUids: project.memberUids,
+              editorUids: editors,
+            }),
+            { merge: true }
+          )
+        );
+        await Promise.all(writes);
+      } catch {
+        toast.error(t()('team.error'));
+      } finally {
+        set({ publishing: false });
+      }
+    },
+
+    toggleMirrorTask: async (projectId, taskId) => {
+      const fdb = getFirestoreDb();
+      const myUid = useTeamUidRef.current;
+      if (!fdb || !myUid) return;
+      const task = get().mirrorTasks.find((task) => task.id === taskId);
+      if (!task) return;
+      try {
+        const next = !task.isCompleted;
+        await updateDoc(doc(fdb, 'teamProjects', projectId, 'tasks', taskId), {
+          isCompleted: next,
+          completedAt: next ? new Date().toISOString().slice(0, 10) : null,
+        });
+        if (next) {
+          void get().logActivity(projectId, {
+            action: 'TASK_COMPLETED',
+            entityName: task.title,
+          });
+        }
+      } catch {
+        toast.error(t()('team.error'));
+      }
+    },
+
+    pullMirrorChanges: async (projectId) => {
+      const fdb = getFirestoreDb();
+      if (!fdb) return;
+      try {
+        const myUid = useTeamUidRef.current;
+        const snap = await getDocs(
+          query(collection(fdb, 'teamProjects', projectId, 'tasks'), where('memberUids', 'array-contains', myUid))
+        );
+        const remote = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Task);
+        if (remote.length === 0) return;
+        const local = useTaskStore.getState().tasks;
+        let changed = false;
+        const merged = local.map((task) => {
+          const other = remote.find((r) => r.id === task.id);
+          if (!other) return task;
+          // Member completed a task — carry that back into the owner's local copy.
+          if (other.isCompleted && !task.isCompleted) {
+            changed = true;
+            return {
+              ...task,
+              isCompleted: true,
+              completedAt: other.completedAt ?? task.completedAt,
+              status: task.type === 'ONE_TIME' ? 'COMPLETED' : task.status,
+            };
+          }
+          // Assignee/name changes made by members propagate too.
+          if (
+            other.assigneeUid !== task.assigneeUid ||
+            other.assigneeName !== task.assigneeName
+          ) {
+            changed = true;
+            return {
+              ...task,
+              assigneeUid: other.assigneeUid,
+              assigneeName: other.assigneeName,
+            };
+          }
+          return task;
+        });
+        if (changed) {
+          useTaskStore.setState({ tasks: merged });
+          void dexie.tasks.bulkPut(merged);
+        }
+      } catch {
+        /* pull is best-effort */
+      }
+    },
+
+    subscribeProject: (projectId) => subscribe(projectId),
+
+    unsubscribeProject: () => {
+      projectUnsubs.forEach((u) => u());
+      projectUnsubs = [];
+      set({ activity: [], mirrorTasks: [] });
+    },
+
+    logActivity: async (projectId, entry, actor) => {
+      const fdb = getFirestoreDb();
+      const myUid = useTeamUidRef.current;
+      const project = get().sharedProjects.find((p) => p.id === projectId);
+      if (!fdb || !myUid || !project) return;
+      try {
+        await addDoc(collection(fdb, 'activity'), {
+          projectId,
+          actorUid: actor?.uid ?? myUid,
+          actorName: actor?.name ?? useTeamNameRef.current,
+          actorEmoji: actor?.emoji ?? useTeamEmojiRef.current,
+          action: entry.action,
+          entityName: entry.entityName,
+          at: new Date().toISOString(),
+          memberUids: project.memberUids,
+        });
+      } catch {
+        /* activity logging is best-effort */
+      }
+    },
+  };
+});
+
+/** Holds the current user's uid/name without importing the auth store (avoids cycles). */
+export const useTeamUidRef = { current: '' };
+export const useTeamEmailRef = { current: '' };
+export const useTeamNameRef = { current: '' };
+export const useTeamEmojiRef = { current: '🙂' };

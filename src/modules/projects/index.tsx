@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Project } from './types';
 import { PROJECT_COLOR_HEX, useProjectStore } from './store/useProjectStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { useTeamStore } from '@/modules/team/store/useTeamStore';
+import { TeamPanel } from '@/modules/team/components/TeamPanel';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { Masonry } from '@/components/Masonry';
@@ -13,7 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
 import { ShareDialog } from './components/ShareDialog';
 import { TaskCard } from '@/modules/tasks/components/TaskCard';
-import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon, Share2Icon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { projectProgress } from '@/lib/progress';
 
@@ -24,6 +27,11 @@ export const ProjectsModule: React.FC = () => {
   const deleteProject = useProjectStore((state) => state.deleteProject);
   const tasks = useTaskStore((state) => state.tasks);
   const guidedMode = useSettingsStore((state) => state.guidedMode);
+  const authUser = useAuthStore((state) => state.user);
+  const sharedProjects = useTeamStore((state) => state.sharedProjects);
+  const publishTasks = useTeamStore((state) => state.publishTasks);
+  const pullMirrorChanges = useTeamStore((state) => state.pullMirrorChanges);
+  const logActivity = useTeamStore((state) => state.logActivity);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>(undefined);
   const [tipDismissed, setTipDismissed] = useState(false);
@@ -44,6 +52,8 @@ export const ProjectsModule: React.FC = () => {
     const progress = projectProgress(projectTasks);
     const isOverdue = project.deadline ? project.deadline < todayDateString() : false;
     const hex = PROJECT_COLOR_HEX[project.color];
+    const isShared = sharedProjects.some((p) => p.id === project.id);
+    const myRole = sharedProjects.find((p) => p.id === project.id)?.roles[authUser?.uid ?? ''];
 
     return (
       <Card
@@ -120,6 +130,16 @@ export const ProjectsModule: React.FC = () => {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            {isShared && (
+              <Badge
+                className="bg-magy-violet-primary! text-magy-dark-bg! font-bold"
+                title={t('team.sharedBadgeTitle', { role: myRole ? t(`team.role.${myRole.toLowerCase()}`) : '' })}
+              >
+                <UsersIcon className="size-3 inline mr-1" />
+                {t('team.shared')}
+                {myRole && myRole !== 'OWNER' && ` · ${t(`team.role.${myRole.toLowerCase()}`)}`}
+              </Badge>
+            )}
             {project.isArchived && (
               <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
                 {t('projects.archived')}
@@ -163,6 +183,44 @@ export const ProjectsModule: React.FC = () => {
 
   /** Detail view: tasks belonging to the selected project, manageable inline. */
   const selected = projects.find((p) => p.id === selectedId) ?? null;
+  /** A shared project I'm a member of but don't have locally (owner's device). */
+  const selectedShared = !selected
+    ? sharedProjects.find((p) => p.id === selectedId) ?? null
+    : null;
+  const selectedIsShared = selected ? sharedProjects.some((p) => p.id === selected.id) : false;
+  const selectedIsOwner =
+    !!selected && sharedProjects.find((p) => p.id === selected.id)?.ownerId === authUser?.uid;
+
+  /**
+   * Team sync for the owner: when a shared project's detail is open, publish
+   * the local tasks to the team mirror and pull member-side changes back.
+   * Re-publishes whenever the task list changes while the view is open.
+   */
+  useEffect(() => {
+    if (!selected || !selectedIsShared || !selectedIsOwner) return;
+    void pullMirrorChanges(selected.id);
+    /** Track which tasks were just completed so the owner's work lands in the feed. */
+    let previous = new Map(useTaskStore.getState().tasks.map((task) => [task.id, task]));
+    const publish = () => {
+      const current = useTaskStore.getState().tasks;
+      const projectTasks = current.filter((task) => task.projectId === selected.id);
+      void publishTasks(selected.id, projectTasks);
+      // Log owner-side completions (member toggles are logged by the team store).
+      current.forEach((task) => {
+        const before = previous.get(task.id);
+        if (task.isCompleted && before && !before.isCompleted && task.projectId === selected.id) {
+          void logActivity(selected.id, { action: 'TASK_COMPLETED', entityName: task.title });
+        }
+      });
+      previous = new Map(current.map((task) => [task.id, task]));
+    };
+    publish();
+    const unsub = useTaskStore.subscribe((state, prev) => {
+      if (state.tasks !== prev.tasks) publish();
+    });
+    return () => unsub();
+  }, [selected?.id, selectedIsShared, selectedIsOwner, publishTasks, pullMirrorChanges, logActivity]);
+
   if (selected) {
     /** Sort by due date (undated last), completed tasks at the bottom. */
     const projectTasks = tasks
@@ -200,6 +258,38 @@ export const ProjectsModule: React.FC = () => {
         ) : (
           <Masonry>{projectTasks.map((task) => <TaskCard key={task.id} task={task} />)}</Masonry>
         )}
+
+        {selectedIsShared && <div className="mt-6"><TeamPanel projectId={selected.id} /></div>}
+      </div>
+    );
+  }
+
+  /** Remote shared project (member view): no local tasks — show team data. */
+  if (selectedShared) {
+    return (
+      <div className="font-body">
+        <button
+          type="button"
+          onClick={() => setSelectedId(null)}
+          className="mb-4 flex items-center gap-1 text-sm text-magy-muted hover:text-magy-lime-text cursor-pointer"
+        >
+          <ArrowLeftIcon className="size-4" />
+          {t('projects.back')}
+        </button>
+
+        <div className="flex items-center gap-3 mb-6">
+          <span className="text-3xl">{selectedShared.emoji}</span>
+          <div>
+            <h2 className="text-2xl font-heading text-magy-lime-text break-words">
+              {selectedShared.name}
+            </h2>
+            <p className="text-xs text-magy-muted">
+              {t('team.sharedByOwner')} · {selectedShared.members.length} {t('team.membersTitle').toLowerCase()}
+            </p>
+          </div>
+        </div>
+
+        <TeamPanel projectId={selectedShared.id} />
       </div>
     );
   }
@@ -223,6 +313,50 @@ export const ProjectsModule: React.FC = () => {
       {guidedMode && !tipDismissed && (
         <GuidedTip messageKey="projects.tip" onDismiss={() => setTipDismissed(true)} />
       )}
+
+      {/* Shared with me: projects from other owners' devices (no local copy). */}
+      {(() => {
+        const remote = sharedProjects.filter(
+          (p) => p.ownerId !== authUser?.uid && !projects.some((local) => local.id === p.id)
+        );
+        if (remote.length === 0) return null;
+        return (
+          <div className="mb-6">
+            <h3 className="text-lg font-heading text-magy-violet-text mb-3">
+              {t('team.sharedWithMe')}
+            </h3>
+            <Masonry>
+              {remote.map((shared) => (
+                <Card
+                  key={shared.id}
+                  onClick={() => setSelectedId(shared.id)}
+                  className="bg-magy-surface border-magy-border text-magy-text shadow-md overflow-hidden cursor-pointer hover:border-magy-violet-primary/60 transition-colors"
+                >
+                  <div className="h-1.5" style={{ backgroundColor: PROJECT_COLOR_HEX[shared.color as keyof typeof PROJECT_COLOR_HEX] ?? '#BF7CE8' }} />
+                  <CardContent className="p-6 flex flex-col gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-2xl shrink-0">{shared.emoji}</span>
+                      <div className="min-w-0">
+                        <h3 className="font-heading text-base text-magy-text break-words">{shared.name}</h3>
+                        <p className="text-[11px] text-magy-muted">
+                          {t('team.membersCount', { n: shared.members.length })}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] text-magy-muted">
+                      <UsersIcon className="size-3" />
+                      {shared.members
+                        .filter((m) => m.uid !== shared.ownerId)
+                        .map((m) => m.avatarEmoji)
+                        .join(' ')}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </Masonry>
+          </div>
+        );
+      })()}
 
       {active.length === 0 && archived.length === 0 ? (
         <p className="text-magy-muted">{t('projects.noProjects')}</p>

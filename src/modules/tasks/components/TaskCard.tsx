@@ -4,6 +4,7 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useDashboardStore } from '@/modules/dashboard/store/useDashboardStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
 import { useT } from '@/i18n/useI18nStore';
 import { addDays, toDateString, todayDateString, formatShortDateString } from '../dateUtils';
 import { habitRuleLabel } from '../habitRule';
@@ -11,12 +12,13 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon, CopyIcon, SkipForwardIcon, PinIcon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon, CopyIcon, SkipForwardIcon, PinIcon, Share2Icon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { EditTaskModal } from './EditTaskModal';
 import { DeleteTaskDialog } from './DeleteTaskDialog';
 import { EventCompleteDialog } from './EventCompleteDialog';
+import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
 
 const QUICK_POSTPONE_OPTIONS: { labelKey: string; days: number }[] = [
   { labelKey: 'task.postpone.tomorrow', days: 1 },
@@ -51,10 +53,17 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
     state.projects.find((p) => p.id === task.projectId && !p.isArchived)
   );
   const t = useT();
+  const assigneeProfile = useCommunityStore((state) =>
+    task.assigneeUid
+      ? state.friends.find((f) => f.uid === task.assigneeUid) ??
+        (state.profile?.uid === task.assigneeUid ? state.profile : undefined)
+      : undefined
+  );
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [postponeOpen, setPostponeOpen] = useState(false);
   const [eventCompleteOpen, setEventCompleteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const draggedSubtaskId = useRef<string | null>(null);
 
   const today = todayDateString();
@@ -152,6 +161,16 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             <Button
               variant="ghost"
               size="icon-sm"
+              onClick={() => setShareOpen(true)}
+              aria-label={t('task.share.aria')}
+              title={t('task.share.aria')}
+              className="text-magy-muted hover:text-magy-violet-text"
+            >
+              <Share2Icon className="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={() => setEditOpen(true)}
               aria-label={t('task.edit.aria')}
               className="text-magy-muted hover:text-magy-lime-text"
@@ -215,6 +234,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
           {task.type === 'ONE_TIME' && oneTimeStatus === 'IN_PROGRESS' && (
             <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold">
               ⏳ {t('task.inProgress')}
+            </Badge>
+          )}
+          {task.assigneeName && (
+            <Badge
+              className="bg-magy-surface-2 text-magy-text border border-magy-violet-primary/40 max-w-[160px] truncate"
+              title={t('task.assigneeTitle', { name: task.assigneeName })}
+            >
+              {assigneeProfile?.avatarEmoji ?? '👤'}{' '}
+              {task.assigneeName}
             </Badge>
           )}
           <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
@@ -418,6 +446,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       <EditTaskModal task={task} open={editOpen} onOpenChange={setEditOpen} />
       <DeleteTaskDialog task={task} open={deleteOpen} onOpenChange={setDeleteOpen} />
       <EventCompleteDialog task={task} open={eventCompleteOpen} onOpenChange={setEventCompleteOpen} />
+      <ShareEntityDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        entityType="TASK"
+        entityId={task.id}
+        entityTitle={task.title}
+        entityEmoji={task.type === 'HABIT' ? '🔄' : task.type === 'EVENT_TRIGGERED' ? '🔁' : '✅'}
+        entityContent={task.description}
+      />
     </Card>
   );
 };

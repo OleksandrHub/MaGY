@@ -13,7 +13,7 @@
 | Файл | Зміст | Статус |
 |---|---|---|
 | [module-1-tasks-system.md](./module-1-tasks-system.md) | Модуль 1: Задачі та Підзадачі + Системні фічі (Навчальний режим, Імпорт/Експорт) | 🟡 більшість готово |
-| [module-2-projects-team.md](./module-2-projects-team.md) | Модуль 2: Проєкти + Командна робота + Прегляд Дашборду | 🟡 ядро готово, команда ⏳ |
+| [module-2-projects-team.md](./module-2-projects-team.md) | Модуль 2: Проєкти + Командна робота + Прегляд Дашборду | ✅ |
 | [module-3-dashboard-pomodoro.md](./module-3-dashboard-pomodoro.md) | Модуль 3: Дашборд & Сьогодні + Помодоро | 🟡 Помодоро ✅, Дашборд ⏳ |
 | [module-4-time-tracking-budget.md](./module-4-time-tracking-budget.md) | Модуль 4: Оцінка часу + Добовий бюджет та Захист від перевантаження | 🟡 оцінка часу ✅, аналітика реалістичності ⏳ |
 | [module-5-calendar.md](./module-5-calendar.md) | Модуль 5: Календар (Month / Week / Day, time-blocking, DnD) | ✅ реалізовано |

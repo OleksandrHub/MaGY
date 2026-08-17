@@ -106,5 +106,44 @@ service cloud.firestore {
       allow update: if request.auth != null && request.auth.uid == uid;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Team collaboration (module 2+): shared projects with roles. The project
+    // doc carries the denormalized memberUids/roles so reads can be gated by
+    // plain array membership (no get()/exists() — unreliable in this runtime).
+    // Only the owner may change roles/members; editors (OWNER+MEMBER) may
+    // write the mirrored tasks; activity entries are readable by members and
+    // creatable by their author.
+    match /teamProjects/{projectId} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids;
+      allow update: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+    match /teamProjects/{projectId}/tasks/{taskId} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if request.auth != null
+        && request.auth.uid in request.resource.data.editorUids
+        && request.auth.uid in request.resource.data.memberUids;
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.editorUids
+        && request.auth.uid in resource.data.memberUids;
+      allow delete: if request.auth != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+    match /activity/{activityId} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if request.auth != null
+        && request.resource.data.actorUid == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids;
+      allow delete: if request.auth != null
+        && resource.data.actorUid == request.auth.uid;
+    }
   }
 }

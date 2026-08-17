@@ -193,16 +193,70 @@ export interface UserProfile {
 
 export type SharePermission = 'VIEW' | 'EDIT';
 
-/** Sharing a project or task with a friend. */
+/** Any shareable entity type (Projects, Tasks, Notes, Goals). */
+export type ShareEntityType = 'PROJECT' | 'TASK' | 'NOTE' | 'GOAL';
+
+/**
+ * Sharing any entity (project, task, note, goal) with a friend.
+ * The denormalized `entityTitle`/`entityContent` snapshot lets the receiver
+ * preview what was shared without a cross-document read.
+ */
 export interface Share {
   id: string;
   ownerId: string;
   sharedWithId: string;
-  entityType: 'PROJECT' | 'TASK';
+  entityType: ShareEntityType;
   entityId: string;
   permission: SharePermission;
+  /** Denormalized title of the shared entity (for the receiver's preview). */
+  entityTitle: string;
+  /** Emoji of the shared entity (project icon / task type icon). */
+  entityEmoji?: string;
+  /** Denormalized content snapshot (note markdown / task description). */
+  entityContent?: string;
   /** ISO timestamp of the share. */
   at: string;
+}
+
+/* ====================================================================
+ * Team Collaboration (Module 2+) — roles, assignees, activity feed
+ * spec: module-2-projects-team.md
+ * ==================================================================== */
+
+/** Access level of a team member on a shared project. */
+export type TeamRole = 'OWNER' | 'MEMBER' | 'VIEWER';
+
+/** A shared (team) project document stored at teamProjects/{projectId}. */
+export interface TeamProject {
+  /** Local project id it mirrors (same id as the Dexie project). */
+  id: string;
+  ownerId: string;
+  name: string;
+  emoji: string;
+  color: string;
+  deadline?: string;
+  /** Everyone with access (owner included) — used by rules and queries. */
+  memberUids: string[];
+  /** uid → role map (rules + UI badges). */
+  roles: Record<string, TeamRole>;
+  updatedAt: string;
+}
+
+/** One row of the project activity feed (activity/{projectId}/{id}). */
+export interface ActivityEntry {
+  id: string;
+  projectId: string;
+  actorUid: string;
+  actorName: string;
+  actorEmoji: string;
+  /** Machine-readable action key: TASK_COMPLETED, TASK_CREATED, MEMBER_ADDED... */
+  action: string;
+  /** Human-friendly entity the action touched (task/project/member name). */
+  entityName: string;
+  /** ISO timestamp. */
+  at: string;
+  /** Who may read this entry (mirror of the project memberUids). */
+  memberUids: string[];
 }
 
 /* ====================================================================

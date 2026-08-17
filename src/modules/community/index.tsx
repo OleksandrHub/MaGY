@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { useCommunityStore, type CommunityUser } from './store/useCommunityStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
+import { useTaskStore } from '@/store/useTaskStore';
+import { useNoteStore } from '@/modules/notes/store/useNoteStore';
+import { useGoalStore } from '@/modules/goals/store/useGoalStore';
 import { useT } from '@/i18n/useI18nStore';
+import type { Share } from '@/types';
 import { Masonry } from '@/components/Masonry';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -328,9 +333,27 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
   } = useCommunityStore();
   const authUser = useAuthStore((state) => state.user);
   const projects = useProjectStore((state) => state.projects);
+  const addTask = useTaskStore((state) => state.addTask);
+  const addNote = useNoteStore((state) => state.addNote);
+  const addGoal = useGoalStore((state) => state.addGoal);
   const [search, setSearch] = useState('');
   const [searchingEmail, setSearchingEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+
+  /** Copies a received share into the local database as my own entity. */
+  const importShare = (share: Share) => {
+    const title = share.entityTitle || t('community.shares.task', { id: share.entityId.slice(0, 8) });
+    if (share.entityType === 'TASK') {
+      addTask(title, 'ONE_TIME', 'MEDIUM', [], undefined, undefined, undefined, undefined, undefined);
+      toast.success(t('toast.taskImported'));
+    } else if (share.entityType === 'NOTE') {
+      addNote({ title, contentMd: share.entityContent ?? '' });
+      toast.success(t('toast.noteImported'));
+    } else if (share.entityType === 'GOAL') {
+      addGoal({ title, period: 'MONTH' });
+      toast.success(t('toast.goalImported'));
+    }
+  };
 
   /** Keep the current uid for Firestore writes without importing the auth store. */
   useEffect(() => {
@@ -338,6 +361,23 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
   }, [authUser?.uid]);
 
   const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? id.slice(0, 8);
+
+  /** Emoji shown next to a share, by entity type. */
+  const entityEmoji = (type: Share['entityType'], fallback?: string) =>
+    type === 'PROJECT'
+      ? '📁'
+      : type === 'TASK'
+        ? '✅'
+        : type === 'NOTE'
+          ? '📝'
+          : fallback ?? '🎯';
+
+  /** Title shown for a share (denormalized snapshot, falls back to ids). */
+  const entityTitle = (share: Share) =>
+    share.entityTitle ||
+    (share.entityType === 'PROJECT'
+      ? projectName(share.entityId)
+      : t('community.shares.task', { id: share.entityId.slice(0, 8) }));
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -580,19 +620,19 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                         key={share.id}
                         className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
                       >
-                        <span className="text-lg shrink-0">{share.entityType === 'PROJECT' ? '📁' : '✅'}</span>
+                        <span className="text-lg shrink-0">
+                          {entityEmoji(share.entityType, share.entityEmoji)}
+                        </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm text-magy-text truncate">
-                            {share.entityType === 'PROJECT'
-                              ? projectName(share.entityId)
-                              : t('community.shares.task', { id: share.entityId.slice(0, 8) })}
+                            {entityTitle(share)}
                           </p>
                           <p className="text-[11px] text-magy-muted truncate">
                             {t('community.shares.from')} {share.user.username || share.user.displayName || share.user.email} ·{' '}
                             {t(share.permission === 'EDIT' ? 'community.permission.edit' : 'community.permission.view')}
                           </p>
                         </div>
-                        {share.entityType === 'PROJECT' && onNavigate && (
+                        {share.entityType === 'PROJECT' && onNavigate ? (
                           <Button
                             size="sm"
                             variant="outline"
@@ -600,6 +640,15 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                             onClick={() => onNavigate('projects')}
                           >
                             {t('community.shares.open')}
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-lime-text shrink-0"
+                            onClick={() => importShare(share)}
+                          >
+                            {t('community.shares.import')}
                           </Button>
                         )}
                       </div>
@@ -617,12 +666,12 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                         key={share.id}
                         className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
                       >
-                        <span className="text-lg shrink-0">{share.entityType === 'PROJECT' ? '📁' : '✅'}</span>
+                        <span className="text-lg shrink-0">
+                          {entityEmoji(share.entityType, share.entityEmoji)}
+                        </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm text-magy-text truncate">
-                            {share.entityType === 'PROJECT'
-                              ? projectName(share.entityId)
-                              : t('community.shares.task', { id: share.entityId.slice(0, 8) })}
+                            {entityTitle(share)}
                           </p>
                           <p className="text-[11px] text-magy-muted truncate">
                             → {share.user.username || share.user.displayName || share.user.email} ·{' '}

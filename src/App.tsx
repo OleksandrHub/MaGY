@@ -29,6 +29,13 @@ import { useCommunityStore } from './modules/community/store/useCommunityStore';
 import { useSupportStore } from './modules/support/store/useSupportStore';
 import { useAdminStore } from './modules/admin/store/useAdminStore';
 import { useSyncStore, useSyncUidRef } from './store/useSyncStore';
+import {
+  useTeamStore,
+  useTeamUidRef,
+  useTeamEmailRef,
+  useTeamNameRef,
+  useTeamEmojiRef,
+} from './modules/team/store/useTeamStore';
 import { useModuleStore } from './store/useModulesStore';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -74,6 +81,8 @@ function App() {
   const resetAdmin = useAdminStore((state) => state.reset);
   const initSync = useSyncStore((state) => state.init);
   const resetSync = useSyncStore((state) => state.reset);
+  const initTeam = useTeamStore((state) => state.init);
+  const resetTeam = useTeamStore((state) => state.reset);
 
   useEffect(() => {
     initAuth();
@@ -95,18 +104,28 @@ function App() {
     if (authStatus === 'ready' && authUser && authUser.emailVerified) {
       const displayName = useSettingsStore.getState().userName;
       useSyncUidRef.current = authUser.uid;
+      useTeamUidRef.current = authUser.uid;
+      useTeamEmailRef.current = authUser.email;
+      useTeamNameRef.current = displayName;
+      const profile = useCommunityStore.getState().profile;
+      useTeamEmojiRef.current = profile?.avatarEmoji ?? '🙂';
       initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
       initSupport({ uid: authUser.uid, email: authUser.email, displayName });
       initAdmin({ uid: authUser.uid, email: authUser.email });
       initSync({ uid: authUser.uid });
+      initTeam({ uid: authUser.uid });
     } else {
       useSyncUidRef.current = '';
+      useTeamUidRef.current = '';
+      useTeamEmailRef.current = '';
+      useTeamNameRef.current = '';
       resetCommunity();
       resetSupport();
       resetAdmin();
       resetSync();
+      resetTeam();
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initAdmin, resetAdmin, initSync, resetSync]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the

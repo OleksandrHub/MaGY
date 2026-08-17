@@ -13,7 +13,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { GoalModal } from './components/GoalModal';
-import { PencilIcon, Trash2Icon, PlusIcon, TargetIcon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, PlusIcon, TargetIcon, Share2Icon } from 'lucide-react';
+import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
 import { cn } from '@/lib/utils';
 
 /** The emoji/label for a goal period, for card badges. */
@@ -29,6 +30,7 @@ export const GoalsModule: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Goal | undefined>(undefined);
   const [tipDismissed, setTipDismissed] = useState(false);
+  const [sharing, setSharing] = useState<Goal | undefined>(undefined);
 
   const handleDelete = (goal: Goal) => {
     if (confirm(t('goals.deleteConfirm', { title: goal.title }))) {
@@ -78,6 +80,16 @@ export const GoalsModule: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setSharing(goal)}
+                aria-label={t('goals.shareAria')}
+                title={t('goals.shareAria')}
+                className="text-magy-muted hover:text-magy-violet-text"
+              >
+                <Share2Icon />
+              </Button>
               <Button
                 variant="ghost"
                 size="icon-xs"
@@ -178,6 +190,17 @@ export const GoalsModule: React.FC = () => {
       )}
 
       <GoalModal open={modalOpen} onOpenChange={setModalOpen} goal={editing} />
+
+      {sharing && (
+        <ShareEntityDialog
+          open={!!sharing}
+          onOpenChange={(open) => !open && setSharing(undefined)}
+          entityType="GOAL"
+          entityId={sharing.id}
+          entityTitle={sharing.title}
+          entityEmoji={periodMeta(sharing.period)?.emoji ?? '🎯'}
+        />
+      )}
     </div>
   );
 };

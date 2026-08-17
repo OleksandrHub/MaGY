@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import type { Task, HabitRule } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
+import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString, formatDateString } from '../dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -29,6 +31,8 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const t = useT();
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
+  const authUser = useAuthStore((state) => state.user);
+  const friends = useCommunityStore((state) => state.friends);
 
   const [title, setTitle] = useState(task.title);
   const [projectId, setProjectId] = useState<string | undefined>(task.projectId);
@@ -40,6 +44,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
+  const [assigneeUid, setAssigneeUid] = useState<string | undefined>(task.assigneeUid);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,6 +59,17 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
         order: index + 1,
       }));
 
+    const assignee = assigneeUid
+      ? friends.find((f) => f.uid === assigneeUid) ??
+        (authUser?.uid === assigneeUid
+          ? {
+              uid: authUser.uid,
+              displayName: useAuthStore.getState().user?.email.split('@')[0] ?? 'Me',
+              email: useAuthStore.getState().user?.email ?? '',
+            }
+          : undefined)
+      : undefined;
+
     updateTask(task.id, {
       title: title.trim(),
       projectId,
@@ -63,6 +79,10 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       estimatedMinutes,
       subtasks: filteredSubtasks,
       habitRule: task.type === 'HABIT' ? habitRule : undefined,
+      assigneeUid: assignee ? assignee.uid : undefined,
+      assigneeName: assignee
+        ? (assignee.displayName || assignee.email?.split('@')[0] || 'User')
+        : undefined,
     });
 
     onOpenChange(false);
@@ -119,6 +139,30 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
           {task.type === 'HABIT' && (
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">
+              {t('edit.assigneeLabel')}
+            </label>
+            <select
+              value={assigneeUid ?? ''}
+              onChange={(e) => setAssigneeUid(e.target.value === '' ? undefined : e.target.value)}
+              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+            >
+              <option value="">{t('edit.assigneeNone')}</option>
+              {authUser && (
+                <option value={authUser.uid}>
+                  🙂 {authUser.email.split('@')[0]} ({t('team.you')})
+                </option>
+              )}
+              {friends.map((friend) => (
+                <option key={friend.uid} value={friend.uid}>
+                  {friend.avatarEmoji ?? '🙂'}{' '}
+                  {friend.displayName || friend.username || friend.email}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
