@@ -31,6 +31,13 @@ dev-dist
 
 # Local env with real secrets (never commit)
 .env
+.env.*
+!.env.example
 
-# Firebase cache and local emulator data (never commit)
+# Firebase cache, local emulator data and debug logs (never commit)
 .firebase/*
+firebase-debug.log
+.firebaserc
+
+# TypeScript incremental build info
+*.tsbuildinfo
