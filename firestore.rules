@@ -90,5 +90,21 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && resource.data.ownerId == request.auth.uid;
     }
+
+    // Sync snapshots (Sync Engine, Local-First) — every user reads/writes
+    // only their own snapshot space. The heavy payload lives in the chunks
+    // subcollection; both stay strictly per-owner.
+    match /sync/{uid}/snapshots/{id} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /sync/{uid}/snapshots/{id}/chunks/{index} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
   }
 }

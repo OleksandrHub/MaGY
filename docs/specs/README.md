@@ -20,7 +20,7 @@
 | [module-6-notes.md](./module-6-notes.md) | Модуль 6: Нотатки (Keep-стиль, masonry, кольори, Pin, Markdown) | ✅ реалізовано |
 | [module-7-goals.md](./module-7-goals.md) | Модуль 7: Цілі (рік/квартал/місяць, автоматичний прогрес) | ⏳ очікує |
 | [module-8-analytics.md](./module-8-analytics.md) | Модуль 8: Аналітика (Completion Rate, Focus Hours, Wheel of Life) | ⏳ очікує |
-| [architecture-local-first.md](./architecture-local-first.md) | Архітектура: Local-First БД за принципом Git (IndexedDB, CRDT, Sync) | 🟡 localStorage вже, синк ⏳ |
+| [architecture-local-first.md](./architecture-local-first.md) | Архітектура: Local-First БД за принципом Git (IndexedDB, CRDT, Sync) | ✅ IndexedDB + Sync Engine |
 | [settings-architecture.md](./settings-architecture.md) | Архітектура: Система Налаштувань (5 блоків, менеджер модулів) | 🟡 частково, модулі/бюджет часу ⏳ |
 | [module-9-budget-finance.md](./module-9-budget-finance.md) | Модуль 9: Бюджет & Фінанси (гаманці, гарячі/холодні, податки) | ⏳ очікує |
 | [module-9-tax-ledger.md](./module-9-tax-ledger.md) | Модуль 9 (продовж.): Книжка податків та Квартальний трекінг (Q1–Q4, резервування податку) + офіційна TS-схема | ⏳ очікує |
@@ -53,7 +53,7 @@
 **Нотатки** — ✅ реалізовано (див. module-6-notes.md): Keep-стиль masonry, кольори, Pin, Markdown (marked+dompurify), прив'язка до проєктів/задач, фільтр, таблиця notes у Dexie.
 **Цілі** — ⏳ очікує (див. module-7-goals.md): рік/квартал/місяць, декомпозиція у проєкти, автопрогрес.
 **Аналітика** — ⏳ очікує (див. module-8-analytics.md): Completion Rate, Focus Hours, Wheel of Life Balance. Блоки — динамічно від ввімкнених модулів.
-**Local-First БД** — 🟡 дані в localStorage (Zustand persist), ⏳ IndexedDB + синхронізація (CRDT) (див. architecture-local-first.md).
+**Local-First БД** — ✅ дані в IndexedDB (Dexie) + Sync Engine (push/pull знімків через Firestore з ручним вирішенням конфліктів) (див. architecture-local-first.md).
 **Книжка податків (Tax Ledger)** — ⏳ очікує (див. module-9-tax-ledger.md): TaxEntry / QuarterlyTaxReport / QuarterStatus, резервування податку з «Гарячих грошей», нагадування в Календарі.
 **Community** — ⏳ очікує (див. module-11-community.md): пошук друзів, запити, шеринг проєктів/задач.
 **Підтримка (Support)** — ✅ зроблено (див. module-12-support.md): форма пропозицій та ідей, статуси обробки NEW→REVIEWED→PLANNED→DONE/DECLINED, адмін-режим.

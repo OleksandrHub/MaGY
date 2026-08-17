@@ -28,6 +28,7 @@ import { useTaxStore } from './modules/budget/store/useTaxStore';
 import { useCommunityStore } from './modules/community/store/useCommunityStore';
 import { useSupportStore } from './modules/support/store/useSupportStore';
 import { useAdminStore } from './modules/admin/store/useAdminStore';
+import { useSyncStore, useSyncUidRef } from './store/useSyncStore';
 import { useModuleStore } from './store/useModulesStore';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -71,6 +72,8 @@ function App() {
   const resetSupport = useSupportStore((state) => state.reset);
   const initAdmin = useAdminStore((state) => state.init);
   const resetAdmin = useAdminStore((state) => state.reset);
+  const initSync = useSyncStore((state) => state.init);
+  const resetSync = useSyncStore((state) => state.reset);
 
   useEffect(() => {
     initAuth();
@@ -91,15 +94,19 @@ function App() {
   useEffect(() => {
     if (authStatus === 'ready' && authUser && authUser.emailVerified) {
       const displayName = useSettingsStore.getState().userName;
+      useSyncUidRef.current = authUser.uid;
       initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
       initSupport({ uid: authUser.uid, email: authUser.email, displayName });
       initAdmin({ uid: authUser.uid, email: authUser.email });
+      initSync({ uid: authUser.uid });
     } else {
+      useSyncUidRef.current = '';
       resetCommunity();
       resetSupport();
       resetAdmin();
+      resetSync();
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initAdmin, resetAdmin]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initAdmin, resetAdmin, initSync, resetSync]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
