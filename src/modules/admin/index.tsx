@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAdminStore } from './store/useAdminStore';
+import { useAdminStore, type AdminUserRow } from './store/useAdminStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Masonry } from '@/components/Masonry';
@@ -43,6 +43,78 @@ const AdminAvatar: React.FC<{ row: { email: string; username?: string; displayNa
   );
 };
 
+/** One user as its own Pinterest-style card: avatar, badges, admin actions. */
+const UserCard: React.FC<{ user: AdminUserRow; isSelf: boolean }> = ({ user, isSelf }) => {
+  const t = useT();
+  const promote = useAdminStore((state) => state.promote);
+  const demote = useAdminStore((state) => state.demote);
+  const setBanned = useAdminStore((state) => state.setBanned);
+
+  return (
+    <Card className="bg-magy-surface border-magy-border text-magy-text">
+      <CardContent className="flex flex-col gap-2.5 p-6">
+        <div className="flex items-center gap-2.5">
+          <AdminAvatar row={user} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-magy-text font-bold truncate flex items-center gap-1.5">
+              {user.username || user.displayName || t('admin.noName')}
+              {user.isAdmin && (
+                <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold px-1.5 py-0 text-[10px]">
+                  <CrownIcon className="size-3" />
+                </Badge>
+              )}
+              {user.banned && (
+                <Badge className="bg-magy-error! text-magy-dark-bg! font-bold px-1.5 py-0 text-[10px]">
+                  <BanIcon className="size-3" />
+                </Badge>
+              )}
+            </p>
+            <p className="text-[11px] text-magy-muted truncate">
+              {user.email}
+              {user.friendCount ? ` · ${t('admin.friends', { count: user.friendCount })}` : ''}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {isSelf ? (
+            <span className="text-[11px] text-magy-muted flex-1">{t('admin.you')}</span>
+          ) : (
+            <>
+              {user.isAdmin ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text"
+                  onClick={() => void demote(user.uid)}
+                >
+                  {t('admin.demote')}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  className="h-7 px-2 text-xs bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+                  onClick={() => void promote(user.uid, user.email)}
+                >
+                  {t('admin.promote')}
+                </Button>
+              )}
+              <div className="flex items-center gap-1.5 ml-auto">
+                <Switch
+                  checked={!!user.banned}
+                  onCheckedChange={(v) => void setBanned(user.uid, v)}
+                  aria-label={t('admin.ban')}
+                  title={t('admin.ban')}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 export const AdminModule: React.FC = () => {
   const t = useT();
   const {
@@ -53,9 +125,6 @@ export const AdminModule: React.FC = () => {
     users,
     searching,
     searchUsers,
-    promote,
-    demote,
-    setBanned,
   } = useAdminStore();
   const authUser = useAuthStore((state) => state.user);
   const [search, setSearch] = useState('');
@@ -126,7 +195,7 @@ export const AdminModule: React.FC = () => {
             </CardContent>
           </Card>
 
-          {/* User management */}
+          {/* User search */}
           <Card className="bg-magy-surface border-magy-border text-magy-text">
             <CardHeader>
               <CardTitle className="text-lg font-heading text-magy-teal-text flex items-center gap-2">
@@ -134,7 +203,7 @@ export const AdminModule: React.FC = () => {
                 {t('admin.users.title')}
               </CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+            <CardContent className="flex flex-col gap-2">
               <form onSubmit={handleSearch} className="flex gap-2">
                 <Input
                   type="email"
@@ -151,73 +220,6 @@ export const AdminModule: React.FC = () => {
                   {searching ? '…' : <SearchIcon className="size-4" />}
                 </Button>
               </form>
-
-              {users.length === 0 ? (
-                <p className="text-sm text-magy-muted">
-                  {searched ? t('admin.users.emptySearch') : t('admin.users.empty')}
-                </p>
-              ) : (
-                <div className="flex flex-col gap-1.5 max-h-96 overflow-y-auto pr-1">
-                  {users.map((user) => (
-                    <div
-                      key={user.uid}
-                      className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
-                    >
-                      <AdminAvatar row={user} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm text-magy-text truncate flex items-center gap-1.5">
-                          {user.username || user.displayName || t('admin.noName')}
-                          {user.isAdmin && (
-                            <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold px-1.5 py-0 text-[10px]">
-                              <CrownIcon className="size-3" />
-                            </Badge>
-                          )}
-                          {user.banned && (
-                            <Badge className="bg-magy-error! text-magy-dark-bg! font-bold px-1.5 py-0 text-[10px]">
-                              <BanIcon className="size-3" />
-                            </Badge>
-                          )}
-                        </p>
-                        <p className="text-[11px] text-magy-muted truncate">
-                          {user.email}
-                          {user.friendCount ? ` · ${t('admin.friends', { count: user.friendCount })}` : ''}
-                        </p>
-                      </div>
-                      {user.uid !== authUser?.uid && (
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {user.isAdmin ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text"
-                              onClick={() => void demote(user.uid)}
-                            >
-                              {t('admin.demote')}
-                            </Button>
-                          ) : (
-                            <Button
-                              size="sm"
-                              className="h-7 px-2 text-xs bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
-                              onClick={() => void promote(user.uid, user.email)}
-                            >
-                              {t('admin.promote')}
-                            </Button>
-                          )}
-                          <Switch
-                            checked={!!user.banned}
-                            onCheckedChange={(v) => void setBanned(user.uid, v)}
-                            aria-label={t('admin.ban')}
-                          />
-                        </div>
-                      )}
-                      {user.uid === authUser?.uid && (
-                        <span className="text-[11px] text-magy-muted shrink-0">{t('admin.you')}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
               {isAdmin && (
                 <p className="text-[11px] text-magy-muted flex items-center gap-1">
                   <CheckCircle2Icon className="size-3 text-magy-lime-primary" />
@@ -226,6 +228,19 @@ export const AdminModule: React.FC = () => {
               )}
             </CardContent>
           </Card>
+
+          {/* Users — each user is its own Pinterest-style card */}
+          {users.length === 0 ? (
+            <Card className="bg-magy-surface border-magy-border text-magy-text">
+              <CardContent className="py-6 text-center">
+                <p className="text-sm text-magy-muted">
+                  {searched ? t('admin.users.emptySearch') : t('admin.users.empty')}
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            users.map((user) => <UserCard key={user.uid} user={user} isSelf={user.uid === authUser?.uid} />)
+          )}
         </Masonry>
       )}
     </div>

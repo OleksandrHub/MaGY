@@ -16,6 +16,7 @@ import { GoalsModule } from './modules/goals';
 import { AnalyticsModule } from './modules/analytics';
 import { BudgetModule } from './modules/budget';
 import { CommunityModule } from './modules/community';
+import { SupportModule } from './modules/support';
 import { AdminModule } from './modules/admin';
 import { SettingsModule } from './modules/settings';
 import { PlaceholderModule } from './modules/placeholder';
@@ -24,6 +25,7 @@ import { useGoalStore } from './modules/goals/store/useGoalStore';
 import { useBudgetStore } from './modules/budget/store/useBudgetStore';
 import { useTaxStore } from './modules/budget/store/useTaxStore';
 import { useCommunityStore } from './modules/community/store/useCommunityStore';
+import { useSupportStore } from './modules/support/store/useSupportStore';
 import { useAdminStore } from './modules/admin/store/useAdminStore';
 import { useModuleStore } from './store/useModulesStore';
 import { NAV_ITEMS } from './components/layout/navItems';
@@ -64,6 +66,8 @@ function App() {
   const initTax = useTaxStore((state) => state.init);
   const initCommunity = useCommunityStore((state) => state.init);
   const resetCommunity = useCommunityStore((state) => state.reset);
+  const initSupport = useSupportStore((state) => state.init);
+  const resetSupport = useSupportStore((state) => state.reset);
   const initAdmin = useAdminStore((state) => state.init);
   const resetAdmin = useAdminStore((state) => state.reset);
 
@@ -87,12 +91,14 @@ function App() {
     if (authStatus === 'ready' && authUser && authUser.emailVerified) {
       const displayName = useSettingsStore.getState().userName;
       initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
+      initSupport({ uid: authUser.uid, email: authUser.email, displayName });
       initAdmin({ uid: authUser.uid, email: authUser.email });
     } else {
       resetCommunity();
+      resetSupport();
       resetAdmin();
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initAdmin, resetAdmin]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initAdmin, resetAdmin]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
@@ -208,6 +214,8 @@ function App() {
           <BudgetModule />
         ) : activeView === 'community' ? (
           <CommunityModule onNavigate={(view) => setActiveView(view as AppView)} />
+        ) : activeView === 'support' ? (
+          <SupportModule />
         ) : activeView === 'admin' ? (
           <AdminModule />
         ) : (

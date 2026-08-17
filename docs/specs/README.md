@@ -26,7 +26,7 @@
 | [module-9-tax-ledger.md](./module-9-tax-ledger.md) | Модуль 9 (продовж.): Книжка податків та Квартальний трекінг (Q1–Q4, резервування податку) + офіційна TS-схема | ⏳ очікує |
 | [module-10-blog-guides.md](./module-10-blog-guides.md) | Модуль 10: Блог & Гайди (база знань, банерна сітка) | ⏳ очікує |
 | [module-11-community.md](./module-11-community.md) | Модуль 11: Community (пошук друзів, запити, шеринг) | ⏳ очікує |
-| [module-12-support.md](./module-12-support.md) | Модуль 12: Підтримка та Пропозиції (ідеї для модулів) | ⏳ очікує |
+| [module-12-support.md](./module-12-support.md) | Модуль 12: Підтримка та Пропозиції (ідеї для модулів) | ✅ зроблено |
 | [module-13-admin-security.md](./module-13-admin-security.md) | Модуль 13: Адмін-портал та Безпека акаунта (зміна пароля, видалення акаунта, керування адмінами/банами) | ✅ реалізовано |
 
 ## Швидкий статус (стисло)
@@ -56,7 +56,7 @@
 **Local-First БД** — 🟡 дані в localStorage (Zustand persist), ⏳ IndexedDB + синхронізація (CRDT) (див. architecture-local-first.md).
 **Книжка податків (Tax Ledger)** — ⏳ очікує (див. module-9-tax-ledger.md): TaxEntry / QuarterlyTaxReport / QuarterStatus, резервування податку з «Гарячих грошей», нагадування в Календарі.
 **Community** — ⏳ очікує (див. module-11-community.md): пошук друзів, запити, шеринг проєктів/задач.
-**Підтримка (Support)** — ⏳ очікує (див. module-12-support.md): форма пропозицій та ідей, статуси обробки.
+**Підтримка (Support)** — ✅ зроблено (див. module-12-support.md): форма пропозицій та ідей, статуси обробки NEW→REVIEWED→PLANNED→DONE/DECLINED, адмін-режим.
 **Адмін-портал** — ✅ реалізовано (див. module-13-admin-security.md): зміна пароля + видалення акаунта (Налаштування), адмін-модуль (статистика, підвищення адмінів 👑, бани 🚫), `admins/{uid}`, `VITE_ADMIN_EMAILS`.
 
 ---

@@ -10,6 +10,7 @@ export interface ModuleConfig {
   analytics: boolean;   // Analytics
   blog: boolean;        // Blog & guides
   community: boolean;   // Community & friends
+  support: boolean;     // Support & feedback
 }
 
 export type ModuleKey = keyof ModuleConfig;

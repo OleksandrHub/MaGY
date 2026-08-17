@@ -51,6 +51,7 @@ const MODULES: { key: ModuleKey; labelKey: string }[] = [
   { key: 'analytics', labelKey: 'settings.modules.analytics' },
   { key: 'blog', labelKey: 'settings.modules.blog' },
   { key: 'community', labelKey: 'settings.modules.community' },
+  { key: 'support', labelKey: 'settings.modules.support' },
 ];
 
 /** Account & Security: change password + delete account (Firebase Auth). */

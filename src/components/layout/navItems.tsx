@@ -12,6 +12,7 @@ import {
   BookOpen,
   Users,
   ShieldCheck,
+  MessageSquareHeart,
   Settings as SettingsIcon,
 } from 'lucide-react';
 import type { AppView } from '../../App';
@@ -40,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { view: 'analytics', moduleKey: 'analytics', labelKey: 'modules.analytics', icon: <BarChart3 size={18} /> },
   { view: 'blog', moduleKey: 'blog', labelKey: 'modules.blog', icon: <BookOpen size={18} /> },
   { view: 'community', moduleKey: 'community', labelKey: 'modules.community', icon: <Users size={18} /> },
+  { view: 'support', moduleKey: 'support', labelKey: 'modules.support', icon: <MessageSquareHeart size={18} /> },
   { view: 'settings', labelKey: 'nav.settings', icon: <SettingsIcon size={18} /> },
   { view: 'admin', adminOnly: true, labelKey: 'nav.admin', icon: <ShieldCheck size={18} /> },
 ];

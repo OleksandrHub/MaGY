@@ -38,6 +38,13 @@ export const Masonry: React.FC<MasonryProps> = ({
   const items = Children.toArray(children).filter(Boolean) as React.ReactElement[];
   const isWide = (index: number) => wide?.[index] === true;
   const [columnCount, setColumnCount] = useState(1);
+  /**
+   * Effective column count: never leave empty columns on the right when there
+   * are fewer cards than the viewport allows (e.g. a form + 1 suggestion on a
+   * 3-column screen would otherwise waste a third of the width).
+   */
+  const nonWideCount = items.filter((_, i) => !isWide(i)).length;
+  const effectiveColumnCount = Math.max(1, Math.min(columnCount, nonWideCount));
   const [layout, setLayout] = useState<number[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<{ count: number; assignment: number[] }>({ count: 1, assignment: [] });
@@ -81,7 +88,7 @@ export const Masonry: React.FC<MasonryProps> = ({
         colHeights = [];
         return;
       }
-      if (colHeights.length === 0) colHeights = Array(columnCount).fill(0);
+      if (colHeights.length === 0) colHeights = Array(effectiveColumnCount).fill(0);
       const col = colHeights.indexOf(Math.min(...colHeights));
       colHeights[col] += heights[index] ?? 0;
       assignment[index] = col;
@@ -89,12 +96,12 @@ export const Masonry: React.FC<MasonryProps> = ({
 
     const prev = layoutRef.current;
     const changed =
-      prev.count !== columnCount || assignment.some((col, i) => col !== prev.assignment[i]);
+      prev.count !== effectiveColumnCount || assignment.some((col, i) => col !== prev.assignment[i]);
     if (changed) {
-      layoutRef.current = { count: columnCount, assignment };
+      layoutRef.current = { count: effectiveColumnCount, assignment };
       setLayout(assignment);
     }
-  }, [columnCount, items, isWide]);
+  }, [effectiveColumnCount, items, isWide]);
 
   useLayoutEffect(() => {
     applyMasonry();
@@ -117,17 +124,19 @@ export const Masonry: React.FC<MasonryProps> = ({
    */
   const layoutValid =
     layout.length === items.length &&
-    layout.every((col, index) => (isWide(index) ? col === -1 : col >= 0 && col < columnCount));
+    layout.every((col, index) =>
+      isWide(index) ? col === -1 : col >= 0 && col < effectiveColumnCount
+    );
   const effective = layoutValid
     ? layout
-    : items.map((_, i) => (isWide(i) ? -1 : i % columnCount));
+    : items.map((_, i) => (isWide(i) ? -1 : i % effectiveColumnCount));
 
   /** Slices children into rows: normal runs split by wide items. */
   const rows: React.ReactNode[] = [];
   let buffer: { item: React.ReactElement; index: number; col: number }[] = [];
   const flush = (keyBase: string) => {
     if (buffer.length === 0) return;
-    const cols = Array.from({ length: columnCount }, () => [] as React.ReactElement[]);
+    const cols = Array.from({ length: effectiveColumnCount }, () => [] as React.ReactElement[]);
     buffer.forEach(({ item, col }) => cols[col].push(item));
     rows.push(
       <div key={keyBase} className="flex items-start gap-6 w-full">

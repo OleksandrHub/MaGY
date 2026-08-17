@@ -66,6 +66,20 @@ service cloud.firestore {
             || resource.data.toUserId == request.auth.uid);
     }
 
+    // Suggestions (Support module) — authors manage their own items; super
+    // admins see everything and move statuses NEW→REVIEWED→PLANNED→DONE/DECLINED.
+    match /suggestions/{id} {
+      allow read: if request.auth != null
+        && (resource.data.userId == request.auth.uid || isSuperAdmin());
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'NEW';
+      allow update: if request.auth != null
+        && (resource.data.userId == request.auth.uid || isSuperAdmin());
+      allow delete: if request.auth != null
+        && (resource.data.userId == request.auth.uid || isSuperAdmin());
+    }
+
     // Shares — owner and receiver can read; only the owner can create/revoke.
     match /shares/{id} {
       allow read: if request.auth != null

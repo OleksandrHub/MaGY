@@ -20,6 +20,7 @@ const defaultModules: ModuleConfig = {
   analytics: true,
   blog: false,
   community: true,
+  support: true,
 };
 
 export const useModuleStore = create<ModuleState>()(
