@@ -10,6 +10,7 @@ export const translations: Record<Language, Record<string, string>> = {
     // Module names
     'modules.dashboard': 'Дашборд',
     'modules.projects': 'Проєкти',
+    'modules.tasks': 'Задачі',
     'modules.calendar': 'Календар',
     'modules.pomodoro': 'Помодоро',
     'modules.notes': 'Нотатки',
@@ -748,6 +749,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'toast.suggestionSent': 'Пропозицію надіслано ✅',
     'toast.statusUpdated': 'Статус оновлено ✅',
     'toast.suggestionDeleted': 'Пропозицію видалено 🗑️',
+    'toast.commentAdded': 'Коментар додано 💬',
+    'toast.commentDeleted': 'Коментар видалено 🗑️',
 
     // Support & Feedback (Модуль 12)
     'support.title': 'Підтримка',
@@ -770,6 +773,13 @@ export const translations: Record<Language, Record<string, string>> = {
     'support.list.title': 'Мої пропозиції',
     'support.list.titleAdmin': 'Усі пропозиції (адмін)',
     'support.list.empty': 'Поки немає пропозицій. Поділіться першою ідеєю!',
+    'support.filter.all': 'Усі',
+    'support.filter.status': 'Статус',
+    'support.filter.type': 'Тип',
+    'support.filter.empty': 'Нічого не знайдено за цим фільтром.',
+    'support.comment.title': 'Коментарі',
+    'support.comment.placeholder': 'Уточніть проблему…',
+    'support.comment.send': 'Надіслати',
     'support.type.IDEA': 'Ідея',
     'support.type.BUG': 'Баг',
     'support.type.IMPROVEMENT': 'Покращення',
@@ -915,6 +925,7 @@ export const translations: Record<Language, Record<string, string>> = {
     // Module names
     'modules.dashboard': 'Dashboard',
     'modules.projects': 'Projects',
+    'modules.tasks': 'Tasks',
     'modules.calendar': 'Calendar',
     'modules.pomodoro': 'Pomodoro',
     'modules.notes': 'Notes',
@@ -1653,6 +1664,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'toast.suggestionSent': 'Suggestion sent ✅',
     'toast.statusUpdated': 'Status updated ✅',
     'toast.suggestionDeleted': 'Suggestion deleted 🗑️',
+    'toast.commentAdded': 'Comment added 💬',
+    'toast.commentDeleted': 'Comment deleted 🗑️',
 
     // Support & Feedback (Module 12)
     'support.title': 'Support',
@@ -1675,6 +1688,13 @@ export const translations: Record<Language, Record<string, string>> = {
     'support.list.title': 'My suggestions',
     'support.list.titleAdmin': 'All suggestions (admin)',
     'support.list.empty': 'No suggestions yet. Share your first idea!',
+    'support.filter.all': 'All',
+    'support.filter.status': 'Status',
+    'support.filter.type': 'Type',
+    'support.filter.empty': 'Nothing matches these filters.',
+    'support.comment.title': 'Comments',
+    'support.comment.placeholder': 'Clarify the issue…',
+    'support.comment.send': 'Send',
     'support.type.IDEA': 'Idea',
     'support.type.BUG': 'Bug',
     'support.type.IMPROVEMENT': 'Improvement',

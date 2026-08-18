@@ -10,6 +10,8 @@ import {
   onSnapshot,
   getDocs,
   limit,
+  arrayUnion,
+  arrayRemove,
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -23,13 +25,23 @@ export type SuggestionStatus = 'NEW' | 'REVIEWED' | 'PLANNED' | 'DONE' | 'DECLIN
 /** What kind of feedback the user is submitting. */
 export type SuggestionType = 'IDEA' | 'BUG' | 'IMPROVEMENT';
 
+/** One comment on a suggestion (stored inline in the suggestion document). */
+export interface SuggestionComment {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorEmail: string;
+  text: string;
+  at: string;
+}
+
 /** A feedback/suggestion item stored in Firestore `suggestions`. */
 export interface Suggestion {
   id: string;
   userId: string;
   authorName: string;
   authorEmail: string;
-  /** Module this suggestion targets (free string, shown as-is). */
+  /** Module this suggestion targets (module key, or empty for no module). */
   module: string;
   type: SuggestionType;
   title: string;
@@ -37,6 +49,8 @@ export interface Suggestion {
   status: SuggestionStatus;
   createdAt: string;
   updatedAt: string;
+  /** Clarification thread — both the author and admins can comment. */
+  comments?: SuggestionComment[];
 }
 
 /** All valid statuses in display order. */
@@ -72,6 +86,10 @@ interface SupportState {
   setStatus: (id: string, status: SuggestionStatus) => Promise<void>;
   /** Owner or admin can remove a suggestion. */
   deleteSuggestion: (id: string) => Promise<void>;
+  /** Author or admin appends a clarification comment to a suggestion. */
+  addComment: (id: string, text: string) => Promise<boolean>;
+  /** Author or admin removes a comment from a suggestion. */
+  deleteComment: (id: string, commentId: string) => Promise<void>;
 }
 
 const t = () => useI18nStore.getState().t;
@@ -117,6 +135,16 @@ const toSuggestion = (id: string, data: Record<string, unknown>): Suggestion => 
   status: (data.status as SuggestionStatus) ?? 'NEW',
   createdAt: (data.createdAt as string) ?? '',
   updatedAt: (data.updatedAt as string) ?? '',
+  comments: Array.isArray(data.comments)
+    ? (data.comments as SuggestionComment[]).map((c) => ({
+        id: String(c.id ?? ''),
+        userId: String(c.userId ?? ''),
+        authorName: String(c.authorName ?? ''),
+        authorEmail: String(c.authorEmail ?? ''),
+        text: String(c.text ?? ''),
+        at: String(c.at ?? ''),
+      }))
+    : [],
 });
 
 export const useSupportStore = create<SupportState>((set, get) => {
@@ -239,6 +267,52 @@ export const useSupportStore = create<SupportState>((set, get) => {
       try {
         await deleteDoc(doc(db, 'suggestions', id));
         toast.success(t()('toast.suggestionDeleted'));
+      } catch {
+        toast.error(t()('support.error'));
+      }
+    },
+
+    addComment: async (id, text) => {
+      const db = getFirestoreDb();
+      const me = useSupportUidRef.current;
+      const email = useSupportEmailRef.current;
+      const name = useSupportNameRef.current;
+      const trimmed = text.trim();
+      if (!db || !me || !trimmed) return false;
+      const comment: SuggestionComment = {
+        id: crypto.randomUUID(),
+        userId: me,
+        authorName: name || email.split('@')[0] || 'User',
+        authorEmail: email,
+        text: trimmed,
+        at: new Date().toISOString(),
+      };
+      try {
+        await withTimeout(
+          updateDoc(doc(db, 'suggestions', id), { comments: arrayUnion(comment) }),
+          TIMEOUT_MS
+        );
+        toast.success(t()('toast.commentAdded'));
+        return true;
+      } catch {
+        toast.error(t()('support.error'));
+        return false;
+      }
+    },
+
+    deleteComment: async (id, commentId) => {
+      const db = getFirestoreDb();
+      if (!db) return;
+      const comment = get()
+        .suggestions.find((s) => s.id === id)
+        ?.comments?.find((c) => c.id === commentId);
+      if (!comment) return;
+      try {
+        await withTimeout(
+          updateDoc(doc(db, 'suggestions', id), { comments: arrayRemove(comment) }),
+          TIMEOUT_MS
+        );
+        toast.success(t()('toast.commentDeleted'));
       } catch {
         toast.error(t()('support.error'));
       }

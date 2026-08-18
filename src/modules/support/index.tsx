@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSupportStore, type Suggestion, type SuggestionStatus, type SuggestionType, SUGGESTION_STATUSES, SUGGESTION_TYPES } from './store/useSupportStore';
+import { useSupportStore, type Suggestion, type SuggestionComment, type SuggestionStatus, type SuggestionType, SUGGESTION_STATUSES, SUGGESTION_TYPES } from './store/useSupportStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
@@ -9,7 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { CloudOffIcon, LightbulbIcon, SendIcon, Trash2Icon, ShieldCheckIcon } from 'lucide-react';
+import { CloudOffIcon, FilterIcon, LightbulbIcon, SendIcon, Trash2Icon, ShieldCheckIcon } from 'lucide-react';
 import { useSupportUidRef, useSupportEmailRef, useSupportNameRef } from './store/useSupportStore';
 
 /** Brand palette per suggestion status. */
@@ -38,7 +38,19 @@ const SuggestionCard: React.FC<{ item: Suggestion; isAdmin: boolean }> = ({ item
   const t = useT();
   const setStatus = useSupportStore((state) => state.setStatus);
   const deleteSuggestion = useSupportStore((state) => state.deleteSuggestion);
+  const addComment = useSupportStore((state) => state.addComment);
+  const deleteComment = useSupportStore((state) => state.deleteComment);
+  const [commentText, setCommentText] = useState('');
+  const [commenting, setCommenting] = useState(false);
   const date = new Date(item.createdAt).toLocaleDateString();
+
+  const handleComment = async () => {
+    if (!commentText.trim() || commenting) return;
+    setCommenting(true);
+    const ok = await addComment(item.id, commentText);
+    setCommenting(false);
+    if (ok) setCommentText('');
+  };
 
   return (
     <Card className="bg-magy-surface border-magy-border text-magy-text">
@@ -47,7 +59,8 @@ const SuggestionCard: React.FC<{ item: Suggestion; isAdmin: boolean }> = ({ item
           <div className="min-w-0 flex-1">
             <p className="text-sm text-magy-text font-bold leading-snug break-words">{item.title}</p>
             <p className="text-[11px] text-magy-muted mt-0.5">
-              {t(`support.type.${item.type}`)} · {item.module || t('support.noModule')} · {date}
+              {t(`support.type.${item.type}`)} ·{' '}
+              {item.module ? t(`modules.${item.module}`) : t('support.noModule')} · {date}
               {isAdmin && ` · ${item.authorName || item.authorEmail}`}
             </p>
           </div>
@@ -56,6 +69,61 @@ const SuggestionCard: React.FC<{ item: Suggestion; isAdmin: boolean }> = ({ item
         {item.description && (
           <p className="text-xs text-magy-muted whitespace-pre-wrap leading-relaxed break-words">{item.description}</p>
         )}
+
+        {/* Clarification thread */}
+        {(item.comments?.length ?? 0) > 0 && (
+          <div className="flex flex-col gap-1.5 pt-1 border-t border-magy-border/60">
+            <p className="text-[11px] text-magy-muted font-bold uppercase">{t('support.comment.title')}</p>
+            {(item.comments ?? []).map((comment: SuggestionComment) => (
+              <div key={comment.id} className="rounded-md bg-magy-surface-2 px-2 py-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold text-magy-text">{comment.authorName || comment.authorEmail}</p>
+                  <div className="flex items-center gap-1">
+                    <span className="text-[10px] text-magy-muted">
+                      {comment.at ? new Date(comment.at).toLocaleDateString() : ''}
+                    </span>
+                    {(isAdmin || comment.userId === item.userId) && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('support.delete')}
+                        onClick={() => void deleteComment(item.id, comment.id)}
+                        className="text-magy-muted hover:text-magy-error-text"
+                      >
+                        <Trash2Icon className="size-3" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs text-magy-muted whitespace-pre-wrap break-words mt-0.5">{comment.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Comment composer */}
+        <div className="flex items-center gap-1.5">
+          <Input
+            value={commentText}
+            onChange={(e) => setCommentText(e.target.value)}
+            placeholder={t('support.comment.placeholder')}
+            className="flex-1 bg-magy-surface-2 border-magy-border text-magy-text text-xs h-8"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void handleComment();
+            }}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={commenting || !commentText.trim()}
+            onClick={() => void handleComment()}
+            className="h-8 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text shrink-0"
+          >
+            <SendIcon className="size-3.5" />
+            {t('support.comment.send')}
+          </Button>
+        </div>
+
         <div className="flex items-center gap-1.5 pt-1 border-t border-magy-border/60">
           <Badge className={TYPE_STYLES[item.type]}>{t(`support.type.${item.type}`)}</Badge>
           <div className="flex-1" />
@@ -101,10 +169,13 @@ const SuggestionForm: React.FC = () => {
   const [type, setType] = useState<SuggestionType>('IDEA');
   const [error, setError] = useState('');
 
-  /** Modules the user can target (labelKey resolved via translations). */
-  const moduleOptions = (Object.keys(modules) as Array<keyof typeof modules>)
-    .filter((key) => modules[key] && key !== 'support')
-    .map((key) => ({ key, label: t(`modules.${key}`) }));
+  /** Modules the user can target (labelKey resolved via translations), plus «no module». */
+  const moduleOptions = [
+    { key: '', label: t('support.noModule') },
+    ...(Object.keys(modules) as Array<keyof typeof modules>)
+      .filter((key) => modules[key] && key !== 'support')
+      .map((key) => ({ key, label: t(`modules.${key}`) })),
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,6 +273,15 @@ export const SupportModule: React.FC = () => {
   const t = useT();
   const { available, ready, isAdmin, suggestions } = useSupportStore();
   const authUser = useAuthStore((state) => state.user);
+  const [statusFilter, setStatusFilter] = useState<SuggestionStatus | 'ALL'>('ALL');
+  const [typeFilter, setTypeFilter] = useState<SuggestionType | 'ALL'>('ALL');
+
+  /** Suggestions matching the active status/type filters. */
+  const filtered = suggestions.filter(
+    (item) =>
+      (statusFilter === 'ALL' || item.status === statusFilter) &&
+      (typeFilter === 'ALL' || item.type === typeFilter)
+  );
 
   /** Keep current user refs for Firestore writes. */
   useEffect(() => {
@@ -230,26 +310,85 @@ export const SupportModule: React.FC = () => {
       {!ready ? (
         <p className="text-magy-muted">{t('support.loading')}</p>
       ) : (
-        <Masonry>
-          <SuggestionForm />
-
-          {/* Suggestions — each one is its own Pinterest-style card */}
-          {suggestions.length === 0 ? (
-            <Card className="bg-magy-surface border-magy-border text-magy-text">
-              <CardHeader>
-                <CardTitle className="text-lg font-heading text-magy-violet-text flex items-center gap-2">
-                  <ShieldCheckIcon className="size-4 text-magy-violet-primary" />
-                  {t(isAdmin ? 'support.list.titleAdmin' : 'support.list.title')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-magy-muted">{t('support.list.empty')}</p>
-              </CardContent>
-            </Card>
-          ) : (
-            suggestions.map((item) => <SuggestionCard key={item.id} item={item} isAdmin={isAdmin} />)
+        <>
+          {/* Filters: full-width row above the masonry grid */}
+          {suggestions.length > 0 && (
+            <div className="mb-6">
+              <Card className="bg-magy-surface border-magy-border text-magy-text">
+                <CardContent className="flex flex-col gap-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-magy-violet-text flex items-center gap-1.5">
+                      <FilterIcon className="size-4 text-magy-violet-primary" />
+                      {t(isAdmin ? 'support.list.titleAdmin' : 'support.list.title')}
+                    </span>
+                    <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
+                      {filtered.length} / {suggestions.length}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs text-magy-muted mb-1 block">{t('support.filter.status')}</label>
+                      <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value as SuggestionStatus | 'ALL')}
+                        className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
+                      >
+                        <option value="ALL">{t('support.filter.all')}</option>
+                        {SUGGESTION_STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {t(`support.status.${status}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-magy-muted mb-1 block">{t('support.filter.type')}</label>
+                      <select
+                        value={typeFilter}
+                        onChange={(e) => setTypeFilter(e.target.value as SuggestionType | 'ALL')}
+                        className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
+                      >
+                        <option value="ALL">{t('support.filter.all')}</option>
+                        {SUGGESTION_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {t(`support.type.${type}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
-        </Masonry>
+
+          <Masonry>
+            <SuggestionForm />
+
+            {/* Suggestions — each one is its own Pinterest-style card */}
+            {suggestions.length === 0 ? (
+              <Card className="bg-magy-surface border-magy-border text-magy-text">
+                <CardHeader>
+                  <CardTitle className="text-lg font-heading text-magy-violet-text flex items-center gap-2">
+                    <ShieldCheckIcon className="size-4 text-magy-violet-primary" />
+                    {t(isAdmin ? 'support.list.titleAdmin' : 'support.list.title')}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-magy-muted">{t('support.list.empty')}</p>
+                </CardContent>
+              </Card>
+            ) : filtered.length === 0 ? (
+              <Card className="bg-magy-surface border-magy-border text-magy-text">
+                <CardContent>
+                  <p className="text-sm text-magy-muted">{t('support.filter.empty')}</p>
+                </CardContent>
+              </Card>
+            ) : (
+              filtered.map((item) => <SuggestionCard key={item.id} item={item} isAdmin={isAdmin} />)
+            )}
+          </Masonry>
+        </>
       )}
     </div>
   );

@@ -212,13 +212,16 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-magy-bg font-body">
-      {/* Sidebar is desktop-only; it does not scroll with the content */}
-      <div className="hidden md:block shrink-0">
-        <Sidebar activeView={activeView} onNavigate={setActiveView} />
-      </div>
-      {/* Content scrolls independently; bottom padding clears the mobile nav */}
-      <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
+    <div className="flex flex-col h-screen overflow-hidden bg-magy-bg font-body">
+      {/* Offline banner first: a full-width row that pushes all content down */}
+      <OfflineBanner />
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Sidebar is desktop-only; it does not scroll with the content */}
+        <div className="hidden md:block shrink-0">
+          <Sidebar activeView={activeView} onNavigate={setActiveView} />
+        </div>
+        {/* Content scrolls independently; bottom padding clears the mobile nav */}
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
         {activeView === 'settings' ? (
           <SettingsModule />
         ) : activeView === 'dashboard' ? (
@@ -250,10 +253,10 @@ function App() {
         ) : (
           <PlaceholderModule moduleKey={activeView} />
         )}
-      </main>
+        </main>
+      </div>
       {/* Telegram-style bottom nav, mobile only */}
       <BottomNav activeView={activeView} onNavigate={setActiveView} />
-      <OfflineBanner />
       <Toaster />
     </div>
   );
