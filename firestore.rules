@@ -80,6 +80,13 @@ service cloud.firestore {
         && (resource.data.userId == request.auth.uid || isSuperAdmin());
     }
 
+    // Blog articles (Module 10) — readable by any signed-in user (public
+    // knowledge base); only super admins can publish or delete.
+    match /blogArticles/{id} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null && isSuperAdmin();
+    }
+
     // Shares — owner and receiver can read; only the owner can create/revoke.
     match /shares/{id} {
       allow read: if request.auth != null

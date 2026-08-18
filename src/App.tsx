@@ -27,6 +27,7 @@ import { useBudgetStore } from './modules/budget/store/useBudgetStore';
 import { useTaxStore } from './modules/budget/store/useTaxStore';
 import { useCommunityStore } from './modules/community/store/useCommunityStore';
 import { useSupportStore } from './modules/support/store/useSupportStore';
+import { useBlogStore, useBlogUidRef, useBlogEmailRef, useBlogNameRef } from './modules/blog/store/useBlogStore';
 import { useAdminStore } from './modules/admin/store/useAdminStore';
 import { useSyncStore, useSyncUidRef } from './store/useSyncStore';
 import {
@@ -77,6 +78,8 @@ function App() {
   const resetCommunity = useCommunityStore((state) => state.reset);
   const initSupport = useSupportStore((state) => state.init);
   const resetSupport = useSupportStore((state) => state.reset);
+  const initBlog = useBlogStore((state) => state.init);
+  const resetBlog = useBlogStore((state) => state.reset);
   const initAdmin = useAdminStore((state) => state.init);
   const resetAdmin = useAdminStore((state) => state.reset);
   const initSync = useSyncStore((state) => state.init);
@@ -109,8 +112,12 @@ function App() {
       useTeamNameRef.current = displayName;
       const profile = useCommunityStore.getState().profile;
       useTeamEmojiRef.current = profile?.avatarEmoji ?? '🙂';
+      useBlogUidRef.current = authUser.uid;
+      useBlogEmailRef.current = authUser.email;
+      useBlogNameRef.current = displayName;
       initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
       initSupport({ uid: authUser.uid, email: authUser.email, displayName });
+      initBlog({ uid: authUser.uid, email: authUser.email, displayName });
       initAdmin({ uid: authUser.uid, email: authUser.email });
       initSync({ uid: authUser.uid });
       initTeam({ uid: authUser.uid });
@@ -119,13 +126,17 @@ function App() {
       useTeamUidRef.current = '';
       useTeamEmailRef.current = '';
       useTeamNameRef.current = '';
+      useBlogUidRef.current = '';
+      useBlogEmailRef.current = '';
+      useBlogNameRef.current = '';
       resetCommunity();
       resetSupport();
+      resetBlog();
       resetAdmin();
       resetSync();
       resetTeam();
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the

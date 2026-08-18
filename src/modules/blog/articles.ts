@@ -5,15 +5,26 @@
  * English variant; the UI picks one based on the current app language.
  */
 
+/** Language codes supported by articles (editor dropdown + localization).
+ * Add a new code here (plus its `blog.editor.<code>` translation) to support
+ * another language — the data model below is keyed by language code. */
+export const BLOG_LANGUAGES = ['uk', 'en'] as const;
+
+export type BlogLanguage = (typeof BLOG_LANGUAGES)[number];
+
 export interface BlogArticle {
   id: string;
-  slug: string;
+  /** Optional — admin-authored articles from Firestore have no slug. */
+  slug?: string;
   tags: string[];
   /** ISO date, used only for display. */
   createdAt: string;
-  title: { uk: string; en: string };
-  summary: { uk: string; en: string };
-  contentMd: { uk: string; en: string };
+  /** Localized text keyed by language code (e.g. uk/en). */
+  title: Record<string, string>;
+  summary: Record<string, string>;
+  contentMd: Record<string, string>;
+  /** Author display name — only set on admin-authored (Firestore) articles. */
+  authorName?: string;
 }
 
 export const ARTICLES: BlogArticle[] = [

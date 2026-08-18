@@ -98,7 +98,7 @@ const SyncCard: React.FC = () => {
   const t = useT();
   const language = useI18nStore((state) => state.language);
   const authUser = useAuthStore((state) => state.user);
-  const { available, ready, snapshots, pushing, pulling, push, pull, deleteSnapshot } = useSyncStore();
+  const { available, ready, snapshots, pushing, pulling, merging, push, pull, merge, deleteSnapshot } = useSyncStore();
 
   const [deviceName, setDeviceNameDraft] = useState(getDeviceName());
   const [confirmSnapshot, setConfirmSnapshot] = useState<SyncSnapshotMeta | null>(null);
@@ -148,6 +148,11 @@ const SyncCard: React.FC = () => {
   const handleDelete = async (snapshot: SyncSnapshotMeta) => {
     if (!confirm(t('sync.deleteConfirm'))) return;
     await deleteSnapshot(snapshot.id);
+  };
+
+  const handleMerge = async (snapshot: SyncSnapshotMeta) => {
+    if (!confirm(t('sync.mergeConfirm'))) return;
+    await merge(snapshot.id);
   };
 
   /** Whether the snapshot differs enough to be a real conflict. */
@@ -230,6 +235,15 @@ const SyncCard: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex gap-2 shrink-0">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={merging}
+                    onClick={() => void handleMerge(snapshot)}
+                    className="text-magy-lime-text hover:text-magy-lime-text"
+                  >
+                    {merging ? '…' : t('settings.sync.merge')}
+                  </Button>
                   <Button
                     size="sm"
                     variant="ghost"

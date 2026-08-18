@@ -3,12 +3,15 @@ import { useT } from '@/i18n/useI18nStore';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { ARTICLES, type BlogArticle } from './articles';
+import { useBlogStore, type BlogArticleDoc } from './store/useBlogStore';
+import { ArticleEditorModal } from './components/ArticleEditorModal';
 import { renderMarkdown } from '@/modules/notes/markdown';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BookOpenIcon, ArrowLeftIcon, CalendarDaysIcon } from 'lucide-react';
+import { BookOpenIcon, ArrowLeftIcon, CalendarDaysIcon, PenLineIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 
 const ACCENT_PER_TAG: Record<string, string> = {};
 
@@ -29,11 +32,15 @@ const tagColor = (tag: string): string => {
   return ACCENT_PER_TAG[tag];
 };
 
-/** Picks the localized fields of an article for the current app language. */
+/** True when the article comes from Firestore (admin-authored) and can be deleted. */
+const isStoreArticle = (article: BlogArticle): boolean => !!(article as BlogArticleDoc).authorUid;
+
+/** Picks the localized fields of an article for the current app language,
+ * falling back to Ukrainian, then to whatever language exists. */
 const localized = (article: BlogArticle, language: string) => ({
-  title: language === 'en' ? article.title.en : article.title.uk,
-  summary: language === 'en' ? article.summary.en : article.summary.uk,
-  contentMd: language === 'en' ? article.contentMd.en : article.contentMd.uk,
+  title: article.title[language] ?? article.title.uk ?? Object.values(article.title)[0] ?? '',
+  summary: article.summary[language] ?? article.summary.uk ?? Object.values(article.summary)[0] ?? '',
+  contentMd: article.contentMd[language] ?? article.contentMd.uk ?? Object.values(article.contentMd)[0] ?? '',
 });
 
 /** Banner card for the featured article — spans the full row in the grid. */
@@ -58,6 +65,9 @@ const FeaturedCard: React.FC<{ article: BlogArticle; onOpen: () => void }> = ({
           </p>
           <h3 className="text-lg font-heading text-magy-text leading-snug">{text.title}</h3>
           <p className="text-sm text-magy-muted mt-1 line-clamp-2">{text.summary}</p>
+          {article.authorName && (
+            <p className="text-[11px] text-magy-muted mt-1">✍️ {article.authorName}</p>
+          )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Badge className={tagColor(article.tags[0] ?? '')}>{article.tags[0]}</Badge>
@@ -88,7 +98,10 @@ const ArticleCard: React.FC<{ article: BlogArticle; onOpen: () => void }> = ({ a
         <h3 className="text-base font-heading text-magy-text leading-snug">{text.title}</h3>
         <p className="text-xs text-magy-muted leading-relaxed">{text.summary}</p>
         <div className="flex items-center gap-1.5 text-[11px] text-magy-muted mt-auto pt-1 border-t border-magy-border/60">
-          <CalendarDaysIcon className="size-3" />
+          {article.authorName && (
+            <span className="flex items-center gap-1 truncate">✍️ {article.authorName}</span>
+          )}
+          <CalendarDaysIcon className="size-3 shrink-0" />
           {new Date(article.createdAt).toLocaleDateString(language === 'en' ? 'en-GB' : 'uk-UA')}
           <span className="text-magy-teal-text font-bold ml-auto">Read →</span>
         </div>
@@ -98,7 +111,13 @@ const ArticleCard: React.FC<{ article: BlogArticle; onOpen: () => void }> = ({ a
 };
 
 /** Full-screen reading view with the rendered Markdown article. */
-const ArticleView: React.FC<{ article: BlogArticle; onBack: () => void }> = ({ article, onBack }) => {
+const ArticleView: React.FC<{
+  article: BlogArticle;
+  isAdmin: boolean;
+  onEdit: (article: BlogArticle) => void;
+  onDelete: (id: string) => void;
+  onBack: () => void;
+}> = ({ article, isAdmin, onEdit, onDelete, onBack }) => {
   const language = useI18nStore((state) => state.language);
   const t = useT();
   const text = localized(article, language);
@@ -117,19 +136,43 @@ const ArticleView: React.FC<{ article: BlogArticle; onBack: () => void }> = ({ a
 
       <Card className="bg-magy-surface border-magy-border text-magy-text">
         <CardContent className="p-6 md:p-8">
-          <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-2 mb-3 flex-wrap">
             {article.tags.map((tag) => (
               <Badge key={tag} className={tagColor(tag)}>
                 {tag}
               </Badge>
             ))}
             <span className="text-[11px] text-magy-muted ml-auto">
+              {article.authorName && `✍️ ${article.authorName} · `}
               {new Date(article.createdAt).toLocaleDateString(language === 'en' ? 'en-GB' : 'uk-UA')}
             </span>
+            {isAdmin && isStoreArticle(article) && (
+              <>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onEdit(article)}
+                  className="text-magy-lime-text hover:text-magy-lime-text"
+                >
+                  <PencilIcon className="size-3.5" />
+                  {t('blog.editArticle')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (confirm(t('blog.deleteConfirm'))) onDelete(article.id);
+                  }}
+                  className="text-magy-error-text hover:text-magy-error-text"
+                >
+                  <Trash2Icon className="size-3.5" />
+                  {t('blog.deleteArticle')}
+                </Button>
+              </>
+            )}
           </div>
           <h2 className="text-2xl font-heading text-magy-lime-text leading-snug mb-3">{text.title}</h2>
           <p className="text-sm text-magy-muted mb-6 pb-6 border-b border-magy-border/60">{text.summary}</p>
-          {/* eslint-disable-next-line react/no-danger */}
           <div
             className="blog-markdown text-sm text-magy-text leading-relaxed"
             dangerouslySetInnerHTML={{ __html: html }}
@@ -143,30 +186,52 @@ const ArticleView: React.FC<{ article: BlogArticle; onBack: () => void }> = ({ a
 export const BlogModule: React.FC = () => {
   const t = useT();
   const guidedMode = useSettingsStore((state) => state.guidedMode);
+  const storeArticles = useBlogStore((state) => state.articles);
+  const isAdmin = useBlogStore((state) => state.isAdmin);
+  const deleteArticle = useBlogStore((state) => state.deleteArticle);
   const [tipDismissed, setTipDismissed] = useState(false);
   const [openArticleId, setOpenArticleId] = useState<string | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingArticle, setEditingArticle] = useState<BlogArticleDoc | null>(null);
 
-  const openArticle = ARTICLES.find((article) => article.id === openArticleId) ?? null;
+  /** Admin-authored (Firestore) articles first, then the built-in guides. */
+  const allArticles = useMemo(() => [...storeArticles, ...ARTICLES], [storeArticles]);
+
+  const openArticle = allArticles.find((article) => article.id === openArticleId) ?? null;
 
   const allTags = useMemo(() => {
     const seen = new Set<string>();
-    ARTICLES.forEach((article) => article.tags.forEach((tag) => seen.add(tag)));
+    allArticles.forEach((article) => article.tags.forEach((tag) => seen.add(tag)));
     return Array.from(seen);
-  }, []);
+  }, [allArticles]);
 
   const visibleArticles = useMemo(
-    () => (tagFilter ? ARTICLES.filter((article) => article.tags.includes(tagFilter)) : ARTICLES),
-    [tagFilter]
+    () => (tagFilter ? allArticles.filter((article) => article.tags.includes(tagFilter)) : allArticles),
+    [allArticles, tagFilter]
   );
 
   const [featured, ...rest] = visibleArticles;
 
   return (
     <div className="font-body">
-      <div className="mb-6">
-        <h2 className="text-2xl font-heading text-magy-lime-text">{t('blog.title')}</h2>
-        <p className="text-xs text-magy-muted mt-1">{t('blog.subtitle')}</p>
+      <div className="mb-6 flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h2 className="text-2xl font-heading text-magy-lime-text">{t('blog.title')}</h2>
+          <p className="text-xs text-magy-muted mt-1">{t('blog.subtitle')}</p>
+        </div>
+        {isAdmin && (
+          <Button
+            onClick={() => {
+              setEditingArticle(null);
+              setEditorOpen(true);
+            }}
+            className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+          >
+            <PenLineIcon className="size-4" />
+            {t('blog.newArticle')}
+          </Button>
+        )}
       </div>
 
       {guidedMode && !tipDismissed && (
@@ -177,7 +242,16 @@ export const BlogModule: React.FC = () => {
       )}
 
       {openArticle ? (
-        <ArticleView article={openArticle} onBack={() => setOpenArticleId(null)} />
+        <ArticleView
+          article={openArticle}
+          isAdmin={isAdmin}
+          onEdit={(article) => {
+            setEditingArticle(article as BlogArticleDoc);
+            setEditorOpen(true);
+          }}
+          onDelete={deleteArticle}
+          onBack={() => setOpenArticleId(null)}
+        />
       ) : (
         <>
           {/* Tag filter */}
@@ -231,6 +305,13 @@ export const BlogModule: React.FC = () => {
           )}
         </>
       )}
+
+      <ArticleEditorModal
+        key={editorOpen ? (editingArticle?.id ?? 'new') : 'closed'}
+        open={editorOpen}
+        onOpenChange={setEditorOpen}
+        article={editingArticle ?? undefined}
+      />
     </div>
   );
 };
