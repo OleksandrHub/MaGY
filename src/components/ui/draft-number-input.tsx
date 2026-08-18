@@ -40,11 +40,17 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
     setDraft(String(value));
   }
 
+  /**
+   * Reports the raw typed number without clamping it to `min`/`max` — silently
+   * rewriting the user's input (e.g. typing 3 into a min=5 field to get 5) is
+   * confusing. `min`/`max` stay as native browser attributes, so out-of-range
+   * values are flagged by the browser on form submit instead of being changed.
+   */
   const commit = (raw: string) => {
     if (raw === '') return;
     const num = Number(raw);
     if (Number.isNaN(num)) return;
-    onChange(min !== undefined ? Math.max(min, num) : num);
+    onChange(num);
   };
 
   return (
@@ -63,11 +69,6 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
         const num = Number(draft);
         if (draft === '' || Number.isNaN(num)) {
           /** Restore the last committed value when the field is left empty. */
-          setDraft(String(value));
-          return;
-        }
-        /** Also restore when the draft went outside the allowed range. */
-        if ((min !== undefined && num < min) || (max !== undefined && num > max)) {
           setDraft(String(value));
         }
       }}

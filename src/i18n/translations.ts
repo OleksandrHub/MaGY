@@ -263,6 +263,10 @@ export const translations: Record<Language, Record<string, string>> = {
     'edit.removeSubtask.aria': 'Видалити підзадачу',
     'edit.timeLabel': 'Час (початок)',
     'edit.durationLabel': 'Тривалість (хв)',
+    'edit.scopeLabel': 'Застосувати зміни до',
+    'edit.scopeOne': 'Це повторення',
+    'edit.scopeSeries': 'Уся серія',
+    'edit.scopeSeriesHint': 'Зміни застосуються до всіх повторень серії: назва, проєкт, тривалість, правило, виконавець і кроки. Дата кожного повторення збережеться.',
 
     // Delete
     'delete.title': 'Видалити задачу?',
@@ -900,6 +904,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'toast.taskSkipped': 'Задачу пропущено ⏭️',
     'toast.taskDuplicated': 'Задачу продубльовано 📋',
     'toast.seriesDeleted': 'Серію звички видалено 🗑️',
+    'toast.seriesUpdated': 'Усі повторення серії оновлено ✅',
     'toast.projectCreated': 'Проєкт створено ✅',
     'toast.walletCreated': 'Гаманець створено ✅',
     'toast.walletUpdated': 'Гаманець оновлено ✅',
@@ -1202,6 +1207,10 @@ export const translations: Record<Language, Record<string, string>> = {
     'edit.removeSubtask.aria': 'Remove subtask',
     'edit.timeLabel': 'Time (start)',
     'edit.durationLabel': 'Duration (min)',
+    'edit.scopeLabel': 'Apply changes to',
+    'edit.scopeOne': 'This occurrence',
+    'edit.scopeSeries': 'Whole series',
+    'edit.scopeSeriesHint': 'Changes apply to every occurrence of the series: title, project, duration, rule, assignee and steps. Each occurrence keeps its own date.',
 
     // Delete
     'delete.title': 'Delete task?',
@@ -1833,6 +1842,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'toast.taskSkipped': 'Task skipped ⏭️',
     'toast.taskDuplicated': 'Task duplicated 📋',
     'toast.seriesDeleted': 'Habit series deleted 🗑️',
+    'toast.seriesUpdated': 'All occurrences of the series updated ✅',
     'toast.projectCreated': 'Project created ✅',
     'toast.walletCreated': 'Wallet created ✅',
     'toast.walletUpdated': 'Wallet updated ✅',

@@ -216,6 +216,27 @@ interface TaskState {
       >
     >
   ) => void;
+  /**
+   * Applies template edits (title, project, duration, rule, assignee, steps) to
+   * every occurrence of a habit series. Per-occurrence state (due date, own
+   * subtask copies, completion/streak data) is preserved.
+   */
+  updateTaskSeries: (
+    seriesId: string,
+    updates: Partial<
+      Pick<
+        Task,
+        | 'title'
+        | 'subtasks'
+        | 'habitRule'
+        | 'projectId'
+        | 'estimatedMinutes'
+        | 'scheduledTime'
+        | 'assigneeUid'
+        | 'assigneeName'
+      >
+    >
+  ) => void;
   /** Removes the project binding from all its tasks (used when a project is deleted). */
   unlinkProject: (projectId: string) => void;
   /**
@@ -629,6 +650,33 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     set({ tasks });
     void db.tasks.bulkPut(tasks);
     toast.success(useI18nStore.getState().t('toast.taskUpdated'));
+  },
+
+  updateTaskSeries: (seriesId, updates) => {
+    const tasks = get().tasks.map((task) => {
+      if (task.seriesId !== seriesId) return task;
+
+      /** Fresh uncompleted step copies per occurrence (each date stays editable). */
+      const nextSubtasks =
+        updates.subtasks !== undefined
+          ? updates.subtasks.map((st, index) => ({
+              id: crypto.randomUUID(),
+              title: st.title,
+              isCompleted: false,
+              order: index + 1,
+            }))
+          : task.subtasks;
+
+      /** dueDate is deliberately not in `updates` — each occurrence keeps its date. */
+      return {
+        ...task,
+        ...updates,
+        subtasks: nextSubtasks,
+      };
+    });
+    set({ tasks });
+    void db.tasks.bulkPut(tasks);
+    toast.success(useI18nStore.getState().t('toast.seriesUpdated'));
   },
 
   unlinkProject: (projectId) => {

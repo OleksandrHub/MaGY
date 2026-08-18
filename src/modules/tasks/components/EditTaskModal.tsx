@@ -27,7 +27,7 @@ interface SubtaskDraft {
 }
 
 export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpenChange }) => {
-  const { updateTask } = useTaskStore();
+  const { updateTask, updateTaskSeries } = useTaskStore();
   const t = useT();
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
@@ -45,6 +45,9 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
   const [assigneeUid, setAssigneeUid] = useState<string | undefined>(task.assigneeUid);
+  /** Edit scope for recurring (HABIT) tasks: this occurrence or the whole series. */
+  const [scope, setScope] = useState<'ONE' | 'SERIES'>('ONE');
+  const isSeries = task.type === 'HABIT' && !!task.seriesId;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,20 +73,26 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
           : undefined)
       : undefined;
 
-    updateTask(task.id, {
+    /** Template fields shared by every occurrence of the series. */
+    const templateUpdates = {
       title: title.trim(),
       projectId,
-      dueDate,
       /** Exact time-blocking slot (e.g. "15:33") used by the calendar. */
       scheduledTime: scheduledTime || undefined,
       estimatedMinutes,
-      subtasks: filteredSubtasks,
       habitRule: task.type === 'HABIT' ? habitRule : undefined,
       assigneeUid: assignee ? assignee.uid : undefined,
       assigneeName: assignee
         ? (assignee.displayName || assignee.email?.split('@')[0] || 'User')
         : undefined,
-    });
+    };
+
+    if (isSeries && scope === 'SERIES') {
+      /** Whole series: every occurrence gets the template, keeping its own date. */
+      updateTaskSeries(task.seriesId!, { ...templateUpdates, subtasks: filteredSubtasks });
+    } else {
+      updateTask(task.id, { ...templateUpdates, dueDate, subtasks: filteredSubtasks });
+    }
 
     onOpenChange(false);
   };
@@ -119,6 +128,31 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               className="bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary"
             />
           </div>
+
+          {isSeries && (
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">{t('edit.scopeLabel')}</label>
+              <div className="flex gap-1 bg-magy-surface-2 rounded-md p-1">
+                {(['ONE', 'SERIES'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setScope(value)}
+                    className={`flex-1 py-2 text-sm rounded-md cursor-pointer transition-colors ${
+                      scope === value
+                        ? 'bg-magy-violet-primary text-magy-dark-bg font-bold'
+                        : 'text-magy-muted hover:text-magy-text'
+                    }`}
+                  >
+                    {t(value === 'ONE' ? 'edit.scopeOne' : 'edit.scopeSeries')}
+                  </button>
+                ))}
+              </div>
+              {scope === 'SERIES' && (
+                <p className="text-[11px] text-magy-muted mt-1">{t('edit.scopeSeriesHint')}</p>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
@@ -182,11 +216,10 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               </label>
               <Input
                 type="number"
-                min={5}
-                step={5}
+                min={1}
                 value={estimatedMinutes ?? ''}
                 onChange={(e) =>
-                  setEstimatedMinutes(e.target.value === '' ? undefined : Math.max(5, Number(e.target.value)))
+                  setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
                 }
                 placeholder="60"
                 className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
@@ -194,47 +227,49 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             </div>
           </div>
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
-                >
-                  <CalendarIcon className="text-magy-lime-text" />
-                  {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
-              >
-                <Calendar
-                  mode="single"
-                  selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
-                  onSelect={(date) => {
-                    if (date) {
-                      setDueDate(toDateString(date));
-                      setCalendarOpen(false);
-                    }
-                  }}
-                />
-                {dueDate && (
+          {scope !== 'SERIES' && (
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDueDate(undefined)}
-                    className="w-full text-magy-teal-text hover:text-magy-teal-text"
+                    variant="outline"
+                    className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
                   >
-                    {t('create.clearDate')}
+                    <CalendarIcon className="text-magy-lime-text" />
+                    {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
                   </Button>
-                )}
-              </PopoverContent>
-            </Popover>
-          </div>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
+                >
+                  <Calendar
+                    mode="single"
+                    selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        setDueDate(toDateString(date));
+                        setCalendarOpen(false);
+                      }
+                    }}
+                  />
+                  {dueDate && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDueDate(undefined)}
+                      className="w-full text-magy-teal-text hover:text-magy-teal-text"
+                    >
+                      {t('create.clearDate')}
+                    </Button>
+                  )}
+                </PopoverContent>
+              </Popover>
+            </div>
+          )}
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
