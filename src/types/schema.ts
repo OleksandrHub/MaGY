@@ -104,6 +104,9 @@ export type QuarterStatus = 'ACCUMULATING' | 'DUE' | 'PAID';
 /** Payment period of a tax entry: monthly or quarterly. */
 export type TaxPeriod = 'MONTHLY' | 'QUARTERLY';
 
+/** One tax of an entry: percentage (ЄП), fixed contribution (ЄСВ), custom (ВС). */
+export type TaxPartKind = 'percent' | 'fixed' | 'custom';
+
 /** A single tax ledger entry (income → calculated tax). */
 export interface TaxEntry {
   id: string;
@@ -123,6 +126,12 @@ export interface TaxEntry {
   period: TaxPeriod;
   /** When this entry was settled (marks the whole period as paid). */
   paidAt?: string;
+  /** When the percentage tax part (ЄП) was paid — tracked separately. */
+  paidPercentAt?: string;
+  /** When the fixed contribution part (ЄСВ) was paid — tracked separately. */
+  paidFixedAt?: string;
+  /** When the custom tax part (ВС) was paid — tracked separately. */
+  paidCustomAt?: string;
 }
 
 /** Quarterly report: accumulated tax due over 3 months. */

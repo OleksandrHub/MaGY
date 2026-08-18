@@ -36,7 +36,6 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
   const [customKind, setCustomKind] = useState<CustomTaxKind>('PERCENT');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(toDateString(new Date()));
-  const [errorIncome, setErrorIncome] = useState(false);
   const [errorTax, setErrorTax] = useState(false);
 
   /**
@@ -62,7 +61,6 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
       setNote('');
       setDate(toDateString(new Date()));
     }
-    setErrorIncome(false);
     setErrorTax(false);
   }, [open, entry, config.defaultPercentage, config.monthlyFixed]);
 
@@ -86,11 +84,11 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const incomeInvalid = income <= 0;
+    // Income may be zero (e.g. a fixed contribution is still due without income);
+    // the input itself already prevents negative values.
     const taxInvalid = !hasAnyTax;
-    setErrorIncome(incomeInvalid);
     setErrorTax(taxInvalid);
-    if (incomeInvalid || taxInvalid) return;
+    if (taxInvalid) return;
     const draft = {
       incomeAmount: income,
       taxPercentage: (percentage || 0) > 0 ? percentage : undefined,
@@ -124,15 +122,9 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
               value={income}
               step={0.01}
               min={0}
-              onChange={(value) => {
-                setIncome(value);
-                if (errorIncome && value > 0) setErrorIncome(false);
-              }}
-              className={`bg-magy-surface-2 text-magy-text ${
-                errorIncome ? 'border-magy-error-text/70' : 'border-magy-border'
-              }`}
+              onChange={setIncome}
+              className="bg-magy-surface-2 text-magy-text border-magy-border"
             />
-            <FormError message={errorIncome ? t('finance.tax.incomeRequired') : undefined} />
           </div>
 
           {/* Three tax slots */}
