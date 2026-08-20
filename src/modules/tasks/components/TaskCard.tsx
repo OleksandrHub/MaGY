@@ -50,8 +50,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const pinTask = useDashboardStore((state) => state.pinTask);
   const unpinTask = useDashboardStore((state) => state.unpinTask);
   const isPinnedToToday = pinnedTaskIds.includes(task.id);
-  const taskProjects = useProjectStore((state) =>
-    state.projects.filter((p) => getTaskProjectIds(task).includes(p.id) && !p.isArchived)
+  const allProjects = useProjectStore((state) => state.projects);
+  const taskProjects = React.useMemo(
+    () => allProjects.filter((p) => getTaskProjectIds(task).includes(p.id) && !p.isArchived),
+    [allProjects, task.projectId, task.projectIds]
   );
   const project = taskProjects[0];
   const t = useT();
