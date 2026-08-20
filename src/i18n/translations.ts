@@ -267,6 +267,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'edit.scopeOne': 'Це повторення',
     'edit.scopeSeries': 'Уся серія',
     'edit.scopeSeriesHint': 'Зміни застосуються до всіх повторень серії: назва, проєкт, тривалість, правило, виконавець і кроки. Дата кожного повторення збережеться.',
+    'edit.descriptionLabel': 'Опис',
+    'edit.descriptionPlaceholder': 'Додайте деталі…',
 
     // Delete
     'delete.title': 'Видалити задачу?',
@@ -282,6 +284,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'event.description': '«{title}» повторюється за подією. Оберіть дату наступного виконання або залиште задачу в «Незапланованих».',
     'event.cancel': 'Скасувати',
     'event.leaveUnscheduled': 'Залишити в незапланованих',
+    'event.savedToHistory': 'Цей раз збережеться у «Виконані» та буде видно в календарі.',
 
     // Habit formula
     'habit.formulaLabel': 'Формула повторення (Habit)',
@@ -1211,6 +1214,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'edit.scopeOne': 'This occurrence',
     'edit.scopeSeries': 'Whole series',
     'edit.scopeSeriesHint': 'Changes apply to every occurrence of the series: title, project, duration, rule, assignee and steps. Each occurrence keeps its own date.',
+    'edit.descriptionLabel': 'Description',
+    'edit.descriptionPlaceholder': 'Add details…',
 
     // Delete
     'delete.title': 'Delete task?',
@@ -1226,6 +1231,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'event.description': '"{title}" recurs by event. Choose the date of the next occurrence or leave the task in "Unscheduled".',
     'event.cancel': 'Cancel',
     'event.leaveUnscheduled': 'Keep in unscheduled',
+    'event.savedToHistory': 'This occurrence will be saved to "Completed" and shown in the calendar.',
 
     // Habit formula
     'habit.formulaLabel': 'Recurrence formula (Habit)',

@@ -10,6 +10,7 @@ import { FilterDropdown, type FilterOption } from './components/FilterDropdown';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import type { Task } from './types';
+import { getTaskProjectIds } from './types';
 import { todayDateString } from './dateUtils';
 import { cn } from '@/lib/utils';
 
@@ -132,7 +133,7 @@ export const TasksModule: React.FC = () => {
           tasks.filter(
             (task) =>
               matchesFilter(task, filter) &&
-              (projectFilter === 'all' || task.projectId === projectFilter) &&
+              (projectFilter === 'all' || getTaskProjectIds(task).includes(projectFilter)) &&
               /** Auto-archive: completed tasks are hidden everywhere except the «Completed» tab. */
               !(autoArchiveCompleted && filter !== 'completed' && task.isCompleted)
           )

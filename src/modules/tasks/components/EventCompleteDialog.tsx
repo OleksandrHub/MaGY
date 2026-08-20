@@ -53,6 +53,8 @@ export const EventCompleteDialog: React.FC<EventCompleteDialogProps> = ({ task, 
           className="bg-magy-surface-2 rounded-md border border-magy-border"
         />
 
+        <p className="text-[11px] text-magy-muted -mt-1">{t('event.savedToHistory')}</p>
+
         <DialogFooter>
           <Button
             variant="ghost"

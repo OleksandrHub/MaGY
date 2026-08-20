@@ -45,7 +45,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [subtasks, setSubtasks] = useState<string[]>(['']);
   const [dueDate, setDueDate] = useState<string | undefined>(initialDueDate);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
-  const [projectId, setProjectId] = useState<string | undefined>(undefined);
+  const [projectIds, setProjectIds] = useState<string[]>([]);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
   const [scheduledTime, setScheduledTime] = useState<string | undefined>(undefined);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -92,10 +92,14 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     if (value !== 'HABIT') setHabitRule(undefined);
   };
 
+  const toggleProject = (id: string) => {
+    setProjectIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
+  };
+
   /** Actually creates the task and resets the form (used by the Soft Barrier flow). */
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectId, estimatedMinutes, scheduledTime);
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, scheduledTime);
 
     /** Reset the form and close the modal. */
     setTitle('');
@@ -104,7 +108,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setSubtasks(['']);
     setDueDate(undefined);
     setHabitRule(undefined);
-    setProjectId(undefined);
+    setProjectIds([]);
     setEstimatedMinutes(undefined);
     setScheduledTime(undefined);
     setOverloadWarning(false);
@@ -205,18 +209,32 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
-            <select
-              value={projectId ?? ''}
-              onChange={(e) => setProjectId(e.target.value === '' ? undefined : e.target.value)}
-              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-            >
-              <option value="">{t('create.noProject')}</option>
-              {activeProjects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.emoji} {project.name}
-                </option>
-              ))}
-            </select>
+            {activeProjects.length === 0 ? (
+              <p className="text-xs text-magy-muted bg-magy-surface-2 rounded-md p-2">
+                {t('create.noProject')}
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {activeProjects.map((project) => {
+                  const selected = projectIds.includes(project.id);
+                  return (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => toggleProject(project.id)}
+                      className={cn(
+                        'px-2.5 py-1.5 rounded-md text-sm border transition-colors cursor-pointer',
+                        selected
+                          ? 'bg-magy-violet-primary text-magy-dark-bg border-magy-violet-primary font-bold'
+                          : 'bg-magy-surface-2 text-magy-muted border-magy-border hover:text-magy-text'
+                      )}
+                    >
+                      {project.emoji} {project.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {type === 'HABIT' && (

@@ -3,6 +3,7 @@ import type { Goal } from '@/types';
 import { GOAL_PERIODS, useGoalStore } from './store/useGoalStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useTaskStore } from '@/store/useTaskStore';
+import { getTaskProjectIds } from '@/modules/tasks/types';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { goalProgress } from '@/lib/progress';
@@ -38,7 +39,8 @@ export const GoalsModule: React.FC = () => {
     }
   };
 
-  const tasksByProject = (projectId: string) => tasks.filter((task) => task.projectId === projectId);
+  const tasksByProject = (projectId: string) =>
+    tasks.filter((task) => getTaskProjectIds(task).includes(projectId));
 
   /** Group the goal's linked projects (their colors give the card its accent). */
   const renderCard = (goal: Goal) => {

@@ -1,15 +1,16 @@
 import React from 'react';
 import type { Task } from '@/modules/tasks/types';
+import { getTaskProjectIds } from '@/modules/tasks/types';
 import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import { PencilIcon } from 'lucide-react';
 
 /**
  * Color of a task block: the bound project's palette color, or the violet
- * accent when the task has no project.
+ * accent when the task has no project. Uses the first (primary) project.
  */
 export const taskColorHex = (task: Task, projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>): string => {
-  const project = task.projectId ? projectsById.get(task.projectId) : undefined;
+  const project = projectsById.get(getTaskProjectIds(task)[0]);
   return project ? PROJECT_COLOR_HEX[project.color] : '#BF7CE8';
 };
 

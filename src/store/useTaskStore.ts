@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule } from '../modules/tasks/types';
+import { withTaskProjects, getTaskProjectIds } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { useSettingsStore } from '../modules/settings/store/useSettingsStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
@@ -129,6 +130,7 @@ const compactOldCompleted = (allTasks: Task[]): Task[] => {
       type: task.type,
       priority: task.priority,
       projectId: task.projectId,
+      projectIds: task.projectIds,
       dueDate: task.dueDate,
       scheduledTime: task.scheduledTime,
       completedAt: task.completedAt,
@@ -151,10 +153,19 @@ const compactOldCompleted = (allTasks: Task[]): Task[] => {
 const seedTasks: Task[] = [];
 
 /** Normalizes a task read from storage (legacy ISO dates → YYYY-MM-DD). */
-const normalizeTask = (task: Task): Task => ({
-  ...task,
-  dueDate: task.dueDate ? String(task.dueDate).slice(0, 10) : undefined,
-});
+const normalizeTask = (task: Task): Task => {
+  const ids =
+    task.projectIds && task.projectIds.length > 0
+      ? task.projectIds
+      : task.projectId
+        ? [task.projectId]
+        : undefined;
+  return {
+    ...task,
+    ...(ids ? withTaskProjects(ids) : {}),
+    dueDate: task.dueDate ? String(task.dueDate).slice(0, 10) : undefined,
+  };
+};
 
 /** Reads the pre-Dexie tasks from localStorage (one-time migration). */
 const readLegacyTasks = (): Task[] => {
@@ -180,7 +191,7 @@ interface TaskState {
     subtaskTitles?: string[],
     dueDate?: string,
     habitRule?: HabitRule,
-    projectId?: string,
+    projectIds?: string[],
     estimatedMinutes?: number,
     scheduledTime?: string
   ) => void;
@@ -205,10 +216,12 @@ interface TaskState {
       Pick<
         Task,
         | 'title'
+        | 'description'
         | 'subtasks'
         | 'dueDate'
         | 'habitRule'
-        | 'projectId'
+        | 'priority'
+        | 'projectIds'
         | 'estimatedMinutes'
         | 'scheduledTime'
         | 'assigneeUid'
@@ -227,9 +240,11 @@ interface TaskState {
       Pick<
         Task,
         | 'title'
+        | 'description'
         | 'subtasks'
         | 'habitRule'
-        | 'projectId'
+        | 'priority'
+        | 'projectIds'
         | 'estimatedMinutes'
         | 'scheduledTime'
         | 'assigneeUid'
@@ -315,13 +330,13 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     localStorage.removeItem('magy-tasks-storage');
   },
 
-  addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectId, estimatedMinutes, scheduledTime) => {
+  addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectIds, estimatedMinutes, scheduledTime) => {
     const newTask: Task = {
       id: crypto.randomUUID(),
       title,
       type,
       priority,
-      projectId,
+      ...withTaskProjects(projectIds),
       dueDate,
       estimatedMinutes,
       scheduledTime,
@@ -404,6 +419,16 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
       set({ tasks });
       void db.tasks.bulkPut(tasks);
+      return;
+    }
+
+    /**
+     * A recurring EVENT task never stays completed: archive the finished
+     * occurrence in «Completed» and reset the task to «Unscheduled» (a next
+     * date can be picked from the TaskCard dialog).
+     */
+    if (target.type === 'EVENT_TRIGGERED' && !target.isCompleted) {
+      get().completeEventTask(taskId, undefined);
       return;
     }
 
@@ -530,11 +555,35 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     }
   },
 
-  /** Event completed: the task resets and either gets a new date or stays in «Unscheduled». */
+  /**
+   * Event completed: the finished occurrence is archived in «Completed» (when
+   * history is kept) and the task resets to the next occurrence — either on a
+   * new date or back in «Unscheduled».
+   */
   completeEventTask: (taskId, newDueDate) => {
-    const tasks = get().tasks.map((task) =>
-      task.id === taskId ? { ...task, isCompleted: false, dueDate: newDueDate } : task
+    const target = get().tasks.find((t) => t.id === taskId);
+    if (!target) return;
+    const today = todayDateString();
+    const keepHistory = useSettingsStore.getState().keepHistory;
+    let tasks = get().tasks.map((task) =>
+      task.id === taskId
+        ? { ...task, isCompleted: false, dueDate: newDueDate, completedAt: undefined }
+        : task
     );
+    if (target.type === 'EVENT_TRIGGERED' && keepHistory) {
+      celebrateIfEarly(target);
+      /** The finished occurrence keeps its date so the calendar retrospective shows it. */
+      const completedCopy: Task = {
+        ...target,
+        id: crypto.randomUUID(),
+        isCompleted: true,
+        completedAt: today,
+        status: undefined,
+        /** Fresh subtask copies — later edits of the active task stay isolated. */
+        subtasks: target.subtasks.map((st) => ({ ...st, id: crypto.randomUUID() })),
+      };
+      tasks = [completedCopy, ...tasks];
+    }
     set({ tasks });
     void db.tasks.bulkPut(tasks);
   },
@@ -641,9 +690,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           ? updates.subtasks.map((st, index) => ({ ...st, order: index + 1 }))
           : task.subtasks;
 
+      /** Keep the legacy `projectId` mirror in sync when `projectIds` changes. */
+      const projectFields =
+        updates.projectIds !== undefined ? withTaskProjects(updates.projectIds) : {};
+
       return {
         ...task,
         ...updates,
+        ...projectFields,
         subtasks: nextSubtasks,
       };
     });
@@ -667,10 +721,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
             }))
           : task.subtasks;
 
+      /** Keep the legacy `projectId` mirror in sync when `projectIds` changes. */
+      const projectFields =
+        updates.projectIds !== undefined ? withTaskProjects(updates.projectIds) : {};
+
       /** dueDate is deliberately not in `updates` — each occurrence keeps its date. */
       return {
         ...task,
         ...updates,
+        ...projectFields,
         subtasks: nextSubtasks,
       };
     });
@@ -681,7 +740,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   unlinkProject: (projectId) => {
     const tasks = get().tasks.map((task) =>
-      task.projectId === projectId ? { ...task, projectId: undefined } : task
+      getTaskProjectIds(task).includes(projectId)
+        ? { ...task, ...withTaskProjects(getTaskProjectIds(task).filter((id) => id !== projectId)) }
+        : task
     );
     set({ tasks });
     void db.tasks.bulkPut(tasks);

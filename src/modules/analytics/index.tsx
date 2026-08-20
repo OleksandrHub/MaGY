@@ -1,6 +1,7 @@
 import React from 'react';
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import type { Task } from '@/modules/tasks/types';
+import { getTaskProjectIds } from '@/modules/tasks/types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { useGoalStore } from '@/modules/goals/store/useGoalStore';
@@ -114,7 +115,7 @@ export const AnalyticsModule: React.FC = () => {
     const minutes = tasks
       .filter(
         (task) =>
-          task.projectId === project.id &&
+          getTaskProjectIds(task).includes(project.id) &&
           (task.type !== 'HABIT' || (task.seriesId !== undefined && habitSeriesRepresentatives.get(task.seriesId) === task))
       )
       .reduce((sum, task) => sum + (task.actualMinutes ?? task.estimatedMinutes ?? 0), 0);
@@ -206,7 +207,8 @@ export const AnalyticsModule: React.FC = () => {
   });
 
   /* ---------- 6. Goal progress ---------- */
-  const tasksByProject = (projectId: string) => tasks.filter((task) => task.projectId === projectId);
+  const tasksByProject = (projectId: string) =>
+    tasks.filter((task) => getTaskProjectIds(task).includes(projectId));
   const goalRows = goals.map((goal) => ({
     goal,
     progress: goalProgress(goal.projectIds, tasksByProject),

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { Project } from './types';
+import type { Task } from '@/modules/tasks/types';
 import { PROJECT_COLOR_HEX, useProjectStore } from './store/useProjectStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
@@ -16,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
 import { ShareDialog } from './components/ShareDialog';
 import { TaskCard } from '@/modules/tasks/components/TaskCard';
+import { getTaskProjectIds } from '@/modules/tasks/types';
 import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { projectProgress } from '@/lib/progress';
@@ -47,8 +49,11 @@ export const ProjectsModule: React.FC = () => {
   const active = projects.filter((p) => !p.isArchived);
   const archived = projects.filter((p) => p.isArchived);
 
+  const projectTasksOf = (tasks: Task[], projectId: string) =>
+    tasks.filter((task) => getTaskProjectIds(task).includes(projectId));
+
   const renderCard = (project: Project) => {
-    const projectTasks = tasks.filter((task) => task.projectId === project.id);
+    const projectTasks = projectTasksOf(tasks, project.id);
     const progress = projectProgress(projectTasks);
     const isOverdue = project.deadline ? project.deadline < todayDateString() : false;
     const hex = PROJECT_COLOR_HEX[project.color];
@@ -203,12 +208,12 @@ export const ProjectsModule: React.FC = () => {
     let previous = new Map(useTaskStore.getState().tasks.map((task) => [task.id, task]));
     const publish = () => {
       const current = useTaskStore.getState().tasks;
-      const projectTasks = current.filter((task) => task.projectId === selected.id);
+      const projectTasks = current.filter((task) => getTaskProjectIds(task).includes(selected.id));
       void publishTasks(selected.id, projectTasks);
       // Log owner-side completions (member toggles are logged by the team store).
       current.forEach((task) => {
         const before = previous.get(task.id);
-        if (task.isCompleted && before && !before.isCompleted && task.projectId === selected.id) {
+        if (task.isCompleted && before && !before.isCompleted && getTaskProjectIds(task).includes(selected.id)) {
           void logActivity(selected.id, { action: 'TASK_COMPLETED', entityName: task.title });
         }
       });
@@ -224,7 +229,7 @@ export const ProjectsModule: React.FC = () => {
   if (selected) {
     /** Sort by due date (undated last), completed tasks at the bottom. */
     const projectTasks = tasks
-      .filter((task) => task.projectId === selected.id)
+      .filter((task) => getTaskProjectIds(task).includes(selected.id))
       .sort((a, b) => {
         if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
         if (!a.dueDate && !b.dueDate) return b.createdAt.localeCompare(a.createdAt);

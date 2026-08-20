@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { Task } from '@/modules/tasks/types';
+import { getTaskProjectIds } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { Note } from '@/types';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -53,7 +54,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
         <p className="text-sm text-magy-muted py-2">{t('dashboard.projects.empty')}</p>
       ) : (
         active.slice(0, 4).map((project) => {
-          const projectTasks = tasks.filter((task) => task.projectId === project.id);
+          const projectTasks = tasks.filter((task) => getTaskProjectIds(task).includes(project.id));
           const progress = projectProgress(projectTasks);
           const remaining = projectTasks.filter((task) => !task.isCompleted).length;
           const hex = PROJECT_COLOR_HEX[project.color];

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import type { Task, HabitRule } from '../types';
+import type { Task, HabitRule, TaskPriority } from '../types';
+import { getTaskProjectIds } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
@@ -35,7 +36,9 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const friends = useCommunityStore((state) => state.friends);
 
   const [title, setTitle] = useState(task.title);
-  const [projectId, setProjectId] = useState<string | undefined>(task.projectId);
+  const [description, setDescription] = useState(task.description ?? '');
+  const [projectIds, setProjectIds] = useState<string[]>(getTaskProjectIds(task));
+  const [priority, setPriority] = useState<TaskPriority>(task.priority);
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [scheduledTime, setScheduledTime] = useState<string | undefined>(task.scheduledTime);
@@ -76,7 +79,9 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
     /** Template fields shared by every occurrence of the series. */
     const templateUpdates = {
       title: title.trim(),
-      projectId,
+      description: description.trim() || undefined,
+      priority,
+      projectIds,
       /** Exact time-blocking slot (e.g. "15:33") used by the calendar. */
       scheduledTime: scheduledTime || undefined,
       estimatedMinutes,
@@ -99,6 +104,10 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
 
   const handleSubtaskChange = (id: string, value: string) => {
     setSubtasks((prev) => prev.map((st) => (st.id === id ? { ...st, title: value } : st)));
+  };
+
+  const toggleProject = (id: string) => {
+    setProjectIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   };
 
   const handleRemoveSubtask = (id: string) => {
@@ -156,18 +165,59 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
+            {activeProjects.length === 0 ? (
+              <p className="text-xs text-magy-muted bg-magy-surface-2 rounded-md p-2">
+                {t('create.noProject')}
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {activeProjects.map((project) => {
+                  const selected = projectIds.includes(project.id);
+                  return (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => toggleProject(project.id)}
+                      className={`px-2.5 py-1.5 rounded-md text-sm border transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-magy-violet-primary text-magy-dark-bg border-magy-violet-primary font-bold'
+                          : 'bg-magy-surface-2 text-magy-muted border-magy-border hover:text-magy-text'
+                      }`}
+                    >
+                      {project.emoji} {project.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">
+              {t('create.priorityLabel')}
+            </label>
             <select
-              value={projectId ?? ''}
-              onChange={(e) => setProjectId(e.target.value === '' ? undefined : e.target.value)}
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as TaskPriority)}
               className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
             >
-              <option value="">{t('create.noProject')}</option>
-              {activeProjects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.emoji} {project.name}
-                </option>
-              ))}
+              <option value="LOW">{t('create.priority.low')}</option>
+              <option value="MEDIUM">{t('create.priority.medium')}</option>
+              <option value="HIGH">{t('create.priority.high')}</option>
             </select>
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">
+              {t('edit.descriptionLabel')}
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t('edit.descriptionPlaceholder')}
+              rows={3}
+              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text focus:border-magy-violet-primary resize-y"
+            />
           </div>
 
           {task.type === 'HABIT' && (

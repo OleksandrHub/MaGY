@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { Task, TaskPriority, TaskStatus } from '../types';
+import { getTaskProjectIds } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useDashboardStore } from '@/modules/dashboard/store/useDashboardStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
@@ -49,9 +50,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   const pinTask = useDashboardStore((state) => state.pinTask);
   const unpinTask = useDashboardStore((state) => state.unpinTask);
   const isPinnedToToday = pinnedTaskIds.includes(task.id);
-  const project = useProjectStore((state) =>
-    state.projects.find((p) => p.id === task.projectId && !p.isArchived)
+  const taskProjects = useProjectStore((state) =>
+    state.projects.filter((p) => getTaskProjectIds(task).includes(p.id) && !p.isArchived)
   );
+  const project = taskProjects[0];
   const t = useT();
   const assigneeProfile = useCommunityStore((state) =>
     task.assigneeUid
@@ -205,12 +207,21 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               {formatShortDateString(task.dueDate)}
             </Badge>
           )}
-          {project && (
+          {taskProjects.slice(0, 2).map((tp) => (
             <Badge
+              key={tp.id}
               className="bg-magy-surface-2 text-magy-muted border max-w-[160px] truncate"
-              style={{ borderColor: PROJECT_COLOR_HEX[project.color] }}
+              style={{ borderColor: PROJECT_COLOR_HEX[tp.color] }}
             >
-              {project.emoji} {project.name}
+              {tp.emoji} {tp.name}
+            </Badge>
+          ))}
+          {taskProjects.length > 2 && (
+            <Badge
+              className="bg-magy-surface-2 text-magy-muted border border-magy-border"
+              title={taskProjects.slice(2).map((tp) => `${tp.emoji} ${tp.name}`).join(', ')}
+            >
+              +{taskProjects.length - 2}
             </Badge>
           )}
           {task.estimatedMinutes ? (

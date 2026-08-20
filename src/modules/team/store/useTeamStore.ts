@@ -20,6 +20,7 @@ import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import type { TeamProject, TeamRole, ActivityEntry } from '@/types';
 import type { Task } from '@/modules/tasks/types';
+import { getTaskProjectIds } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { CommunityUser } from '@/modules/community/store/useCommunityStore';
 import { db as dexie } from '@/lib/db';
@@ -251,7 +252,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
           { merge: true }
         );
         // Publish the current tasks so members immediately see them.
-        void get().publishTasks(project.id, useTaskStore.getState().tasks.filter((task) => task.projectId === project.id));
+        void get().publishTasks(project.id, useTaskStore.getState().tasks.filter((task) => getTaskProjectIds(task).includes(project.id)));
         toast.success(t()('toast.projectShared'));
       } catch {
         toast.error(t()('team.error'));

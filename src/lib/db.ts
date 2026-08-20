@@ -60,6 +60,16 @@ export class MaGYDatabase extends Dexie {
       transactions: 'id, walletId, at, category',
       taxEntries: 'id, year, quarter, date',
     });
+    this.version(5).stores({
+      tasks: 'id, projectId, *projectIds, dueDate, type, isCompleted',
+      projects: 'id, isArchived',
+      kv: 'key',
+      notes: 'id, pinned, projectId, taskId, updatedAt',
+      goals: 'id, period, targetDate',
+      wallets: 'id, isHotMoney, currency',
+      transactions: 'id, walletId, at, category',
+      taxEntries: 'id, year, quarter, date',
+    });
   }
 }
 

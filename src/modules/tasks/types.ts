@@ -35,7 +35,14 @@ export interface Task {
   description?: string;
   type: TaskType;
   priority: TaskPriority;
+  /**
+   * Primary project id (first of `projectIds`). Kept for backwards
+   * compatibility with legacy data and simple reads; `projectIds` is canonical.
+   * @deprecated prefer getTaskProjectIds
+   */
   projectId?: string;
+  /** Every project this task belongs to (a task may live in several projects). */
+  projectIds?: string[];
   /** ISO date string YYYY-MM-DD. If undefined, the task goes to «Unscheduled». */
   dueDate?: string;
   /** Time-blocking slot (HH:mm) used by the Calendar week/day views. */
@@ -75,3 +82,23 @@ export interface Task {
   postponeCount: number;
   createdAt: string;
 }
+
+/**
+ * Returns the ids of every project a task belongs to.
+ * Falls back to the legacy single `projectId` when `projectIds` is not set
+ * (e.g. data written before multi-project support).
+ */
+export const getTaskProjectIds = (task: Pick<Task, 'projectId' | 'projectIds'>): string[] => {
+  if (task.projectIds && task.projectIds.length > 0) return task.projectIds;
+  return task.projectId ? [task.projectId] : [];
+};
+
+/**
+ * Normalizes a list of project ids into the canonical fields a task stores:
+ * `projectIds` (all of them, deduplicated) plus the legacy `projectId` mirror
+ * (the first one) so older reads keep working.
+ */
+export const withTaskProjects = (projectIds?: string[]): Pick<Task, 'projectId' | 'projectIds'> => {
+  const ids = [...new Set((projectIds ?? []).filter((id): id is string => Boolean(id)))];
+  return { projectIds: ids, projectId: ids[0] };
+};
