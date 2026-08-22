@@ -710,6 +710,12 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const tasks = get().tasks.map((task) => {
       if (task.seriesId !== seriesId) return task;
 
+      /**
+       * Preserve completed / skipped occurrences exactly as they were so the
+       * history stays immutable. Only active occurrences get template changes.
+       */
+      if (task.isCompleted || task.skipped) return task;
+
       /** Fresh uncompleted step copies per occurrence (each date stays editable). */
       const nextSubtasks =
         updates.subtasks !== undefined
