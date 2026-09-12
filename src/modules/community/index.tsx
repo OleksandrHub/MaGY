@@ -29,8 +29,12 @@ import {
   SaveIcon,
   MailIcon,
   PlusIcon,
+  MessageCircleIcon,
 } from 'lucide-react';
 import { useAuthUidRef } from './store/useCommunityStore';
+import { useChatStore } from '@/modules/chat/store/useChatStore';
+import { DirectChat } from '@/modules/chat/components/DirectChat';
+import { PresenceDot } from '@/modules/chat/components/PresenceDot';
 import { AVATAR_COLOR_MAP } from '@/utils/avatar';
 
 interface CommunityModuleProps {
@@ -58,6 +62,13 @@ const Avatar: React.FC<{ user: CommunityUser; size?: string }> = ({ user, size =
   );
 };
 
+/** Avatar with the online presence dot. */
+const AvatarWithPresence: React.FC<{ user: CommunityUser; size?: string }> = ({ user, size }) => (
+  <span className="relative shrink-0">
+    <Avatar user={user} size={size} />
+    <PresenceDot onlineAt={user.onlineAt} />
+  </span>
+);
 /** Friend count badge — just for looks, next to each person. */
 const FriendCount: React.FC<{ count?: number }> = ({ count }) => {
   const t = useT();
@@ -333,6 +344,28 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
   const [search, setSearch] = useState('');
   const [searchingEmail, setSearchingEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const chatMessages = useChatStore((state) => state.messages);
+  const selectPeer = useChatStore((state) => state.selectPeer);
+
+  /** Unread DM count per friend uid (drives the badge on the message button). */
+  const unreadByUid = React.useMemo(() => {
+    const map = new Map<string, number>();
+    const me = authUser?.uid ?? '';
+    for (const m of chatMessages) {
+      if (m.senderUid === me || m.readBy.includes(me)) continue;
+      const peer = m.participantUids.find((uid) => uid !== me) ?? m.senderUid;
+      map.set(peer, (map.get(peer) ?? 0) + 1);
+    }
+    return map;
+  }, [chatMessages, authUser?.uid]);
+
+  /** Opens the 1-on-1 thread with a friend and scrolls to it. */
+  const openChat = (uid: string) => {
+    selectPeer(uid);
+    requestAnimationFrame(() => {
+      document.getElementById('direct-chat')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   /** Copies a received share into the local database as my own entity. */
   const importShare = (share: Share) => {
@@ -445,7 +478,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                       key={user.uid}
                       className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
                     >
-                      <Avatar user={user} />
+                      <AvatarWithPresence user={user} />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-magy-text truncate flex items-center gap-1.5">
                           {user.username || user.displayName || t('community.noName')}
@@ -495,7 +528,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                       key={request.id}
                       className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
                     >
-                      <Avatar user={request.user} />
+                      <AvatarWithPresence user={request.user} />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-magy-text truncate flex items-center gap-1.5">
                           {request.user.username || request.user.displayName || t('community.noName')}
@@ -552,7 +585,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                       key={friend.uid}
                       className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
                     >
-                      <Avatar user={friend} />
+                      <AvatarWithPresence user={friend} />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-magy-text truncate flex items-center gap-1.5">
                           {friend.username || friend.displayName || t('community.noName')}
@@ -562,6 +595,21 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                       </div>
                       <FriendCount count={friend.friendCount} />
                       <StarButton user={friend} />
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => openChat(friend.uid)}
+                        aria-label={t('chat.open')}
+                        title={t('chat.open')}
+                        className="text-magy-muted hover:text-magy-teal-text relative shrink-0"
+                      >
+                        <MessageCircleIcon className="size-4" />
+                        {(unreadByUid.get(friend.uid) ?? 0) > 0 && (
+                          <Badge className="absolute -top-1 -right-1 bg-magy-teal-primary! text-magy-dark-bg! font-bold px-1 text-[10px] leading-none">
+                            {unreadByUid.get(friend.uid)}
+                          </Badge>
+                        )}
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -575,7 +623,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                         key={request.id}
                         className="flex items-center gap-2 rounded-lg bg-magy-surface-2/60 px-3 py-2"
                       >
-                        <Avatar user={request.user} />
+                        <AvatarWithPresence user={request.user} />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm text-magy-text truncate flex items-center gap-1.5">
                             {request.user.username || request.user.displayName || t('community.noName')}
@@ -593,6 +641,9 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
               )}
             </CardContent>
           </Card>
+
+          {/* Direct messages */}
+          <DirectChat />
 
           {/* Shares */}
           <Card className="bg-magy-surface border-magy-border text-magy-text">

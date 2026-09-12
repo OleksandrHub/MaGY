@@ -1,11 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTeamStore } from '../store/useTeamStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import type { ActivityEntry } from '@/types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { CrownIcon, ShieldIcon, EyeIcon, ActivityIcon } from 'lucide-react';
+import { CrownIcon, ShieldIcon, EyeIcon, ActivityIcon, RotateCcwIcon } from 'lucide-react';
+import { ProjectChat } from './ProjectChat';
+import { TaskComments } from '@/modules/tasks/components/TaskComments';
 
 interface TeamPanelProps {
   projectId: string;
@@ -94,10 +96,44 @@ export const TeamPanel: React.FC<TeamPanelProps> = ({ projectId }) => {
   const subscribeProject = useTeamStore((state) => state.subscribeProject);
   const unsubscribeProject = useTeamStore((state) => state.unsubscribeProject);
 
+  /** Activity filters (UI-only — the live list itself is never narrowed on write). */
+  const [actionFilter, setActionFilter] = useState('ALL');
+  const [actorFilter, setActorFilter] = useState('ALL');
+
   useEffect(() => {
     subscribeProject(projectId);
     return () => unsubscribeProject();
   }, [projectId, subscribeProject, unsubscribeProject]);
+
+  const filteredActivity = useMemo(
+    () =>
+      activity.filter(
+        (entry) =>
+          (actionFilter === 'ALL' || entry.action === actionFilter) &&
+          (actorFilter === 'ALL' || entry.actorUid === actorFilter)
+      ),
+    [activity, actionFilter, actorFilter]
+  );
+
+  const actionOptions = useMemo(
+    () => [...new Set(activity.map((entry) => entry.action))],
+    [activity]
+  );
+
+  const memberNames = useMemo(
+    () => new Map((shared?.members ?? []).map((m) => [m.uid, m.displayName])),
+    [shared]
+  );
+
+  /** @mention directory for mirror-task threads (name + email prefix). */
+  const mentionCandidates = useMemo(
+    () =>
+      (shared?.members ?? []).map((m) => ({
+        uid: m.uid,
+        names: [m.displayName, m.email.split('@')[0]].filter(Boolean),
+      })),
+    [shared]
+  );
 
   if (!shared) return null;
 
@@ -143,13 +179,61 @@ export const TeamPanel: React.FC<TeamPanelProps> = ({ projectId }) => {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6 flex flex-col gap-1 max-h-72 overflow-y-auto">
-          {activity.length === 0 ? (
+          {(actionOptions.length > 1 || (shared?.members.length ?? 0) > 1) && (
+            <div className="grid grid-cols-2 gap-1.5 pb-1">
+              <select
+                value={actionFilter}
+                onChange={(e) => setActionFilter(e.target.value)}
+                aria-label={t('team.activityFilter.action')}
+                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
+              >
+                <option value="ALL">{t('team.activityFilter.allActions')}</option>
+                {actionOptions.map((action) => (
+                  <option key={action} value={action}>
+                    {action}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={actorFilter}
+                onChange={(e) => setActorFilter(e.target.value)}
+                aria-label={t('team.activityFilter.member')}
+                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
+              >
+                <option value="ALL">{t('team.activityFilter.allMembers')}</option>
+                {(shared?.members ?? []).map((m) => (
+                  <option key={m.uid} value={m.uid}>
+                    {m.displayName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {(actionFilter !== 'ALL' || actorFilter !== 'ALL') && (
+            <button
+              type="button"
+              onClick={() => {
+                setActionFilter('ALL');
+                setActorFilter('ALL');
+              }}
+              className="flex items-center gap-1 text-[11px] text-magy-muted hover:text-magy-text cursor-pointer self-start pb-1"
+            >
+              <RotateCcwIcon className="size-3" />
+              {t('team.activityFilter.reset')} ({filteredActivity.length}/{activity.length})
+            </button>
+          )}
+          {filteredActivity.length === 0 ? (
             <p className="text-xs text-magy-muted">{t('team.activityEmpty')}</p>
           ) : (
-            activity.map((entry) => <ActivityRow key={entry.id} entry={entry} />)
+            filteredActivity.map((entry) => <ActivityRow key={entry.id} entry={entry} />)
           )}
         </CardContent>
       </Card>
+
+      {/* Project chat */}
+      {shared && (
+        <ProjectChat projectId={projectId} memberUids={shared.memberUids} memberNames={memberNames} />
+      )}
 
       {/* Mirrored tasks — quick completion for every member */}
       {mirrorTasks.length > 0 && (
@@ -161,25 +245,37 @@ export const TeamPanel: React.FC<TeamPanelProps> = ({ projectId }) => {
           </CardHeader>
           <CardContent className="p-6 flex flex-col gap-1.5">
             {mirrorTasks.map((task) => (
-              <div key={task.id} className="flex items-center gap-2">
-                <Checkbox
-                  checked={task.isCompleted}
-                  disabled={myRole === 'VIEWER'}
-                  onCheckedChange={() => void toggleMirrorTask(projectId, task.id)}
-                  className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary! data-[state=checked]:text-magy-dark-bg!"
-                />
-                <span
-                  className={`text-sm font-body flex-1 ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'}`}
-                >
-                  {task.title}
-                </span>
-                {task.dueDate && (
-                  <span className="text-[11px] text-magy-muted shrink-0">{task.dueDate}</span>
-                )}
-                {task.assigneeName && (
-                  <span className="text-[11px] text-magy-violet-text shrink-0">
-                    👤 {task.assigneeName}
+              <div key={task.id} className="flex flex-col gap-1 rounded-lg bg-magy-surface-2/40 px-2 py-1.5">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    checked={task.isCompleted}
+                    disabled={myRole === 'VIEWER'}
+                    onCheckedChange={() => void toggleMirrorTask(projectId, task.id)}
+                    className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary! data-[state=checked]:text-magy-dark-bg!"
+                  />
+                  <span
+                    className={`text-sm font-body flex-1 ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'}`}
+                  >
+                    {task.title}
                   </span>
+                  {task.dueDate && (
+                    <span className="text-[11px] text-magy-muted shrink-0">{task.dueDate}</span>
+                  )}
+                  {task.assigneeName && (
+                    <span className="text-[11px] text-magy-violet-text shrink-0">
+                      👤 {task.assigneeName}
+                    </span>
+                  )}
+                </div>
+                {myRole !== 'VIEWER' && shared && (
+                  <div className="pl-7">
+                    <TaskComments
+                      taskId={task.id}
+                      memberUids={shared.memberUids}
+                      candidates={mentionCandidates}
+                      collapsible
+                    />
+                  </div>
                 )}
               </div>
             ))}

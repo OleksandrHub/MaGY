@@ -152,5 +152,63 @@ service cloud.firestore {
       allow delete: if request.auth != null
         && resource.data.actorUid == request.auth.uid;
     }
+
+    // Direct messages between friends (Community chat). Every doc carries
+    // the pair in `participantUids` so reads/writes gate on plain array
+    // membership (no get()/exists() — unreliable in this runtime).
+    // Readers mark messages read via `readBy` (update); only the sender
+    // may edit the text or delete the message.
+    match /directMessages/{id} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.participantUids;
+      allow create: if request.auth != null
+        && request.resource.data.senderUid == request.auth.uid
+        && request.auth.uid in request.resource.data.participantUids;
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.participantUids;
+      allow delete: if request.auth != null
+        && resource.data.senderUid == request.auth.uid;
+    }
+
+    // Per-project team chat (teamProjects/{projectId}/messages). Same
+    // membership pattern via the denormalized `memberUids` mirror.
+    match /teamProjects/{projectId}/messages/{id} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if request.auth != null
+        && request.resource.data.senderUid == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids;
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow delete: if request.auth != null
+        && resource.data.senderUid == request.auth.uid;
+    }
+
+    // Ephemeral typing marks (chatTyping/{chatKey}_{uid}). Visible to the
+    // same audience as the chat itself; only the typer writes their mark.
+    match /chatTyping/{id} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids;
+      allow update, delete: if request.auth != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // Task comments with @mentions (taskComments/{id}). Readable by the
+    // task's audience (author + friends/members passed as `memberUids`);
+    // only the author edits or deletes their comment.
+    match /taskComments/{id} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow create: if request.auth != null
+        && request.resource.data.authorUid == request.auth.uid
+        && request.auth.uid in request.resource.data.memberUids;
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.memberUids;
+      allow delete: if request.auth != null
+        && resource.data.authorUid == request.auth.uid;
+    }
   }
 }

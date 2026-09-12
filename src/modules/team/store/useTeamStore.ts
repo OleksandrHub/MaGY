@@ -14,13 +14,15 @@ import {
   onSnapshot,
   limit,
   addDoc,
+  arrayUnion,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
-import type { TeamProject, TeamRole, ActivityEntry } from '@/types';
+import type { TeamProject, TeamRole, ActivityEntry, ProjectMessage } from '@/types';
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
+import { sortByAt } from '@/modules/chat/utils';
 import type { Project } from '@/modules/projects/types';
 import type { CommunityUser } from '@/modules/community/store/useCommunityStore';
 import { db as dexie } from '@/lib/db';
@@ -51,6 +53,8 @@ interface TeamState {
   activity: ActivityEntry[];
   /** Mirrored tasks of the currently open shared project (live). */
   mirrorTasks: Task[];
+  /** Chat of the currently open shared project (live). */
+  projectMessages: ProjectMessage[];
   publishing: boolean;
   init: (user: { uid: string }) => void;
   reset: () => void;
@@ -75,6 +79,14 @@ interface TeamState {
   subscribeProject: (projectId: string) => void;
   /** Tears down the per-project subscriptions. */
   unsubscribeProject: () => void;
+  /** Sends a chat message into the open shared project. */
+  sendProjectMessage: (projectId: string, text: string) => Promise<boolean>;
+  /** Edits my own project chat message (sets `editedAt` → «edited» badge). */
+  editProjectMessage: (messageId: string, projectId: string, text: string) => Promise<void>;
+  /** Deletes my own project chat message. */
+  deleteProjectMessage: (messageId: string, projectId: string) => Promise<void>;
+  /** Marks the open project's chat as read by me. */
+  markProjectRead: (projectId: string) => Promise<void>;
   /** Appends an activity entry (any member of the project). */
   logActivity: (
     projectId: string,
@@ -161,6 +173,21 @@ export const useTeamStore = create<TeamState>((set, get) => {
           set({ mirrorTasks, available: true });
         },
         () => {}
+      ),
+      /** Project chat (no orderBy — avoids a composite index, sorted locally). */
+      onSnapshot(
+        query(
+          collection(fdb, 'teamProjects', projectId, 'messages'),
+          where('memberUids', 'array-contains', myUid),
+          limit(200)
+        ),
+        (snap) => {
+          const projectMessages = sortByAt(
+            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectMessage)
+          );
+          set({ projectMessages, available: true });
+        },
+        () => {}
       )
     );
   };
@@ -171,6 +198,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
     sharedProjects: [],
     activity: [],
     mirrorTasks: [],
+    projectMessages: [],
     publishing: false,
 
     init: (user) => {
@@ -213,6 +241,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
         sharedProjects: [],
         activity: [],
         mirrorTasks: [],
+        projectMessages: [],
       });
     },
 
@@ -431,7 +460,71 @@ export const useTeamStore = create<TeamState>((set, get) => {
     unsubscribeProject: () => {
       projectUnsubs.forEach((u) => u());
       projectUnsubs = [];
-      set({ activity: [], mirrorTasks: [] });
+      set({ activity: [], mirrorTasks: [], projectMessages: [] });
+    },
+
+    sendProjectMessage: async (projectId, text) => {
+      const fdb = getFirestoreDb();
+      const myUid = useTeamUidRef.current;
+      const project = get().sharedProjects.find((p) => p.id === projectId);
+      const clean = text.trim();
+      if (!fdb || !myUid || !project || !clean) return false;
+      try {
+        await addDoc(collection(fdb, 'teamProjects', projectId, 'messages'), {
+          projectId,
+          senderUid: myUid,
+          senderName: useTeamNameRef.current || myUid.slice(0, 8),
+          senderEmoji: useTeamEmojiRef.current,
+          text: clean,
+          at: new Date().toISOString(),
+          readBy: [myUid],
+          memberUids: project.memberUids,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    editProjectMessage: async (messageId, projectId, text) => {
+      const fdb = getFirestoreDb();
+      const clean = text.trim();
+      if (!fdb || !clean) return;
+      try {
+        await updateDoc(doc(fdb, 'teamProjects', projectId, 'messages', messageId), {
+          text: clean,
+          editedAt: new Date().toISOString(),
+        });
+      } catch {
+        /* best-effort */
+      }
+    },
+
+    deleteProjectMessage: async (messageId, projectId) => {
+      const fdb = getFirestoreDb();
+      if (!fdb) return;
+      try {
+        await deleteDoc(doc(fdb, 'teamProjects', projectId, 'messages', messageId));
+      } catch {
+        /* best-effort */
+      }
+    },
+
+    markProjectRead: async (projectId) => {
+      const fdb = getFirestoreDb();
+      const myUid = useTeamUidRef.current;
+      if (!fdb || !myUid) return;
+      const unseen = get().projectMessages.filter(
+        (m) => m.senderUid !== myUid && !m.readBy.includes(myUid)
+      );
+      if (unseen.length === 0) return;
+      await Promise.all(
+        unseen.map((m) =>
+          updateDoc(doc(fdb, 'teamProjects', projectId, 'messages', m.id), {
+            readBy: arrayUnion(myUid),
+          }).catch(() => {})
+        )
+      );
     },
 
     logActivity: async (projectId, entry, actor) => {

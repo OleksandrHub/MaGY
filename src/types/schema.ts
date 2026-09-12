@@ -197,6 +197,8 @@ export interface UserProfile {
   stars: string[];
   /** Denormalized friend count, maintained by the profile owner. */
   friendCount: number;
+  /** ISO timestamp of the last heartbeat — drives the online presence dot. */
+  onlineAt?: string;
   createdAt: string;
 }
 
@@ -286,4 +288,72 @@ export interface Suggestion {
   status: SuggestionStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+/* ====================================================================
+ * Chat & presence (Community DMs + per-project team chat)
+ * ==================================================================== */
+
+/** A 1-on-1 direct message between two friends (`directMessages/{id}`). */
+export interface DirectMessage {
+  id: string;
+  /** Exactly the two participants — used by rules and the array-contains query. */
+  participantUids: string[];
+  senderUid: string;
+  text: string;
+  /** ISO timestamp. */
+  at: string;
+  /** ISO timestamp of the last edit (shows the «edited» badge). */
+  editedAt?: string;
+  /** Uids that have seen this message (read receipts). */
+  readBy: string[];
+}
+
+/** A message in a shared project's chat (`teamProjects/{projectId}/messages/{id}`). */
+export interface ProjectMessage {
+  id: string;
+  projectId: string;
+  senderUid: string;
+  senderName: string;
+  senderEmoji: string;
+  text: string;
+  /** ISO timestamp. */
+  at: string;
+  /** ISO timestamp of the last edit (shows the «edited» badge). */
+  editedAt?: string;
+  /** Uids that have seen this message (read receipts). */
+  readBy: string[];
+  /** Mirror of the project's memberUids — used by rules and queries. */
+  memberUids: string[];
+}
+
+/**
+ * Ephemeral «user is typing» mark (`chatTyping/{chatKey}_{uid}`).
+ * chatKey is `dm:<min>_<max>` for DMs or `project:<projectId>` for project chats.
+ */
+export interface ChatTyping {
+  id: string;
+  chatKey: string;
+  uid: string;
+  /** ISO timestamp of the last keystroke — marks older than ~6s are ignored. */
+  at: string;
+  /** Who may see this mark (DM pair or project members). */
+  memberUids: string[];
+}
+
+/** A comment on a task (`taskComments/{id}`), with @username mentions. */
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  authorUid: string;
+  authorName: string;
+  text: string;
+  /** ISO timestamp. */
+  at: string;
+  /** ISO timestamp of the last edit (shows the «edited» badge). */
+  editedAt?: string;
+  /** Uids mentioned via @username in the text. */
+  mentions: string[];
+  /** Who may read this comment (author + friends/members context). */
+  memberUids: string[];
 }

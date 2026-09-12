@@ -31,6 +31,8 @@ export interface CommunityUser {
   private?: boolean;
   stars?: string[];
   friendCount?: number;
+  /** ISO timestamp of the last heartbeat (drives the online dot). */
+  onlineAt?: string;
 }
 
 export interface FriendRequestWithUser extends FriendRequest {
@@ -115,6 +117,7 @@ const toCommunityUser = (uid: string, data: Record<string, unknown>): CommunityU
   private: (data.private as boolean) ?? false,
   stars: (data.stars as string[]) ?? [],
   friendCount: (data.friendCount as number) ?? 0,
+  onlineAt: (data.onlineAt as string) || undefined,
 });
 
 /** Reads the public profile docs for a list of uids. */

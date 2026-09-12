@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
+import { TaskComments } from './TaskComments';
 import { TimeInput } from '@/components/TimeInput';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
@@ -49,6 +50,11 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
   const [assigneeUid, setAssigneeUid] = useState<string | undefined>(task.assigneeUid);
+  /** @mention directory for the comment thread (name + email prefix). */
+  const mentionCandidates = friends.map((f) => ({
+    uid: f.uid,
+    names: [f.username, f.displayName, f.email.split('@')[0]].filter((n): n is string => !!n),
+  }));
   /** Edit scope for recurring (HABIT) tasks: this occurrence or the whole series. */
   const [scope, setScope] = useState<'ONE' | 'SERIES'>('ONE');
   const isSeries = task.type === 'HABIT' && !!task.seriesId;
@@ -354,6 +360,17 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             >
               {t('create.addStep')}
             </Button>
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">
+              {t('comments.title')}
+            </label>
+            <TaskComments
+              taskId={task.id}
+              memberUids={authUser?.uid ? [authUser.uid] : []}
+              candidates={mentionCandidates}
+            />
           </div>
 
           <Button

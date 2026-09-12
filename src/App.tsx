@@ -30,6 +30,8 @@ import { useSupportStore } from './modules/support/store/useSupportStore';
 import { useBlogStore, useBlogUidRef, useBlogEmailRef, useBlogNameRef } from './modules/blog/store/useBlogStore';
 import { useAdminStore } from './modules/admin/store/useAdminStore';
 import { useSyncStore, useSyncUidRef } from './store/useSyncStore';
+import { useChatStore, useChatUidRef } from './modules/chat/store/useChatStore';
+import { useTaskCommentUidRef } from './modules/tasks/store/useTaskCommentStore';
 import {
   useTeamStore,
   useTeamUidRef,
@@ -86,6 +88,8 @@ function App() {
   const resetSync = useSyncStore((state) => state.reset);
   const initTeam = useTeamStore((state) => state.init);
   const resetTeam = useTeamStore((state) => state.reset);
+  const initChat = useChatStore((state) => state.init);
+  const resetChat = useChatStore((state) => state.reset);
 
   useEffect(() => {
     initAuth();
@@ -115,7 +119,10 @@ function App() {
       useBlogUidRef.current = authUser.uid;
       useBlogEmailRef.current = authUser.email;
       useBlogNameRef.current = displayName;
+      useChatUidRef.current = authUser.uid;
+      useTaskCommentUidRef.current = authUser.uid;
       initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
+      initChat({ uid: authUser.uid });
       initSupport({ uid: authUser.uid, email: authUser.email, displayName });
       initBlog({ uid: authUser.uid, email: authUser.email, displayName });
       initAdmin({ uid: authUser.uid, email: authUser.email });
@@ -129,14 +136,17 @@ function App() {
       useBlogUidRef.current = '';
       useBlogEmailRef.current = '';
       useBlogNameRef.current = '';
+      useChatUidRef.current = '';
+      useTaskCommentUidRef.current = '';
       resetCommunity();
+      resetChat();
       resetSupport();
       resetBlog();
       resetAdmin();
       resetSync();
       resetTeam();
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initChat, resetChat, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
