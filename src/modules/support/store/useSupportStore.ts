@@ -16,46 +16,16 @@ import { toast } from 'sonner';
 import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import { SUPER_ADMIN_EMAILS } from '@/utils/admin';
+import type {
+  Suggestion,
+  SuggestionComment,
+  SuggestionStatus,
+  SuggestionType,
+} from '../types';
 
-/** Suggestion lifecycle (NEW → REVIEWED → PLANNED → DONE / DECLINED). */
-export type SuggestionStatus = 'NEW' | 'REVIEWED' | 'PLANNED' | 'DONE' | 'DECLINED';
-
-/** What kind of feedback the user is submitting. */
-export type SuggestionType = 'IDEA' | 'BUG' | 'IMPROVEMENT';
-
-/** One comment on a suggestion (stored inline in the suggestion document). */
-export interface SuggestionComment {
-  id: string;
-  userId: string;
-  authorName: string;
-  authorEmail: string;
-  text: string;
-  at: string;
-}
-
-/** A feedback/suggestion item stored in Firestore `suggestions`. */
-export interface Suggestion {
-  id: string;
-  userId: string;
-  authorName: string;
-  authorEmail: string;
-  /** Module this suggestion targets (module key, or empty for no module). */
-  module: string;
-  type: SuggestionType;
-  title: string;
-  description: string;
-  status: SuggestionStatus;
-  createdAt: string;
-  updatedAt: string;
-  /** Clarification thread — both the author and admins can comment. */
-  comments?: SuggestionComment[];
-}
-
-/** All valid statuses in display order. */
-export const SUGGESTION_STATUSES: SuggestionStatus[] = ['NEW', 'REVIEWED', 'PLANNED', 'DONE', 'DECLINED'];
-
-/** All valid feedback types. */
-export const SUGGESTION_TYPES: SuggestionType[] = ['IDEA', 'BUG', 'IMPROVEMENT'];
+/** Re-exported so existing `.../store/useSupportStore` imports keep working. */
+export type { Suggestion, SuggestionComment, SuggestionStatus, SuggestionType } from '../types';
+export { SUGGESTION_STATUSES, SUGGESTION_TYPES } from '../constants';
 
 interface SupportState {
   /** False when Firestore is unreachable/unconfigured — module shows a hint. */
