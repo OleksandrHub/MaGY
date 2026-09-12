@@ -31,11 +31,12 @@ const ActivityRow: React.FC<{ entry: ActivityEntry }> = ({ entry }) => {
 
   const language = useI18nStore((state) => state.language);
   const date = new Date(entry.at);
-  const when = date.toLocaleString(language === 'uk' ? 'uk-UA' : 'en-US', {
+  const when = date.toLocaleString(language === 'uk' ? 'uk-UA' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   });
 
   return (

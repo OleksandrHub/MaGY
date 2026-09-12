@@ -119,10 +119,9 @@ export const useBlogStore = create<BlogState>((set, get) => {
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
           set({ articles, available: true, ready: true });
         },
-        () => set({ available: false })
+        () => set({ available: false, ready: true })
       )
     );
-    set({ available: true, ready: true });
   };
 
   return {

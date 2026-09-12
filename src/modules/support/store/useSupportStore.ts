@@ -8,11 +8,8 @@ import {
   query,
   where,
   onSnapshot,
-  getDocs,
-  limit,
   arrayUnion,
   arrayRemove,
-  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { toast } from 'sonner';
@@ -113,15 +110,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
     );
   });
 
-/** Probes whether Firestore actually responds (reads a collection allowed by rules). */
-const probeFirestore = async (db: Firestore): Promise<boolean> => {
-  try {
-    await withTimeout(getDocs(query(collection(db, 'users'), limit(1))), 5000);
-    return true;
-  } catch {
-    return false;
-  }
-};
+/** Probes are intentionally not used to drive `available`: a slow first
+ * read must not stick the "unavailable" banner while live listeners work. */
 
 const toSuggestion = (id: string, data: Record<string, unknown>): Suggestion => ({
   id,
@@ -159,7 +149,8 @@ export const useSupportStore = create<SupportState>((set, get) => {
     const isAdmin = SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
     set({ isAdmin });
 
-    /** My suggestions; admins additionally subscribe to the whole collection. */
+    /** My suggestions; admins additionally subscribe to the whole collection.
+     * Any successful snapshot recovers a previous sticky `available: false`. */
     unsubscribers.push(
       onSnapshot(
         isAdmin
@@ -169,12 +160,11 @@ export const useSupportStore = create<SupportState>((set, get) => {
           const items = snap.docs
             .map((d) => toSuggestion(d.id, d.data() as Record<string, unknown>))
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-          set({ suggestions: items });
+          set({ suggestions: items, available: true, ready: true });
         },
-        () => set({ available: false })
+        () => set({ available: false, ready: true })
       )
     );
-    set({ available: true, ready: true });
   };
 
   return {
@@ -192,7 +182,6 @@ export const useSupportStore = create<SupportState>((set, get) => {
         return;
       }
       subscribe(user);
-      void probeFirestore(db).then((ok) => set({ available: ok }));
     },
 
     reset: () => {

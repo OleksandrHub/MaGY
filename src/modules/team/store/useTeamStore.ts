@@ -130,7 +130,10 @@ export const useTeamStore = create<TeamState>((set, get) => {
 
     const myUid = useTeamUidRef.current;
     projectUnsubs.push(
-      /** Rules require the query to match the rule: array-contains on memberUids. */
+      /** Rules require the query to match the rule: array-contains on memberUids.
+       * Per-project listeners are best-effort: success recovers the global
+       * flag, but an error here must not stick the banner while the main
+       * teamProjects listener works. */
       onSnapshot(
         query(
           collection(fdb, 'activity'),
@@ -142,9 +145,9 @@ export const useTeamStore = create<TeamState>((set, get) => {
           const activity = snap.docs
             .map((d) => ({ id: d.id, ...d.data() }) as ActivityEntry)
             .filter((entry) => entry.projectId === projectId);
-          set({ activity });
+          set({ activity, available: true });
         },
-        () => set({ available: false })
+        () => {}
       ),
       onSnapshot(
         query(
@@ -155,9 +158,9 @@ export const useTeamStore = create<TeamState>((set, get) => {
           const mirrorTasks = snap.docs.map(
             (d) => ({ id: d.id, ...d.data() }) as Task
           );
-          set({ mirrorTasks });
+          set({ mirrorTasks, available: true });
         },
-        () => set({ available: false })
+        () => {}
       )
     );
   };

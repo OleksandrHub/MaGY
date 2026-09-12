@@ -80,16 +80,17 @@ const COUNT_LABELS: { key: keyof SyncCounts; labelKey: string }[] = [
   { key: 'taxEntries', labelKey: 'sync.count.taxEntries' },
 ];
 
-/** Formats a snapshot's pushedAt for display. */
+/** Formats a snapshot's pushedAt for display (always 24h, no AM/PM). */
 const formatPushedAt = (iso: string, lang: string): string => {
   if (!iso) return '';
   const date = new Date(iso);
-  return date.toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-US', {
+  return date.toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   });
 };
 

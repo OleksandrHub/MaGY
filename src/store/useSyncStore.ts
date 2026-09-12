@@ -249,8 +249,9 @@ export const useSyncStore = create<SyncState>((set, get) => {
         set({ available: false, ready: true });
         return;
       }
+      // `ready` flips to true in the first snapshot/error callback, so the UI
+      // shows loading — not the "unavailable" hint — while Firestore answers.
       subscribe(user.uid);
-      set({ ready: true });
     },
 
     reset: () => {

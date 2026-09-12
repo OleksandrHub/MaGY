@@ -12,7 +12,6 @@ import {
   onSnapshot,
   getDocs,
   limit,
-  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { toast } from 'sonner';
@@ -101,23 +100,6 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
       }
     );
   });
-
-/**
- * Probes whether Firestore actually responds (reads a doc from a known-empty
- * collection with a short timeout). Used to surface the "unavailable" state
- * when the API is disabled instead of waiting indefinitely.
- */
-const probeFirestore = async (db: Firestore): Promise<boolean> => {
-  try {
-    // Read a collection that is actually allowed by firestore.rules — the
-    // `__probe` name would be denied by default, making a working database
-    // look unavailable.
-    await withTimeout(getDocs(query(collection(db, 'users'), limit(1))), 5000);
-    return true;
-  } catch {
-    return false;
-  }
-};
 
 /**
  * Maps a Firestore `users/{uid}` doc into the lightweight CommunityUser shape.
@@ -224,21 +206,30 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
       else set({ sentShares: enriched });
     };
 
-    /** One listener per direction; all request docs of this user in one snapshot. */
+    /** One listener per direction; all request docs of this user in one snapshot.
+     * Any successful snapshot proves Firestore is reachable → recover
+     * a previous sticky `available: false`. Only an actual listener error
+     * marks the backend unavailable. */
     unsubscribers.push(
-      onSnapshot(doc(db, 'users', me), (snap) => {
-        if (snap.exists()) {
-          set({ profile: toCommunityUser(me, snap.data() as Record<string, unknown>) });
-        }
-      }),
+      onSnapshot(
+        doc(db, 'users', me),
+        (snap) => {
+          if (snap.exists()) {
+            set({ profile: toCommunityUser(me, snap.data() as Record<string, unknown>) });
+          }
+          set({ available: true, ready: true });
+        },
+        () => set({ available: false, ready: true })
+      ),
       onSnapshot(
         query(requestsRef, where('fromUserId', '==', me)),
         (snap) => {
           const requests = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as FriendRequest);
           void loadOutgoing(requests);
           void loadFriendLists(requests);
+          set({ available: true, ready: true });
         },
-        () => set({ available: false })
+        () => set({ available: false, ready: true })
       ),
       onSnapshot(
         query(requestsRef, where('toUserId', '==', me)),
@@ -246,27 +237,29 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
           const requests = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as FriendRequest);
           void loadIncoming(requests);
           void loadFriendLists(requests);
+          set({ available: true, ready: true });
         },
-        () => set({ available: false })
+        () => set({ available: false, ready: true })
       ),
       onSnapshot(
         query(collection(db, 'shares'), where('sharedWithId', '==', me)),
         (snap) => {
           const shares = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Share);
           void loadShares(shares, 'received');
+          set({ available: true, ready: true });
         },
-        () => set({ available: false })
+        () => set({ available: false, ready: true })
       ),
       onSnapshot(
         query(collection(db, 'shares'), where('ownerId', '==', me)),
         (snap) => {
           const shares = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Share);
           void loadShares(shares, 'sent');
+          set({ available: true, ready: true });
         },
-        () => set({ available: false })
+        () => set({ available: false, ready: true })
       )
     );
-    set({ available: true, ready: true });
   };
 
   return {
@@ -291,9 +284,10 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
         set({ available: false, ready: true });
         return;
       }
-      // Subscribe immediately so the UI renders even before Firestore answers.
+      // Subscribe immediately; `ready` flips to true on the first
+      // snapshot/error callback, so the UI shows loading — not the
+      // "unavailable" banner — while Firestore is still answering.
       subscribe(user);
-      void probeFirestore(db).then((ok) => set({ available: ok }));
       // Profile bootstrap (merge, never clobbers existing fields) — best-effort.
       void (async () => {
         try {
@@ -320,7 +314,8 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
           }
           await setDoc(myRef, base, { merge: true });
         } catch {
-          set({ available: false });
+          /* best-effort bootstrap — a slow/failed write must not flip the
+             global `available` flag while live listeners work fine. */
         }
       })();
     },
@@ -371,7 +366,9 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
         }
         set({ searchResults: results });
       } catch {
-        set({ searchResults: [], available: false });
+        // Search-only failure — keep the global `available` flag driven
+        // by live listeners so one slow query doesn't stick the banner.
+        set({ searchResults: [] });
       } finally {
         set({ searching: false });
       }

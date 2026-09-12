@@ -81,17 +81,8 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
     );
   });
 
-const probeFirestore = async (db: Firestore): Promise<boolean> => {
-  try {
-    // Read a collection that is actually allowed by firestore.rules — the
-    // `__probe` name would be denied by default, making a working database
-    // look unavailable.
-    await withTimeout(getDocs(query(collection(db, 'users'), limit(1))), 5000);
-    return true;
-  } catch {
-    return false;
-  }
-};
+/** Probes are intentionally not used to drive `available`: a slow first
+ * read must not stick the "unavailable" banner while live listeners work. */
 
 /** Reads the current admins/{uid} docs and returns a Set of admin uids. */
 const fetchAdminUids = async (db: Firestore): Promise<Set<string>> => {
@@ -126,20 +117,27 @@ export const useAdminStore = create<AdminState>((set, get) => {
     const db = getFirestoreDb();
     if (!db) return;
 
-    /** Admin list drives the isAdmin flags and the user table. */
+    /** Admin list drives the isAdmin flags and the user table.
+     * Any successful snapshot recovers a previous sticky `available: false`. */
     unsubscribers.push(
-      onSnapshot(collection(db, 'admins'), (snap) => {
-        const adminUids = new Set(snap.docs.map((d) => d.id));
-        const meAdmin = adminUids.has(me) || SUPER_ADMIN_EMAILS.includes(useAuthEmailRef.current.toLowerCase());
-        set((state) => ({
-          isAdmin: meAdmin,
-          canView: meAdmin,
-          users: state.users.map((row) => ({
-            ...row,
-            isAdmin: adminUids.has(row.uid) || SUPER_ADMIN_EMAILS.includes(row.email.toLowerCase()),
-          })),
-        }));
-      })
+      onSnapshot(
+        collection(db, 'admins'),
+        (snap) => {
+          const adminUids = new Set(snap.docs.map((d) => d.id));
+          const meAdmin = adminUids.has(me) || SUPER_ADMIN_EMAILS.includes(useAuthEmailRef.current.toLowerCase());
+          set((state) => ({
+            isAdmin: meAdmin,
+            canView: meAdmin,
+            available: true,
+            ready: true,
+            users: state.users.map((row) => ({
+              ...row,
+              isAdmin: adminUids.has(row.uid) || SUPER_ADMIN_EMAILS.includes(row.email.toLowerCase()),
+            })),
+          }));
+        },
+        () => set({ available: false, ready: true })
+      )
     );
 
     /** All profiles → the user table. */
@@ -154,13 +152,14 @@ export const useAdminStore = create<AdminState>((set, get) => {
               users: snap.docs
                 .map((d) => toRow(d.id, d.data() as Record<string, unknown>, adminUids, superUids))
                 .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
+              available: true,
+              ready: true,
             });
           })();
         },
-        () => set({ available: false })
+        () => set({ available: false, ready: true })
       )
     );
-    set({ available: true, ready: true });
   };
 
   return {
@@ -183,7 +182,6 @@ export const useAdminStore = create<AdminState>((set, get) => {
       // Super admins can open the portal immediately; regular admins need the doc.
       set({ canView: isSuper, isAdmin: isSuper, ready: true });
       subscribe(user.uid);
-      void probeFirestore(db).then((ok) => set({ available: ok }));
     },
 
     reset: () => {
@@ -225,7 +223,8 @@ export const useAdminStore = create<AdminState>((set, get) => {
             .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
         });
       } catch {
-        set({ available: false });
+        // Search-only failure — must not flip the global `available` flag.
+        set({ users: [] });
       } finally {
         set({ searching: false });
       }

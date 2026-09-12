@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
+import { TimeInput } from '@/components/TimeInput';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
 interface EditTaskModalProps {
@@ -253,11 +254,10 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               <label className="text-xs text-magy-muted mb-1 block">
                 {t('edit.timeLabel')}
               </label>
-              <Input
-                type="time"
-                value={scheduledTime ?? ''}
-                onChange={(e) => setScheduledTime(e.target.value || undefined)}
-                className="bg-magy-surface-2 border-magy-border text-magy-text [color-scheme:dark]"
+              <TimeInput
+                value={scheduledTime}
+                onChange={setScheduledTime}
+                className="bg-magy-surface-2 border-magy-border text-magy-text"
               />
             </div>
             <div>
