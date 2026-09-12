@@ -1963,6 +1963,10 @@ export const translations: Record<Language, Record<string, string>> = {
     'chat.seen': 'Seen',
     'chat.sent': 'Sent',
     'chat.loadOlder': 'Show older ↑',
+    'chat.pollTitle': 'Chat refresh',
+    'chat.pollLabel': 'Refresh the chat window',
+    'chat.pollHint': 'How often to re-read the open chat while it is visible. 0 = refresh only via live updates.',
+    'chat.pollDisabled': 'Off',
 
     'toast.noteCreated': 'Note created ✅',
     'toast.noteImported': 'Note added from sharing ✅',
@@ -2015,5 +2019,9 @@ export const translations: Record<Language, Record<string, string>> = {
 
     // Offline
     'offline.banner': '📡 You are offline — all changes are saved locally',
+
+    // Chat polling cadence
+    'chat.poll.minute': '{n} min',
+    'chat.poll.disabled': 'Off',
   },
 };

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { MessageCircleIcon, SendIcon, CloudOffIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { AVATAR_COLOR_MAP } from '@/utils/avatar';
 import { MessageBubble } from './MessageBubble';
 import { PresenceDot } from './PresenceDot';
@@ -104,6 +105,8 @@ export const DirectChatBody: React.FC = () => {
       if (ok) {
         setDraft('');
         lastTypingAt.current = 0;
+      } else {
+        toast.error(t('chat.sendFailed'));
       }
     });
   };
@@ -249,6 +252,7 @@ export const DirectChat: React.FC = () => {
   const threads = useChatStore((state) => state.threads);
   const me = authUser?.uid ?? useChatUidRef.current;
   const totalUnread = threads.reduce((sum, th) => sum + (th.unread[me] ?? 0), 0);
+
   return (
     <Card id="direct-chat" className="bg-magy-surface border-magy-border text-magy-text scroll-mt-4">
       <CardHeader>

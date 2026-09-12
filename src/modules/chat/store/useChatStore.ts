@@ -17,7 +17,7 @@ import {
 import { getFirestoreDb } from '@/lib/firestore';
 import type { DirectMessage, ChatTyping, DmThread } from '@/types';
 import { CHAT_PAGE_SIZE, HEARTBEAT_MS, TYPING_TTL_SECONDS } from '../constants';
-import { dmChatKey, dmPeerUid, sortByAt } from '../utils';
+import { dmChatKey, dmPeerUid, isMissingIndex, sortByAt } from '../utils';
 
 interface ChatState {
   /** False when Firestore is unreachable/unconfigured. */
@@ -71,8 +71,9 @@ export const useChatStore = create<ChatState>((set, get) => {
     updateDoc(doc(db, 'users', me), { onlineAt: new Date().toISOString() }).catch(() => {});
   };
 
-  /** Live page of one thread (newest first on the wire, chronological in state). */
-  const subscribeThread = (me: string, peerUid: string) => {
+  /** Live page of one thread (newest first on the wire, chronological in state).
+   * `onSnapshot` keeps the UI in sync automatically — no polling needed. */
+  const subscribeThread = (me: string, peerUid: string, ordered = true) => {
     threadUnsub?.();
     threadUnsub = null;
     const db = getFirestoreDb();
@@ -82,7 +83,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       query(
         collection(db, 'directMessages'),
         where('pairKey', '==', key),
-        orderBy('at', 'desc'),
+        ...(ordered ? [orderBy('at', 'desc')] : []),
         limit(threadPageSize)
       ),
       (snap) => {
@@ -107,14 +108,63 @@ export const useChatStore = create<ChatState>((set, get) => {
           ).catch(() => {});
         }
       },
-      () => set({ loadingMore: false })
+      (error) => {
+        /** Index not built yet → same query without orderBy (sorted locally). */
+        if (ordered && isMissingIndex(error)) {
+          subscribeThread(me, peerUid, false);
+          return;
+        }
+        set({ loadingMore: false });
+      }
     );
+  };
+
+  /** One-shot re-subscribe of the open thread right after my own write
+   * (send / edit / delete): the fresh page is re-read from the server
+   * immediately, so the window updates even when the live stream stalls. */
+  const refreshOpenThread = () => {
+    const { peerUid } = get();
+    const me = useChatUidRef.current;
+    if (peerUid && me) subscribeThread(me, peerUid);
   };
 
   /** Distinguishes «server rejected access» (stale rules) from «no link». */
   const isDenied = (error: unknown): boolean => {
     const code = (error as { code?: string })?.code ?? '';
     return code === 'permission-denied' || code === 'unauthenticated';
+  };
+
+  /** Thread previews (retried without orderBy when the index isn't built). */
+  const subscribeThreads = (db: NonNullable<ReturnType<typeof getFirestoreDb>>, me: string, ordered = true) => {
+    const unsub = onSnapshot(
+      query(
+        collection(db, 'dmThreads'),
+        where('participantUids', 'array-contains', me),
+        ...(ordered ? [orderBy('lastAt', 'desc')] : []),
+        limit(50)
+      ),
+      (snap) => {
+        const threads = (
+          snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DmThread)
+        ).sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+        set({
+          threads,
+          available: true,
+          ready: true,
+          denied: false,
+        });
+      },
+      (error) => {
+        /** Index not built yet → same query without orderBy (sorted locally). */
+        if (ordered && isMissingIndex(error)) {
+          globalUnsubs = globalUnsubs.filter((u) => u !== unsub);
+          globalUnsubs.push(subscribeThreads(db, me, false));
+          return;
+        }
+        set({ available: false, ready: true, denied: isDenied(error) });
+      }
+    );
+    return unsub;
   };
 
   const subscribeGlobal = (me: string) => {
@@ -124,24 +174,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       return;
     }
     globalUnsubs.push(
-      /** Thread previews only — a handful of reads regardless of history size. */
-      onSnapshot(
-        query(
-          collection(db, 'dmThreads'),
-          where('participantUids', 'array-contains', me),
-          orderBy('lastAt', 'desc'),
-          limit(50)
-        ),
-        (snap) => {
-          set({
-            threads: snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DmThread),
-            available: true,
-            ready: true,
-            denied: false,
-          });
-        },
-        (error) => set({ available: false, ready: true, denied: isDenied(error) })
-      ),
+      subscribeThreads(db, me),
       /** All typing marks I may see (DM pairs + project chats I belong to). */
       onSnapshot(
         query(collection(db, 'chatTyping'), where('memberUids', 'array-contains', me), limit(100)),
@@ -195,14 +228,13 @@ export const useChatStore = create<ChatState>((set, get) => {
         ready: false,
         denied: false,
         threads: [],
-        messages: [],
         hasMore: false,
-      typingMarks: [],
-      peerUid: null,
-      dockOpen: false,
-      sending: false,
-      loadingMore: false,
-    });
+        typingMarks: [],
+        peerUid: null,
+        dockOpen: false,
+        sending: false,
+        loadingMore: false,
+      });
     },
 
     selectPeer: (uid) => {
@@ -268,6 +300,8 @@ export const useChatStore = create<ChatState>((set, get) => {
         );
         await batch.commit();
         get().clearTyping(key);
+        /** Re-read the open thread now — don't wait for the live push. */
+        refreshOpenThread();
         return true;
       } catch {
         return false;
@@ -296,6 +330,8 @@ export const useChatStore = create<ChatState>((set, get) => {
             { merge: true }
           );
         }
+        /** Re-read the open thread now — don't wait for the live push. */
+        refreshOpenThread();
       } catch {
         /* offline edit — the snapshot will converge on reconnect */
       }
@@ -321,6 +357,8 @@ export const useChatStore = create<ChatState>((set, get) => {
             { merge: true }
           );
         }
+        /** Re-read the open thread now — don't wait for the live push. */
+        refreshOpenThread();
       } catch {
         /* best-effort */
       }

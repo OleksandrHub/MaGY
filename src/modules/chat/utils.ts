@@ -29,6 +29,11 @@ export const isTypingFresh = (at: string, now: number = Date.now()): boolean => 
   return Number.isFinite(time) && now - time < TYPING_TTL_MS;
 };
 
+/** True when Firestore rejected a query for a missing composite index
+ * (happens when firestore.indexes.json isn't deployed/built yet). */
+export const isMissingIndex = (error: unknown): boolean =>
+  (error as { code?: string })?.code === 'failed-precondition';
+
 /** Extracts @username tokens from a text (letters, digits, _ . -). */
 export const extractMentionNames = (text: string): string[] => {
   const names = new Set<string>();

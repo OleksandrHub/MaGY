@@ -22,7 +22,7 @@ import { useI18nStore } from '@/i18n/useI18nStore';
 import type { TeamProject, TeamRole, ActivityEntry, ProjectMessage } from '@/types';
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
-import { sortByAt } from '@/modules/chat/utils';
+import { sortByAt, isMissingIndex } from '@/modules/chat/utils';
 import { CHAT_PAGE_SIZE } from '@/modules/chat/constants';
 import type { Project } from '@/modules/projects/types';
 import type { CommunityUser } from '@/modules/community/store/useCommunityStore';
@@ -139,6 +139,7 @@ const toMember = (
 
 export const useTeamStore = create<TeamState>((set, get) => {
   let projectUnsubs: Unsubscribe[] = [];
+  let chatUnsub: Unsubscribe | null = null;
   let projectChatLimit = CHAT_PAGE_SIZE;
 
   /** Live listeners for the currently open shared project. */
@@ -181,29 +182,53 @@ export const useTeamStore = create<TeamState>((set, get) => {
           set({ mirrorTasks, available: true });
         },
         () => {}
-      ),
-      /** Project chat, newest page first (paginated — see loadMoreProjectChat). */
-      onSnapshot(
-        query(
-          collection(fdb, 'teamProjects', projectId, 'messages'),
-          where('memberUids', 'array-contains', myUid),
-          orderBy('at', 'desc'),
-          limit(projectChatLimit)
-        ),
-        (snap) => {
-          const projectMessages = sortByAt(
-            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectMessage)
-          );
-          set({
-            projectMessages,
-            hasMoreProjectChat: snap.docs.length >= projectChatLimit,
-            loadingMoreChat: false,
-            available: true,
-          });
-        },
-        () => set({ loadingMoreChat: false })
       )
     );
+    subscribeChat(projectId);
+  };
+
+  /** Project chat listener (separate so paging/fallback never restart activity+tasks). */
+  const subscribeChat = (
+    projectId: string,
+    ordered = true,
+    fdb: NonNullable<ReturnType<typeof getFirestoreDb>> | null = null
+  ) => {
+    const db = fdb ?? getFirestoreDb();
+    if (!db) return;
+    if (chatUnsub) {
+      chatUnsub();
+      projectUnsubs = projectUnsubs.filter((u) => u !== chatUnsub);
+    }
+    const myUid = useTeamUidRef.current;
+    /** Project chat, newest page first (paginated — see loadMoreProjectChat). */
+    chatUnsub = onSnapshot(
+      query(
+        collection(db, 'teamProjects', projectId, 'messages'),
+        where('memberUids', 'array-contains', myUid),
+        ...(ordered ? [orderBy('at', 'desc')] : []),
+        limit(projectChatLimit)
+      ),
+      (snap) => {
+        const projectMessages = sortByAt(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectMessage)
+        );
+        set({
+          projectMessages,
+          hasMoreProjectChat: snap.docs.length >= projectChatLimit,
+          loadingMoreChat: false,
+          available: true,
+        });
+      },
+      (error) => {
+        /** Index not built yet → same query without orderBy (sorted locally). */
+        if (ordered && isMissingIndex(error)) {
+          subscribeChat(projectId, false, db);
+          return;
+        }
+        set({ loadingMoreChat: false });
+      }
+    );
+    projectUnsubs.push(chatUnsub);
   };
 
   return {
@@ -478,6 +503,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
     unsubscribeProject: () => {
       projectUnsubs.forEach((u) => u());
       projectUnsubs = [];
+      chatUnsub = null;
       projectChatLimit = CHAT_PAGE_SIZE;
       set({
         activity: [],
@@ -492,7 +518,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
       if (get().loadingMoreChat) return;
       projectChatLimit += CHAT_PAGE_SIZE;
       set({ loadingMoreChat: true });
-      subscribe(projectId);
+      subscribeChat(projectId);
     },
 
     sendProjectMessage: async (projectId, text) => {

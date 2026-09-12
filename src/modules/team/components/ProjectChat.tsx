@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MessageCircleIcon, SendIcon, CloudOffIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { MessageBubble } from '@/modules/chat/components/MessageBubble';
 import { projectChatKey, isTypingFresh } from '@/modules/chat/utils';
 
@@ -75,6 +76,8 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
       if (ok) {
         setDraft('');
         lastTypingAt.current = 0;
+      } else {
+        toast.error(t('chat.sendFailed'));
       }
     });
   };
