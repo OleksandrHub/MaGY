@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
+import { SUPER_ADMIN_EMAILS } from '@/utils/admin';
 import type { BlogArticle } from '../articles';
 
 /** Admin-authored article: a BlogArticle plus authorship metadata. */
@@ -21,12 +22,6 @@ export interface BlogArticleDoc extends BlogArticle {
   authorEmail: string;
   updatedAt: string;
 }
-
-/** Emails that always act as super admins (from VITE_ADMIN_EMAILS). */
-const SUPER_ADMIN_EMAILS: string[] = (import.meta.env.VITE_ADMIN_EMAILS ?? '')
-  .split(',')
-  .map((email: string) => email.trim().toLowerCase())
-  .filter(Boolean);
 
 interface BlogState {
   /** False when Firestore is unreachable/unconfigured — module still shows static guides. */

@@ -31,6 +31,7 @@ import {
   PlusIcon,
 } from 'lucide-react';
 import { useAuthUidRef } from './store/useCommunityStore';
+import { AVATAR_COLOR_MAP } from '@/utils/avatar';
 
 interface CommunityModuleProps {
   onNavigate?: (view: string) => void;
@@ -40,14 +41,7 @@ interface CommunityModuleProps {
 const AVATAR_EMOJIS = ['🙂', '😎', '🦊', '🐱', '🐶', '🚀', '🌙', '🔥', '💎', '🎧', '🍀', '🌟'];
 
 /** Avatar accent colors (brand palette keys mapped to hex). */
-const AVATAR_COLORS: Record<string, string> = {
-  violet: '#BF7CE8',
-  lime: '#C7EA46',
-  teal: '#1ABC9C',
-  pink: '#F472B6',
-  blue: '#60A5FA',
-  orange: '#FB923C',
-};
+const AVATAR_COLORS = AVATAR_COLOR_MAP;
 
 /** Avatar: emoji (or initial fallback) on a colored circle. */
 const Avatar: React.FC<{ user: CommunityUser; size?: string }> = ({ user, size = 'size-9' }) => {
