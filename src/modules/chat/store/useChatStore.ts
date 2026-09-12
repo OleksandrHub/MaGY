@@ -23,6 +23,8 @@ interface ChatState {
   /** False when Firestore is unreachable/unconfigured. */
   available: boolean;
   ready: boolean;
+  /** True when the server explicitly rejected access (rules not deployed). */
+  denied: boolean;
   /** Thread previews (one tiny doc per pair) — drives the peer list. */
   threads: DmThread[];
   /** Open thread page (newest PAGE first-loaded, chronological for render). */
@@ -33,11 +35,16 @@ interface ChatState {
   typingMarks: ChatTyping[];
   /** Currently open 1-on-1 peer (uid) or null. */
   peerUid: string | null;
+  /** Floating dock visibility (global chat lives outside modules). */
+  dockOpen: boolean;
   sending: boolean;
   loadingMore: boolean;
   init: (user: { uid: string }) => void;
   reset: () => void;
   selectPeer: (uid: string | null) => void;
+  setDockOpen: (open: boolean) => void;
+  /** Opens the dock on a thread (used by the 💬 buttons in Community). */
+  openDock: (peerUid?: string | null) => void;
   /** Grows the open thread page by one more page (older messages). */
   loadMore: () => void;
   sendMessage: (peerUid: string, text: string) => Promise<boolean>;
@@ -104,6 +111,12 @@ export const useChatStore = create<ChatState>((set, get) => {
     );
   };
 
+  /** Distinguishes «server rejected access» (stale rules) from «no link». */
+  const isDenied = (error: unknown): boolean => {
+    const code = (error as { code?: string })?.code ?? '';
+    return code === 'permission-denied' || code === 'unauthenticated';
+  };
+
   const subscribeGlobal = (me: string) => {
     const db = getFirestoreDb();
     if (!db) {
@@ -124,9 +137,10 @@ export const useChatStore = create<ChatState>((set, get) => {
             threads: snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DmThread),
             available: true,
             ready: true,
+            denied: false,
           });
         },
-        () => set({ available: false, ready: true })
+        (error) => set({ available: false, ready: true, denied: isDenied(error) })
       ),
       /** All typing marks I may see (DM pairs + project chats I belong to). */
       onSnapshot(
@@ -145,11 +159,13 @@ export const useChatStore = create<ChatState>((set, get) => {
   return {
     available: false,
     ready: false,
+    denied: false,
     threads: [],
     messages: [],
     hasMore: false,
     typingMarks: [],
     peerUid: null,
+    dockOpen: false,
     sending: false,
     loadingMore: false,
 
@@ -177,14 +193,16 @@ export const useChatStore = create<ChatState>((set, get) => {
       set({
         available: false,
         ready: false,
+        denied: false,
         threads: [],
         messages: [],
         hasMore: false,
-        typingMarks: [],
-        peerUid: null,
-        sending: false,
-        loadingMore: false,
-      });
+      typingMarks: [],
+      peerUid: null,
+      dockOpen: false,
+      sending: false,
+      loadingMore: false,
+    });
     },
 
     selectPeer: (uid) => {
@@ -198,6 +216,13 @@ export const useChatStore = create<ChatState>((set, get) => {
         threadUnsub?.();
         threadUnsub = null;
       }
+    },
+
+    setDockOpen: (open) => set({ dockOpen: open }),
+
+    openDock: (peer) => {
+      if (peer !== undefined) get().selectPeer(peer);
+      set({ dockOpen: true });
     },
 
     loadMore: () => {

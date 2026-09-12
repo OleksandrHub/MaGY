@@ -9,6 +9,7 @@ import { useGoalStore } from '@/modules/goals/store/useGoalStore';
 import { useT } from '@/i18n/useI18nStore';
 import type { Share } from '@/types';
 import { Masonry } from '@/components/Masonry';
+import { Pagination } from '@/components/ui/pagination';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,7 +34,6 @@ import {
 } from 'lucide-react';
 import { useAuthUidRef } from './store/useCommunityStore';
 import { useChatStore } from '@/modules/chat/store/useChatStore';
-import { DirectChat } from '@/modules/chat/components/DirectChat';
 import { PresenceDot } from '@/modules/chat/components/PresenceDot';
 import { AVATAR_COLOR_MAP } from '@/utils/avatar';
 
@@ -344,8 +344,16 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
   const [search, setSearch] = useState('');
   const [searchingEmail, setSearchingEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
+  /** Local friends filter (by name — the server search only matches email/username). */
+  const [friendQuery, setFriendQuery] = useState('');
+  const [friendPage, setFriendPage] = useState(1);
+  const [friendPageSize, setFriendPageSize] = useState(10);
+  const [recvPage, setRecvPage] = useState(1);
+  const [recvPageSize, setRecvPageSize] = useState(5);
+  const [sentPage, setSentPage] = useState(1);
+  const [sentPageSize, setSentPageSize] = useState(5);
   const chatThreads = useChatStore((state) => state.threads);
-  const selectPeer = useChatStore((state) => state.selectPeer);
+  const openDock = useChatStore((state) => state.openDock);
 
   /** Unread DM count per friend uid (drives the badge on the message button). */
   const unreadByUid = React.useMemo(() => {
@@ -359,13 +367,42 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
     return map;
   }, [chatThreads, authUser?.uid]);
 
-  /** Opens the 1-on-1 thread with a friend and scrolls to it. */
+  /** Opens the floating chat dock on a thread with a friend. */
   const openChat = (uid: string) => {
-    selectPeer(uid);
-    requestAnimationFrame(() => {
-      document.getElementById('direct-chat')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    openDock(uid);
   };
+
+  /** Friends narrowed by the local name search (case-insensitive substring). */
+  const filteredFriends = React.useMemo(() => {
+    const q = friendQuery.trim().toLowerCase();
+    if (!q) return friends;
+    return friends.filter((f) =>
+      [f.username, f.displayName, f.email].some((field) =>
+        (field ?? '').toLowerCase().includes(q)
+      )
+    );
+  }, [friends, friendQuery]);
+
+  const friendPageCount = Math.max(1, Math.ceil(filteredFriends.length / friendPageSize));
+  const safeFriendPage = Math.min(Math.max(1, friendPage), friendPageCount);
+  const friendItems = filteredFriends.slice(
+    (safeFriendPage - 1) * friendPageSize,
+    safeFriendPage * friendPageSize
+  );
+
+  const recvPageCount = Math.max(1, Math.ceil(receivedShares.length / recvPageSize));
+  const safeRecvPage = Math.min(Math.max(1, recvPage), recvPageCount);
+  const recvItems = receivedShares.slice(
+    (safeRecvPage - 1) * recvPageSize,
+    safeRecvPage * recvPageSize
+  );
+
+  const sentPageCount = Math.max(1, Math.ceil(sentShares.length / sentPageSize));
+  const safeSentPage = Math.min(Math.max(1, sentPage), sentPageCount);
+  const sentItems = sentShares.slice(
+    (safeSentPage - 1) * sentPageSize,
+    safeSentPage * sentPageSize
+  );
 
   /** Copies a received share into the local database as my own entity. */
   const importShare = (share: Share) => {
@@ -580,7 +617,22 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                 <p className="text-sm text-magy-muted">{t('community.friends.empty')}</p>
               ) : (
                 <div className="flex flex-col gap-2">
-                  {friends.map((friend) => (
+                  {friends.length > 5 && (
+                    <div className="relative">
+                      <SearchIcon className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-magy-muted pointer-events-none" />
+                      <Input
+                        value={friendQuery}
+                        onChange={(e) => {
+                          setFriendQuery(e.target.value);
+                          setFriendPage(1);
+                        }}
+                        placeholder={t('community.friends.search')}
+                        aria-label={t('community.friends.search')}
+                        className="bg-magy-surface-2 border-magy-border text-magy-text pl-8 text-xs h-8"
+                      />
+                    </div>
+                  )}
+                  {friendItems.map((friend) => (
                     <div
                       key={friend.uid}
                       className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
@@ -612,6 +664,22 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                       </Button>
                     </div>
                   ))}
+                  {filteredFriends.length === 0 && (
+                    <p className="text-xs text-magy-muted">{t('community.friends.notFound')}</p>
+                  )}
+                  {filteredFriends.length > friendPageSize && (
+                    <Pagination
+                      total={filteredFriends.length}
+                      page={safeFriendPage}
+                      pageSize={friendPageSize}
+                      onPageChange={setFriendPage}
+                      onPageSizeChange={(size) => {
+                        setFriendPageSize(size);
+                        setFriendPage(1);
+                      }}
+                      pageSizes={[5, 10, 15]}
+                    />
+                  )}
                 </div>
               )}
               {outgoing.length > 0 && (
@@ -642,9 +710,6 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
             </CardContent>
           </Card>
 
-          {/* Direct messages */}
-          <DirectChat />
-
           {/* Shares */}
           <Card className="bg-magy-surface border-magy-border text-magy-text">
             <CardHeader>
@@ -660,7 +725,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                   <p className="text-sm text-magy-muted">{t('community.shares.empty')}</p>
                 ) : (
                   <div className="flex flex-col gap-1.5">
-                    {receivedShares.map((share) => (
+                    {recvItems.map((share) => (
                       <div
                         key={share.id}
                         className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
@@ -696,17 +761,30 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                             {t('community.shares.import')}
                           </Button>
                         )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                    </div>
+                  ))}
+                  {receivedShares.length > recvPageSize && (
+                    <Pagination
+                      total={receivedShares.length}
+                      page={safeRecvPage}
+                      pageSize={recvPageSize}
+                      onPageChange={setRecvPage}
+                      onPageSizeChange={(size) => {
+                        setRecvPageSize(size);
+                        setRecvPage(1);
+                      }}
+                      pageSizes={[5, 10, 15]}
+                    />
+                  )}
+                </div>
+              )}
               </div>
 
               {sentShares.length > 0 && (
                 <div>
                   <p className="text-xs text-magy-muted mb-1.5">{t('community.shares.byMe')}</p>
                   <div className="flex flex-col gap-1.5">
-                    {sentShares.map((share) => (
+                    {sentItems.map((share) => (
                       <div
                         key={share.id}
                         className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2"
@@ -734,6 +812,19 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                         </Button>
                       </div>
                     ))}
+                    {sentShares.length > sentPageSize && (
+                      <Pagination
+                        total={sentShares.length}
+                        page={safeSentPage}
+                        pageSize={sentPageSize}
+                        onPageChange={setSentPage}
+                        onPageSizeChange={(size) => {
+                          setSentPageSize(size);
+                          setSentPage(1);
+                        }}
+                        pageSizes={[5, 10, 15]}
+                      />
+                    )}
                   </div>
                 </div>
               )}

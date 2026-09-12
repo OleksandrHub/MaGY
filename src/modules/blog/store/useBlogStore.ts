@@ -103,9 +103,16 @@ export const useBlogStore = create<BlogState>((set, get) => {
       set({ available: false, ready: true });
       return;
     }
-    const isAdmin = SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
-    set({ isAdmin });
+    const isSuper = SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
+    set({ isAdmin: isSuper });
     unsubscribers.push(
+      /** Admins promoted via the admin portal (admins/{uid}) can write too —
+       * previously only super-admin emails saw the editor at all. */
+      onSnapshot(
+        doc(db, 'admins', user.uid),
+        (snap) => set({ isAdmin: snap.exists() || isSuper }),
+        () => {}
+      ),
       onSnapshot(
         query(collection(db, 'blogArticles')),
         (snap) => {

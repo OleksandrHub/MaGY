@@ -14,13 +14,15 @@ import { MessageBubble } from './MessageBubble';
 import { PresenceDot } from './PresenceDot';
 import { dmChatKey, isTypingFresh } from '../utils';
 
-/** 1-on-1 chat with friends: peer list with unread badges + thread + composer. */
-export const DirectChat: React.FC = () => {
+/** 1-on-1 chat body (peer list + thread + composer) without the Card chrome —
+ * reused by the Community card and the floating dock. */
+export const DirectChatBody: React.FC = () => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
   const friends = useCommunityStore((state) => state.friends);
   const available = useChatStore((state) => state.available);
   const ready = useChatStore((state) => state.ready);
+  const denied = useChatStore((state) => state.denied);
   const threads = useChatStore((state) => state.threads);
   const messages = useChatStore((state) => state.messages);
   const hasMore = useChatStore((state) => state.hasMore);
@@ -44,7 +46,6 @@ export const DirectChat: React.FC = () => {
 
   const friendByUid = useMemo(() => new Map(friends.map((f) => [f.uid, f])), [friends]);
 
-  const totalUnread = threads.reduce((sum, th) => sum + (th.unread[me] ?? 0), 0);
   /** Every peer with a button: threads plus the selected friend even
    * before the first message (otherwise the column renders empty). */
   const peerUids = useMemo(() => {
@@ -114,21 +115,13 @@ export const DirectChat: React.FC = () => {
   };
 
   return (
-    <Card id="direct-chat" className="bg-magy-surface border-magy-border text-magy-text scroll-mt-4">
-      <CardHeader>
-        <CardTitle className="text-lg font-heading text-magy-teal-text flex items-center gap-2">
-          <MessageCircleIcon className="size-4 text-magy-teal-primary" />
-          {t('chat.title')}
-          {totalUnread > 0 && (
-            <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold">{totalUnread}</Badge>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
         {ready && !available && (
           <div className="rounded-lg border border-magy-warning/50 bg-magy-warning/10 p-3 flex items-start gap-2">
             <CloudOffIcon className="size-4 text-magy-warning-text shrink-0 mt-0.5" />
-            <p className="text-[11px] text-magy-warning-text/90">{t('chat.offline')}</p>
+            <p className="text-[11px] text-magy-warning-text/90">
+              {t(denied ? 'chat.offlineDenied' : 'chat.offline')}
+            </p>
           </div>
         )}
         {threads.length === 0 && !peerUid ? (
@@ -245,6 +238,30 @@ export const DirectChat: React.FC = () => {
             </div>
           </div>
         )}
+    </div>
+  );
+};
+
+/** 1-on-1 chat with friends as a standalone card (peer list + thread + composer). */
+export const DirectChat: React.FC = () => {
+  const t = useT();
+  const authUser = useAuthStore((state) => state.user);
+  const threads = useChatStore((state) => state.threads);
+  const me = authUser?.uid ?? useChatUidRef.current;
+  const totalUnread = threads.reduce((sum, th) => sum + (th.unread[me] ?? 0), 0);
+  return (
+    <Card id="direct-chat" className="bg-magy-surface border-magy-border text-magy-text scroll-mt-4">
+      <CardHeader>
+        <CardTitle className="text-lg font-heading text-magy-teal-text flex items-center gap-2">
+          <MessageCircleIcon className="size-4 text-magy-teal-primary" />
+          {t('chat.title')}
+          {totalUnread > 0 && (
+            <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold">{totalUnread}</Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <DirectChatBody />
       </CardContent>
     </Card>
   );

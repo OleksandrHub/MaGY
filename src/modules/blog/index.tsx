@@ -124,7 +124,7 @@ const ArticleView: React.FC<{
   const html = useMemo(() => renderMarkdown(text.contentMd), [text.contentMd]);
 
   return (
-    <div className="max-w-3xl">
+    <div className="w-full">
       <button
         type="button"
         onClick={onBack}
@@ -195,8 +195,14 @@ export const BlogModule: React.FC = () => {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingArticle, setEditingArticle] = useState<BlogArticleDoc | null>(null);
 
-  /** Admin-authored (Firestore) articles first, then the built-in guides. */
-  const allArticles = useMemo(() => [...storeArticles, ...ARTICLES], [storeArticles]);
+  /** Newest first: admin articles and built-in guides in one timeline. */
+  const allArticles = useMemo(
+    () =>
+      [...storeArticles, ...ARTICLES].sort((a, b) =>
+        (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+      ),
+    [storeArticles]
+  );
 
   const openArticle = allArticles.find((article) => article.id === openArticleId) ?? null;
 

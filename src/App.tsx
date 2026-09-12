@@ -40,6 +40,8 @@ import {
   useTeamEmojiRef,
 } from './modules/team/store/useTeamStore';
 import { useModuleStore } from './store/useModulesStore';
+import { useI18nStore } from './i18n/useI18nStore';
+import { ChatDock } from './modules/chat/components/ChatDock';
 import { getDatabaseOwnerUid, openSharedDatabase, switchToUserDatabase } from './lib/db';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -48,6 +50,28 @@ import type { ModuleKey } from './types/modules';
 
 /** All navigable views: implemented modules plus placeholders for the rest. */
 export type AppView = ModuleKey | 'settings' | 'admin';
+
+/**
+ * Branded splash while Firebase Auth resolves (replaces the blank screen).
+ * After 4s without auth it explains the wait (usually a slow network or a
+ * blocker delaying googleapis) instead of staring blankly.
+ */
+const BootSplash: React.FC = () => {
+  const t = useI18nStore((state) => state.t);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-magy-bg font-body px-6 text-center">
+      <p className="font-heading text-3xl text-magy-lime-text tracking-widest">MaGY</p>
+      <div className="size-9 rounded-full border-[3px] border-magy-lime-primary/30 border-t-magy-lime-primary animate-spin" />
+      <p className="text-xs text-magy-muted">{t('app.loading')}</p>
+      {slow && <p className="text-[11px] text-magy-warning-text/90 max-w-xs">{t('app.loadingSlow')}</p>}
+    </div>
+  );
+};
 
 /**
  * Per-accent palette applied to the "lime slot": primary/secondary (surfaces,
@@ -125,8 +149,11 @@ function App() {
       useChatUidRef.current = authUser.uid;
       useTaskCommentUidRef.current = authUser.uid;
       void (async () => {
-        await switchToUserDatabase(authUser.uid);
-        await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+        /** Skip the reload when this account's DB is already open (effect re-run). */
+        if (getDatabaseOwnerUid() !== authUser.uid) {
+          await switchToUserDatabase(authUser.uid);
+          await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+        }
         initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
         initChat({ uid: authUser.uid });
         initSupport({ uid: authUser.uid, email: authUser.email, displayName });
@@ -214,11 +241,7 @@ function App() {
 
   /** Auth gate: Firebase unconfigured → app runs as before; otherwise require a verified account. */
   if (authStatus === 'loading') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-magy-bg text-magy-muted">
-        {''}
-      </div>
-    );
+    return <BootSplash />;
   }
   if (authStatus === 'ready' && !authUser) {
     return (
@@ -292,6 +315,8 @@ function App() {
       </div>
       {/* Telegram-style bottom nav, mobile only */}
       <BottomNav activeView={activeView} onNavigate={setActiveView} />
+      {/* Floating chat dock: global, outside modules */}
+      <ChatDock />
       <Toaster />
     </div>
   );

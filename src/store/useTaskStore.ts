@@ -87,9 +87,10 @@ const topUpSeries = (seriesId: string, allTasks: Task[]): Task[] => {
  * future occurrences) and then tops up the shortfall. Used on init and when
  * the user changes the setting, so a series never grows beyond the limit.
  */
-const normalizeSeries = (allTasks: Task[]): { tasks: Task[]; deletedIds: string[] } => {
+const normalizeSeries = (allTasks: Task[]): { tasks: Task[]; deletedIds: string[]; addedCount: number } => {
   let tasks = allTasks;
   const deletedIds: string[] = [];
+  let addedCount = 0;
   const seriesIds = new Set(
     tasks.filter((t) => t.type === 'HABIT' && t.seriesId).map((t) => t.seriesId)
   );
@@ -106,9 +107,12 @@ const normalizeSeries = (allTasks: Task[]): { tasks: Task[]; deletedIds: string[
       tasks = tasks.filter((t) => !excessIds.has(t.id));
     }
     const added = topUpSeries(seriesId, tasks);
-    if (added.length > 0) tasks = [...tasks, ...added];
+    if (added.length > 0) {
+      addedCount += added.length;
+      tasks = [...tasks, ...added];
+    }
   }
-  return { tasks, deletedIds };
+  return { tasks, deletedIds, addedCount };
 };
 
 /**
@@ -316,16 +320,28 @@ export const useTaskStore = create<TaskState>((set, get) => ({
      * Backfill: legacy habits have no seriesId. Give each its own series and
      * materialize future occurrences so the calendar shows them ahead.
      */
-    let withSeries = loaded.map((task) =>
-      task.type === 'HABIT' && task.habitRule && !task.seriesId
-        ? { ...task, seriesId: crypto.randomUUID() }
-        : task
-    );
+    let dirty = false;
+    let withSeries = loaded.map((task) => {
+      if (task.type === 'HABIT' && task.habitRule && !task.seriesId) {
+        dirty = true;
+        return { ...task, seriesId: crypto.randomUUID() };
+      }
+      return task;
+    });
     /** Apply the «ahead» limit + compact old completed tasks on every start. */
     const normalized = normalizeSeries(withSeries);
-    withSeries = compactOldCompleted(normalized.tasks);
-    if (normalized.deletedIds.length > 0) void db.tasks.bulkDelete(normalized.deletedIds);
-    await db.tasks.bulkPut(withSeries);
+    if (normalized.addedCount > 0) dirty = true;
+    if (normalized.deletedIds.length > 0) {
+      dirty = true;
+      void db.tasks.bulkDelete(normalized.deletedIds);
+    }
+    const compacted = compactOldCompleted(normalized.tasks);
+    if (compacted.some((task, i) => task !== normalized.tasks[i])) dirty = true;
+    withSeries = compacted;
+    /** Steady state: skip the full-table rewrite when nothing changed —
+     * init runs twice on login (mount + account DB switch) and the bulkPut
+     * of every task was the slowest part of startup. */
+    if (dirty || stored.length === 0) await db.tasks.bulkPut(withSeries);
     set({ tasks: withSeries });
     localStorage.removeItem('magy-tasks-storage');
   },
