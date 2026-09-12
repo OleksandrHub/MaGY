@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { useI18nStore } from '../../../i18n/useI18nStore';
 import { db, clearDatabase, APP_CONFIG_KEYS } from '../../../lib/db';
+import { downloadJson, datedFilename } from '../../../utils/download';
 import type { Task } from '../../../modules/tasks/types';
 import type { Project } from '../../../modules/projects/types';
 
@@ -141,13 +142,7 @@ export const useSettingsStore = create<SettingsState>()(
           projects,
           config,
         };
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `magy-backup-${new Date().toISOString().split('T')[0]}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
+        downloadJson(datedFilename('magy-backup', 'json'), data);
       },
 
       /**
