@@ -170,6 +170,20 @@ service cloud.firestore {
         && resource.data.senderUid == request.auth.uid;
     }
 
+    // Thread previews (dmThreads/{pairKey}) — one tiny doc per 1-on-1 pair
+    // so the peer list never scans the full message history. Any
+    // participant may read it and refresh the snippet/counters.
+    match /dmThreads/{pairKey} {
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.participantUids;
+      allow create: if request.auth != null
+        && request.auth.uid in request.resource.data.participantUids;
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.participantUids;
+      allow delete: if request.auth != null
+        && request.auth.uid in resource.data.participantUids;
+    }
+
     // Per-project team chat (teamProjects/{projectId}/messages). Same
     // membership pattern via the denormalized `memberUids` mirror.
     match /teamProjects/{projectId}/messages/{id} {

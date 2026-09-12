@@ -3,22 +3,29 @@ import { useChatStore, useChatUidRef } from '../store/useChatStore';
 import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
+import type { DmThread } from '../types';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { MessageCircleIcon, SendIcon } from 'lucide-react';
+import { MessageCircleIcon, SendIcon, CloudOffIcon } from 'lucide-react';
 import { AVATAR_COLOR_MAP } from '@/utils/avatar';
 import { MessageBubble } from './MessageBubble';
 import { PresenceDot } from './PresenceDot';
-import { dmChatKey, dmPeerUid, isTypingFresh, sortByAt } from '../utils';
+import { dmChatKey, isTypingFresh } from '../utils';
 
 /** 1-on-1 chat with friends: peer list with unread badges + thread + composer. */
 export const DirectChat: React.FC = () => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
   const friends = useCommunityStore((state) => state.friends);
+  const available = useChatStore((state) => state.available);
+  const ready = useChatStore((state) => state.ready);
+  const threads = useChatStore((state) => state.threads);
   const messages = useChatStore((state) => state.messages);
+  const hasMore = useChatStore((state) => state.hasMore);
+  const loadingMore = useChatStore((state) => state.loadingMore);
+  const loadMore = useChatStore((state) => state.loadMore);
   const typingMarks = useChatStore((state) => state.typingMarks);
   const peerUid = useChatStore((state) => state.peerUid);
   const sending = useChatStore((state) => state.sending);
@@ -37,30 +44,24 @@ export const DirectChat: React.FC = () => {
 
   const friendByUid = useMemo(() => new Map(friends.map((f) => [f.uid, f])), [friends]);
 
-  /** Threads grouped by peer, newest first. */
-  const threads = useMemo(() => {
-    const map = new Map<string, typeof messages>();
-    for (const m of messages) {
-      const peer = dmPeerUid(m, me);
-      const list = map.get(peer) ?? [];
-      list.push(m);
-      map.set(peer, list);
-    }
-    return [...map.entries()]
-      .map(([uid, list]) => {
-        const sorted = sortByAt(list);
-        return {
-          uid,
-          messages: sorted,
-          lastAt: sorted[sorted.length - 1]?.at ?? '',
-          unread: sorted.filter((m) => m.senderUid !== me && !m.readBy.includes(me)).length,
-        };
-      })
-      .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
-  }, [messages, me]);
-
-  const totalUnread = threads.reduce((sum, th) => sum + th.unread, 0);
-  const active = threads.find((th) => th.uid === peerUid);
+  const totalUnread = threads.reduce((sum, th) => sum + (th.unread[me] ?? 0), 0);
+  /** Every peer with a button: threads plus the selected friend even
+   * before the first message (otherwise the column renders empty). */
+  const peerUids = useMemo(() => {
+    const ids = threads.map(
+      (th) => th.participantUids.find((uid) => uid !== me) ?? th.lastSenderUid
+    );
+    if (peerUid && !ids.includes(peerUid)) ids.push(peerUid);
+    return ids;
+  }, [threads, peerUid, me]);
+  /** A single peer needs no sidebar — the empty column shifted the thread right. */
+  const showPeerList = peerUids.length > 1;
+  const threadOf = (uid: string): DmThread | undefined =>
+    threads.find(
+      (th) => (th.participantUids.find((id) => id !== me) ?? th.lastSenderUid) === uid
+    );
+  const unreadOf = (uid: string): number => threadOf(uid)?.unread[me] ?? 0;
+  const snippetOf = (uid: string): string => threadOf(uid)?.lastText ?? '';
   const peer = peerUid ? friendByUid.get(peerUid) : undefined;
   const peerName = peer
     ? peer.username || peer.displayName || peer.email
@@ -72,11 +73,11 @@ export const DirectChat: React.FC = () => {
     if (peerUid) void markThreadRead(peerUid);
   }, [peerUid, messages, markThreadRead]);
 
-  /** Pin the thread to the bottom on new messages. */
+  /** Pin the thread to the bottom on new messages (not when paging history). */
   useEffect(() => {
     const el = threadRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [active?.messages.length, peerUid]);
+    if (el && !loadingMore) el.scrollTop = el.scrollHeight;
+  }, [messages.length, peerUid, loadingMore]);
 
   const peerTyping = useMemo(
     () =>
@@ -124,21 +125,29 @@ export const DirectChat: React.FC = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        {ready && !available && (
+          <div className="rounded-lg border border-magy-warning/50 bg-magy-warning/10 p-3 flex items-start gap-2">
+            <CloudOffIcon className="size-4 text-magy-warning-text shrink-0 mt-0.5" />
+            <p className="text-[11px] text-magy-warning-text/90">{t('chat.offline')}</p>
+          </div>
+        )}
         {threads.length === 0 && !peerUid ? (
           <p className="text-sm text-magy-muted">{t('chat.empty')}</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-3">
+          <div className={`grid grid-cols-1 gap-3 ${showPeerList ? 'sm:grid-cols-[140px_1fr]' : ''}`}>
             {/* Peer list */}
+            {showPeerList && (
             <div className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-visible">
-              {threads.map((thread) => {
-                const f = friendByUid.get(thread.uid);
+              {peerUids.map((uid) => {
+                const unread = unreadOf(uid);
+                const f = friendByUid.get(uid);
                 const color = AVATAR_COLOR_MAP[f?.avatarColor ?? 'violet'] ?? AVATAR_COLOR_MAP.violet;
-                const selected = thread.uid === peerUid;
+                const selected = uid === peerUid;
                 return (
                   <button
-                    key={thread.uid}
+                    key={uid}
                     type="button"
-                    onClick={() => selectPeer(thread.uid)}
+                    onClick={() => selectPeer(uid)}
                     className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-left shrink-0 cursor-pointer transition-colors ${
                       selected ? 'bg-magy-teal-primary/20 border border-magy-teal-primary/50' : 'bg-magy-surface-2 border border-transparent hover:border-magy-border'
                     }`}
@@ -148,22 +157,30 @@ export const DirectChat: React.FC = () => {
                         className="size-7 rounded-full flex items-center justify-center text-xs font-bold border-2"
                         style={{ backgroundColor: color + '26', borderColor: color + '59', color }}
                       >
-                        {f?.avatarEmoji ?? displayName(thread.uid).charAt(0).toUpperCase()}
+                        {f?.avatarEmoji ?? displayName(uid).charAt(0).toUpperCase()}
                       </span>
                       <PresenceDot onlineAt={f?.onlineAt} size="size-2" />
                     </span>
-                    <span className="min-w-0 flex-1 text-xs text-magy-text truncate">
-                      {displayName(thread.uid)}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs text-magy-text truncate">
+                        {displayName(uid)}
+                      </span>
+                      {snippetOf(uid) && (
+                        <span className="block text-[10px] text-magy-muted truncate">
+                          {snippetOf(uid)}
+                        </span>
+                      )}
                     </span>
-                    {thread.unread > 0 && (
+                    {unread > 0 && (
                       <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold px-1.5">
-                        {thread.unread}
+                        {unread}
                       </Badge>
                     )}
                   </button>
                 );
               })}
             </div>
+            )}
 
             {/* Thread */}
             <div className="flex flex-col gap-2 min-w-0">
@@ -180,7 +197,17 @@ export const DirectChat: React.FC = () => {
                     )}
                   </p>
                   <div ref={threadRef} className="flex flex-col gap-1.5 max-h-72 overflow-y-auto pr-0.5">
-                    {(active?.messages ?? []).map((m) => (
+                    {hasMore && (
+                      <button
+                        type="button"
+                        disabled={loadingMore}
+                        onClick={() => loadMore()}
+                        className="text-[11px] text-magy-teal-text hover:text-magy-text cursor-pointer self-center py-1"
+                      >
+                        {loadingMore ? '…' : t('chat.loadOlder')}
+                      </button>
+                    )}
+                    {messages.map((m) => (
                       <MessageBubble
                         key={m.id}
                         mine={m.senderUid === me}

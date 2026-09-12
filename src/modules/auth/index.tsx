@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { useSettingsStore, type UserLevel } from '@/modules/settings/store/useSettingsStore';
 import { Card, CardContent } from '@/components/ui/card';
@@ -20,12 +22,15 @@ type Mode = 'signin' | 'signup';
 export const AuthModule: React.FC = () => {
   const t = useT();
   const [mode, setMode] = useState<Mode>('signin');
-  const [email, setEmail] = useState('');
+  /** Prefilled after «switch account» from Settings (password still required). */
+  const [email, setEmail] = useState(() => useAuthStore.getState().pendingEmail ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Shown when arriving from Settings → «switch account». */
+  const switchEmail = useAuthStore((state) => state.pendingEmail);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,6 +59,28 @@ export const AuthModule: React.FC = () => {
   const handleSignOut = async () => {
     const auth = getFirebaseAuth();
     if (auth) await signOut(auth);
+  };
+
+  /** Sends a password-reset email to the address typed above (signin mode). */
+  const handleResetPassword = async () => {
+    const auth = getFirebaseAuth();
+    setError(null);
+    setInfo(null);
+    if (!email.trim()) {
+      setError(t('auth.resetNeedEmail'));
+      return;
+    }
+    if (!auth || busy) return;
+    setBusy(true);
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      setInfo(t('auth.resetSent', { email: email.trim() }));
+    } catch (err) {
+      const code = (err as { code?: string }).code ?? '';
+      setError(t(authErrorKey(code)));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -88,6 +115,11 @@ export const AuthModule: React.FC = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {switchEmail && mode === 'signin' && (
+              <p className="text-xs text-magy-teal-text bg-magy-surface-2 rounded-md p-2">
+                {t('auth.switchHint', { email: switchEmail })}
+              </p>
+            )}
             <div>
               <label className="text-xs text-magy-muted mb-1 block">{t('auth.email')}</label>
               <Input
@@ -124,6 +156,17 @@ export const AuthModule: React.FC = () => {
 
             {error && <p className="text-xs text-magy-error-text">{error}</p>}
             {info && <p className="text-xs text-magy-teal-text">{info}</p>}
+
+            {mode === 'signin' && (
+              <button
+                type="button"
+                onClick={handleResetPassword}
+                disabled={busy}
+                className="text-xs text-magy-muted hover:text-magy-teal-text cursor-pointer self-end -mt-2"
+              >
+                {t('auth.forgotPassword')}
+              </button>
+            )}
 
             <Button
               type="submit"
@@ -254,9 +297,10 @@ export const OnboardingScreen: React.FC = () => {
 const authErrorKey = (code: string): string => {
   switch (code) {
     case 'auth/invalid-credential':
-    case 'auth/user-not-found':
     case 'auth/wrong-password':
       return 'auth.error.invalidCredentials';
+    case 'auth/user-not-found':
+      return 'auth.error.userNotFound';
     case 'auth/email-already-in-use':
       return 'auth.error.emailInUse';
     case 'auth/invalid-email':

@@ -23,6 +23,7 @@ import type { TeamProject, TeamRole, ActivityEntry, ProjectMessage } from '@/typ
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { sortByAt } from '@/modules/chat/utils';
+import { CHAT_PAGE_SIZE } from '@/modules/chat/constants';
 import type { Project } from '@/modules/projects/types';
 import type { CommunityUser } from '@/modules/community/store/useCommunityStore';
 import { db as dexie } from '@/lib/db';
@@ -53,8 +54,11 @@ interface TeamState {
   activity: ActivityEntry[];
   /** Mirrored tasks of the currently open shared project (live). */
   mirrorTasks: Task[];
-  /** Chat of the currently open shared project (live). */
+  /** Chat of the currently open shared project (live, newest page first-loaded). */
   projectMessages: ProjectMessage[];
+  /** True when the project chat may hold older messages (last page was full). */
+  hasMoreProjectChat: boolean;
+  loadingMoreChat: boolean;
   publishing: boolean;
   init: (user: { uid: string }) => void;
   reset: () => void;
@@ -87,6 +91,8 @@ interface TeamState {
   deleteProjectMessage: (messageId: string, projectId: string) => Promise<void>;
   /** Marks the open project's chat as read by me. */
   markProjectRead: (projectId: string) => Promise<void>;
+  /** Loads one more page of older project chat messages. */
+  loadMoreProjectChat: (projectId: string) => void;
   /** Appends an activity entry (any member of the project). */
   logActivity: (
     projectId: string,
@@ -133,10 +139,12 @@ const toMember = (
 
 export const useTeamStore = create<TeamState>((set, get) => {
   let projectUnsubs: Unsubscribe[] = [];
+  let projectChatLimit = CHAT_PAGE_SIZE;
 
   /** Live listeners for the currently open shared project. */
   const subscribe = (projectId: string) => {
     get().unsubscribeProject();
+    projectChatLimit = CHAT_PAGE_SIZE;
     const fdb = getFirestoreDb();
     if (!fdb) return;
 
@@ -174,20 +182,26 @@ export const useTeamStore = create<TeamState>((set, get) => {
         },
         () => {}
       ),
-      /** Project chat (no orderBy — avoids a composite index, sorted locally). */
+      /** Project chat, newest page first (paginated — see loadMoreProjectChat). */
       onSnapshot(
         query(
           collection(fdb, 'teamProjects', projectId, 'messages'),
           where('memberUids', 'array-contains', myUid),
-          limit(200)
+          orderBy('at', 'desc'),
+          limit(projectChatLimit)
         ),
         (snap) => {
           const projectMessages = sortByAt(
             snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectMessage)
           );
-          set({ projectMessages, available: true });
+          set({
+            projectMessages,
+            hasMoreProjectChat: snap.docs.length >= projectChatLimit,
+            loadingMoreChat: false,
+            available: true,
+          });
         },
-        () => {}
+        () => set({ loadingMoreChat: false })
       )
     );
   };
@@ -199,6 +213,8 @@ export const useTeamStore = create<TeamState>((set, get) => {
     activity: [],
     mirrorTasks: [],
     projectMessages: [],
+    hasMoreProjectChat: false,
+    loadingMoreChat: false,
     publishing: false,
 
     init: (user) => {
@@ -242,6 +258,8 @@ export const useTeamStore = create<TeamState>((set, get) => {
         activity: [],
         mirrorTasks: [],
         projectMessages: [],
+        hasMoreProjectChat: false,
+        loadingMoreChat: false,
       });
     },
 
@@ -460,7 +478,21 @@ export const useTeamStore = create<TeamState>((set, get) => {
     unsubscribeProject: () => {
       projectUnsubs.forEach((u) => u());
       projectUnsubs = [];
-      set({ activity: [], mirrorTasks: [], projectMessages: [] });
+      projectChatLimit = CHAT_PAGE_SIZE;
+      set({
+        activity: [],
+        mirrorTasks: [],
+        projectMessages: [],
+        hasMoreProjectChat: false,
+        loadingMoreChat: false,
+      });
+    },
+
+    loadMoreProjectChat: (projectId) => {
+      if (get().loadingMoreChat) return;
+      projectChatLimit += CHAT_PAGE_SIZE;
+      set({ loadingMoreChat: true });
+      subscribe(projectId);
     },
 
     sendProjectMessage: async (projectId, text) => {

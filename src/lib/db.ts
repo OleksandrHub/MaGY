@@ -12,6 +12,13 @@ import type { TaxEntry } from '@/types';
  * App config (settings, enabled modules, language) stays in localStorage —
  * it is tiny and already persisted by Zustand.
  */
+/**
+ * Name of the legacy device-wide database (used before per-account split
+ * and while signed out). Kept so old installs never lose data — on the
+ * first login its content is copied into the account's own database.
+ */
+export const SHARED_DB_NAME = 'magy-db';
+
 export class MaGYDatabase extends Dexie {
   /** All tasks, indexed by id and by common query fields. */
   tasks!: Table<Task, string>;
@@ -30,8 +37,8 @@ export class MaGYDatabase extends Dexie {
   /** Tax ledger entries (module 9, tax ledger). */
   taxEntries!: Table<TaxEntry, string>;
 
-  constructor() {
-    super('magy-db');
+  constructor(name = SHARED_DB_NAME) {
+    super(name);
     this.version(1).stores({
       tasks: 'id, projectId, dueDate, type, isCompleted',
       projects: 'id, isArchived',
@@ -73,7 +80,103 @@ export class MaGYDatabase extends Dexie {
   }
 }
 
-export const db = new MaGYDatabase();
+/** IndexedDB name of an account's private database. */
+export const dbNameForUser = (uid: string): string =>
+  `magy-db-u-${uid.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+
+/** localStorage marker: legacy data was already copied into this account. */
+const migrationMarker = (uid: string): string => `magy-db-migrated-${uid}`;
+
+/**
+ * The live database handle. Reassigned by openSharedDatabase /
+ * switchToUserDatabase — every store reads it at call time (`db.tasks…`),
+ * so no store changes are needed when the account switches.
+ */
+export let db: MaGYDatabase = new MaGYDatabase(SHARED_DB_NAME);
+
+/** Uid whose database is currently open, or null for the shared one. */
+let dbOwnerUid: string | null = null;
+
+/** Uid whose database is currently open (null = shared device database). */
+export const getDatabaseOwnerUid = (): string | null => dbOwnerUid;
+
+/** Opens the shared device database (signed-out state). */
+export const openSharedDatabase = async (): Promise<void> => {
+  if (dbOwnerUid === null && db.name === SHARED_DB_NAME) return;
+  db.close();
+  dbOwnerUid = null;
+  db = new MaGYDatabase(SHARED_DB_NAME);
+  await db.open();
+};
+
+/**
+ * Opens the account's private database (creating it on first login) and,
+ * once per account, copies the legacy shared data into it. Returns true
+ * when a migration copy happened.
+ */
+export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
+  if (dbOwnerUid === uid) return false;
+  /** Snapshot the legacy content while the shared DB is still open. */
+  let legacy: Awaited<ReturnType<typeof loadAllData>> | null = null;
+  if (localStorage.getItem(migrationMarker(uid)) !== '1' && dbOwnerUid === null) {
+    const data = await loadAllData();
+    const total =
+      data.tasks.length +
+      data.projects.length +
+      data.notes.length +
+      data.goals.length +
+      data.wallets.length +
+      data.transactions.length +
+      data.taxEntries.length;
+    if (total > 0) legacy = data;
+  }
+  db.close();
+  dbOwnerUid = uid;
+  db = new MaGYDatabase(dbNameForUser(uid));
+  await db.open();
+  if (legacy) {
+    /** Copy only into an empty database — never merge over existing data. */
+    const existing = await db.tasks.count();
+    if (existing === 0) {
+      await Promise.all([
+        db.tasks.bulkPut(legacy.tasks),
+        db.projects.bulkPut(legacy.projects),
+        db.notes.bulkPut(legacy.notes),
+        db.goals.bulkPut(legacy.goals),
+        db.wallets.bulkPut(legacy.wallets),
+        db.transactions.bulkPut(legacy.transactions),
+        db.taxEntries.bulkPut(legacy.taxEntries),
+      ]);
+      try {
+        localStorage.setItem(migrationMarker(uid), '1');
+      } catch {
+        /* marker is best-effort; the empty-check above guards a re-copy */
+      }
+      return true;
+    }
+    try {
+      localStorage.setItem(migrationMarker(uid), '1');
+    } catch {
+      /* ignore */
+    }
+  }
+  return false;
+};
+
+/**
+ * Permanently deletes an account's private local database (used when the
+ * account is removed from the device list). Never touches the shared DB.
+ * No-op for the currently open database — switch away first.
+ */
+export const deleteDatabaseForUser = async (uid: string): Promise<void> => {
+  if (dbOwnerUid === uid) return;
+  await Dexie.delete(dbNameForUser(uid));
+  try {
+    localStorage.removeItem(migrationMarker(uid));
+  } catch {
+    /* ignore */
+  }
+};
 
 /** Loads every entity table into one object (used at app startup). */
 export const loadAllData = async (): Promise<{

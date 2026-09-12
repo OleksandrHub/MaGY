@@ -6,14 +6,27 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { LogOutIcon, XIcon, EyeIcon, EyeOffIcon, ChevronDownIcon } from 'lucide-react';
 import { INPUT_CLASS, CARD_CLASS } from '../constants';
 
-/** Account & Security: change password + delete account (Firebase Auth). */
+/** Account & Security: session (sign out + switch), password, delete account. */
 export const AccountCard: React.FC = () => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
+  const knownAccounts = useAuthStore((state) => state.knownAccounts);
+  const signOut = useAuthStore((state) => state.signOut);
+  const switchAccount = useAuthStore((state) => state.switchAccount);
+  const setAccountHidden = useAuthStore((state) => state.setAccountHidden);
+  const forgetAccount = useAuthStore((state) => state.forgetAccount);
   const changePassword = useAuthStore((state) => state.changePassword);
   const deleteAccount = useAuthStore((state) => state.deleteAccount);
+
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signOutBusy, setSignOutBusy] = useState(false);
+  const [switchingEmail, setSwitchingEmail] = useState<string | null>(null);
+  const [showHidden, setShowHidden] = useState(false);
+  const [forgetUid, setForgetUid] = useState<string | null>(null);
+  const [forgetBusy, setForgetBusy] = useState(false);
 
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -73,6 +86,45 @@ export const AccountCard: React.FC = () => {
 
   if (!authUser) return null;
 
+  const otherAccounts = knownAccounts.filter((a) => a.uid !== authUser.uid);
+  const visibleAccounts = otherAccounts.filter((a) => !a.hidden);
+  const hiddenAccounts = otherAccounts.filter((a) => a.hidden);
+  const forgetTarget = forgetUid ? otherAccounts.find((a) => a.uid === forgetUid) : undefined;
+
+  const handleSignOut = async () => {
+    setSignOutBusy(true);
+    try {
+      await signOut();
+      toast.success(t('toast.signedOut'));
+      setSignOutOpen(false);
+    } finally {
+      setSignOutBusy(false);
+    }
+  };
+
+  const handleSwitch = async (email: string) => {
+    setSwitchingEmail(email);
+    try {
+      /** Prefills the email on the login screen, then signs out. */
+      await switchAccount(email);
+    } finally {
+      setSwitchingEmail(null);
+    }
+  };
+
+  /** Removes the account from the device and wipes its private local database. */
+  const handleForget = async () => {
+    if (!forgetUid) return;
+    setForgetBusy(true);
+    try {
+      await forgetAccount(forgetUid);
+      toast.success(t('toast.accountForgotten'));
+    } finally {
+      setForgetBusy(false);
+      setForgetUid(null);
+    }
+  };
+
   return (
     <Card className={CARD_CLASS}>
       <CardHeader>
@@ -81,6 +133,116 @@ export const AccountCard: React.FC = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
+        {/* Session: current account + sign out */}
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-magy-muted">{t('settings.session.current')}</p>
+          <div className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2">
+            <span className="size-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-magy-violet-primary/15 text-magy-violet-text border border-magy-violet-primary/40">
+              {(authUser.email || '?').charAt(0).toUpperCase()}
+            </span>
+            <p className="text-sm text-magy-text truncate flex-1">{authUser.email}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSignOutOpen(true)}
+              className="border-magy-border text-magy-muted hover:text-magy-text shrink-0"
+            >
+              <LogOutIcon className="size-4" />
+              {t('settings.session.signOut')}
+            </Button>
+          </div>
+        </div>
+
+        {/* Known accounts on this device */}
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-magy-muted">{t('settings.session.accounts')}</p>
+          {visibleAccounts.length === 0 && hiddenAccounts.length === 0 ? (
+            <p className="text-xs text-magy-muted">{t('settings.session.onlyOne')}</p>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              {visibleAccounts.map((account) => (
+                <div
+                  key={account.uid}
+                  className="flex items-center gap-2 rounded-lg bg-magy-surface-2/60 px-3 py-2"
+                >
+                  <span className="size-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-magy-surface text-magy-muted border border-magy-border">
+                    {(account.email || '?').charAt(0).toUpperCase()}
+                  </span>
+                  <p className="text-sm text-magy-text truncate flex-1">{account.email}</p>
+                  <Button
+                    size="sm"
+                    disabled={switchingEmail !== null}
+                    onClick={() => void handleSwitch(account.email)}
+                    className="bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! font-bold shrink-0"
+                  >
+                    {switchingEmail === account.email ? '…' : t('settings.session.switch')}
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    onClick={() => setAccountHidden(account.uid, true)}
+                    aria-label={t('settings.session.hide')}
+                    title={t('settings.session.hide')}
+                    className="text-magy-muted hover:text-magy-text shrink-0"
+                  >
+                    <EyeOffIcon className="size-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+          {hiddenAccounts.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowHidden((v) => !v)}
+                className="flex items-center gap-1 text-[11px] text-magy-muted hover:text-magy-text cursor-pointer self-start"
+              >
+                <ChevronDownIcon className={`size-3.5 transition-transform ${showHidden ? 'rotate-180' : ''}`} />
+                {t('settings.session.hidden', { n: hiddenAccounts.length })}
+              </button>
+              {showHidden && (
+                <div className="flex flex-col gap-1.5">
+                  {hiddenAccounts.map((account) => (
+                    <div
+                      key={account.uid}
+                      className="flex items-center gap-2 rounded-lg bg-magy-surface-2/40 px-3 py-2 opacity-80"
+                    >
+                      <span className="size-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-magy-surface text-magy-muted border border-magy-border">
+                        {(account.email || '?').charAt(0).toUpperCase()}
+                      </span>
+                      <p className="text-sm text-magy-muted truncate flex-1">{account.email}</p>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => setAccountHidden(account.uid, false)}
+                        aria-label={t('settings.session.unhide')}
+                        title={t('settings.session.unhide')}
+                        className="text-magy-muted hover:text-magy-teal-text shrink-0"
+                      >
+                        <EyeIcon className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        onClick={() => setForgetUid(account.uid)}
+                        aria-label={t('settings.session.remove')}
+                        title={t('settings.session.remove')}
+                        className="text-magy-muted hover:text-magy-error-text shrink-0"
+                      >
+                        <XIcon className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <p className="text-[11px] text-magy-muted">{t('settings.session.accountsHint')}</p>
+        </div>
+
+        <div className="h-px bg-magy-border" />
+
         {/* Change password */}
         <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
           <p className="text-xs text-magy-muted">{t('settings.account.passwordHint')}</p>
@@ -135,6 +297,66 @@ export const AccountCard: React.FC = () => {
           </Button>
         </div>
       </CardContent>
+
+      <Dialog open={signOutOpen} onOpenChange={setSignOutOpen}>
+        <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-heading text-magy-text">
+              {t('settings.session.signOutTitle')}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-magy-muted -mt-2">{t('settings.session.signOutText')}</p>
+          <DialogFooter className="mt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setSignOutOpen(false)}
+              className="text-magy-muted hover:text-magy-text"
+            >
+              {t('delete.cancel')}
+            </Button>
+            <Button
+              type="button"
+              disabled={signOutBusy}
+              onClick={() => void handleSignOut()}
+              className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold"
+            >
+              {signOutBusy ? '…' : t('settings.session.signOut')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={forgetUid !== null} onOpenChange={(open) => !open && setForgetUid(null)}>
+        <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-heading text-magy-error-text">
+              {t('settings.session.removeTitle')}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-magy-muted -mt-2">
+            {t('settings.session.removeText', { email: forgetTarget?.email ?? '' })}
+          </p>
+          <DialogFooter className="mt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setForgetUid(null)}
+              className="text-magy-muted hover:text-magy-text"
+            >
+              {t('delete.cancel')}
+            </Button>
+            <Button
+              type="button"
+              disabled={forgetBusy}
+              onClick={() => void handleForget()}
+              className="bg-magy-error! text-magy-dark-bg! hover:bg-red-300! font-bold"
+            >
+              {forgetBusy ? '…' : t('settings.session.removeConfirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">

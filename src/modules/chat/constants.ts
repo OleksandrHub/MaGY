@@ -7,8 +7,11 @@ export const PRESENCE_ONLINE_MS = 3 * 60 * 1000;
 /** How often the app writes its presence heartbeat (`users/{uid}.onlineAt`). */
 export const HEARTBEAT_MS = 60 * 1000;
 
-/** Max messages pulled per chat subscription (sorted client-side, no composite index). */
-export const CHAT_LIMIT = 200;
+/** One page of a thread (newest first on the wire). «Load older» adds a page. */
+export const CHAT_PAGE_SIZE = 50;
+
+/** Server-side TTL horizon for typing marks (client ignores them after 6s anyway). */
+export const TYPING_TTL_SECONDS = 120;
 
 /** chatKey prefix for 1-on-1 chats: `dm:<minUid>_<maxUid>`. */
 export const DM_KEY_PREFIX = 'dm:';

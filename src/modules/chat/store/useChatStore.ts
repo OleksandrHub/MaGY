@@ -2,36 +2,44 @@ import { create } from 'zustand';
 import {
   collection,
   doc,
-  addDoc,
   setDoc,
   updateDoc,
   deleteDoc,
   query,
   where,
+  orderBy,
   onSnapshot,
   arrayUnion,
   limit,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getFirestoreDb } from '@/lib/firestore';
-import type { DirectMessage, ChatTyping } from '@/types';
-import { CHAT_LIMIT, HEARTBEAT_MS } from '../constants';
+import type { DirectMessage, ChatTyping, DmThread } from '@/types';
+import { CHAT_PAGE_SIZE, HEARTBEAT_MS, TYPING_TTL_SECONDS } from '../constants';
 import { dmChatKey, dmPeerUid, sortByAt } from '../utils';
 
 interface ChatState {
   /** False when Firestore is unreachable/unconfigured. */
   available: boolean;
   ready: boolean;
-  /** Every DM I participate in (flat, sorted oldest → newest). */
+  /** Thread previews (one tiny doc per pair) — drives the peer list. */
+  threads: DmThread[];
+  /** Open thread page (newest PAGE first-loaded, chronological for render). */
   messages: DirectMessage[];
+  /** True when the open thread may have older messages (last page was full). */
+  hasMore: boolean;
   /** Every typing mark visible to me (filtered by chatKey + freshness in UI). */
   typingMarks: ChatTyping[];
   /** Currently open 1-on-1 peer (uid) or null. */
   peerUid: string | null;
   sending: boolean;
+  loadingMore: boolean;
   init: (user: { uid: string }) => void;
   reset: () => void;
   selectPeer: (uid: string | null) => void;
+  /** Grows the open thread page by one more page (older messages). */
+  loadMore: () => void;
   sendMessage: (peerUid: string, text: string) => Promise<boolean>;
   editMessage: (id: string, text: string) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
@@ -43,7 +51,9 @@ interface ChatState {
 }
 
 export const useChatStore = create<ChatState>((set, get) => {
-  let unsubscribers: Unsubscribe[] = [];
+  let globalUnsubs: Unsubscribe[] = [];
+  let threadUnsub: Unsubscribe | null = null;
+  let threadPageSize = CHAT_PAGE_SIZE;
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
   /** Best-effort presence heartbeat — never touches `available` (listeners own it). */
@@ -54,21 +64,67 @@ export const useChatStore = create<ChatState>((set, get) => {
     updateDoc(doc(db, 'users', me), { onlineAt: new Date().toISOString() }).catch(() => {});
   };
 
-  const subscribe = (me: string) => {
+  /** Live page of one thread (newest first on the wire, chronological in state). */
+  const subscribeThread = (me: string, peerUid: string) => {
+    threadUnsub?.();
+    threadUnsub = null;
+    const db = getFirestoreDb();
+    if (!db) return;
+    const key = dmChatKey(me, peerUid);
+    threadUnsub = onSnapshot(
+      query(
+        collection(db, 'directMessages'),
+        where('pairKey', '==', key),
+        orderBy('at', 'desc'),
+        limit(threadPageSize)
+      ),
+      (snap) => {
+        const messages = sortByAt(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DirectMessage)
+        );
+        set({ messages, hasMore: snap.docs.length >= threadPageSize, loadingMore: false });
+        /** Backfill the preview for threads started before previews existed. */
+        const last = messages[messages.length - 1];
+        if (last && !get().threads.some((th) => th.pairKey === key)) {
+          void setDoc(
+            doc(db, 'dmThreads', key),
+            {
+              pairKey: key,
+              participantUids: [me, peerUid].sort(),
+              lastText: last.text,
+              lastAt: last.at,
+              lastSenderUid: last.senderUid,
+              unread: {},
+            },
+            { merge: true }
+          ).catch(() => {});
+        }
+      },
+      () => set({ loadingMore: false })
+    );
+  };
+
+  const subscribeGlobal = (me: string) => {
     const db = getFirestoreDb();
     if (!db) {
       set({ available: false, ready: true });
       return;
     }
-    unsubscribers.push(
-      /** All my DMs in one snapshot (no orderBy — avoids a composite index). */
+    globalUnsubs.push(
+      /** Thread previews only — a handful of reads regardless of history size. */
       onSnapshot(
-        query(collection(db, 'directMessages'), where('participantUids', 'array-contains', me), limit(CHAT_LIMIT)),
+        query(
+          collection(db, 'dmThreads'),
+          where('participantUids', 'array-contains', me),
+          orderBy('lastAt', 'desc'),
+          limit(50)
+        ),
         (snap) => {
-          const messages = sortByAt(
-            snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DirectMessage)
-          );
-          set({ messages, available: true, ready: true });
+          set({
+            threads: snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DmThread),
+            available: true,
+            ready: true,
+          });
         },
         () => set({ available: false, ready: true })
       ),
@@ -89,10 +145,13 @@ export const useChatStore = create<ChatState>((set, get) => {
   return {
     available: false,
     ready: false,
+    threads: [],
     messages: [],
+    hasMore: false,
     typingMarks: [],
     peerUid: null,
     sending: false,
+    loadingMore: false,
 
     init: (user) => {
       get().reset();
@@ -102,22 +161,52 @@ export const useChatStore = create<ChatState>((set, get) => {
         set({ available: false, ready: true });
         return;
       }
-      subscribe(user.uid);
+      subscribeGlobal(user.uid);
       beat();
       heartbeatTimer = setInterval(beat, HEARTBEAT_MS);
     },
 
     reset: () => {
-      unsubscribers.forEach((unsubscribe) => unsubscribe());
-      unsubscribers = [];
+      globalUnsubs.forEach((unsubscribe) => unsubscribe());
+      globalUnsubs = [];
+      threadUnsub?.();
+      threadUnsub = null;
+      threadPageSize = CHAT_PAGE_SIZE;
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = null;
-      set({ available: false, ready: false, messages: [], typingMarks: [], peerUid: null, sending: false });
+      set({
+        available: false,
+        ready: false,
+        threads: [],
+        messages: [],
+        hasMore: false,
+        typingMarks: [],
+        peerUid: null,
+        sending: false,
+        loadingMore: false,
+      });
     },
 
     selectPeer: (uid) => {
-      set({ peerUid: uid });
-      if (uid) void get().markThreadRead(uid);
+      threadPageSize = CHAT_PAGE_SIZE;
+      set({ peerUid: uid, messages: [], hasMore: false });
+      const me = useChatUidRef.current;
+      if (uid && me) {
+        subscribeThread(me, uid);
+        void get().markThreadRead(uid);
+      } else {
+        threadUnsub?.();
+        threadUnsub = null;
+      }
+    },
+
+    loadMore: () => {
+      const { peerUid, loadingMore } = get();
+      const me = useChatUidRef.current;
+      if (!peerUid || !me || loadingMore) return;
+      threadPageSize += CHAT_PAGE_SIZE;
+      set({ loadingMore: true });
+      subscribeThread(me, peerUid);
     },
 
     sendMessage: async (peerUid, text) => {
@@ -127,14 +216,33 @@ export const useChatStore = create<ChatState>((set, get) => {
       if (!db || !me || !clean) return false;
       set({ sending: true });
       try {
-        await addDoc(collection(db, 'directMessages'), {
+        const key = dmChatKey(me, peerUid);
+        const now = new Date().toISOString();
+        const meta = get().threads.find((th) => th.pairKey === key);
+        const batch = writeBatch(db);
+        batch.set(doc(collection(db, 'directMessages')), {
           participantUids: [me, peerUid].sort(),
+          pairKey: key,
           senderUid: me,
           text: clean,
-          at: new Date().toISOString(),
+          at: now,
           readBy: [me],
         });
-        get().clearTyping(dmChatKey(me, peerUid));
+        /** One atomic commit: message + preview (peer unread +1, mine reset). */
+        batch.set(
+          doc(db, 'dmThreads', key),
+          {
+            pairKey: key,
+            participantUids: [me, peerUid].sort(),
+            lastText: clean,
+            lastAt: now,
+            lastSenderUid: me,
+            unread: { ...(meta?.unread ?? {}), [peerUid]: (meta?.unread[peerUid] ?? 0) + 1, [me]: 0 },
+          },
+          { merge: true }
+        );
+        await batch.commit();
+        get().clearTyping(key);
         return true;
       } catch {
         return false;
@@ -145,6 +253,7 @@ export const useChatStore = create<ChatState>((set, get) => {
 
     editMessage: async (id, text) => {
       const db = getFirestoreDb();
+      const me = useChatUidRef.current;
       const clean = text.trim();
       if (!db || !clean) return;
       try {
@@ -152,6 +261,16 @@ export const useChatStore = create<ChatState>((set, get) => {
           text: clean,
           editedAt: new Date().toISOString(),
         });
+        /** Keep the preview snippet truthful when the newest message changes. */
+        const { messages, peerUid } = get();
+        const last = messages[messages.length - 1];
+        if (last?.id === id && peerUid) {
+          await setDoc(
+            doc(db, 'dmThreads', dmChatKey(me, peerUid)),
+            { lastText: clean, lastAt: last.at },
+            { merge: true }
+          );
+        }
       } catch {
         /* offline edit — the snapshot will converge on reconnect */
       }
@@ -159,9 +278,24 @@ export const useChatStore = create<ChatState>((set, get) => {
 
     deleteMessage: async (id) => {
       const db = getFirestoreDb();
+      const me = useChatUidRef.current;
       if (!db) return;
       try {
         await deleteDoc(doc(db, 'directMessages', id));
+        /** The preview must not quote a deleted message — fall back to the
+         * newest remaining one (or an empty snippet when nothing is left). */
+        const { messages, peerUid } = get();
+        const rest = messages.filter((m) => m.id !== id);
+        const last = rest[rest.length - 1];
+        if (messages.some((m) => m.id === id) && peerUid) {
+          await setDoc(
+            doc(db, 'dmThreads', dmChatKey(me, peerUid)),
+            last
+              ? { lastText: last.text, lastAt: last.at, lastSenderUid: last.senderUid }
+              : { lastText: '', lastAt: new Date(0).toISOString(), lastSenderUid: me },
+            { merge: true }
+          );
+        }
       } catch {
         /* best-effort */
       }
@@ -171,22 +305,36 @@ export const useChatStore = create<ChatState>((set, get) => {
       const db = getFirestoreDb();
       const me = useChatUidRef.current;
       if (!db || !me) return;
+      const key = dmChatKey(me, peerUid);
       const unseen = get().messages.filter(
         (m) => dmPeerUid(m, me) === peerUid && m.senderUid !== me && !m.readBy.includes(me)
       );
-      if (unseen.length === 0) return;
-      await Promise.all(
-        unseen.map((m) => updateDoc(doc(db, 'directMessages', m.id), { readBy: arrayUnion(me) }).catch(() => {}))
-      );
+      await Promise.all([
+        ...unseen.map((m) =>
+          updateDoc(doc(db, 'directMessages', m.id), { readBy: arrayUnion(me) }).catch(() => {})
+        ),
+        setDoc(doc(db, 'dmThreads', key), { unread: { [me]: 0 } }, { merge: true }).catch(() => {}),
+      ]);
     },
 
     setTyping: (chatKey, memberUids) => {
       const db = getFirestoreDb();
       const me = useChatUidRef.current;
       if (!db || !me) return;
+      /** Ephemeral presence only makes sense on a live connection — skip the
+       * write when Firestore is unreachable/blocked instead of queueing retries. */
+      if (!get().available) return;
+      const now = new Date();
       void setDoc(
         doc(db, 'chatTyping', `${chatKey}_${me}`),
-        { chatKey, uid: me, at: new Date().toISOString(), memberUids },
+        {
+          chatKey,
+          uid: me,
+          at: now.toISOString(),
+          memberUids,
+          /** Server-side expiry (needs a TTL policy on `expireAt` in the console). */
+          expireAt: new Date(now.getTime() + TYPING_TTL_SECONDS * 1000).toISOString(),
+        },
         { merge: true }
       ).catch(() => {});
     },

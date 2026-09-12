@@ -1,24 +1,16 @@
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAuthStore } from '@/store/useAuthStore';
-import { getFirebaseAuth } from '@/lib/firebase';
-import { signOut } from 'firebase/auth';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { CARD_CLASS, INPUT_CLASS } from '../constants';
 
-/** 👤 User profile name + sign out. */
+/** 👤 User profile name (+ current account email, read-only). */
 export const ProfileCard: React.FC = () => {
   const t = useT();
   const userName = useSettingsStore((state) => state.userName);
   const setUserName = useSettingsStore((state) => state.setUserName);
   const authUser = useAuthStore((state) => state.user);
-
-  const handleSignOut = async () => {
-    const auth = getFirebaseAuth();
-    if (auth) await signOut(auth);
-  };
 
   return (
     <Card className={CARD_CLASS}>
@@ -39,17 +31,7 @@ export const ProfileCard: React.FC = () => {
           />
         </div>
         {authUser && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-magy-muted truncate">{authUser.email}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSignOut}
-              className="text-magy-error-text hover:text-magy-error-text shrink-0"
-            >
-              {t('auth.signOut')}
-            </Button>
-          </div>
+          <span className="text-xs text-magy-muted truncate">{authUser.email}</span>
         )}
       </CardContent>
     </Card>

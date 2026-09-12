@@ -6,7 +6,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { MessageCircleIcon, SendIcon } from 'lucide-react';
+import { MessageCircleIcon, SendIcon, CloudOffIcon } from 'lucide-react';
 import { MessageBubble } from '@/modules/chat/components/MessageBubble';
 import { projectChatKey, isTypingFresh } from '@/modules/chat/utils';
 
@@ -20,7 +20,11 @@ interface ProjectChatProps {
 export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids, memberNames }) => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
+  const available = useTeamStore((state) => state.available);
   const messages = useTeamStore((state) => state.projectMessages);
+  const hasMoreProjectChat = useTeamStore((state) => state.hasMoreProjectChat);
+  const loadingMoreChat = useTeamStore((state) => state.loadingMoreChat);
+  const loadMoreProjectChat = useTeamStore((state) => state.loadMoreProjectChat);
   const sendProjectMessage = useTeamStore((state) => state.sendProjectMessage);
   const editProjectMessage = useTeamStore((state) => state.editProjectMessage);
   const deleteProjectMessage = useTeamStore((state) => state.deleteProjectMessage);
@@ -84,11 +88,28 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
         </CardTitle>
       </CardHeader>
       <CardContent className="p-6 flex flex-col gap-2">
+        {!available && (
+          <div className="rounded-lg border border-magy-warning/50 bg-magy-warning/10 p-3 flex items-start gap-2">
+            <CloudOffIcon className="size-4 text-magy-warning-text shrink-0 mt-0.5" />
+            <p className="text-[11px] text-magy-warning-text/90">{t('chat.offline')}</p>
+          </div>
+        )}
         <div ref={threadRef} className="flex flex-col gap-1.5 max-h-72 overflow-y-auto pr-0.5">
           {messages.length === 0 ? (
             <p className="text-xs text-magy-muted">{t('team.chat.empty')}</p>
           ) : (
-            messages.map((m) => (
+            <>
+              {hasMoreProjectChat && (
+                <button
+                  type="button"
+                  disabled={loadingMoreChat}
+                  onClick={() => loadMoreProjectChat(projectId)}
+                  className="text-[11px] text-magy-violet-text hover:text-magy-text cursor-pointer self-center py-1"
+                >
+                  {loadingMoreChat ? '…' : t('chat.loadOlder')}
+                </button>
+              )}
+              {messages.map((m) => (
               <MessageBubble
                 key={m.id}
                 mine={m.senderUid === me}
@@ -100,7 +121,8 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
                 onSave={m.senderUid === me ? (text) => void editProjectMessage(m.id, projectId, text) : undefined}
                 onDelete={m.senderUid === me ? () => void deleteProjectMessage(m.id, projectId) : undefined}
               />
-            ))
+              ))}
+            </>
           )}
         </div>
         {typingNames.length > 0 && (

@@ -299,6 +299,8 @@ export interface DirectMessage {
   id: string;
   /** Exactly the two participants — used by rules and the array-contains query. */
   participantUids: string[];
+  /** Stable pair key (`dm:<min>_<max>`) — threads are queried by it with pagination. */
+  pairKey: string;
   senderUid: string;
   text: string;
   /** ISO timestamp. */
@@ -307,6 +309,24 @@ export interface DirectMessage {
   editedAt?: string;
   /** Uids that have seen this message (read receipts). */
   readBy: string[];
+}
+
+/**
+ * Thread preview (`dmThreads/{pairKey}`) — one tiny doc per 1-on-1 pair.
+ * The peer list subscribes to these instead of the full message history,
+ * so opening Community costs a handful of reads no matter how long the
+ * history grows.
+ */
+export interface DmThread {
+  id: string;
+  pairKey: string;
+  participantUids: string[];
+  /** Snippet of the newest message (updated on send/edit/delete). */
+  lastText: string;
+  lastAt: string;
+  lastSenderUid: string;
+  /** Unread counters per participant (reset on thread open). */
+  unread: Record<string, number>;
 }
 
 /** A message in a shared project's chat (`teamProjects/{projectId}/messages/{id}`). */
@@ -339,6 +359,8 @@ export interface ChatTyping {
   at: string;
   /** Who may see this mark (DM pair or project members). */
   memberUids: string[];
+  /** Firestore TTL field (configure a TTL policy on it in the console) so stale marks vanish server-side. */
+  expireAt?: string;
 }
 
 /** A comment on a task (`taskComments/{id}`), with @username mentions. */

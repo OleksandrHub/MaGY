@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useT } from '@/i18n/useI18nStore';
+import { useT, useI18nStore } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
@@ -53,7 +53,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
 
-  const time = new Date(at).toLocaleString(undefined, {
+  const language = useI18nStore((state) => state.language);
+  const time = new Date(at).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
@@ -116,9 +117,11 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           {editedAt && <span className="text-[10px] text-magy-muted italic">{t('chat.edited')}</span>}
           <span className="text-[10px] text-magy-muted">{time}</span>
           {mine && seenByOthers !== undefined && (
-            <span className={`text-[10px] ${seenByOthers ? 'text-magy-teal-text' : 'text-magy-muted'}`}>
-              {seenByOthers ? <CheckIcon className="size-3 inline" strokeWidth={3} /> : '✓'}
-              {seenByOthers && <CheckIcon className="size-3 inline -ml-2" strokeWidth={3} />}
+            <span
+              className={`text-[10px] leading-none ${seenByOthers ? 'text-magy-teal-text' : 'text-magy-muted'}`}
+              title={t(seenByOthers ? 'chat.seen' : 'chat.sent')}
+            >
+              {seenByOthers ? '✓✓' : '✓'}
             </span>
           )}
           {mine && !editing && (onSave || onDelete) && (

@@ -344,20 +344,20 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
   const [search, setSearch] = useState('');
   const [searchingEmail, setSearchingEmail] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const chatMessages = useChatStore((state) => state.messages);
+  const chatThreads = useChatStore((state) => state.threads);
   const selectPeer = useChatStore((state) => state.selectPeer);
 
   /** Unread DM count per friend uid (drives the badge on the message button). */
   const unreadByUid = React.useMemo(() => {
-    const map = new Map<string, number>();
     const me = authUser?.uid ?? '';
-    for (const m of chatMessages) {
-      if (m.senderUid === me || m.readBy.includes(me)) continue;
-      const peer = m.participantUids.find((uid) => uid !== me) ?? m.senderUid;
-      map.set(peer, (map.get(peer) ?? 0) + 1);
+    const map = new Map<string, number>();
+    for (const th of chatThreads) {
+      const peer = th.participantUids.find((uid) => uid !== me);
+      const unread = th.unread[me] ?? 0;
+      if (peer && unread > 0) map.set(peer, unread);
     }
     return map;
-  }, [chatMessages, authUser?.uid]);
+  }, [chatThreads, authUser?.uid]);
 
   /** Opens the 1-on-1 thread with a friend and scrolls to it. */
   const openChat = (uid: string) => {

@@ -40,6 +40,7 @@ import {
   useTeamEmojiRef,
 } from './modules/team/store/useTeamStore';
 import { useModuleStore } from './store/useModulesStore';
+import { getDatabaseOwnerUid, openSharedDatabase, switchToUserDatabase } from './lib/db';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
 import { Toaster } from '@/components/ui/sonner';
@@ -103,9 +104,11 @@ function App() {
   }, [initAuth, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
 
   /**
-   * Community data (friends, requests, shares) lives in Firestore — start the
-   * live subscriptions once the user is authenticated, and tear them down on
-   * sign-out. The admin portal follows the same lifecycle.
+   * Cloud data (community, chat, team…) lives in Firestore — start the live
+   * subscriptions once the user is authenticated, and tear them down on
+   * sign-out. Local entity data is per-account: the account's IndexedDB is
+   * opened first and the local stores are reloaded from it, so profiles
+   * never see each other's tasks, notes, goals or budget.
    */
   useEffect(() => {
     if (authStatus === 'ready' && authUser && authUser.emailVerified) {
@@ -121,13 +124,17 @@ function App() {
       useBlogNameRef.current = displayName;
       useChatUidRef.current = authUser.uid;
       useTaskCommentUidRef.current = authUser.uid;
-      initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
-      initChat({ uid: authUser.uid });
-      initSupport({ uid: authUser.uid, email: authUser.email, displayName });
-      initBlog({ uid: authUser.uid, email: authUser.email, displayName });
-      initAdmin({ uid: authUser.uid, email: authUser.email });
-      initSync({ uid: authUser.uid });
-      initTeam({ uid: authUser.uid });
+      void (async () => {
+        await switchToUserDatabase(authUser.uid);
+        await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+        initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
+        initChat({ uid: authUser.uid });
+        initSupport({ uid: authUser.uid, email: authUser.email, displayName });
+        initBlog({ uid: authUser.uid, email: authUser.email, displayName });
+        initAdmin({ uid: authUser.uid, email: authUser.email });
+        initSync({ uid: authUser.uid });
+        initTeam({ uid: authUser.uid });
+      })();
     } else {
       useSyncUidRef.current = '';
       useTeamUidRef.current = '';
@@ -145,8 +152,15 @@ function App() {
       resetAdmin();
       resetSync();
       resetTeam();
+      /** Back to the shared device database; reload locals so no account data lingers in memory. */
+      if (getDatabaseOwnerUid() !== null) {
+        void (async () => {
+          await openSharedDatabase();
+          await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+        })();
+      }
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initChat, resetChat, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initChat, resetChat, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
