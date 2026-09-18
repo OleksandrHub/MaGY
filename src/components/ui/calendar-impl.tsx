@@ -5,9 +5,12 @@ import {
   ChevronRightIcon,
 } from "lucide-react"
 import { DayButton, DayPicker, getDefaultClassNames } from "react-day-picker"
+import { uk, enUS } from "date-fns/locale"
 
 import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "@/components/ui/button"
+
+const LOCALES = { uk, en: enUS }
 
 function Calendar({
   className,
@@ -17,14 +20,18 @@ function Calendar({
   buttonVariant = "ghost",
   formatters,
   components,
+  language = "uk",
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  language?: keyof typeof LOCALES
 }) {
   const defaultClassNames = getDefaultClassNames()
+  const locale = LOCALES[language] ?? uk
 
   return (
     <DayPicker
+      locale={locale}
       showOutsideDays={showOutsideDays}
       className={cn(
         "bg-background group/calendar w-full p-3 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
@@ -35,7 +42,7 @@ function Calendar({
       captionLayout={captionLayout}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString("default", { month: "short" }),
+          date.toLocaleString(language, { month: "short" }),
         ...formatters,
       }}
       classNames={{

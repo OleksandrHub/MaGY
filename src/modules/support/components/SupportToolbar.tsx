@@ -4,23 +4,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { FilterIcon, SearchIcon, RotateCcwIcon } from 'lucide-react';
-import { SUGGESTION_STATUSES, SUGGESTION_TYPES } from '../constants';
-import type { StatusFilter, TypeFilter } from '../types';
+import { isDateRangeActive } from '@/utils/dateRange';
+import { DateField } from './DateField';
+import {
+  SUGGESTION_STATUSES,
+  SUGGESTION_TYPES,
+  FILTER_ALL,
+  CARD_CLASS,
+  INPUT_CLASS,
+  SELECT_CLASS,
+} from '../types';
+import type { SupportToolbarProps, StatusFilter, TypeFilter } from '../types';
 
-interface SupportToolbarProps {
-  isAdmin: boolean;
-  total: number;
-  filteredCount: number;
-  search: string;
-  onSearchChange: (value: string) => void;
-  statusFilter: StatusFilter;
-  onStatusChange: (value: StatusFilter) => void;
-  typeFilter: TypeFilter;
-  onTypeChange: (value: TypeFilter) => void;
-  onReset: () => void;
-}
+// #region Component
 
-/** Toolbar: search + status/type filters + reset + counter. Full-width, above the grid. */
 export const SupportToolbar: React.FC<SupportToolbarProps> = ({
   isAdmin,
   total,
@@ -31,13 +28,19 @@ export const SupportToolbar: React.FC<SupportToolbarProps> = ({
   onStatusChange,
   typeFilter,
   onTypeChange,
+  dateRange,
+  onDateRangeChange,
   onReset,
 }) => {
   const t = useT();
-  const hasActiveTools = search.trim() !== '' || statusFilter !== 'ALL' || typeFilter !== 'ALL';
+  const hasActiveTools =
+    search.trim() !== '' ||
+    statusFilter !== FILTER_ALL ||
+    typeFilter !== FILTER_ALL ||
+    isDateRangeActive(dateRange);
 
   return (
-    <Card className="bg-magy-surface border-magy-border text-magy-text">
+    <Card className={CARD_CLASS}>
       <CardContent className="flex flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-bold text-magy-violet-text flex items-center gap-1.5">
@@ -69,7 +72,7 @@ export const SupportToolbar: React.FC<SupportToolbarProps> = ({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t('support.search.placeholder')}
             aria-label={t('support.search.placeholder')}
-            className="bg-magy-surface-2 border-magy-border text-magy-text pl-8 text-xs h-8"
+            className={`${INPUT_CLASS} pl-8 text-xs h-8`}
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -78,9 +81,9 @@ export const SupportToolbar: React.FC<SupportToolbarProps> = ({
             <select
               value={statusFilter}
               onChange={(e) => onStatusChange(e.target.value as StatusFilter)}
-              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
+              className={SELECT_CLASS}
             >
-              <option value="ALL">{t('support.filter.all')}</option>
+              <option value={FILTER_ALL}>{t('support.filter.all')}</option>
               {SUGGESTION_STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {t(`support.status.${status}`)}
@@ -93,9 +96,9 @@ export const SupportToolbar: React.FC<SupportToolbarProps> = ({
             <select
               value={typeFilter}
               onChange={(e) => onTypeChange(e.target.value as TypeFilter)}
-              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
+              className={SELECT_CLASS}
             >
-              <option value="ALL">{t('support.filter.all')}</option>
+              <option value={FILTER_ALL}>{t('support.filter.all')}</option>
               {SUGGESTION_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {t(`support.type.${type}`)}
@@ -104,7 +107,25 @@ export const SupportToolbar: React.FC<SupportToolbarProps> = ({
             </select>
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-2">
+          <DateField
+            label={t('support.filter.dateFrom')}
+            value={dateRange.from}
+            placeholder={t('support.filter.dateAny')}
+            max={dateRange.to || undefined}
+            onChange={(from) => onDateRangeChange({ ...dateRange, from })}
+          />
+          <DateField
+            label={t('support.filter.dateTo')}
+            value={dateRange.to}
+            placeholder={t('support.filter.dateAny')}
+            min={dateRange.from || undefined}
+            onChange={(to) => onDateRangeChange({ ...dateRange, to })}
+          />
+        </div>
       </CardContent>
     </Card>
   );
 };
+
+// #endregion

@@ -82,6 +82,7 @@ What lives there now:
 | `utils/search.ts` | substring matching across fields |
 | `utils/avatar.ts` | avatar colour and initial |
 | `utils/ui.ts` | shared UI literals (`BUSY_LABEL`) |
+| `utils/dateRange.ts` | «from … to» date filtering over ISO timestamps |
 
 Module-specific helpers stay in that module's `utils.ts`. The test is whether a
 second module could call it without dragging in module concepts.

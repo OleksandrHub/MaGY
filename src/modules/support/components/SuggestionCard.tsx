@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useSupportStore } from '../store/useSupportStore';
-import { SUGGESTION_STATUSES, STATUS_STYLES, TYPE_STYLES } from '../constants';
-import type { Suggestion, SuggestionComment } from '../types';
+import { SUGGESTION_STATUSES, STATUS_STYLES, TYPE_STYLES, CARD_CLASS, INPUT_CLASS } from '../types';
+import type { SuggestionCardProps, SuggestionComment } from '../types';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,12 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { SendIcon, Trash2Icon } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 
-interface SuggestionCardProps {
-  item: Suggestion;
-  isAdmin: boolean;
-}
 
-/** A single suggestion as its own Pinterest-style card. */
+// #region Component
+
 export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin }) => {
   const t = useT();
   const setStatus = useSupportStore((state) => state.setStatus);
@@ -35,7 +32,7 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin })
   };
 
   return (
-    <Card className="bg-magy-surface border-magy-border text-magy-text">
+    <Card className={CARD_CLASS}>
       <CardContent className="flex flex-col gap-2.5 p-6">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -52,7 +49,6 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin })
           <p className="text-xs text-magy-muted whitespace-pre-wrap leading-relaxed break-words">{item.description}</p>
         )}
 
-        {/* Clarification thread */}
         {(item.comments?.length ?? 0) > 0 && (
           <div className="flex flex-col gap-1.5 pt-1 border-t border-magy-border/60">
             <p className="text-[11px] text-magy-muted font-bold uppercase">{t('support.comment.title')}</p>
@@ -83,13 +79,12 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin })
           </div>
         )}
 
-        {/* Comment composer */}
         <div className="flex items-center gap-1.5">
           <Input
             value={commentText}
             onChange={(e) => setCommentText(e.target.value)}
             placeholder={t('support.comment.placeholder')}
-            className="flex-1 bg-magy-surface-2 border-magy-border text-magy-text text-xs h-8"
+            className={`${INPUT_CLASS} flex-1 text-xs h-8`}
             onKeyDown={(e) => {
               if (e.key === 'Enter') void handleComment();
             }}
@@ -137,3 +132,5 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin })
     </Card>
   );
 };
+
+// #endregion

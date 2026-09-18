@@ -14,52 +14,28 @@ import {
 } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { getFirestoreDb } from '@/lib/firestore';
-import { useI18nStore } from '@/i18n/useI18nStore';
+import { t } from '@/utils/i18n';
+import { createUidRef, createEmailRef, createNameRef } from '@/utils/storeRef';
 import { SUPER_ADMIN_EMAILS } from '@/utils/admin';
-import type {
-  Suggestion,
-  SuggestionComment,
+import {
+  FALLBACK_AUTHOR_NAME,
+  FIRESTORE_TIMEOUT_MS,
+  SUGGESTIONS_COLLECTION,
   SuggestionStatus,
   SuggestionType,
 } from '../types';
+import type {
+  Suggestion,
+  SuggestionComment,
+  SupportState,
+  SupportUser,
+} from '../types';
 
-/** Re-exported so existing `.../store/useSupportStore` imports keep working. */
 export type { Suggestion, SuggestionComment, SuggestionStatus, SuggestionType } from '../types';
-export { SUGGESTION_STATUSES, SUGGESTION_TYPES } from '../constants';
+export { SUGGESTION_STATUSES, SUGGESTION_TYPES } from '../types';
 
-interface SupportState {
-  /** False when Firestore is unreachable/unconfigured — module shows a hint. */
-  available: boolean;
-  ready: boolean;
-  /** True when the signed-in user is a super admin (sees all suggestions). */
-  isAdmin: boolean;
-  /** My own suggestions (or all of them when admin). */
-  suggestions: Suggestion[];
-  submitting: boolean;
-  init: (user: { uid: string; email: string; displayName?: string }) => void;
-  reset: () => void;
-  submitSuggestion: (input: {
-    module: string;
-    type: SuggestionType;
-    title: string;
-    description: string;
-  }) => Promise<boolean>;
-  /** Admin action: move a suggestion to the next status. */
-  setStatus: (id: string, status: SuggestionStatus) => Promise<void>;
-  /** Owner or admin can remove a suggestion. */
-  deleteSuggestion: (id: string) => Promise<void>;
-  /** Author or admin appends a clarification comment to a suggestion. */
-  addComment: (id: string, text: string) => Promise<boolean>;
-  /** Author or admin removes a comment from a suggestion. */
-  deleteComment: (id: string, commentId: string) => Promise<void>;
-}
+// #region Internal helpers
 
-const t = () => useI18nStore.getState().t;
-
-/** How long a Firestore read is allowed to run before giving up (ms). */
-const TIMEOUT_MS = 6000;
-
-/** Rejects with a timeout error when Firestore does not respond. */
 const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
   new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Firestore request timed out')), ms);
@@ -75,8 +51,24 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
     );
   });
 
-/** Probes are intentionally not used to drive `available`: a slow first
- * read must not stick the "unavailable" banner while live listeners work. */
+const authorName = (): string =>
+  useSupportNameRef.current ||
+  useSupportEmailRef.current.split('@')[0] ||
+  FALLBACK_AUTHOR_NAME;
+
+const runWrite = async (
+  action: () => Promise<unknown>,
+  successKey: string
+): Promise<boolean> => {
+  try {
+    await withTimeout(action(), FIRESTORE_TIMEOUT_MS);
+    toast.success(t(successKey));
+    return true;
+  } catch {
+    toast.error(t('support.error'));
+    return false;
+  }
+};
 
 const toSuggestion = (id: string, data: Record<string, unknown>): Suggestion => ({
   id,
@@ -84,10 +76,10 @@ const toSuggestion = (id: string, data: Record<string, unknown>): Suggestion => 
   authorName: (data.authorName as string) ?? '',
   authorEmail: (data.authorEmail as string) ?? '',
   module: (data.module as string) ?? '',
-  type: (data.type as SuggestionType) ?? 'IDEA',
+  type: (data.type as SuggestionType) ?? SuggestionType.Idea,
   title: (data.title as string) ?? '',
   description: (data.description as string) ?? '',
-  status: (data.status as SuggestionStatus) ?? 'NEW',
+  status: (data.status as SuggestionStatus) ?? SuggestionStatus.New,
   createdAt: (data.createdAt as string) ?? '',
   updatedAt: (data.updatedAt as string) ?? '',
   comments: Array.isArray(data.comments)
@@ -102,10 +94,14 @@ const toSuggestion = (id: string, data: Record<string, unknown>): Suggestion => 
     : [],
 });
 
+// #endregion
+
+// #region Store
+
 export const useSupportStore = create<SupportState>((set, get) => {
   let unsubscribers: Unsubscribe[] = [];
 
-  const subscribe = (user: { uid: string; email: string }) => {
+  const subscribe = (user: SupportUser) => {
     const db = getFirestoreDb();
     if (!db) {
       set({ available: false, ready: true });
@@ -114,13 +110,11 @@ export const useSupportStore = create<SupportState>((set, get) => {
     const isAdmin = SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
     set({ isAdmin });
 
-    /** My suggestions; admins additionally subscribe to the whole collection.
-     * Any successful snapshot recovers a previous sticky `available: false`. */
     unsubscribers.push(
       onSnapshot(
         isAdmin
-          ? collection(db, 'suggestions')
-          : query(collection(db, 'suggestions'), where('userId', '==', user.uid)),
+          ? collection(db, SUGGESTIONS_COLLECTION)
+          : query(collection(db, SUGGESTIONS_COLLECTION), where('userId', '==', user.uid)),
         (snap) => {
           const items = snap.docs
             .map((d) => toSuggestion(d.id, d.data() as Record<string, unknown>))
@@ -164,94 +158,75 @@ export const useSupportStore = create<SupportState>((set, get) => {
     submitSuggestion: async (input) => {
       const db = getFirestoreDb();
       const me = useSupportUidRef.current;
-      const email = useSupportEmailRef.current;
-      const name = useSupportNameRef.current;
       if (!db || !me) return false;
       const title = input.title.trim();
       const description = input.description.trim();
       if (!title) {
-        toast.error(t()('support.errorTitle'));
+        toast.error(t('support.errorTitle'));
         return false;
       }
       set({ submitting: true });
       const now = new Date().toISOString();
-      try {
-        await withTimeout(
-          addDoc(collection(db, 'suggestions'), {
+      const ok = await runWrite(
+        () =>
+          addDoc(collection(db, SUGGESTIONS_COLLECTION), {
             userId: me,
-            authorName: name || email.split('@')[0] || 'User',
-            authorEmail: email,
+            authorName: authorName(),
+            authorEmail: useSupportEmailRef.current,
             module: input.module,
             type: input.type,
             title,
             description,
-            status: 'NEW',
+            status: SuggestionStatus.New,
             createdAt: now,
             updatedAt: now,
           }),
-          TIMEOUT_MS
-        );
-        toast.success(t()('toast.suggestionSent'));
-        return true;
-      } catch {
-        toast.error(t()('support.error'));
-        return false;
-      } finally {
-        set({ submitting: false });
-      }
+        'toast.suggestionSent'
+      );
+      set({ submitting: false });
+      return ok;
     },
 
     setStatus: async (id, status) => {
       const db = getFirestoreDb();
       if (!db) return;
-      try {
-        await withTimeout(
-          updateDoc(doc(db, 'suggestions', id), { status, updatedAt: new Date().toISOString() }),
-          TIMEOUT_MS
-        );
-        toast.success(t()('toast.statusUpdated'));
-      } catch {
-        toast.error(t()('support.error'));
-      }
+      await runWrite(
+        () =>
+          updateDoc(doc(db, SUGGESTIONS_COLLECTION, id), {
+            status,
+            updatedAt: new Date().toISOString(),
+          }),
+        'toast.statusUpdated'
+      );
     },
 
     deleteSuggestion: async (id) => {
       const db = getFirestoreDb();
       if (!db) return;
-      try {
-        await deleteDoc(doc(db, 'suggestions', id));
-        toast.success(t()('toast.suggestionDeleted'));
-      } catch {
-        toast.error(t()('support.error'));
-      }
+      await runWrite(
+        () => deleteDoc(doc(db, SUGGESTIONS_COLLECTION, id)),
+        'toast.suggestionDeleted'
+      );
     },
 
     addComment: async (id, text) => {
       const db = getFirestoreDb();
       const me = useSupportUidRef.current;
-      const email = useSupportEmailRef.current;
-      const name = useSupportNameRef.current;
       const trimmed = text.trim();
       if (!db || !me || !trimmed) return false;
       const comment: SuggestionComment = {
         id: crypto.randomUUID(),
         userId: me,
-        authorName: name || email.split('@')[0] || 'User',
-        authorEmail: email,
+        authorName: authorName(),
+        authorEmail: useSupportEmailRef.current,
         text: trimmed,
         at: new Date().toISOString(),
       };
-      try {
-        await withTimeout(
-          updateDoc(doc(db, 'suggestions', id), { comments: arrayUnion(comment) }),
-          TIMEOUT_MS
-        );
-        toast.success(t()('toast.commentAdded'));
-        return true;
-      } catch {
-        toast.error(t()('support.error'));
-        return false;
-      }
+      return runWrite(
+        () =>
+          updateDoc(doc(db, SUGGESTIONS_COLLECTION, id), { comments: arrayUnion(comment) }),
+        'toast.commentAdded'
+      );
     },
 
     deleteComment: async (id, commentId) => {
@@ -261,20 +236,21 @@ export const useSupportStore = create<SupportState>((set, get) => {
         .suggestions.find((s) => s.id === id)
         ?.comments?.find((c) => c.id === commentId);
       if (!comment) return;
-      try {
-        await withTimeout(
-          updateDoc(doc(db, 'suggestions', id), { comments: arrayRemove(comment) }),
-          TIMEOUT_MS
-        );
-        toast.success(t()('toast.commentDeleted'));
-      } catch {
-        toast.error(t()('support.error'));
-      }
+      await runWrite(
+        () =>
+          updateDoc(doc(db, SUGGESTIONS_COLLECTION, id), { comments: arrayRemove(comment) }),
+        'toast.commentDeleted'
+      );
     },
   };
 });
 
-/** Current user refs for Firestore writes without importing the auth store. */
-export const useSupportUidRef = { current: '' };
-export const useSupportEmailRef = { current: '' };
-export const useSupportNameRef = { current: '' };
+// #endregion
+
+// #region Public API
+
+export const useSupportUidRef = createUidRef();
+export const useSupportEmailRef = createEmailRef();
+export const useSupportNameRef = createNameRef();
+
+// #endregion

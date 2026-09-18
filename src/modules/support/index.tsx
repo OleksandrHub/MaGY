@@ -1,51 +1,56 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSupportStore, useSupportUidRef, useSupportEmailRef, useSupportNameRef } from './store/useSupportStore';
+import {
+  useSupportStore,
+  useSupportUidRef,
+  useSupportEmailRef,
+  useSupportNameRef,
+} from './store/useSupportStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { CloudOffIcon } from 'lucide-react';
+import { EMPTY_DATE_RANGE } from '@/utils/dateRange';
+import type { DateRange } from '@/utils/dateRange';
 import { SuggestionForm } from './components/SuggestionForm';
 import { SupportToolbar } from './components/SupportToolbar';
 import { SuggestionGrid } from './components/SuggestionGrid';
-import { DEFAULT_PAGE_SIZE } from './constants';
-import { matchesSuggestion } from './utils';
+import { DEFAULT_PAGE_SIZE, FILTER_ALL } from './types';
+import { matchesFilters } from './utils';
 import type { StatusFilter, TypeFilter } from './types';
+
+// #region Component
 
 export const SupportModule: React.FC = () => {
   const t = useT();
   const { available, ready, isAdmin, suggestions } = useSupportStore();
   const authUser = useAuthStore((state) => state.user);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(FILTER_ALL);
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>(FILTER_ALL);
+  const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
-  /** Toolbar search + filters never destroy data: they only narrow the live list. */
   const filtered = useMemo(
     () =>
-      suggestions.filter(
-        (item) =>
-          (statusFilter === 'ALL' || item.status === statusFilter) &&
-          (typeFilter === 'ALL' || item.type === typeFilter) &&
-          matchesSuggestion(item, search)
+      suggestions.filter((item) =>
+        matchesFilters(item, { search, statusFilter, typeFilter, dateRange })
       ),
-    [suggestions, statusFilter, typeFilter, search]
+    [suggestions, statusFilter, typeFilter, dateRange, search]
   );
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  /** Clamped page: survives list shrinkage without an effect. */
   const safePage = Math.min(Math.max(1, page), pageCount);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const handleReset = () => {
     setSearch('');
-    setStatusFilter('ALL');
-    setTypeFilter('ALL');
+    setStatusFilter(FILTER_ALL);
+    setTypeFilter(FILTER_ALL);
+    setDateRange(EMPTY_DATE_RANGE);
     setPage(1);
   };
 
-  /** Keep current user refs for Firestore writes. */
   useEffect(() => {
     useSupportUidRef.current = authUser?.uid ?? '';
     useSupportEmailRef.current = authUser?.email ?? '';
@@ -73,10 +78,8 @@ export const SupportModule: React.FC = () => {
         <p className="text-magy-muted">{t('support.loading')}</p>
       ) : (
         <div className="flex flex-col gap-6">
-          {/* Tool: new suggestion form (full-width, above the grid) */}
           <SuggestionForm />
 
-          {/* Tool: search + status/type filters + counter */}
           {suggestions.length > 0 && (
             <SupportToolbar
               isAdmin={isAdmin}
@@ -97,11 +100,15 @@ export const SupportModule: React.FC = () => {
                 setTypeFilter(value);
                 setPage(1);
               }}
+              dateRange={dateRange}
+              onDateRangeChange={(range) => {
+                setDateRange(range);
+                setPage(1);
+              }}
               onReset={handleReset}
             />
           )}
 
-          {/* Suggestion list — its own Masonry grid with pagination */}
           <SuggestionGrid
             total={suggestions.length}
             filtered={filtered}
@@ -120,3 +127,5 @@ export const SupportModule: React.FC = () => {
     </div>
   );
 };
+
+// #endregion

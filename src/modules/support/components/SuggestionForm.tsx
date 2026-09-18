@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { useSupportStore } from '../store/useSupportStore';
-import { SUGGESTION_TYPES } from '../constants';
-import type { SuggestionType } from '../types';
+import { SUGGESTION_TYPES, SuggestionType, CARD_CLASS, INPUT_CLASS, NO_MODULE_KEY, DEFAULT_MODULE_KEY } from '../types';
+import type { ModuleOption } from '../types';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LightbulbIcon, SendIcon } from 'lucide-react';
+import { BUSY_LABEL } from '@/utils/ui';
 
-/** Suggestion form: title, description, target module, type. Full-width tool above the grid. */
+
+// #region Component
+
 export const SuggestionForm: React.FC = () => {
   const t = useT();
   const submitting = useSupportStore((state) => state.submitting);
@@ -18,13 +21,12 @@ export const SuggestionForm: React.FC = () => {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [module, setModule] = useState('tasks');
-  const [type, setType] = useState<SuggestionType>('IDEA');
+  const [module, setModule] = useState(DEFAULT_MODULE_KEY);
+  const [type, setType] = useState<SuggestionType>(SuggestionType.Idea);
   const [error, setError] = useState('');
 
-  /** Modules the user can target (labelKey resolved via translations), plus «no module». */
-  const moduleOptions = [
-    { key: '', label: t('support.noModule') },
+  const moduleOptions: ModuleOption[] = [
+    { key: NO_MODULE_KEY, label: t('support.noModule') },
     ...(Object.keys(modules) as Array<keyof typeof modules>)
       .filter((key) => modules[key] && key !== 'support')
       .map((key) => ({ key, label: t(`modules.${key}`) })),
@@ -41,12 +43,12 @@ export const SuggestionForm: React.FC = () => {
     if (ok) {
       setTitle('');
       setDescription('');
-      setType('IDEA');
+      setType(SuggestionType.Idea);
     }
   };
 
   return (
-    <Card className="bg-magy-surface border-magy-border text-magy-text">
+    <Card className={CARD_CLASS}>
       <CardHeader>
         <CardTitle className="text-lg font-heading text-magy-lime-text flex items-center gap-2">
           <LightbulbIcon className="size-4 text-magy-lime-primary" />
@@ -64,7 +66,7 @@ export const SuggestionForm: React.FC = () => {
                 setError('');
               }}
               placeholder={t('support.form.titlePlaceholder')}
-              className="bg-magy-surface-2 border-magy-border text-magy-text"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
@@ -114,10 +116,12 @@ export const SuggestionForm: React.FC = () => {
             className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
           >
             <SendIcon className="size-4" />
-            {submitting ? '…' : t('support.form.submit')}
+            {submitting ? BUSY_LABEL : t('support.form.submit')}
           </Button>
         </form>
       </CardContent>
     </Card>
   );
 };
+
+// #endregion

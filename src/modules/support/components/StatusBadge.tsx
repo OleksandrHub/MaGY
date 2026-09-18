@@ -1,10 +1,13 @@
 import { useT } from '@/i18n/useI18nStore';
 import { Badge } from '@/components/ui/badge';
-import { STATUS_STYLES } from '../constants';
-import type { SuggestionStatus } from '../types';
+import { STATUS_STYLES } from '../types';
+import type { StatusBadgeProps } from '../types';
 
-/** Colored status badge. */
-export const StatusBadge: React.FC<{ status: SuggestionStatus }> = ({ status }) => {
+// #region Component
+
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
   const t = useT();
   return <Badge className={STATUS_STYLES[status].badge}>{t(`support.status.${status}`)}</Badge>;
 };
+
+// #endregion
