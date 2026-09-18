@@ -4,9 +4,10 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { CARD_CLASS } from '../constants';
+import { CARD_CLASS } from '../types';
 
-/** 📜 History & Archive: keep history toggle + manual cleanup. */
+// #region Component
+
 export const HistoryCard: React.FC = () => {
   const t = useT();
   const keepHistory = useSettingsStore((state) => state.keepHistory);
@@ -42,3 +43,5 @@ export const HistoryCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

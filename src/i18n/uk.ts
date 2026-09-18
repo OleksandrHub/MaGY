@@ -445,7 +445,7 @@ export const uk: Dictionary = {
   'settings.language.uk': 'Українська 🇺🇦',
   'settings.language.en': 'English 🇬🇧',
   'settings.profile.title': 'Профіль користувача',
-  'settings.profile.nameLabel': "Ваше ім'я",
+  'settings.profile.nameLabel': "Ваше ім'я (локальне)",
   'settings.appearance.title': 'Персоналізація теми',
   'settings.appearance.themeLabel': 'Тема оформлення',
   'settings.appearance.theme.dark': 'Темна 🌙',

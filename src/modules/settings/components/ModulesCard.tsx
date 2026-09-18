@@ -3,9 +3,10 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { MODULES, CARD_CLASS } from '../constants';
+import { MODULES, CARD_CLASS, ALWAYS_ON_MODULE } from '../types';
 
-/** ⚙️ Modules: per-module visibility toggles (tasks always on). */
+// #region Component
+
 export const ModulesCard: React.FC = () => {
   const t = useT();
   const modules = useModuleStore((state) => state.modules);
@@ -23,7 +24,7 @@ export const ModulesCard: React.FC = () => {
         <p className="text-xs text-magy-muted">{t('settings.modules.description')}</p>
         <div className="flex flex-col gap-3">
           {MODULES.map((module) => {
-            const alwaysOn = module.key === 'tasks';
+            const alwaysOn = module.key === ALWAYS_ON_MODULE;
             return (
               <div key={module.key} className="flex items-center justify-between gap-3">
                 <span className="text-sm text-magy-text">
@@ -53,3 +54,5 @@ export const ModulesCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

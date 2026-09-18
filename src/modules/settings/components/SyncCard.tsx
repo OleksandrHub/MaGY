@@ -15,10 +15,12 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { COUNT_LABELS } from '../constants';
+import { COUNT_LABELS, CARD_CLASS, INPUT_CLASS } from '../types';
 import type { LocalSummary } from '../types';
+import { BUSY_LABEL } from '@/utils/ui';
 
-/** 🔄 Sync Engine — push/pull device data with manual conflict resolution. */
+// #region Component
+
 export const SyncCard: React.FC = () => {
   const t = useT();
   const language = useI18nStore((state) => state.language);
@@ -29,7 +31,6 @@ export const SyncCard: React.FC = () => {
   const [confirmSnapshot, setConfirmSnapshot] = useState<SyncSnapshotMeta | null>(null);
   const [pullingId, setPullingId] = useState<string | null>(null);
 
-  /** The snapshot about to be restored vs this device's data — for the dialog. */
   const [compare, setCompare] = useState<{
     snapshot: SyncSnapshotMeta;
     local: LocalSummary;
@@ -40,7 +41,6 @@ export const SyncCard: React.FC = () => {
     await push();
   };
 
-  /** Opens the restore dialog and computes the local vs snapshot comparison. */
   const openRestore = async (snapshot: SyncSnapshotMeta) => {
     setConfirmSnapshot(snapshot);
     try {
@@ -80,12 +80,10 @@ export const SyncCard: React.FC = () => {
     await merge(snapshot.id);
   };
 
-  /** Whether the snapshot differs enough to be a real conflict. */
   const isConflict = compare
     ? sumCounts(compare.snapshot.counts) !== compare.local.total
     : false;
 
-  /** Renders a count list with colored values (snapshot or local). */
   const renderCounts = (counts: SyncCounts | null | undefined) => (
     <div className="grid grid-cols-2 gap-x-4 gap-y-1">
       {COUNT_LABELS.map(({ key, labelKey }) => (
@@ -102,7 +100,7 @@ export const SyncCard: React.FC = () => {
   if (!authUser) return null;
 
   return (
-    <Card className="bg-magy-surface border-magy-border text-magy-text">
+    <Card className={CARD_CLASS}>
       <CardHeader>
         <CardTitle className="text-lg font-heading text-magy-teal-text">
           {t('settings.sync.title')}
@@ -111,7 +109,6 @@ export const SyncCard: React.FC = () => {
       <CardContent className="flex flex-col gap-4">
         <p className="text-xs text-magy-muted">{t('settings.sync.description')}</p>
 
-        {/* Device name */}
         <div>
           <label className="text-xs text-magy-muted mb-1 block">
             {t('settings.sync.deviceLabel')}
@@ -121,14 +118,14 @@ export const SyncCard: React.FC = () => {
               value={deviceName}
               onChange={(e) => setDeviceNameDraft(e.target.value)}
               onBlur={() => setDeviceName(deviceName)}
-              className="bg-magy-surface-2 border-magy-border text-magy-text max-w-sm"
+              className={`${INPUT_CLASS} max-w-sm`}
             />
             <Button
               onClick={handlePush}
               disabled={pushing || !available}
               className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold shrink-0"
             >
-              {pushing ? '…' : t('settings.sync.push')}
+              {pushing ? BUSY_LABEL : t('settings.sync.push')}
             </Button>
           </div>
         </div>
@@ -137,7 +134,6 @@ export const SyncCard: React.FC = () => {
           <p className="text-xs text-magy-error-text">{t('sync.unavailable')}</p>
         )}
 
-        {/* Snapshots */}
         <div className="flex flex-col gap-2">
           {!ready ? (
             <p className="text-xs text-magy-muted">{t('settings.sync.loading')}</p>
@@ -167,7 +163,7 @@ export const SyncCard: React.FC = () => {
                     onClick={() => void handleMerge(snapshot)}
                     className="text-magy-lime-text hover:text-magy-lime-text"
                   >
-                    {merging ? '…' : t('settings.sync.merge')}
+                    {merging ? BUSY_LABEL : t('settings.sync.merge')}
                   </Button>
                   <Button
                     size="sm"
@@ -193,7 +189,6 @@ export const SyncCard: React.FC = () => {
         </div>
       </CardContent>
 
-      {/* Restore dialog: the user explicitly chooses which device's data to keep */}
       <Dialog open={!!confirmSnapshot} onOpenChange={(open) => !open && setConfirmSnapshot(null)}>
         <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
           <DialogHeader>
@@ -250,7 +245,7 @@ export const SyncCard: React.FC = () => {
               onClick={() => void handlePull()}
               className="bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! font-bold"
             >
-              {pullingId === confirmSnapshot?.id ? '…' : t('settings.sync.restoreButton')}
+              {pullingId === confirmSnapshot?.id ? BUSY_LABEL : t('settings.sync.restoreButton')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -258,3 +253,5 @@ export const SyncCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

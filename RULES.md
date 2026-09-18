@@ -81,6 +81,7 @@ What lives there now:
 | `utils/storeRef.ts` | `export const useXRef = { current: '' }` |
 | `utils/search.ts` | substring matching across fields |
 | `utils/avatar.ts` | avatar colour and initial |
+| `utils/ui.ts` | shared UI literals (`BUSY_LABEL`) |
 
 Module-specific helpers stay in that module's `utils.ts`. The test is whether a
 second module could call it without dragging in module concepts.

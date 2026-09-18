@@ -443,7 +443,7 @@ export const en: Dictionary = {
   'settings.language.uk': 'Ukrainian 🇺🇦',
   'settings.language.en': 'English 🇬🇧',
   'settings.profile.title': 'User profile',
-  'settings.profile.nameLabel': 'Your name',
+  'settings.profile.nameLabel': 'Your name (local)',
   'settings.appearance.title': 'Theme customization',
   'settings.appearance.themeLabel': 'Theme',
   'settings.appearance.theme.dark': 'Dark 🌙',

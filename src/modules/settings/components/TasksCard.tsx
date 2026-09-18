@@ -1,12 +1,14 @@
-import { useSettingsStore, type UserLevel } from '../store/useSettingsStore';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { UserLevel } from '../types';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { USER_LEVELS, CARD_CLASS, INPUT_CLASS } from '../constants';
+import { USER_LEVELS, CARD_CLASS, INPUT_CLASS, SETTINGS_LIMITS } from '../types';
 
-/** ⚙️ Tasks & decomposition: threshold, auto-archive, experience level. */
+// #region Component
+
 export const TasksCard: React.FC = () => {
   const t = useT();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
@@ -30,8 +32,8 @@ export const TasksCard: React.FC = () => {
           </label>
           <DraftNumberInput
             value={postponeThreshold}
-            min={1}
-            max={10}
+            min={SETTINGS_LIMITS.postponeMin}
+            max={SETTINGS_LIMITS.postponeMax}
             onChange={setPostponeThreshold}
             className={`${INPUT_CLASS} w-24`}
           />
@@ -79,3 +81,5 @@ export const TasksCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

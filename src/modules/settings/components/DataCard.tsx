@@ -4,28 +4,28 @@ import { useT } from '@/i18n/useI18nStore';
 import { downloadCsv, datedFilename, escapeCsvCell, readFileAsText } from '@/utils/download';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CARD_CLASS } from '../constants';
+import { CARD_CLASS, TASK_CSV_COLUMNS, TASK_CSV_STATUS } from '../types';
 
-/** 💾 Data & backup (Local-First): JSON backup, CSV export, full reset. */
+// #region Component
+
 export const DataCard: React.FC = () => {
   const t = useT();
   const exportData = useSettingsStore((state) => state.exportData);
   const importData = useSettingsStore((state) => state.importData);
   const clearAllData = useSettingsStore((state) => state.clearAllData);
 
-  /** Exports tasks as a CSV file (for spreadsheets) without touching other data. */
   const exportTasksCsv = () => {
     const tasks = useTaskStore.getState().tasks;
     downloadCsv(
       datedFilename('magy-tasks', 'csv'),
-      ['id', 'title', 'type', 'priority', 'dueDate', 'status', 'subtasks'],
+      TASK_CSV_COLUMNS,
       tasks.map((task) => [
         task.id,
         escapeCsvCell(task.title),
         task.type,
         task.priority,
         task.dueDate ?? '',
-        task.isCompleted ? 'completed' : 'active',
+        task.isCompleted ? TASK_CSV_STATUS.Completed : TASK_CSV_STATUS.Active,
         escapeCsvCell(task.subtasks.map((st) => st.title).join(' | ')),
       ])
     );
@@ -85,3 +85,5 @@ export const DataCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

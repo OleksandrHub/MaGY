@@ -1,10 +1,12 @@
-import { useSettingsStore, type AccentColor, type ThemeMode } from '../store/useSettingsStore';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { AccentColor, ThemeMode } from '../types';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ACCENTS, THEMES, CARD_CLASS } from '../constants';
+import { ACCENTS, THEMES, CARD_CLASS } from '../types';
 
-/** 🎨 Theme + accent color customization. */
+// #region Component
+
 export const AppearanceCard: React.FC = () => {
   const t = useT();
   const accentColor = useSettingsStore((state) => state.accentColor);
@@ -81,3 +83,5 @@ export const AppearanceCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

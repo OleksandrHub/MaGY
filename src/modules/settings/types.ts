@@ -1,9 +1,24 @@
-import type { AccentColor, ThemeMode, UserLevel, WeekdayKey } from './store/useSettingsStore';
-import type { Language } from '@/i18n/uk';
+import { Language } from '@/i18n/types';
 import type { ModuleKey } from '@/types/modules';
 import type { SyncCounts } from '@/store/useSyncStore';
 
-/** Local counts of this device (used for the conflict comparison). */
+// #region Types
+
+export type AccentColor = (typeof AccentColor)[keyof typeof AccentColor];
+
+export type ThemeMode = (typeof ThemeMode)[keyof typeof ThemeMode];
+
+export type UserLevel = (typeof UserLevel)[keyof typeof UserLevel];
+
+export type WeekdayKey = (typeof WeekdayKey)[keyof typeof WeekdayKey];
+
+export interface DayCapacity {
+  sleepHours: number;
+  routineHours: number;
+}
+
+export type DayCapacityMap = Record<WeekdayKey, DayCapacity>;
+
 export interface LocalSummary {
   counts: SyncCounts;
   total: number;
@@ -41,4 +56,204 @@ export interface CountLabel {
   labelKey: string;
 }
 
-export type { WeekdayKey };
+export interface SettingsState {
+  userName: string;
+  accentColor: AccentColor;
+  themeMode: ThemeMode;
+  postponeThreshold: number;
+  autoArchiveCompleted: boolean;
+  keepHistory: boolean;
+  habitAheadCount: number;
+  compactHistoryDays: number;
+  dayCapacity: DayCapacityMap;
+  timeBudgetEnabled: boolean;
+  guidedMode: boolean;
+  userLevel: UserLevel;
+  onboardingDone: boolean;
+  setUserName: (name: string) => void;
+  setAccentColor: (color: AccentColor) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  setPostponeThreshold: (threshold: number) => void;
+  toggleAutoArchive: () => void;
+  setKeepHistory: (enabled: boolean) => void;
+  setHabitAheadCount: (count: number) => void;
+  setCompactHistoryDays: (days: number) => void;
+  setDayCapacity: (day: WeekdayKey, capacity: DayCapacity) => void;
+  setTimeBudgetEnabled: (enabled: boolean) => void;
+  setGuidedMode: (enabled: boolean) => void;
+  setUserLevel: (level: UserLevel) => void;
+  completeOnboarding: () => void;
+  exportData: () => Promise<void> | void;
+  importData: (jsonString: string) => Promise<boolean> | boolean;
+  clearAllData: () => Promise<void> | void;
+}
+
+export interface BackupPayload {
+  app: string;
+  version: number;
+  exportedAt: string;
+  tasks: unknown[];
+  projects: unknown[];
+  config: Record<string, string>;
+}
+
+// #endregion
+
+// #region Constants
+
+export const AccentColor = {
+  Lime: 'lime',
+  Violet: 'violet',
+  Teal: 'teal',
+} as const;
+
+export const ThemeMode = {
+  Dark: 'dark',
+  Light: 'light',
+} as const;
+
+export const UserLevel = {
+  Beginner: 'beginner',
+  Pro: 'pro',
+} as const;
+
+export const WeekdayKey = {
+  Mon: 'mon',
+  Tue: 'tue',
+  Wed: 'wed',
+  Thu: 'thu',
+  Fri: 'fri',
+  Sat: 'sat',
+  Sun: 'sun',
+} as const;
+
+export const WEEKDAY_KEYS: WeekdayKey[] = [
+  WeekdayKey.Mon,
+  WeekdayKey.Tue,
+  WeekdayKey.Wed,
+  WeekdayKey.Thu,
+  WeekdayKey.Fri,
+  WeekdayKey.Sat,
+  WeekdayKey.Sun,
+];
+
+export const BACKUP_APP_ID = 'magy-backup';
+export const BACKUP_VERSION = 2;
+
+export const LEGACY_STORAGE_KEYS = {
+  Tasks: 'magy-tasks-storage',
+  Projects: 'magy-projects-storage',
+} as const;
+
+export const SETTINGS_STORAGE_NAME = 'magy-settings-storage';
+export const SETTINGS_STORAGE_VERSION = 2;
+
+export const LEGACY_DEFAULT_USER_NAME = 'Олександр';
+
+export const SETTINGS_DEFAULTS = {
+  sleepHours: 8,
+  routineHours: 8,
+  postponeThreshold: 2,
+  habitAheadCount: 7,
+  compactHistoryDays: 30,
+} as const;
+
+export const SETTINGS_LIMITS = {
+  habitAheadMin: 1,
+  habitAheadMax: 30,
+  compactHistoryMin: 0,
+  compactHistoryMax: 365,
+  postponeMin: 1,
+  postponeMax: 10,
+  dayHoursMin: 0,
+  dayHoursMax: 16,
+} as const;
+
+export const TASK_CSV_COLUMNS = [
+  'id',
+  'title',
+  'type',
+  'priority',
+  'dueDate',
+  'status',
+  'subtasks',
+];
+
+export const TASK_CSV_STATUS = {
+  Completed: 'completed',
+  Active: 'active',
+} as const;
+
+// #endregion
+
+// #region UI options
+
+export const ACCENTS: AccentOption[] = [
+  { value: AccentColor.Lime, labelKey: 'settings.appearance.accent.lime', hex: '#C7EA46' },
+  { value: AccentColor.Violet, labelKey: 'settings.appearance.accent.violet', hex: '#BF7CE8' },
+  { value: AccentColor.Teal, labelKey: 'settings.appearance.accent.teal', hex: '#1ABC9C' },
+];
+
+export const THEMES: ThemeOption[] = [
+  { value: ThemeMode.Dark, labelKey: 'settings.appearance.theme.dark' },
+  { value: ThemeMode.Light, labelKey: 'settings.appearance.theme.light' },
+];
+
+export const USER_LEVELS: UserLevelOption[] = [
+  {
+    value: UserLevel.Beginner,
+    labelKey: 'settings.tasks.level.beginner',
+    descKey: 'settings.tasks.level.beginnerDesc',
+  },
+  {
+    value: UserLevel.Pro,
+    labelKey: 'settings.tasks.level.pro',
+    descKey: 'settings.tasks.level.proDesc',
+  },
+];
+
+export const LANGUAGES: LanguageOption[] = [
+  { value: Language.Uk, labelKey: 'settings.language.uk' },
+  { value: Language.En, labelKey: 'settings.language.en' },
+];
+
+export const MODULES: ModuleOption[] = [
+  { key: 'dashboard', labelKey: 'settings.modules.dashboard' },
+  { key: 'projects', labelKey: 'settings.modules.projects' },
+  { key: 'tasks', labelKey: 'settings.modules.tasks' },
+  { key: 'calendar', labelKey: 'settings.modules.calendar' },
+  { key: 'pomodoro', labelKey: 'settings.modules.pomodoro' },
+  { key: 'notes', labelKey: 'settings.modules.notes' },
+  { key: 'goals', labelKey: 'settings.modules.goals' },
+  { key: 'budget', labelKey: 'settings.modules.budget' },
+  { key: 'analytics', labelKey: 'settings.modules.analytics' },
+  { key: 'blog', labelKey: 'settings.modules.blog' },
+  { key: 'community', labelKey: 'settings.modules.community' },
+  { key: 'support', labelKey: 'settings.modules.support' },
+];
+
+export const COUNT_LABELS: CountLabel[] = [
+  { key: 'tasks', labelKey: 'sync.count.tasks' },
+  { key: 'projects', labelKey: 'sync.count.projects' },
+  { key: 'notes', labelKey: 'sync.count.notes' },
+  { key: 'goals', labelKey: 'sync.count.goals' },
+  { key: 'wallets', labelKey: 'sync.count.wallets' },
+  { key: 'transactions', labelKey: 'sync.count.transactions' },
+  { key: 'taxEntries', labelKey: 'sync.count.taxEntries' },
+];
+
+export const ALWAYS_ON_MODULE: ModuleKey = 'tasks';
+
+export const CARD_CLASS = 'bg-magy-surface border-magy-border text-magy-text';
+export const INPUT_CLASS = 'bg-magy-surface-2 border-magy-border text-magy-text';
+
+// #endregion
+
+// #region Props
+
+export interface NewDeviceSyncDialogProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+// #endregion

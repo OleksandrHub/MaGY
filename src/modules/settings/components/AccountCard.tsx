@@ -7,9 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { LogOutIcon, XIcon, EyeIcon, EyeOffIcon, ChevronDownIcon } from 'lucide-react';
-import { INPUT_CLASS, CARD_CLASS } from '../constants';
+import { INPUT_CLASS, CARD_CLASS } from '../types';
+import { emailInitial } from '@/utils/avatar';
+import { BUSY_LABEL } from '@/utils/ui';
 
-/** Account & Security: session (sign out + switch), password, delete account. */
+// #region Component
+
 export const AccountCard: React.FC = () => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
@@ -76,7 +79,6 @@ export const AccountCard: React.FC = () => {
     const res = await deleteAccount(deletePassword);
     setDeleteBusy(false);
     if (res.ok) {
-      /** Auth state change signs the user out automatically. */
       toast.success(t('toast.accountDeleted'));
       setDeleteOpen(false);
     } else {
@@ -105,14 +107,12 @@ export const AccountCard: React.FC = () => {
   const handleSwitch = async (email: string) => {
     setSwitchingEmail(email);
     try {
-      /** Prefills the email on the login screen, then signs out. */
       await switchAccount(email);
     } finally {
       setSwitchingEmail(null);
     }
   };
 
-  /** Removes the account from the device and wipes its private local database. */
   const handleForget = async () => {
     if (!forgetUid) return;
     setForgetBusy(true);
@@ -133,12 +133,11 @@ export const AccountCard: React.FC = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        {/* Session: current account + sign out */}
         <div className="flex flex-col gap-2">
           <p className="text-xs text-magy-muted">{t('settings.session.current')}</p>
           <div className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2">
             <span className="size-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-magy-violet-primary/15 text-magy-violet-text border border-magy-violet-primary/40">
-              {(authUser.email || '?').charAt(0).toUpperCase()}
+              {emailInitial(authUser.email)}
             </span>
             <p className="text-sm text-magy-text truncate flex-1">{authUser.email}</p>
             <Button
@@ -153,7 +152,6 @@ export const AccountCard: React.FC = () => {
           </div>
         </div>
 
-        {/* Known accounts on this device */}
         <div className="flex flex-col gap-2">
           <p className="text-xs text-magy-muted">{t('settings.session.accounts')}</p>
           {visibleAccounts.length === 0 && hiddenAccounts.length === 0 ? (
@@ -166,7 +164,7 @@ export const AccountCard: React.FC = () => {
                   className="flex items-center gap-2 rounded-lg bg-magy-surface-2/60 px-3 py-2"
                 >
                   <span className="size-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-magy-surface text-magy-muted border border-magy-border">
-                    {(account.email || '?').charAt(0).toUpperCase()}
+                    {emailInitial(account.email)}
                   </span>
                   <p className="text-sm text-magy-text truncate flex-1">{account.email}</p>
                   <Button
@@ -175,7 +173,7 @@ export const AccountCard: React.FC = () => {
                     onClick={() => void handleSwitch(account.email)}
                     className="bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! font-bold shrink-0"
                   >
-                    {switchingEmail === account.email ? '…' : t('settings.session.switch')}
+                    {switchingEmail === account.email ? BUSY_LABEL : t('settings.session.switch')}
                   </Button>
                   <Button
                     size="icon-sm"
@@ -209,7 +207,7 @@ export const AccountCard: React.FC = () => {
                       className="flex items-center gap-2 rounded-lg bg-magy-surface-2/40 px-3 py-2 opacity-80"
                     >
                       <span className="size-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 bg-magy-surface text-magy-muted border border-magy-border">
-                        {(account.email || '?').charAt(0).toUpperCase()}
+                        {emailInitial(account.email)}
                       </span>
                       <p className="text-sm text-magy-muted truncate flex-1">{account.email}</p>
                       <Button
@@ -243,7 +241,6 @@ export const AccountCard: React.FC = () => {
 
         <div className="h-px bg-magy-border" />
 
-        {/* Change password */}
         <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
           <p className="text-xs text-magy-muted">{t('settings.account.passwordHint')}</p>
           <Input
@@ -275,13 +272,12 @@ export const AccountCard: React.FC = () => {
             disabled={pwBusy}
             className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold self-start"
           >
-            {pwBusy ? '…' : t('settings.account.changePassword')}
+            {pwBusy ? BUSY_LABEL : t('settings.account.changePassword')}
           </Button>
         </form>
 
         <div className="h-px bg-magy-border" />
 
-        {/* Delete account */}
         <div className="flex flex-col gap-2">
           <p className="text-xs text-magy-muted">{t('settings.account.deleteHint')}</p>
           <Button
@@ -321,7 +317,7 @@ export const AccountCard: React.FC = () => {
               onClick={() => void handleSignOut()}
               className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold"
             >
-              {signOutBusy ? '…' : t('settings.session.signOut')}
+              {signOutBusy ? BUSY_LABEL : t('settings.session.signOut')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -352,7 +348,7 @@ export const AccountCard: React.FC = () => {
               onClick={() => void handleForget()}
               className="bg-magy-error! text-magy-dark-bg! hover:bg-red-300! font-bold"
             >
-              {forgetBusy ? '…' : t('settings.session.removeConfirm')}
+              {forgetBusy ? BUSY_LABEL : t('settings.session.removeConfirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -371,7 +367,7 @@ export const AccountCard: React.FC = () => {
             value={deletePassword}
             onChange={(e) => setDeletePassword(e.target.value)}
             placeholder={t('settings.account.currentPassword')}
-            className="bg-magy-surface-2 border-magy-border text-magy-text"
+            className={INPUT_CLASS}
           />
           {deleteError && <p className="text-xs text-magy-error-text">{deleteError}</p>}
           <DialogFooter className="mt-2">
@@ -389,7 +385,7 @@ export const AccountCard: React.FC = () => {
               onClick={() => void handleDelete()}
               className="bg-magy-error! text-magy-dark-bg! hover:bg-red-300! font-bold"
             >
-              {deleteBusy ? '…' : t('settings.account.deleteConfirmButton')}
+              {deleteBusy ? BUSY_LABEL : t('settings.account.deleteConfirmButton')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -397,3 +393,5 @@ export const AccountCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

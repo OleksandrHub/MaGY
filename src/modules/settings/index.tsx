@@ -12,6 +12,8 @@ import { SyncCard } from './components/SyncCard';
 import { AccountCard } from './components/AccountCard';
 import { DataCard } from './components/DataCard';
 
+// #region Component
+
 export const SettingsModule: React.FC = () => {
   const t = useT();
 
@@ -35,3 +37,5 @@ export const SettingsModule: React.FC = () => {
     </div>
   );
 };
+
+// #endregion

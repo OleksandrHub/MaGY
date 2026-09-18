@@ -2,9 +2,10 @@ import { useT, useI18nStore } from '@/i18n/useI18nStore';
 import type { Language } from '@/i18n/uk';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { LANGUAGES, CARD_CLASS } from '../constants';
+import { LANGUAGES, CARD_CLASS } from '../types';
 
-/** 🌐 Interface language. */
+// #region Component
+
 export const LanguageCard: React.FC = () => {
   const t = useT();
   const language = useI18nStore((state) => state.language);
@@ -42,3 +43,5 @@ export const LanguageCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

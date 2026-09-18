@@ -1,11 +1,14 @@
-import { useSettingsStore, WEEKDAY_KEYS, type WeekdayKey } from '../store/useSettingsStore';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { WEEKDAY_KEYS, SETTINGS_LIMITS } from '../types';
+import type { WeekdayKey } from '../types';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Switch } from '@/components/ui/switch';
-import { CARD_CLASS, INPUT_CLASS } from '../constants';
+import { CARD_CLASS, INPUT_CLASS } from '../types';
 
-/** 🛡️ Day capacity (Time Budgeting) per weekday. */
+// #region Component
+
 export const BudgetCard: React.FC = () => {
   const t = useT();
   const dayCapacity = useSettingsStore((state) => state.dayCapacity);
@@ -47,8 +50,8 @@ export const BudgetCard: React.FC = () => {
               <span className="text-xs text-magy-text">{t(`weekday.${day}`)}</span>
               <DraftNumberInput
                 value={dayCapacity[day].sleepHours}
-                min={0}
-                max={16}
+                min={SETTINGS_LIMITS.dayHoursMin}
+                max={SETTINGS_LIMITS.dayHoursMax}
                 onChange={(value) =>
                   setDayCapacity(day, {
                     ...dayCapacity[day],
@@ -59,8 +62,8 @@ export const BudgetCard: React.FC = () => {
               />
               <DraftNumberInput
                 value={dayCapacity[day].routineHours}
-                min={0}
-                max={16}
+                min={SETTINGS_LIMITS.dayHoursMin}
+                max={SETTINGS_LIMITS.dayHoursMax}
                 onChange={(value) =>
                   setDayCapacity(day, {
                     ...dayCapacity[day],
@@ -76,3 +79,5 @@ export const BudgetCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

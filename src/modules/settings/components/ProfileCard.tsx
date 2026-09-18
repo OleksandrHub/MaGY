@@ -3,9 +3,10 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { CARD_CLASS, INPUT_CLASS } from '../constants';
+import { CARD_CLASS, INPUT_CLASS } from '../types';
 
-/** 👤 User profile name (+ current account email, read-only). */
+// #region Component
+
 export const ProfileCard: React.FC = () => {
   const t = useT();
   const userName = useSettingsStore((state) => state.userName);
@@ -37,3 +38,5 @@ export const ProfileCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

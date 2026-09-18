@@ -9,7 +9,8 @@ import {
 import { getFirebaseAuth } from '@/lib/firebase';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
-import { useSettingsStore, type UserLevel } from '@/modules/settings/store/useSettingsStore';
+import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import type { UserLevel } from '@/modules/settings/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

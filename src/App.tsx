@@ -25,7 +25,8 @@ import {
   NewDeviceSyncDialog,
 } from './modules/registry';
 import { useAppBootstrap } from './hooks/useAppBootstrap';
-import { useSettingsStore, type AccentColor } from './modules/settings/store/useSettingsStore';
+import { useSettingsStore } from './modules/settings/store/useSettingsStore';
+import type { AccentColor } from './modules/settings/types';
 import { useModuleStore } from './store/useModulesStore';
 import { useI18nStore } from './i18n/useI18nStore';
 import { NAV_ITEMS } from './components/layout/navItems';

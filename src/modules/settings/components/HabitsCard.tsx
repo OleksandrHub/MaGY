@@ -3,9 +3,10 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
-import { CARD_CLASS, INPUT_CLASS } from '../constants';
+import { CARD_CLASS, INPUT_CLASS, SETTINGS_LIMITS } from '../types';
 
-/** 🔁 Habit series: how far ahead to generate + history compaction. */
+// #region Component
+
 export const HabitsCard: React.FC = () => {
   const t = useT();
   const habitAheadCount = useSettingsStore((state) => state.habitAheadCount);
@@ -29,11 +30,10 @@ export const HabitsCard: React.FC = () => {
           </label>
           <DraftNumberInput
             value={habitAheadCount}
-            min={1}
-            max={30}
+            min={SETTINGS_LIMITS.habitAheadMin}
+            max={SETTINGS_LIMITS.habitAheadMax}
             onChange={(value) => {
               setHabitAheadCount(value);
-              /** Apply the new limit to every series immediately. */
               useTaskStore.getState().rebalanceSeries();
             }}
             className={`${INPUT_CLASS} w-24`}
@@ -49,8 +49,8 @@ export const HabitsCard: React.FC = () => {
           </label>
           <DraftNumberInput
             value={compactHistoryDays}
-            min={0}
-            max={365}
+            min={SETTINGS_LIMITS.compactHistoryMin}
+            max={SETTINGS_LIMITS.compactHistoryMax}
             onChange={(value) => {
               setCompactHistoryDays(value);
               useTaskStore.getState().rebalanceSeries();
@@ -63,3 +63,5 @@ export const HabitsCard: React.FC = () => {
     </Card>
   );
 };
+
+// #endregion

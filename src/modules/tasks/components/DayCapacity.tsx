@@ -1,10 +1,7 @@
 import React from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
-import {
-  useSettingsStore,
-  capacityForDate,
-  WEEKDAY_KEYS,
-} from '@/modules/settings/store/useSettingsStore';
+import { useSettingsStore, capacityForDate } from '@/modules/settings/store/useSettingsStore';
+import { WEEKDAY_KEYS } from '@/modules/settings/types';
 import { useT } from '@/i18n/useI18nStore';
 import { todayDateString } from '../dateUtils';
 import { cn } from '@/lib/utils';
