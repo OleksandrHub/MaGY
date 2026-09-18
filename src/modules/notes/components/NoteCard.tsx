@@ -143,21 +143,27 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
         </div>
       )}
 
-      <NoteModal
-        note={note}
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        focusContent={focusContent}
-      />
-      <ShareEntityDialog
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        entityType="NOTE"
-        entityId={note.id}
-        entityTitle={note.title || note.contentMd.slice(0, 60)}
-        entityEmoji={note.color === 'default' ? '📝' : '🎨'}
-        entityContent={note.contentMd}
-      />
+      {/* Mounted on demand: a wall of notes should not carry a hidden editor
+          and share dialog per card. */}
+      {modalOpen && (
+        <NoteModal
+          note={note}
+          open
+          onOpenChange={setModalOpen}
+          focusContent={focusContent}
+        />
+      )}
+      {shareOpen && (
+        <ShareEntityDialog
+          open
+          onOpenChange={setShareOpen}
+          entityType="NOTE"
+          entityId={note.id}
+          entityTitle={note.title || note.contentMd.slice(0, 60)}
+          entityEmoji={note.color === 'default' ? '📝' : '🎨'}
+          entityContent={note.contentMd}
+        />
+      )}
     </article>
   );
 };

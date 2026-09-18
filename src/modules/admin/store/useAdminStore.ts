@@ -11,36 +11,27 @@ import {
 import { toast } from 'sonner';
 import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
+import { useAdminAccessStore } from '@/store/useAdminAccessStore';
 import { SUPER_ADMIN_EMAILS } from '@/utils/admin';
 import { fetchAdminUids, toRow } from './mappers';
 import type { AdminUserRow } from '../types';
 
-/** Re-exported so existing `.../store/useAdminStore` type imports keep working. */
 export type { AdminUserRow } from '../types';
 
 interface AdminState {
-  /** Firestore availability (false → portal shows the "unavailable" hint). */
   available: boolean;
   ready: boolean;
-  /** Whether the signed-in user can open the portal at all. */
   canView: boolean;
-  /** True when the user is admin via doc or super-admin email. */
   isAdmin: boolean;
   users: AdminUserRow[];
   init: (user: { uid: string; email: string }) => void;
   reset: () => void;
-  /** Promotes a user to admin by writing an admins/{uid} doc. */
   promote: (uid: string, email: string) => Promise<void>;
-  /** Removes the admins/{uid} doc. */
   demote: (uid: string) => Promise<void>;
-  /** Bans/unbans a user by toggling the `banned` flag on their profile. */
   setBanned: (uid: string, banned: boolean) => Promise<void>;
 }
 
 const t = () => useI18nStore.getState().t;
-
-/** Probes are intentionally not used to drive `available`: a slow first
- * read must not stick the "unavailable" banner while live listeners work. */
 
 export const useAdminStore = create<AdminState>((set, get) => {
   let unsubscribers: Unsubscribe[] = [];
@@ -49,8 +40,6 @@ export const useAdminStore = create<AdminState>((set, get) => {
     const db = getFirestoreDb();
     if (!db) return;
 
-    /** Admin list drives the isAdmin flags and the user table.
-     * Any successful snapshot recovers a previous sticky `available: false`. */
     unsubscribers.push(
       onSnapshot(
         collection(db, 'admins'),
@@ -72,7 +61,6 @@ export const useAdminStore = create<AdminState>((set, get) => {
       )
     );
 
-    /** All profiles → the user table. */
     unsubscribers.push(
       onSnapshot(
         collection(db, 'users'),
@@ -166,5 +154,10 @@ export const useAdminStore = create<AdminState>((set, get) => {
   };
 });
 
-/** Holds the current user's email without importing the auth store (avoids cycles). */
 export const useAuthEmailRef = { current: '' };
+
+useAdminStore.subscribe((state, previous) => {
+  if (state.canView !== previous.canView) {
+    useAdminAccessStore.getState().setCanView(state.canView);
+  }
+});

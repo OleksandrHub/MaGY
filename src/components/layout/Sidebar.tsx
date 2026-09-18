@@ -2,7 +2,7 @@ import React from 'react';
 import { NAV_ITEMS } from './navItems';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useSettingsStore } from '../../modules/settings/store/useSettingsStore';
-import { useAdminStore } from '../../modules/admin/store/useAdminStore';
+import { useAdminAccessStore } from '../../store/useAdminAccessStore';
 import { useT } from '../../i18n/useI18nStore';
 import type { AppView } from '../../App';
 
@@ -14,7 +14,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const modules = useModuleStore((state) => state.modules);
   const userName = useSettingsStore((state) => state.userName);
-  const canViewAdmin = useAdminStore((state) => state.canView);
+  const canViewAdmin = useAdminAccessStore((state) => state.canView);
   const t = useT();
 
   return (

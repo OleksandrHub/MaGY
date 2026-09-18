@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import type { Task, TaskPriority, TaskStatus } from '../types';
 import { getTaskProjectIds } from '../types';
+import { useTaskDialogStore } from '../store/useTaskDialogStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useDashboardStore } from '@/modules/dashboard/store/useDashboardStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
@@ -16,10 +17,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon, CopyIcon, SkipForwardIcon, PinIcon, Share2Icon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { EditTaskModal } from './EditTaskModal';
-import { DeleteTaskDialog } from './DeleteTaskDialog';
-import { EventCompleteDialog } from './EventCompleteDialog';
-import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
 
 const QUICK_POSTPONE_OPTIONS: { labelKey: string; days: number }[] = [
   { labelKey: 'task.postpone.tomorrow', days: 1 },
@@ -63,11 +60,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         (state.profile?.uid === task.assigneeUid ? state.profile : undefined)
       : undefined
   );
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const openDialog = useTaskDialogStore((state) => state.open);
   const [postponeOpen, setPostponeOpen] = useState(false);
-  const [eventCompleteOpen, setEventCompleteOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
   const draggedSubtaskId = useRef<string | null>(null);
 
   const today = todayDateString();
@@ -76,17 +70,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   const handleToggle = () => {
     if (task.type === 'EVENT_TRIGGERED' && !task.isCompleted) {
-      /** Event completed — open the dialog to pick the next occurrence date. */
-      setEventCompleteOpen(true);
+      openDialog('eventComplete', task);
       return;
     }
     toggleTask(task.id);
   };
 
-  /**
-   * ONE_TIME tasks have a lifecycle: TODO → IN_PROGRESS → COMPLETED.
-   * Legacy tasks without a stored status derive it from isCompleted.
-   */
   const oneTimeStatus: TaskStatus =
     task.type === 'ONE_TIME' ? (task.status ?? (task.isCompleted ? 'COMPLETED' : 'TODO')) : 'TODO';
 
@@ -165,7 +154,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => setShareOpen(true)}
+              onClick={() => openDialog('share', task)}
               aria-label={t('task.share.aria')}
               title={t('task.share.aria')}
               className="text-magy-muted hover:text-magy-violet-text"
@@ -175,7 +164,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => setEditOpen(true)}
+              onClick={() => openDialog('edit', task)}
               aria-label={t('task.edit.aria')}
               className="text-magy-muted hover:text-magy-lime-text"
             >
@@ -184,7 +173,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => setDeleteOpen(true)}
+              onClick={() => openDialog('delete', task)}
               aria-label={t('task.delete.aria')}
               className="text-magy-muted hover:text-magy-error-text"
             >
@@ -456,18 +445,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
         </div>
       </CardContent>
 
-      <EditTaskModal task={task} open={editOpen} onOpenChange={setEditOpen} />
-      <DeleteTaskDialog task={task} open={deleteOpen} onOpenChange={setDeleteOpen} />
-      <EventCompleteDialog task={task} open={eventCompleteOpen} onOpenChange={setEventCompleteOpen} />
-      <ShareEntityDialog
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        entityType="TASK"
-        entityId={task.id}
-        entityTitle={task.title}
-        entityEmoji={task.type === 'HABIT' ? '🔄' : task.type === 'EVENT_TRIGGERED' ? '🔁' : '✅'}
-        entityContent={task.description}
-      />
     </Card>
   );
 };

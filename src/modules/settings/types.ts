@@ -1,5 +1,5 @@
 import type { AccentColor, ThemeMode, UserLevel, WeekdayKey } from './store/useSettingsStore';
-import type { Language } from '@/i18n/translations';
+import type { Language } from '@/i18n/uk';
 import type { ModuleKey } from '@/types/modules';
 import type { SyncCounts } from '@/store/useSyncStore';
 

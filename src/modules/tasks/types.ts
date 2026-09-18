@@ -102,3 +102,24 @@ export const withTaskProjects = (projectIds?: string[]): Pick<Task, 'projectId' 
   const ids = [...new Set((projectIds ?? []).filter((id): id is string => Boolean(id)))];
   return { projectIds: ids, projectId: ids[0] };
 };
+
+// #region Dialog types
+
+export type TaskDialogKind = (typeof TaskDialogKind)[keyof typeof TaskDialogKind];
+
+export interface TaskDialogState {
+  kind: TaskDialogKind | null;
+  task: Task | null;
+  open: (kind: TaskDialogKind, task: Task) => void;
+  close: () => void;
+}
+
+/** Which task dialog the single dialog host should render. */
+export const TaskDialogKind = {
+  Edit: 'edit',
+  Delete: 'delete',
+  EventComplete: 'eventComplete',
+  Share: 'share',
+} as const;
+
+// #endregion

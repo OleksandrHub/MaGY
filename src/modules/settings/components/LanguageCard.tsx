@@ -1,5 +1,5 @@
 import { useT, useI18nStore } from '@/i18n/useI18nStore';
-import type { Language } from '@/i18n/translations';
+import type { Language } from '@/i18n/uk';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { LANGUAGES, CARD_CLASS } from '../constants';

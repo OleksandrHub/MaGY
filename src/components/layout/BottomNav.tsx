@@ -1,7 +1,7 @@
 import React from 'react';
 import { NAV_ITEMS } from './navItems';
 import { useModuleStore } from '../../store/useModulesStore';
-import { useAdminStore } from '../../modules/admin/store/useAdminStore';
+import { useAdminAccessStore } from '../../store/useAdminAccessStore';
 import { useT } from '@/i18n/useI18nStore';
 import type { AppView } from '../../App';
 import { cn } from '@/lib/utils';
@@ -18,7 +18,7 @@ interface BottomNavProps {
  */
 export const BottomNav: React.FC<BottomNavProps> = ({ activeView, onNavigate }) => {
   const modules = useModuleStore((state) => state.modules);
-  const canViewAdmin = useAdminStore((state) => state.canView);
+  const canViewAdmin = useAdminAccessStore((state) => state.canView);
   const t = useT();
 
   const items = NAV_ITEMS.filter(

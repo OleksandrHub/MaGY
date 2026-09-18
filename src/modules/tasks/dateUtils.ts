@@ -1,5 +1,5 @@
 import { useI18nStore } from '@/i18n/useI18nStore';
-import type { Language } from '@/i18n/translations';
+import type { Language } from '@/i18n/uk';
 
 const LOCALES: Record<Language, string> = { uk: 'uk-UA', en: 'en-US' };
 
