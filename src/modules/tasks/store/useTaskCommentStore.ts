@@ -58,7 +58,12 @@ export const useTaskCommentStore = create<TaskCommentState>((set, get) => ({
     const me = useTaskCommentUidRef.current;
     const t = () => useI18nStore.getState().t;
     const unsub = onSnapshot(
-      query(collection(db, 'taskComments'), where('taskId', '==', taskId), limit(100)),
+      query(
+        collection(db, 'taskComments'),
+        where('memberUids', 'array-contains', me),
+        where('taskId', '==', taskId),
+        limit(100)
+      ),
       (snap) => {
         const comments = sortByAt(
           snap.docs.map((d) => ({ id: d.id, ...d.data() }) as TaskComment)

@@ -6,6 +6,10 @@ import {
   setDeviceName,
   sumCounts,
   buildLocalPayload,
+  usedBytes,
+  quotaRatio,
+  isQuotaWarning,
+  SNAPSHOT_RETENTION,
   type SyncSnapshotMeta,
   type SyncCounts,
 } from '@/store/useSyncStore';
@@ -18,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { COUNT_LABELS, CARD_CLASS, INPUT_CLASS } from '../types';
 import type { LocalSummary } from '../types';
 import { BUSY_LABEL } from '@/utils/ui';
+import { formatBytes, formatPercent } from '@/utils/format';
 
 // #region Component
 
@@ -132,6 +137,30 @@ export const SyncCard: React.FC = () => {
 
         {!available && ready && (
           <p className="text-xs text-magy-error-text">{t('sync.unavailable')}</p>
+        )}
+
+        {ready && snapshots.length > 0 && (
+          <div
+            className={`rounded-lg border px-3 py-2 ${
+              isQuotaWarning(snapshots)
+                ? 'border-magy-warning/50 bg-magy-warning/10'
+                : 'border-magy-border bg-magy-surface-2'
+            }`}
+          >
+            <p
+              className={`text-xs ${
+                isQuotaWarning(snapshots) ? 'text-magy-warning-text' : 'text-magy-muted'
+              }`}
+            >
+              {t('settings.sync.usage', {
+                used: formatBytes(usedBytes(snapshots)),
+                percent: formatPercent(quotaRatio(snapshots)),
+              })}
+            </p>
+            <p className="text-[11px] text-magy-muted mt-0.5">
+              {t('settings.sync.retention', { count: SNAPSHOT_RETENTION })}
+            </p>
+          </div>
         )}
 
         <div className="flex flex-col gap-2">

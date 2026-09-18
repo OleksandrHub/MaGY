@@ -48,6 +48,7 @@ export type PresenceDotSize = (typeof PresenceDotSize)[keyof typeof PresenceDotS
 export interface PresenceDotProps {
   onlineAt?: string;
   size?: PresenceDotSize;
+  standalone?: boolean;
 }
 
 export interface MessageBubbleProps {
@@ -65,6 +66,22 @@ export interface RichTextProps {
   text: string;
 }
 
+export interface PeerRowProps {
+  uid: string;
+  name: string;
+  snippet: string;
+  unread: number;
+  avatarEmoji?: string;
+  avatarColor?: string;
+  onlineAt?: string;
+  selected?: boolean;
+  onSelect: (uid: string) => void;
+}
+
+export interface ChatPeerListProps {
+  onSelect: (uid: string) => void;
+}
+
 export interface ChatNotificationsProps {
   onOpenProjects: () => void;
 }
@@ -75,9 +92,9 @@ export interface ChatNotificationsProps {
 
 export const TYPING_TTL_MS = 6000;
 
-export const PRESENCE_ONLINE_MS = 3 * 60 * 1000;
+export const PRESENCE_ONLINE_MS = 12 * 60 * 1000;
 
-export const HEARTBEAT_MS = 60 * 1000;
+export const HEARTBEAT_MS = 5 * 60 * 1000;
 
 export const CHAT_PAGE_SIZE = 50;
 
@@ -88,6 +105,8 @@ export const DM_KEY_PREFIX = 'dm:';
 export const PROJECT_KEY_PREFIX = 'project:';
 
 export const TYPING_THROTTLE_MS = 3000;
+
+export const PEER_SEARCH_MIN = 5;
 
 export const THREAD_PREVIEW_LIMIT = 50;
 

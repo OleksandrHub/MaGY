@@ -36,7 +36,7 @@ import { dmChatKey, dmPeerUid } from '../utils';
 
 // #region Internal helpers
 
-const EMPTY_STATE = {
+const emptyState = () => ({
   available: false,
   ready: false,
   denied: false,
@@ -49,7 +49,7 @@ const EMPTY_STATE = {
   sending: false,
   loadingMore: false,
   incoming: null as DirectMessage | null,
-};
+});
 
 const toDocs = <T,>(snap: { docs: QueryDocumentSnapshot<DocumentData>[] }): T[] =>
   snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
@@ -80,11 +80,13 @@ export const useChatStore = create<ChatState>((set, get) => {
   let threadUnsub: Unsubscribe | null = null;
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   let oldestDoc: QueryDocumentSnapshot<DocumentData> | null = null;
+  let pendingPeerUid: string | null = null;
 
   const beat = () => {
     const db = getFirestoreDb();
     const me = useChatUidRef.current;
     if (!db || !me) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     updateDoc(doc(db, CHAT_COLLECTION.Users, me), {
       onlineAt: new Date().toISOString(),
     }).catch(() => {});
@@ -99,6 +101,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     threadUnsub = onSnapshot(
       query(
         messagesRef(db),
+        where('participantUids', 'array-contains', me),
         where('pairKey', '==', key),
         ...(ordered ? [orderBy('at', 'desc')] : []),
         limit(CHAT_PAGE_SIZE)
@@ -190,6 +193,17 @@ export const useChatStore = create<ChatState>((set, get) => {
     );
   };
 
+  const attachThread = (peerUid: string) => {
+    const me = useChatUidRef.current;
+    if (!me) {
+      pendingPeerUid = peerUid;
+      return;
+    }
+    pendingPeerUid = null;
+    subscribeThread(me, peerUid);
+    void get().markThreadRead(peerUid);
+  };
+
   const syncPreviewAfterChange = async (db: Firestore, changedId: string) => {
     const { messages, peerUid } = get();
     if (!peerUid || !messages.some((m) => m.id === changedId)) return;
@@ -206,9 +220,11 @@ export const useChatStore = create<ChatState>((set, get) => {
   };
 
   return {
-    ...EMPTY_STATE,
+    ...emptyState(),
 
     init: (user) => {
+      const openPeer = pendingPeerUid ?? get().peerUid;
+      const wasOpen = get().dockOpen;
       get().reset();
       useChatUidRef.current = user?.uid ?? '';
       const db = getFirestoreDb();
@@ -219,6 +235,11 @@ export const useChatStore = create<ChatState>((set, get) => {
       subscribeGlobal(user.uid);
       beat();
       heartbeatTimer = setInterval(beat, HEARTBEAT_MS);
+      if (wasOpen) set({ dockOpen: true });
+      if (openPeer) {
+        set({ peerUid: openPeer });
+        attachThread(openPeer);
+      }
     },
 
     reset: () => {
@@ -227,22 +248,21 @@ export const useChatStore = create<ChatState>((set, get) => {
       threadUnsub?.();
       threadUnsub = null;
       oldestDoc = null;
+      pendingPeerUid = null;
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = null;
-      set({ ...EMPTY_STATE });
+      set(emptyState());
     },
 
     selectPeer: (uid) => {
       oldestDoc = null;
       set({ peerUid: uid, messages: [], hasMore: false });
-      const me = useChatUidRef.current;
-      if (uid && me) {
-        subscribeThread(me, uid);
-        void get().markThreadRead(uid);
+      if (!uid) {
+        threadUnsub?.();
+        threadUnsub = null;
         return;
       }
-      threadUnsub?.();
-      threadUnsub = null;
+      attachThread(uid);
     },
 
     setDockOpen: (open) => set({ dockOpen: open }),
@@ -262,6 +282,7 @@ export const useChatStore = create<ChatState>((set, get) => {
         const snap = await getDocs(
           query(
             messagesRef(db),
+            where('participantUids', 'array-contains', useChatUidRef.current),
             where('pairKey', '==', dmChatKey(useChatUidRef.current, peerUid)),
             orderBy('at', 'desc'),
             startAfter(cursor),

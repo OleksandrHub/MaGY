@@ -65,6 +65,15 @@ export interface SyncPayload {
  * payload is split into JSON chunks of this many characters. */
 const CHUNK_CHARS = 250_000;
 
+/** How many snapshots to keep per user. Every push uploads the whole local
+ * database again, so without pruning the Firestore quota grows forever —
+ * see docs/dev/firestore-quota.md. */
+const KEEP_SNAPSHOTS = 5;
+
+/** Spark plan storage ceiling (1 GiB) and the share at which we warn. */
+const QUOTA_BYTES = 1024 * 1024 * 1024;
+const QUOTA_WARN_RATIO = 0.8;
+
 /** localStorage key holding this device's display name (never synced). */
 const DEVICE_NAME_KEY = 'magy-device-name';
 
@@ -146,6 +155,19 @@ interface SyncState {
   deleteSnapshot: (snapshotId: string) => Promise<void>;
 }
 
+/** Bytes currently held by this user's snapshots (metadata is negligible). */
+export const usedBytes = (snapshots: SyncSnapshotMeta[]): number =>
+  snapshots.reduce((sum, snap) => sum + (snap.totalBytes ?? 0), 0);
+
+/** Share of the Spark storage quota used, 0..1+ — see docs/dev/firestore-quota.md. */
+export const quotaRatio = (snapshots: SyncSnapshotMeta[]): number =>
+  usedBytes(snapshots) / QUOTA_BYTES;
+
+export const isQuotaWarning = (snapshots: SyncSnapshotMeta[]): boolean =>
+  quotaRatio(snapshots) >= QUOTA_WARN_RATIO;
+
+export const SNAPSHOT_RETENTION = KEEP_SNAPSHOTS;
+
 const t = () => useI18nStore.getState().t;
 
 /** Best available timestamp of an item — used to prefer the newer version on merge. */
@@ -204,6 +226,26 @@ const writeSnapshot = async (db: Firestore, uid: string, payload: SyncPayload): 
   });
   await batch.commit();
   return metaRef.id;
+};
+
+/** Deletes a snapshot's chunks and its metadata doc in one batch. */
+const removeSnapshot = async (db: Firestore, uid: string, snapshotId: string): Promise<void> => {
+  const chunkSnap = await getDocs(collection(db, 'sync', uid, 'snapshots', snapshotId, 'chunks'));
+  const batch = writeBatch(db);
+  chunkSnap.docs.forEach((d) => batch.delete(d.ref));
+  batch.delete(doc(db, 'sync', uid, 'snapshots', snapshotId));
+  await batch.commit();
+};
+
+/** Keeps only the newest KEEP_SNAPSHOTS snapshots — see docs/dev/firestore-quota.md. */
+const pruneSnapshots = async (db: Firestore, uid: string): Promise<void> => {
+  const snap = await getDocs(
+    query(collection(db, 'sync', uid, 'snapshots'), orderBy('pushedAt', 'desc'))
+  );
+  const stale = snap.docs.slice(KEEP_SNAPSHOTS);
+  for (const d of stale) {
+    await removeSnapshot(db, uid, d.id).catch(() => {});
+  }
 };
 
 export const useSyncStore = create<SyncState>((set, get) => {
@@ -272,6 +314,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
       try {
         const payload = await buildLocalPayload();
         await writeSnapshot(fdb, user, payload);
+        await pruneSnapshots(fdb, user).catch(() => {});
         toast.success(t()('toast.syncPushed'));
       } catch {
         toast.error(t()('sync.error'));
@@ -361,11 +404,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
       const fdb = getFirestoreDb();
       if (!fdb || !user) return;
       try {
-        const chunkSnap = await getDocs(collection(fdb, 'sync', user, 'snapshots', snapshotId, 'chunks'));
-        const batch = writeBatch(fdb);
-        chunkSnap.docs.forEach((d) => batch.delete(d.ref));
-        batch.delete(doc(fdb, 'sync', user, 'snapshots', snapshotId));
-        await batch.commit();
+        await removeSnapshot(fdb, user, snapshotId);
         toast.success(t()('toast.syncDeleted'));
       } catch {
         toast.error(t()('sync.error'));

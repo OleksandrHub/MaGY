@@ -45,7 +45,7 @@ export type { CommunityUser, FriendRequestWithUser, ShareWithUser } from '../typ
 
 // #region Internal helpers
 
-const EMPTY_STATE = {
+const emptyState = () => ({
   available: false,
   ready: false,
   profile: null as CommunityUser | null,
@@ -55,7 +55,7 @@ const EMPTY_STATE = {
   receivedShares: [],
   sentShares: [],
   searchResults: [] as CommunityUser[],
-};
+});
 
 const usersRef = (db: Firestore) => collection(db, COMMUNITY_COLLECTION.Users);
 
@@ -279,7 +279,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
   };
 
   return {
-    ...EMPTY_STATE,
+    ...emptyState(),
     searching: false,
 
     init: (user, displayName) => {
@@ -297,7 +297,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
     reset: () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       unsubscribers = [];
-      set({ ...EMPTY_STATE });
+      set(emptyState());
     },
 
     searchUsers: async (search) => {

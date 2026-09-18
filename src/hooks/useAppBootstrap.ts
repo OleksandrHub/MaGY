@@ -124,7 +124,6 @@ export function useAppBootstrap(): AppBootstrap {
       useBlogNameRef.current = '';
       useChatUidRef.current = '';
       useTaskCommentUidRef.current = '';
-      resetCommunity();
       resetSupport();
       resetBlog();
       resetAdmin();
@@ -138,26 +137,41 @@ export function useAppBootstrap(): AppBootstrap {
         })();
       }
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
+  }, [authStatus, authUser, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
+
+  const communityUid =
+    authStatus === AuthStatus.Ready && authUser?.emailVerified && modules.community
+      ? authUser.uid
+      : '';
+  const communityEmail = authUser?.email ?? '';
 
   useEffect(() => {
     if (authStatus === AuthStatus.Restoring) return;
 
-    if (!(authStatus === AuthStatus.Ready && authUser && authUser.emailVerified && modules.community)) {
+    if (!communityUid) {
       resetCommunity();
       resetChat();
       return;
     }
 
-    const user = { uid: authUser.uid, email: authUser.email };
     const displayName = useSettingsStore.getState().userName;
-    const start = () => {
-      initCommunity(user, displayName);
-      initChat({ uid: user.uid });
-    };
-    const handle = runWhenIdle(start, { timeout: COMMUNITY_INIT_TIMEOUT_MS });
+    const handle = runWhenIdle(
+      () => {
+        initCommunity({ uid: communityUid, email: communityEmail }, displayName);
+        initChat({ uid: communityUid });
+      },
+      { timeout: COMMUNITY_INIT_TIMEOUT_MS }
+    );
     return handle.cancel;
-  }, [authStatus, authUser, modules.community, initCommunity, resetCommunity, initChat, resetChat]);
+  }, [
+    authStatus,
+    communityUid,
+    communityEmail,
+    initCommunity,
+    resetCommunity,
+    initChat,
+    resetChat,
+  ]);
 
   return {
     offerNewDeviceSync,

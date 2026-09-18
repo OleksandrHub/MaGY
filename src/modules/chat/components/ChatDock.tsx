@@ -14,6 +14,7 @@ export const ChatDock: React.FC = () => {
   const threads = useChatStore((state) => state.threads);
   const dockOpen = useChatStore((state) => state.dockOpen);
   const setDockOpen = useChatStore((state) => state.setDockOpen);
+  const selectPeer = useChatStore((state) => state.selectPeer);
 
   const me = authUser?.uid ?? useChatUidRef.current;
   const totalUnread = threads.reduce((sum, th) => sum + (th.unread[me] ?? 0), 0);
@@ -49,7 +50,14 @@ export const ChatDock: React.FC = () => {
       )}
 
       <Button
-        onClick={() => setDockOpen(!dockOpen)}
+        onClick={() => {
+          if (dockOpen) {
+            setDockOpen(false);
+            return;
+          }
+          if (totalUnread > 0) selectPeer(null);
+          setDockOpen(true);
+        }}
         aria-label={t(dockOpen ? 'chat.close' : 'chat.openDock')}
         title={t(dockOpen ? 'chat.close' : 'chat.openDock')}
         className="fixed z-40 right-4 md:right-6 bottom-24 md:bottom-6 size-12 rounded-full bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! shadow-xl p-0"
