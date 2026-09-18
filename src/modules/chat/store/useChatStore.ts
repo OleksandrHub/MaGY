@@ -9,9 +9,13 @@ import {
   where,
   orderBy,
   onSnapshot,
+  getDocs,
   arrayUnion,
   limit,
+  startAfter,
   writeBatch,
+  type QueryDocumentSnapshot,
+  type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getFirestoreDb } from '@/lib/firestore';
@@ -27,9 +31,9 @@ interface ChatState {
   denied: boolean;
   /** Thread previews (one tiny doc per pair) — drives the peer list. */
   threads: DmThread[];
-  /** Open thread page (newest PAGE first-loaded, chronological for render). */
+  /** Open thread, chronological (oldest first) — newest page plus any older pages loaded. */
   messages: DirectMessage[];
-  /** True when the open thread may have older messages (last page was full). */
+  /** True when the open thread may have older messages left to load. */
   hasMore: boolean;
   /** Every typing mark visible to me (filtered by chatKey + freshness in UI). */
   typingMarks: ChatTyping[];
@@ -39,14 +43,20 @@ interface ChatState {
   dockOpen: boolean;
   sending: boolean;
   loadingMore: boolean;
+  /**
+   * The newest message that just arrived from someone else while its thread
+   * wasn't the open one (or the dock was closed) — the toast layer watches
+   * this to offer a quick "Open" action. Cleared once shown.
+   */
+  incoming: DirectMessage | null;
   init: (user: { uid: string }) => void;
   reset: () => void;
   selectPeer: (uid: string | null) => void;
   setDockOpen: (open: boolean) => void;
   /** Opens the dock on a thread (used by the 💬 buttons in Community). */
   openDock: (peerUid?: string | null) => void;
-  /** Grows the open thread page by one more page (older messages). */
-  loadMore: () => void;
+  /** Loads one older page and prepends it to the open thread. */
+  loadMore: () => Promise<void>;
   sendMessage: (peerUid: string, text: string) => Promise<boolean>;
   editMessage: (id: string, text: string) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
@@ -55,13 +65,16 @@ interface ChatState {
   /** Publishes my typing mark for a chat (throttled by the caller). */
   setTyping: (chatKey: string, memberUids: string[]) => void;
   clearTyping: (chatKey: string) => void;
+  /** Clears the pending toast notification once it has been shown/handled. */
+  clearIncoming: () => void;
 }
 
 export const useChatStore = create<ChatState>((set, get) => {
   let globalUnsubs: Unsubscribe[] = [];
   let threadUnsub: Unsubscribe | null = null;
-  let threadPageSize = CHAT_PAGE_SIZE;
   let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  /** Oldest doc loaded in the open thread — the cursor for "load older". */
+  let oldestDoc: QueryDocumentSnapshot<DocumentData> | null = null;
 
   /** Best-effort presence heartbeat — never touches `available` (listeners own it). */
   const beat = () => {
@@ -71,8 +84,11 @@ export const useChatStore = create<ChatState>((set, get) => {
     updateDoc(doc(db, 'users', me), { onlineAt: new Date().toISOString() }).catch(() => {});
   };
 
-  /** Live page of one thread (newest first on the wire, chronological in state).
-   * `onSnapshot` keeps the UI in sync automatically — no polling needed. */
+  /**
+   * Live tail of one thread — always the newest CHAT_PAGE_SIZE messages.
+   * `onSnapshot` keeps the UI in sync automatically; older pages are loaded
+   * separately (once, via getDocs + startAfter) and merged in below the tail.
+   */
   const subscribeThread = (me: string, peerUid: string, ordered = true) => {
     threadUnsub?.();
     threadUnsub = null;
@@ -84,16 +100,34 @@ export const useChatStore = create<ChatState>((set, get) => {
         collection(db, 'directMessages'),
         where('pairKey', '==', key),
         ...(ordered ? [orderBy('at', 'desc')] : []),
-        limit(threadPageSize)
+        limit(CHAT_PAGE_SIZE)
       ),
       (snap) => {
-        const messages = sortByAt(
+        const tail = sortByAt(
           snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DirectMessage)
         );
-        set({ messages, hasMore: snap.docs.length >= threadPageSize, loadingMore: false });
+        oldestDoc = snap.docs[snap.docs.length - 1] ?? null;
+        const { messages: prevMessages, peerUid: openPeer } = get();
+        /** Older pages already loaded (below the live tail) stay put; only the
+         * tail itself is replaced by the fresh snapshot. */
+        const olderIds = new Set(tail.map((m) => m.id));
+        const older = prevMessages.filter((m) => !olderIds.has(m.id) && m.at < (tail[0]?.at ?? ''));
+        const messages = [...older, ...tail];
+
+        /** Surface a toast for a genuinely new incoming message (not my own,
+         * not the initial page load, not while its thread is the open one
+         * with the dock visible). */
+        const prevIds = new Set(prevMessages.map((m) => m.id));
+        const fresh = tail.filter((m) => !prevIds.has(m.id) && m.senderUid !== me);
+        const newest = fresh[fresh.length - 1];
+        if (newest && prevMessages.length > 0) {
+          set({ incoming: newest });
+        }
+
+        set({ messages, hasMore: snap.docs.length >= CHAT_PAGE_SIZE, loadingMore: false });
         /** Backfill the preview for threads started before previews existed. */
-        const last = messages[messages.length - 1];
-        if (last && !get().threads.some((th) => th.pairKey === key)) {
+        const last = tail[tail.length - 1];
+        if (last && openPeer === peerUid && !get().threads.some((th) => th.pairKey === key)) {
           void setDoc(
             doc(db, 'dmThreads', key),
             {
@@ -117,15 +151,6 @@ export const useChatStore = create<ChatState>((set, get) => {
         set({ loadingMore: false });
       }
     );
-  };
-
-  /** One-shot re-subscribe of the open thread right after my own write
-   * (send / edit / delete): the fresh page is re-read from the server
-   * immediately, so the window updates even when the live stream stalls. */
-  const refreshOpenThread = () => {
-    const { peerUid } = get();
-    const me = useChatUidRef.current;
-    if (peerUid && me) subscribeThread(me, peerUid);
   };
 
   /** Distinguishes «server rejected access» (stale rules) from «no link». */
@@ -201,7 +226,11 @@ export const useChatStore = create<ChatState>((set, get) => {
     dockOpen: false,
     sending: false,
     loadingMore: false,
+    incoming: null,
 
+    /** Called once, right after a real, logged-in login — never when the
+     * Community module is simply toggled off/on (App.tsx handles that by
+     * calling init/reset directly around the module flag). */
     init: (user) => {
       get().reset();
       useChatUidRef.current = user?.uid ?? '';
@@ -220,7 +249,7 @@ export const useChatStore = create<ChatState>((set, get) => {
       globalUnsubs = [];
       threadUnsub?.();
       threadUnsub = null;
-      threadPageSize = CHAT_PAGE_SIZE;
+      oldestDoc = null;
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       heartbeatTimer = null;
       set({
@@ -228,17 +257,19 @@ export const useChatStore = create<ChatState>((set, get) => {
         ready: false,
         denied: false,
         threads: [],
+        messages: [],
         hasMore: false,
         typingMarks: [],
         peerUid: null,
         dockOpen: false,
         sending: false,
         loadingMore: false,
+        incoming: null,
       });
     },
 
     selectPeer: (uid) => {
-      threadPageSize = CHAT_PAGE_SIZE;
+      oldestDoc = null;
       set({ peerUid: uid, messages: [], hasMore: false });
       const me = useChatUidRef.current;
       if (uid && me) {
@@ -257,13 +288,35 @@ export const useChatStore = create<ChatState>((set, get) => {
       set({ dockOpen: true });
     },
 
-    loadMore: () => {
+    loadMore: async () => {
       const { peerUid, loadingMore } = get();
-      const me = useChatUidRef.current;
-      if (!peerUid || !me || loadingMore) return;
-      threadPageSize += CHAT_PAGE_SIZE;
+      const db = getFirestoreDb();
+      if (!peerUid || !db || loadingMore || !oldestDoc) return;
+      const cursor = oldestDoc;
       set({ loadingMore: true });
-      subscribeThread(me, peerUid);
+      try {
+        const key = dmChatKey(useChatUidRef.current, peerUid);
+        const snap = await getDocs(
+          query(
+            collection(db, 'directMessages'),
+            where('pairKey', '==', key),
+            orderBy('at', 'desc'),
+            startAfter(cursor),
+            limit(CHAT_PAGE_SIZE)
+          )
+        );
+        const olderPage = sortByAt(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() }) as DirectMessage)
+        );
+        if (snap.docs.length > 0) oldestDoc = snap.docs[snap.docs.length - 1];
+        set((state) => ({
+          messages: [...olderPage, ...state.messages],
+          hasMore: snap.docs.length >= CHAT_PAGE_SIZE,
+          loadingMore: false,
+        }));
+      } catch {
+        set({ loadingMore: false });
+      }
     },
 
     sendMessage: async (peerUid, text) => {
@@ -300,8 +353,6 @@ export const useChatStore = create<ChatState>((set, get) => {
         );
         await batch.commit();
         get().clearTyping(key);
-        /** Re-read the open thread now — don't wait for the live push. */
-        refreshOpenThread();
         return true;
       } catch {
         return false;
@@ -330,8 +381,6 @@ export const useChatStore = create<ChatState>((set, get) => {
             { merge: true }
           );
         }
-        /** Re-read the open thread now — don't wait for the live push. */
-        refreshOpenThread();
       } catch {
         /* offline edit — the snapshot will converge on reconnect */
       }
@@ -357,8 +406,6 @@ export const useChatStore = create<ChatState>((set, get) => {
             { merge: true }
           );
         }
-        /** Re-read the open thread now — don't wait for the live push. */
-        refreshOpenThread();
       } catch {
         /* best-effort */
       }
@@ -408,6 +455,8 @@ export const useChatStore = create<ChatState>((set, get) => {
       if (!db || !me) return;
       void deleteDoc(doc(db, 'chatTyping', `${chatKey}_${me}`)).catch(() => {});
     },
+
+    clearIncoming: () => set({ incoming: null }),
   };
 });
 

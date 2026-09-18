@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
 import { deleteDatabaseForUser } from '@/lib/db';
+import { useSyncStore } from '@/store/useSyncStore';
 
 export interface AuthUser {
   uid: string;
@@ -139,7 +140,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     const auth = getFirebaseAuth();
-    if (auth) await firebaseSignOut(auth);
+    if (!auth) return;
+    /** Best-effort snapshot before leaving — other devices see the latest state. */
+    if (auth.currentUser) {
+      await useSyncStore.getState().push().catch(() => {});
+    }
+    await firebaseSignOut(auth);
   },
 
   switchAccount: async (email) => {

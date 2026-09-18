@@ -9,7 +9,8 @@ import { DirectChatBody } from './DirectChat';
 /**
  * Floating chat dock: a messenger-style button (bottom-right, above the
  * mobile nav) with the total unread badge, opening a compact panel with
- * the 1-on-1 chats. Global — not a module, not tied to Community.
+ * the 1-on-1 chats. Part of Community — App.tsx only mounts this while
+ * that module is enabled and the user is signed in.
  */
 export const ChatDock: React.FC = () => {
   const t = useT();

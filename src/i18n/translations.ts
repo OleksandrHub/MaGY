@@ -529,6 +529,10 @@ export const translations: Record<Language, Record<string, string>> = {
     'sync.count.wallets': 'Гаманці',
     'sync.count.transactions': 'Операції',
     'sync.count.taxEntries': 'Податки',
+    'sync.newDeviceTitle': '☁️ Знайдено дані в хмарі',
+    'sync.newDeviceText': 'На пристрої «{device}» є збережені дані ({count} елементів). Завантажити їх сюди?',
+    'sync.newDeviceRestore': 'Завантажити',
+    'sync.newDeviceSkip': 'Пропустити',
 
     // Finance (module 9: budget & taxes)
     'finance.title': 'Бюджет та Фінанси',
@@ -650,6 +654,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'chat.placeholderMention': 'Коментар… (@імʼя згадує)',
     'chat.typing': 'пише…',
     'chat.open': 'Написати',
+    'chat.openToast': 'Відкрити',
     'chat.openDock': 'Відкрити чат',
     'chat.close': 'Закрити чат',
     'chat.edit': 'Редагувати',
@@ -1540,6 +1545,10 @@ export const translations: Record<Language, Record<string, string>> = {
     'sync.count.wallets': 'Wallets',
     'sync.count.transactions': 'Transactions',
     'sync.count.taxEntries': 'Tax entries',
+    'sync.newDeviceTitle': '☁️ Cloud data found',
+    'sync.newDeviceText': 'Device «{device}» has saved data ({count} items). Load it here?',
+    'sync.newDeviceRestore': 'Load it',
+    'sync.newDeviceSkip': 'Skip',
 
     // Finance (module 9: budget & taxes)
     'finance.title': 'Budget & Finance',
@@ -1661,6 +1670,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'chat.placeholderMention': 'Comment… (@name mentions)',
     'chat.typing': 'is typing…',
     'chat.open': 'Message',
+    'chat.openToast': 'Open',
     'chat.openDock': 'Open chat',
     'chat.close': 'Close chat',
     'chat.edit': 'Edit',

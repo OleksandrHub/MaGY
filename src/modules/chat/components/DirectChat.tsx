@@ -44,6 +44,11 @@ export const DirectChatBody: React.FC = () => {
   const [draft, setDraft] = useState('');
   const lastTypingAt = useRef(0);
   const threadRef = useRef<HTMLDivElement>(null);
+  /** Set right before loadMore() fires — lets the scroll effect tell "older
+   * messages prepended" apart from "a new message arrived at the bottom". */
+  const pendingOlderLoad = useRef(false);
+  /** Snapshot of scrollHeight taken just before an older page is prepended. */
+  const preLoadScrollHeight = useRef(0);
 
   const friendByUid = useMemo(() => new Map(friends.map((f) => [f.uid, f])), [friends]);
 
@@ -75,11 +80,28 @@ export const DirectChatBody: React.FC = () => {
     if (peerUid) void markThreadRead(peerUid);
   }, [peerUid, messages, markThreadRead]);
 
-  /** Pin the thread to the bottom on new messages (not when paging history). */
+  /** Pin the thread to the bottom on new messages; when the update instead
+   * prepended an older page, keep the same messages in view by compensating
+   * for the added height instead of jumping to the bottom. */
   useEffect(() => {
     const el = threadRef.current;
-    if (el && !loadingMore) el.scrollTop = el.scrollHeight;
-  }, [messages.length, peerUid, loadingMore]);
+    if (!el) return;
+    if (pendingOlderLoad.current) {
+      pendingOlderLoad.current = false;
+      el.scrollTop += el.scrollHeight - preLoadScrollHeight.current;
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages.length, peerUid]);
+
+  const handleLoadMore = () => {
+    const el = threadRef.current;
+    if (el) {
+      pendingOlderLoad.current = true;
+      preLoadScrollHeight.current = el.scrollHeight;
+    }
+    void loadMore();
+  };
 
   const peerTyping = useMemo(
     () =>
@@ -197,7 +219,7 @@ export const DirectChatBody: React.FC = () => {
                       <button
                         type="button"
                         disabled={loadingMore}
-                        onClick={() => loadMore()}
+                        onClick={handleLoadMore}
                         className="text-[11px] text-magy-teal-text hover:text-magy-text cursor-pointer self-center py-1"
                       >
                         {loadingMore ? '…' : t('chat.loadOlder')}

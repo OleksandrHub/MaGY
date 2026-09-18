@@ -40,15 +40,38 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
   const [sending, setSending] = useState(false);
   const lastTypingAt = useRef(0);
   const threadRef = useRef<HTMLDivElement>(null);
+  /** Set right before loadMoreProjectChat() fires — lets the scroll effect
+   * tell "older messages prepended" apart from "a new message arrived". */
+  const pendingOlderLoad = useRef(false);
+  /** Snapshot of scrollHeight taken just before an older page is prepended. */
+  const preLoadScrollHeight = useRef(0);
 
   useEffect(() => {
     void markProjectRead(projectId);
   }, [projectId, messages, markProjectRead]);
 
+  /** Pin the thread to the bottom on new messages; when the update instead
+   * prepended an older page, keep the same messages in view by compensating
+   * for the added height instead of jumping to the bottom. */
   useEffect(() => {
     const el = threadRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    if (pendingOlderLoad.current) {
+      pendingOlderLoad.current = false;
+      el.scrollTop += el.scrollHeight - preLoadScrollHeight.current;
+    } else {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages.length, projectId]);
+
+  const handleLoadMore = () => {
+    const el = threadRef.current;
+    if (el) {
+      pendingOlderLoad.current = true;
+      preLoadScrollHeight.current = el.scrollHeight;
+    }
+    void loadMoreProjectChat(projectId);
+  };
 
   /** Fresh typing marks of other members, resolved to names. */
   const typingNames = useMemo(
@@ -106,7 +129,7 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
                 <button
                   type="button"
                   disabled={loadingMoreChat}
-                  onClick={() => loadMoreProjectChat(projectId)}
+                  onClick={handleLoadMore}
                   className="text-[11px] text-magy-violet-text hover:text-magy-text cursor-pointer self-center py-1"
                 >
                   {loadingMoreChat ? '…' : t('chat.loadOlder')}

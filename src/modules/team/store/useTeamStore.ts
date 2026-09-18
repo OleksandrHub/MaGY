@@ -13,8 +13,11 @@ import {
   orderBy,
   onSnapshot,
   limit,
+  startAfter,
   addDoc,
   arrayUnion,
+  type QueryDocumentSnapshot,
+  type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { getFirestoreDb } from '@/lib/firestore';
@@ -54,12 +57,14 @@ interface TeamState {
   activity: ActivityEntry[];
   /** Mirrored tasks of the currently open shared project (live). */
   mirrorTasks: Task[];
-  /** Chat of the currently open shared project (live, newest page first-loaded). */
+  /** Chat of the currently open shared project, chronological (oldest first). */
   projectMessages: ProjectMessage[];
   /** True when the project chat may hold older messages (last page was full). */
   hasMoreProjectChat: boolean;
   loadingMoreChat: boolean;
   publishing: boolean;
+  /** Newest project chat message from someone else, for the toast layer. */
+  incomingProjectMessage: ProjectMessage | null;
   init: (user: { uid: string }) => void;
   reset: () => void;
   /** Owner shares a project: creates/updates the teamProjects doc. */
@@ -92,7 +97,9 @@ interface TeamState {
   /** Marks the open project's chat as read by me. */
   markProjectRead: (projectId: string) => Promise<void>;
   /** Loads one more page of older project chat messages. */
-  loadMoreProjectChat: (projectId: string) => void;
+  loadMoreProjectChat: (projectId: string) => Promise<void>;
+  /** Clears the pending toast notification once it has been shown/handled. */
+  clearIncomingProjectMessage: () => void;
   /** Appends an activity entry (any member of the project). */
   logActivity: (
     projectId: string,
@@ -140,12 +147,12 @@ const toMember = (
 export const useTeamStore = create<TeamState>((set, get) => {
   let projectUnsubs: Unsubscribe[] = [];
   let chatUnsub: Unsubscribe | null = null;
-  let projectChatLimit = CHAT_PAGE_SIZE;
+  /** Oldest doc loaded in the open project's chat — the cursor for "load older". */
+  let oldestChatDoc: QueryDocumentSnapshot<DocumentData> | null = null;
 
   /** Live listeners for the currently open shared project. */
   const subscribe = (projectId: string) => {
     get().unsubscribeProject();
-    projectChatLimit = CHAT_PAGE_SIZE;
     const fdb = getFirestoreDb();
     if (!fdb) return;
 
@@ -187,7 +194,12 @@ export const useTeamStore = create<TeamState>((set, get) => {
     subscribeChat(projectId);
   };
 
-  /** Project chat listener (separate so paging/fallback never restart activity+tasks). */
+  /**
+   * Project chat listener (separate so paging/fallback never restart
+   * activity+tasks) — always the newest CHAT_PAGE_SIZE messages. Older pages
+   * are loaded separately (once, via getDocs + startAfter) and merged below
+   * the live tail, so paging in history never tears down the live stream.
+   */
   const subscribeChat = (
     projectId: string,
     ordered = true,
@@ -200,21 +212,35 @@ export const useTeamStore = create<TeamState>((set, get) => {
       projectUnsubs = projectUnsubs.filter((u) => u !== chatUnsub);
     }
     const myUid = useTeamUidRef.current;
-    /** Project chat, newest page first (paginated — see loadMoreProjectChat). */
     chatUnsub = onSnapshot(
       query(
         collection(db, 'teamProjects', projectId, 'messages'),
         where('memberUids', 'array-contains', myUid),
         ...(ordered ? [orderBy('at', 'desc')] : []),
-        limit(projectChatLimit)
+        limit(CHAT_PAGE_SIZE)
       ),
       (snap) => {
-        const projectMessages = sortByAt(
+        const tail = sortByAt(
           snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectMessage)
         );
+        oldestChatDoc = snap.docs[snap.docs.length - 1] ?? null;
+        const { projectMessages: prevMessages } = get();
+        const tailIds = new Set(tail.map((m) => m.id));
+        const older = prevMessages.filter((m) => !tailIds.has(m.id) && m.at < (tail[0]?.at ?? ''));
+        const projectMessages = [...older, ...tail];
+
+        /** Surface a toast for a genuinely new incoming message (not my own,
+         * not the initial page load). */
+        const prevIds = new Set(prevMessages.map((m) => m.id));
+        const fresh = tail.filter((m) => !prevIds.has(m.id) && m.senderUid !== myUid);
+        const newest = fresh[fresh.length - 1];
+        if (newest && prevMessages.length > 0) {
+          set({ incomingProjectMessage: newest });
+        }
+
         set({
           projectMessages,
-          hasMoreProjectChat: snap.docs.length >= projectChatLimit,
+          hasMoreProjectChat: snap.docs.length >= CHAT_PAGE_SIZE,
           loadingMoreChat: false,
           available: true,
         });
@@ -241,6 +267,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
     hasMoreProjectChat: false,
     loadingMoreChat: false,
     publishing: false,
+    incomingProjectMessage: null,
 
     init: (user) => {
       get().reset();
@@ -504,22 +531,49 @@ export const useTeamStore = create<TeamState>((set, get) => {
       projectUnsubs.forEach((u) => u());
       projectUnsubs = [];
       chatUnsub = null;
-      projectChatLimit = CHAT_PAGE_SIZE;
+      oldestChatDoc = null;
       set({
         activity: [],
         mirrorTasks: [],
         projectMessages: [],
         hasMoreProjectChat: false,
         loadingMoreChat: false,
+        incomingProjectMessage: null,
       });
     },
 
-    loadMoreProjectChat: (projectId) => {
-      if (get().loadingMoreChat) return;
-      projectChatLimit += CHAT_PAGE_SIZE;
+    loadMoreProjectChat: async (projectId) => {
+      const { loadingMoreChat } = get();
+      const fdb = getFirestoreDb();
+      if (!fdb || loadingMoreChat || !oldestChatDoc) return;
+      const cursor = oldestChatDoc;
+      const myUid = useTeamUidRef.current;
       set({ loadingMoreChat: true });
-      subscribeChat(projectId);
+      try {
+        const snap = await getDocs(
+          query(
+            collection(fdb, 'teamProjects', projectId, 'messages'),
+            where('memberUids', 'array-contains', myUid),
+            orderBy('at', 'desc'),
+            startAfter(cursor),
+            limit(CHAT_PAGE_SIZE)
+          )
+        );
+        const olderPage = sortByAt(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ProjectMessage)
+        );
+        if (snap.docs.length > 0) oldestChatDoc = snap.docs[snap.docs.length - 1];
+        set((state) => ({
+          projectMessages: [...olderPage, ...state.projectMessages],
+          hasMoreProjectChat: snap.docs.length >= CHAT_PAGE_SIZE,
+          loadingMoreChat: false,
+        }));
+      } catch {
+        set({ loadingMoreChat: false });
+      }
     },
+
+    clearIncomingProjectMessage: () => set({ incomingProjectMessage: null }),
 
     sendProjectMessage: async (projectId, text) => {
       const fdb = getFirestoreDb();

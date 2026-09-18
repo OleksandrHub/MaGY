@@ -42,7 +42,9 @@ import {
 import { useModuleStore } from './store/useModulesStore';
 import { useI18nStore } from './i18n/useI18nStore';
 import { ChatDock } from './modules/chat/components/ChatDock';
-import { getDatabaseOwnerUid, openSharedDatabase, switchToUserDatabase } from './lib/db';
+import { ChatNotifications } from './modules/chat/components/ChatNotifications';
+import { getDatabaseOwnerUid, openSharedDatabase, switchToUserDatabase, wasNewEmptyDatabase } from './lib/db';
+import { NewDeviceSyncDialog } from './modules/settings/components/NewDeviceSyncDialog';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
 import { Toaster } from '@/components/ui/sonner';
@@ -87,6 +89,8 @@ const ACCENT_HEXES: Record<AccentColor, { primary: string; secondary: string; te
 
 function App() {
   const [activeView, setActiveView] = useState<AppView>('tasks');
+  /** True right after a login opened a brand-new, empty local database. */
+  const [offerNewDeviceSync, setOfferNewDeviceSync] = useState(false);
   const accentColor = useSettingsStore((state) => state.accentColor);
   const themeMode = useSettingsStore((state) => state.themeMode);
   const modules = useModuleStore((state) => state.modules);
@@ -115,6 +119,7 @@ function App() {
   const resetTeam = useTeamStore((state) => state.reset);
   const initChat = useChatStore((state) => state.init);
   const resetChat = useChatStore((state) => state.reset);
+  const openChatDock = useChatStore((state) => state.openDock);
 
   useEffect(() => {
     initAuth();
@@ -152,10 +157,10 @@ function App() {
         /** Skip the reload when this account's DB is already open (effect re-run). */
         if (getDatabaseOwnerUid() !== authUser.uid) {
           await switchToUserDatabase(authUser.uid);
+          if (wasNewEmptyDatabase()) setOfferNewDeviceSync(true);
           await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
         }
         initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
-        initChat({ uid: authUser.uid });
         initSupport({ uid: authUser.uid, email: authUser.email, displayName });
         initBlog({ uid: authUser.uid, email: authUser.email, displayName });
         initAdmin({ uid: authUser.uid, email: authUser.email });
@@ -173,12 +178,12 @@ function App() {
       useChatUidRef.current = '';
       useTaskCommentUidRef.current = '';
       resetCommunity();
-      resetChat();
       resetSupport();
       resetBlog();
       resetAdmin();
       resetSync();
       resetTeam();
+      queueMicrotask(() => setOfferNewDeviceSync(false));
       /** Back to the shared device database; reload locals so no account data lingers in memory. */
       if (getDatabaseOwnerUid() !== null) {
         void (async () => {
@@ -187,7 +192,22 @@ function App() {
         })();
       }
     }
-  }, [authStatus, authUser, initCommunity, resetCommunity, initChat, resetChat, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
+  }, [authStatus, authUser, initCommunity, resetCommunity, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
+
+  /**
+   * The DM chat (floating dock + Firestore presence/typing/message
+   * subscriptions) is part of Community — it must not run, and the dock must
+   * not be visible, while that module is disabled. This effect starts/stops
+   * it both on login/logout and on the module toggle itself, so switching
+   * Community off mid-session tears the chat down immediately.
+   */
+  useEffect(() => {
+    if (authStatus === 'ready' && authUser && authUser.emailVerified && modules.community) {
+      initChat({ uid: authUser.uid });
+    } else {
+      resetChat();
+    }
+  }, [authStatus, authUser, modules.community, initChat, resetChat]);
 
   /**
    * If the currently open module gets disabled in Settings, fall back to the
@@ -315,8 +335,16 @@ function App() {
       </div>
       {/* Telegram-style bottom nav, mobile only */}
       <BottomNav activeView={activeView} onNavigate={setActiveView} />
-      {/* Floating chat dock: global, outside modules */}
-      <ChatDock />
+      {/* Floating chat dock: part of Community — hidden while that module is off */}
+      {modules.community && <ChatDock />}
+      {/* New-message toasts: DM notifications only fire while Community (and
+       * therefore the chat subscriptions) are enabled; project chat toasts
+       * are independent of it. */}
+      <ChatNotifications
+        onOpenDm={(peerUid) => openChatDock(peerUid)}
+        onOpenProjects={() => setActiveView('projects')}
+      />
+      <NewDeviceSyncDialog open={offerNewDeviceSync} onClose={() => setOfferNewDeviceSync(false)} />
       <Toaster />
     </div>
   );

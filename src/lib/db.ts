@@ -110,6 +110,17 @@ export const openSharedDatabase = async (): Promise<void> => {
 };
 
 /**
+ * Whether the database opened by the last switchToUserDatabase() call was
+ * empty (no legacy data copied in either) — i.e. this looks like a device
+ * that has never held this account's data before. Used to offer a restore
+ * from the cloud snapshot on first login on a new device.
+ */
+let lastSwitchWasEmpty = false;
+
+/** Reads the result of the flag above (see switchToUserDatabase). */
+export const wasNewEmptyDatabase = (): boolean => lastSwitchWasEmpty;
+
+/**
  * Opens the account's private database (creating it on first login) and,
  * once per account, copies the legacy shared data into it. Returns true
  * when a migration copy happened.
@@ -134,9 +145,10 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
   dbOwnerUid = uid;
   db = new MaGYDatabase(dbNameForUser(uid));
   await db.open();
+  const existing = await db.tasks.count();
+  lastSwitchWasEmpty = existing === 0 && !legacy;
   if (legacy) {
     /** Copy only into an empty database — never merge over existing data. */
-    const existing = await db.tasks.count();
     if (existing === 0) {
       await Promise.all([
         db.tasks.bulkPut(legacy.tasks),
