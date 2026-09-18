@@ -10,6 +10,8 @@ import { PinIcon, PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
 import { NoteModal } from './NoteModal';
 import { NOTE_COLOR_CLASSES } from '../noteColors';
 import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
+import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
+import { ShareEntityType } from '@/types';
 
 interface NoteCardProps {
   note: Note;
@@ -26,6 +28,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
   const [focusContent, setFocusContent] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const communityEnabled = useCommunityEnabled();
 
   const html = note.contentMd ? renderMarkdown(note.contentMd) : '';
 
@@ -72,19 +75,21 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
           </h3>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShareOpen(true);
-            }}
-            aria-label={t('notes.shareAria')}
-            title={t('notes.shareAria')}
-            className="text-magy-muted hover:text-magy-violet-text"
-          >
-            <Share2Icon className="size-4" />
-          </Button>
+          {communityEnabled && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShareOpen(true);
+              }}
+              aria-label={t('notes.shareAria')}
+              title={t('notes.shareAria')}
+              className="text-magy-muted hover:text-magy-violet-text"
+            >
+              <Share2Icon className="size-4" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -153,11 +158,11 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
           focusContent={focusContent}
         />
       )}
-      {shareOpen && (
+      {communityEnabled && shareOpen && (
         <ShareEntityDialog
           open
           onOpenChange={setShareOpen}
-          entityType="NOTE"
+          entityType={ShareEntityType.Note}
           entityId={note.id}
           entityTitle={note.title || note.contentMd.slice(0, 60)}
           entityEmoji={note.color === 'default' ? '📝' : '🎨'}

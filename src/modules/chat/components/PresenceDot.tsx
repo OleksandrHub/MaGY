@@ -1,9 +1,12 @@
 import { isOnline } from '../utils';
+import { PresenceDotSize } from '../types';
+import type { PresenceDotProps } from '../types';
 
-/** Green/gray presence dot over an avatar (bottom-right corner). */
-export const PresenceDot: React.FC<{ onlineAt?: string; size?: string }> = ({
+// #region Component
+
+export const PresenceDot: React.FC<PresenceDotProps> = ({
   onlineAt,
-  size = 'size-2.5',
+  size = PresenceDotSize.Default,
 }) => {
   const online = isOnline(onlineAt);
   return (
@@ -15,3 +18,5 @@ export const PresenceDot: React.FC<{ onlineAt?: string; size?: string }> = ({
     />
   );
 };
+
+// #endregion

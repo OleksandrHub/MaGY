@@ -3,27 +3,18 @@ import { useT, useI18nStore } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { MENTION_SPLIT, MENTION_EXACT } from '@/utils/mentions';
+import { formatMessageTime } from '../utils';
+import type { MessageBubbleProps, RichTextProps } from '../types';
 
-interface MessageBubbleProps {
-  mine: boolean;
-  /** Name shown above the bubble in group chats (hidden for 1-on-1). */
-  authorLabel?: string;
-  text: string;
-  at: string;
-  editedAt?: string;
-  /** True when someone else already saw this message (✓✓). */
-  seenByOthers?: boolean;
-  onSave?: (text: string) => void;
-  onDelete?: () => void;
-}
+// #region Internal components
 
-/** Renders text with @username tokens highlighted. */
-const RichText: React.FC<{ text: string }> = ({ text }) => {
-  const parts = text.split(/(@[\p{L}\p{N}_.-]+)/gu);
+const RichText: React.FC<RichTextProps> = ({ text }) => {
+  const parts = text.split(MENTION_SPLIT);
   return (
     <>
       {parts.map((part, i) =>
-        /^@[\p{L}\p{N}_.-]+$/u.test(part) ? (
+        MENTION_EXACT.test(part) ? (
           <b key={i} className="text-magy-violet-text">
             {part}
           </b>
@@ -35,10 +26,10 @@ const RichText: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
-/**
- * One chat bubble: left-aligned for the peer, right-aligned for me.
- * Own messages support inline edit (sets `editedAt` → «edited» badge) and delete.
- */
+// #endregion
+
+// #region Component
+
 export const MessageBubble: React.FC<MessageBubbleProps> = ({
   mine,
   authorLabel,
@@ -54,17 +45,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   const [draft, setDraft] = useState(text);
 
   const language = useI18nStore((state) => state.language);
-  const time = new Date(at).toLocaleString(language === 'uk' ? 'uk-UA' : 'en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    ...(new Date(at).toDateString() === new Date().toDateString()
-      ? {}
-      : { day: 'numeric', month: 'short' }),
-  });
+  const time = formatMessageTime(at, language);
 
   const commit = () => {
     if (draft.trim() && draft.trim() !== text) onSave?.(draft);
+    setEditing(false);
+  };
+
+  const cancel = () => {
+    setDraft(text);
     setEditing(false);
   };
 
@@ -72,7 +61,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <div
         className={`max-w-[85%] rounded-xl px-3 py-1.5 ${
-          mine ? 'bg-magy-violet-primary/25 border border-magy-violet-primary/40' : 'bg-magy-surface-2 border border-magy-border'
+          mine
+            ? 'bg-magy-violet-primary/25 border border-magy-violet-primary/40'
+            : 'bg-magy-surface-2 border border-magy-border'
         }`}
       >
         {!mine && authorLabel && (
@@ -86,25 +77,14 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') commit();
-                if (e.key === 'Escape') {
-                  setDraft(text);
-                  setEditing(false);
-                }
+                if (e.key === 'Escape') cancel();
               }}
               className="h-7 text-xs bg-magy-surface border-magy-border text-magy-text"
             />
             <Button size="icon-xs" variant="ghost" onClick={commit} aria-label={t('chat.save')}>
               <CheckIcon className="size-3.5 text-magy-teal-text" />
             </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => {
-                setDraft(text);
-                setEditing(false);
-              }}
-              aria-label={t('chat.cancel')}
-            >
+            <Button size="icon-xs" variant="ghost" onClick={cancel} aria-label={t('chat.cancel')}>
               <XIcon className="size-3.5 text-magy-muted" />
             </Button>
           </div>
@@ -114,11 +94,15 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
           </p>
         )}
         <div className="flex items-center gap-1 justify-end mt-0.5">
-          {editedAt && <span className="text-[10px] text-magy-muted italic">{t('chat.edited')}</span>}
+          {editedAt && (
+            <span className="text-[10px] text-magy-muted italic">{t('chat.edited')}</span>
+          )}
           <span className="text-[10px] text-magy-muted">{time}</span>
           {mine && seenByOthers !== undefined && (
             <span
-              className={`text-[10px] leading-none ${seenByOthers ? 'text-magy-teal-text' : 'text-magy-muted'}`}
+              className={`text-[10px] leading-none ${
+                seenByOthers ? 'text-magy-teal-text' : 'text-magy-muted'
+              }`}
               title={t(seenByOthers ? 'chat.seen' : 'chat.sent')}
             >
               {seenByOthers ? '✓✓' : '✓'}
@@ -156,3 +140,5 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     </div>
   );
 };
+
+// #endregion

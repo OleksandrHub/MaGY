@@ -4,6 +4,8 @@ import { getTaskProjectIds } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
+import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
+import { userDisplayName } from '@/utils/avatar';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString, formatDateString } from '../dateUtils';
@@ -36,6 +38,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const activeProjects = projects.filter((p) => !p.isArchived);
   const authUser = useAuthStore((state) => state.user);
   const friends = useCommunityStore((state) => state.friends);
+  const communityEnabled = useCommunityEnabled();
 
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
@@ -231,29 +234,30 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('edit.assigneeLabel')}
-            </label>
-            <select
-              value={assigneeUid ?? ''}
-              onChange={(e) => setAssigneeUid(e.target.value === '' ? undefined : e.target.value)}
-              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-            >
-              <option value="">{t('edit.assigneeNone')}</option>
-              {authUser && (
-                <option value={authUser.uid}>
-                  🙂 {authUser.email.split('@')[0]} ({t('team.you')})
-                </option>
-              )}
-              {friends.map((friend) => (
-                <option key={friend.uid} value={friend.uid}>
-                  {friend.avatarEmoji ?? '🙂'}{' '}
-                  {friend.displayName || friend.username || friend.email}
-                </option>
-              ))}
-            </select>
-          </div>
+          {communityEnabled && (
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('edit.assigneeLabel')}
+              </label>
+              <select
+                value={assigneeUid ?? ''}
+                onChange={(e) => setAssigneeUid(e.target.value === '' ? undefined : e.target.value)}
+                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+              >
+                <option value="">{t('edit.assigneeNone')}</option>
+                {authUser && (
+                  <option value={authUser.uid}>
+                    🙂 {authUser.email.split('@')[0]} ({t('team.you')})
+                  </option>
+                )}
+                {friends.map((friend) => (
+                  <option key={friend.uid} value={friend.uid}>
+                    {friend.avatarEmoji ?? '🙂'} {userDisplayName(friend)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

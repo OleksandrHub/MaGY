@@ -27,21 +27,16 @@ import {
   useTeamEmojiRef,
 } from '../modules/team/store/useTeamStore';
 import { useModuleStore } from '../store/useModulesStore';
+import { runWhenIdle } from '../utils/idle';
+import { COMMUNITY_INIT_TIMEOUT_MS } from './types';
+import { DEFAULT_AVATAR_EMOJI } from '../utils/ui';
+import type { AppBootstrap } from './types';
 import {
   getDatabaseOwnerUid,
   openSharedDatabase,
   switchToUserDatabase,
   wasNewEmptyDatabase,
 } from '../lib/db';
-
-// #region Types
-
-interface AppBootstrap {
-  offerNewDeviceSync: boolean;
-  dismissNewDeviceSync: () => void;
-}
-
-// #endregion
 
 // #region Hook
 
@@ -101,7 +96,7 @@ export function useAppBootstrap(): AppBootstrap {
       useTeamEmailRef.current = authUser.email;
       useTeamNameRef.current = displayName;
       const profile = useCommunityStore.getState().profile;
-      useTeamEmojiRef.current = profile?.avatarEmoji ?? '🙂';
+      useTeamEmojiRef.current = profile?.avatarEmoji ?? DEFAULT_AVATAR_EMOJI;
       useBlogUidRef.current = authUser.uid;
       useBlogEmailRef.current = authUser.email;
       useBlogNameRef.current = displayName;
@@ -113,7 +108,6 @@ export function useAppBootstrap(): AppBootstrap {
           if (wasNewEmptyDatabase()) setOfferNewDeviceSync(true);
           await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
         }
-        initCommunity({ uid: authUser.uid, email: authUser.email }, displayName);
         initSupport({ uid: authUser.uid, email: authUser.email, displayName });
         initBlog({ uid: authUser.uid, email: authUser.email, displayName });
         initAdmin({ uid: authUser.uid, email: authUser.email });
@@ -149,12 +143,21 @@ export function useAppBootstrap(): AppBootstrap {
   useEffect(() => {
     if (authStatus === AuthStatus.Restoring) return;
 
-    if (authStatus === AuthStatus.Ready && authUser && authUser.emailVerified && modules.community) {
-      initChat({ uid: authUser.uid });
-    } else {
+    if (!(authStatus === AuthStatus.Ready && authUser && authUser.emailVerified && modules.community)) {
+      resetCommunity();
       resetChat();
+      return;
     }
-  }, [authStatus, authUser, modules.community, initChat, resetChat]);
+
+    const user = { uid: authUser.uid, email: authUser.email };
+    const displayName = useSettingsStore.getState().userName;
+    const start = () => {
+      initCommunity(user, displayName);
+      initChat({ uid: user.uid });
+    };
+    const handle = runWhenIdle(start, { timeout: COMMUNITY_INIT_TIMEOUT_MS });
+    return handle.cancel;
+  }, [authStatus, authUser, modules.community, initCommunity, resetCommunity, initChat, resetChat]);
 
   return {
     offerNewDeviceSync,

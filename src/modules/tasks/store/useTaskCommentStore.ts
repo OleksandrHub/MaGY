@@ -15,7 +15,8 @@ import { toast } from 'sonner';
 import { getFirestoreDb } from '@/lib/firestore';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import type { TaskComment } from '@/types';
-import { resolveMentions, sortByAt } from '@/modules/chat/utils';
+import { resolveMentions } from '@/utils/mentions';
+import { sortByAt } from '@/utils/sort';
 
 interface MentionCandidate {
   uid: string;

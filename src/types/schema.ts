@@ -166,7 +166,14 @@ export interface Article {
  * Module 11: Community — spec: module-11-community.md
  * ==================================================================== */
 
-export type FriendRequestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
+export type FriendRequestStatus =
+  (typeof FriendRequestStatus)[keyof typeof FriendRequestStatus];
+
+export const FriendRequestStatus = {
+  Pending: 'PENDING',
+  Accepted: 'ACCEPTED',
+  Declined: 'DECLINED',
+} as const;
 
 /** Friend request between two users. */
 export interface FriendRequest {
@@ -202,10 +209,22 @@ export interface UserProfile {
   createdAt: string;
 }
 
-export type SharePermission = 'VIEW' | 'EDIT';
+export type SharePermission = (typeof SharePermission)[keyof typeof SharePermission];
+
+export const SharePermission = {
+  View: 'VIEW',
+  Edit: 'EDIT',
+} as const;
 
 /** Any shareable entity type (Projects, Tasks, Notes, Goals). */
-export type ShareEntityType = 'PROJECT' | 'TASK' | 'NOTE' | 'GOAL';
+export type ShareEntityType = (typeof ShareEntityType)[keyof typeof ShareEntityType];
+
+export const ShareEntityType = {
+  Project: 'PROJECT',
+  Task: 'TASK',
+  Note: 'NOTE',
+  Goal: 'GOAL',
+} as const;
 
 /**
  * Sharing any entity (project, task, note, goal) with a friend.

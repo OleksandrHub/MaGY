@@ -83,6 +83,11 @@ What lives there now:
 | `utils/avatar.ts` | avatar colour and initial |
 | `utils/ui.ts` | shared UI literals (`BUSY_LABEL`) |
 | `utils/dateRange.ts` | «from … to» date filtering over ISO timestamps |
+| `utils/withTimeout.ts` | racing a Firestore call against a deadline |
+| `utils/paginate.ts` | slicing a list into a clamped page |
+| `utils/sort.ts` | ordering records by their `at` timestamp |
+| `utils/firestoreError.ts` | reading Firestore error codes (missing index, denied) |
+| `utils/mentions.ts` | `@username` parsing and resolution |
 
 Module-specific helpers stay in that module's `utils.ts`. The test is whether a
 second module could call it without dragging in module concepts.
@@ -90,7 +95,30 @@ second module could call it without dragging in module concepts.
 Every translation key a utility falls back to must exist in both `uk.ts` and
 `en.ts` — a missing key renders as the raw key string.
 
-## 7. Keep the initial bundle honest
+## 7. Reuse the components in `src/components/`
+
+Before building UI, check what is already there:
+
+```
+src/components/ui/      — primitives: Button, Input, Card, Dialog, Badge,
+                          Popover, Calendar, Pagination, Switch, Tabs, …
+src/components/         — app-level: Masonry, GuidedTip, TimeInput,
+                          OfflineBanner, layout/
+```
+
+Use them instead of raw `<button>`, `<input>` or a hand-rolled dialog — they
+carry the theme tokens, focus states and accessibility wiring.
+
+When a piece of UI is needed a second time, extract it into a component rather
+than copying the markup. Where it goes follows the same test as rule 6: shared
+across modules → `src/components/`; specific to one module → that module's
+`components/` folder. Creating a new shared component is expected, not a last
+resort — a fourth copy of the same row markup is the bug.
+
+Props live next to the component only when nothing else imports them;
+otherwise they belong in the module's `types.ts` (rule 1).
+
+## 8. Keep the initial bundle honest
 
 - Feature modules are lazy — add new ones to `src/modules/registry.ts`.
 - Do not import `calendar-impl` or `i18n/en` directly; both are deliberately
@@ -99,12 +127,12 @@ Every translation key a utility falls back to must exist in both `uk.ts` and
   or `BottomNav`, check what it drags in. These four are in the startup chunk,
   so anything they touch ships to every user on first load.
 
-## 8. Verify before claiming
+## 9. Verify before claiming
 
 `npx tsc -b` and `npx eslint <files>` must be clean before work is reported as
 done. Measure bundle claims against a real `vite build`, and say plainly what
 was not verified — in particular anything that needs a browser.
 
-## 9. Commits are the user's
+## 10. Commits are the user's
 
 Do not run `git commit`, branch or push. Leave changes in the working tree.

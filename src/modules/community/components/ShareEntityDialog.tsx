@@ -1,32 +1,41 @@
-import React, { useState } from 'react';
-import type { ShareEntityType, SharePermission } from '@/types';
+import { useState } from 'react';
+import { SharePermission } from '@/types';
 import { useCommunityStore } from '../store/useCommunityStore';
 import { useT } from '@/i18n/useI18nStore';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Share2Icon, ShieldIcon, EyeIcon, UsersIcon } from 'lucide-react';
+import { userDisplayName } from '@/utils/avatar';
+import { BUSY_LABEL, DEFAULT_AVATAR_EMOJI, DEFAULT_ENTITY_EMOJI } from '@/utils/ui';
+import type { PermissionOption, ShareEntityDialogProps } from '../types';
 
-interface ShareEntityDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Which kind of entity is being shared. */
-  entityType: ShareEntityType;
-  /** Local id of the entity (task/note/goal id or project id). */
-  entityId: string;
-  /** Denormalized title stored in the share so the receiver can preview it. */
-  entityTitle: string;
-  /** Emoji stored with the share (project icon / task emoji). */
-  entityEmoji?: string;
-  /** Content snapshot (note markdown / task description) for the preview. */
-  entityContent?: string;
-}
+// #region Constants
 
-const PERMISSIONS: { value: SharePermission; icon: React.ReactNode; labelKey: string; hintKey: string }[] = [
-  { value: 'VIEW', icon: <EyeIcon className="size-3.5" />, labelKey: 'community.permission.view', hintKey: 'community.permission.viewHint' },
-  { value: 'EDIT', icon: <ShieldIcon className="size-3.5" />, labelKey: 'community.permission.edit', hintKey: 'community.permission.editHint' },
+const PERMISSIONS: PermissionOption[] = [
+  {
+    value: SharePermission.View,
+    icon: <EyeIcon className="size-3.5" />,
+    labelKey: 'community.permission.view',
+    hintKey: 'community.permission.viewHint',
+  },
+  {
+    value: SharePermission.Edit,
+    icon: <ShieldIcon className="size-3.5" />,
+    labelKey: 'community.permission.edit',
+    hintKey: 'community.permission.editHint',
+  },
 ];
 
-/** Shares any entity (task, note, goal, project) with a friend. */
+// #endregion
+
+// #region Component
+
 export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
   open,
   onOpenChange,
@@ -40,7 +49,7 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
   const friends = useCommunityStore((state) => state.friends);
   const shareEntity = useCommunityStore((state) => state.shareEntity);
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
-  const [permission, setPermission] = useState<SharePermission>('VIEW');
+  const [permission, setPermission] = useState<SharePermission>(SharePermission.View);
   const [sending, setSending] = useState(false);
 
   const handleShare = async () => {
@@ -53,7 +62,7 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
     });
     setSending(false);
     setSelectedUid(null);
-    setPermission('VIEW');
+    setPermission(SharePermission.View);
     onOpenChange(false);
   };
 
@@ -68,7 +77,7 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
         </DialogHeader>
 
         <p className="text-sm text-magy-muted -mt-2 flex items-center gap-1.5 truncate">
-          <span>{entityEmoji ?? '📄'}</span>
+          <span>{entityEmoji ?? DEFAULT_ENTITY_EMOJI}</span>
           <span className="truncate">{entityTitle}</span>
         </p>
 
@@ -78,55 +87,61 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
             <p className="text-sm text-magy-muted">{t('community.shares.noFriends')}</p>
           </div>
         ) : (
-          <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-1">
-            {friends.map((friend) => (
-              <button
-                key={friend.uid}
-                type="button"
-                onClick={() => setSelectedUid(friend.uid)}
-                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left cursor-pointer transition-colors ${
-                  selectedUid === friend.uid
-                    ? 'bg-magy-lime-primary/15 border border-magy-lime-primary/50'
-                    : 'bg-magy-surface-2 border border-transparent hover:border-magy-border'
-                }`}
-              >
-                <span className="text-lg shrink-0">{friend.avatarEmoji ?? '🙂'}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-magy-text truncate">
-                    {friend.displayName || friend.username || t('community.noName')}
-                  </p>
-                  <p className="text-[11px] text-magy-muted truncate">{friend.email}</p>
-                </div>
-                {selectedUid === friend.uid && (
-                  <span className="text-magy-lime-primary text-sm shrink-0">✓</span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
+          <>
+            <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pr-1">
+              {friends.map((friend) => (
+                <button
+                  key={friend.uid}
+                  type="button"
+                  onClick={() => setSelectedUid(friend.uid)}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left cursor-pointer transition-colors ${
+                    selectedUid === friend.uid
+                      ? 'bg-magy-lime-primary/15 border border-magy-lime-primary/50'
+                      : 'bg-magy-surface-2 border border-transparent hover:border-magy-border'
+                  }`}
+                >
+                  <span className="text-lg shrink-0">
+                    {friend.avatarEmoji ?? DEFAULT_AVATAR_EMOJI}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-magy-text truncate">
+                      {userDisplayName(friend) || t('community.noName')}
+                    </p>
+                    <p className="text-[11px] text-magy-muted truncate">{friend.email}</p>
+                  </div>
+                  {selectedUid === friend.uid && (
+                    <span className="text-magy-lime-primary text-sm shrink-0">✓</span>
+                  )}
+                </button>
+              ))}
+            </div>
 
-        {friends.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <p className="text-[11px] uppercase text-magy-muted font-bold">{t('community.permission.title')}</p>
-            {PERMISSIONS.map((p) => (
-              <label
-                key={p.value}
-                className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2 cursor-pointer"
-              >
-                <input
-                  type="radio"
-                  name="share-permission"
-                  checked={permission === p.value}
-                  onChange={() => setPermission(p.value)}
-                  className="accent-[#C7EA46]"
-                />
-                <span className="text-sm text-magy-text flex items-center gap-1.5">
-                  {p.icon} {t(p.labelKey)}
-                </span>
-                <span className="text-[11px] text-magy-muted ml-auto text-right">{t(p.hintKey)}</span>
-              </label>
-            ))}
-          </div>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[11px] uppercase text-magy-muted font-bold">
+                {t('community.permission.title')}
+              </p>
+              {PERMISSIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className="flex items-center gap-2 rounded-lg bg-magy-surface-2 px-3 py-2 cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    name="share-permission"
+                    checked={permission === option.value}
+                    onChange={() => setPermission(option.value)}
+                    className="accent-[#C7EA46]"
+                  />
+                  <span className="text-sm text-magy-text flex items-center gap-1.5">
+                    {option.icon} {t(option.labelKey)}
+                  </span>
+                  <span className="text-[11px] text-magy-muted ml-auto text-right">
+                    {t(option.hintKey)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </>
         )}
 
         <DialogFooter className="mt-2">
@@ -144,10 +159,12 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
             onClick={() => void handleShare()}
             className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
           >
-            {sending ? '…' : t('community.shares.shareButton')}
+            {sending ? BUSY_LABEL : t('community.shares.shareButton')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
+
+// #endregion

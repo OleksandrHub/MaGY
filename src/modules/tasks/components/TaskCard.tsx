@@ -7,6 +7,8 @@ import { useDashboardStore } from '@/modules/dashboard/store/useDashboardStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
+import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
+import { ANONYMOUS_AVATAR_EMOJI } from '@/utils/ui';
 import { useT } from '@/i18n/useI18nStore';
 import { addDays, toDateString, todayDateString, formatShortDateString } from '../dateUtils';
 import { habitRuleLabel } from '../habitRule';
@@ -54,12 +56,15 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
   );
   const project = taskProjects[0];
   const t = useT();
-  const assigneeProfile = useCommunityStore((state) =>
-    task.assigneeUid
-      ? state.friends.find((f) => f.uid === task.assigneeUid) ??
-        (state.profile?.uid === task.assigneeUid ? state.profile : undefined)
-      : undefined
-  );
+  const communityEnabled = useCommunityEnabled();
+  const showAssignee = communityEnabled && !!task.assigneeUid && !!task.assigneeName;
+  const assigneeEmoji = useCommunityStore((state) => {
+    if (!showAssignee) return undefined;
+    const profile =
+      state.friends.find((f) => f.uid === task.assigneeUid) ??
+      (state.profile?.uid === task.assigneeUid ? state.profile : undefined);
+    return profile?.avatarEmoji;
+  });
   const openDialog = useTaskDialogStore((state) => state.open);
   const [postponeOpen, setPostponeOpen] = useState(false);
   const draggedSubtaskId = useRef<string | null>(null);
@@ -151,16 +156,18 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             >
               <CopyIcon />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => openDialog('share', task)}
-              aria-label={t('task.share.aria')}
-              title={t('task.share.aria')}
-              className="text-magy-muted hover:text-magy-violet-text"
-            >
-              <Share2Icon className="size-4" />
-            </Button>
+            {communityEnabled && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => openDialog('share', task)}
+                aria-label={t('task.share.aria')}
+                title={t('task.share.aria')}
+                className="text-magy-muted hover:text-magy-violet-text"
+              >
+                <Share2Icon className="size-4" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon-sm"
@@ -238,13 +245,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               ⏳ {t('task.inProgress')}
             </Badge>
           )}
-          {task.assigneeName && (
+          {showAssignee && task.assigneeName && (
             <Badge
               className="bg-magy-surface-2 text-magy-text border border-magy-violet-primary/40 max-w-[160px] truncate"
               title={t('task.assigneeTitle', { name: task.assigneeName })}
             >
-              {assigneeProfile?.avatarEmoji ?? '👤'}{' '}
-              {task.assigneeName}
+              {assigneeEmoji ?? ANONYMOUS_AVATAR_EMOJI} {task.assigneeName}
             </Badge>
           )}
           <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">

@@ -6,12 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { MessageCircleIcon, XIcon } from 'lucide-react';
 import { DirectChatBody } from './DirectChat';
 
-/**
- * Floating chat dock: a messenger-style button (bottom-right, above the
- * mobile nav) with the total unread badge, opening a compact panel with
- * the 1-on-1 chats. Part of Community — App.tsx only mounts this while
- * that module is enabled and the user is signed in.
- */
+// #region Component
+
 export const ChatDock: React.FC = () => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
@@ -24,7 +20,6 @@ export const ChatDock: React.FC = () => {
 
   return (
     <>
-      {/* Panel */}
       {dockOpen && (
         <div className="fixed z-50 right-4 md:right-6 bottom-40 md:bottom-24 w-[calc(100vw-2rem)] max-w-sm flex flex-col rounded-xl border border-magy-border bg-magy-surface text-magy-text shadow-2xl overflow-hidden max-h-[62vh]">
           <div className="flex items-center gap-2 px-4 py-2.5 border-b border-magy-border shrink-0">
@@ -53,18 +48,13 @@ export const ChatDock: React.FC = () => {
         </div>
       )}
 
-      {/* Floating button */}
       <Button
         onClick={() => setDockOpen(!dockOpen)}
         aria-label={t(dockOpen ? 'chat.close' : 'chat.openDock')}
         title={t(dockOpen ? 'chat.close' : 'chat.openDock')}
         className="fixed z-40 right-4 md:right-6 bottom-24 md:bottom-6 size-12 rounded-full bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! shadow-xl p-0"
       >
-        {dockOpen ? (
-          <XIcon className="size-5" />
-        ) : (
-          <MessageCircleIcon className="size-5" />
-        )}
+        {dockOpen ? <XIcon className="size-5" /> : <MessageCircleIcon className="size-5" />}
         {!dockOpen && totalUnread > 0 && (
           <Badge className="absolute -top-1 -right-1 bg-magy-error! text-magy-dark-bg! font-bold px-1.5 leading-tight">
             {totalUnread}
@@ -74,3 +64,5 @@ export const ChatDock: React.FC = () => {
     </>
   );
 };
+
+// #endregion

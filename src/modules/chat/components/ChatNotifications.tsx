@@ -4,10 +4,12 @@ import { useChatStore } from '../store/useChatStore';
 import { useTeamStore } from '@/modules/team/store/useTeamStore';
 import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
 import { useT } from '@/i18n/useI18nStore';
+import { userDisplayName } from '@/utils/avatar';
+import type { ChatNotificationsProps } from '../types';
 
-export const ChatNotifications: React.FC<{
-  onOpenProjects: () => void;
-}> = ({ onOpenProjects }) => {
+// #region Component
+
+export const ChatNotifications: React.FC<ChatNotificationsProps> = ({ onOpenProjects }) => {
   const t = useT();
   const incoming = useChatStore((state) => state.incoming);
   const clearIncoming = useChatStore((state) => state.clearIncoming);
@@ -26,7 +28,7 @@ export const ChatNotifications: React.FC<{
       return;
     }
     const sender = friends.find((f) => f.uid === incoming.senderUid);
-    const name = sender ? sender.username || sender.displayName || sender.email : t('community.noName');
+    const name = sender ? userDisplayName(sender) : t('community.noName');
     toast(`${name}: ${incoming.text}`, {
       action: {
         label: t('chat.openToast'),
@@ -38,14 +40,19 @@ export const ChatNotifications: React.FC<{
 
   useEffect(() => {
     if (!incomingProjectMessage) return;
-    toast(`${incomingProjectMessage.senderEmoji} ${incomingProjectMessage.senderName}: ${incomingProjectMessage.text}`, {
-      action: {
-        label: t('chat.openToast'),
-        onClick: onOpenProjects,
-      },
-    });
+    toast(
+      `${incomingProjectMessage.senderEmoji} ${incomingProjectMessage.senderName}: ${incomingProjectMessage.text}`,
+      {
+        action: {
+          label: t('chat.openToast'),
+          onClick: onOpenProjects,
+        },
+      }
+    );
     clearIncomingProjectMessage();
   }, [incomingProjectMessage, t, onOpenProjects, clearIncomingProjectMessage]);
 
   return null;
 };
+
+// #endregion

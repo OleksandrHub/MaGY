@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
 import { ShareDialog } from './components/ShareDialog';
+import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { TaskCard } from '@/modules/tasks/components/TaskCard';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
@@ -34,6 +35,7 @@ export const ProjectsModule: React.FC = () => {
   const publishTasks = useTeamStore((state) => state.publishTasks);
   const pullMirrorChanges = useTeamStore((state) => state.pullMirrorChanges);
   const logActivity = useTeamStore((state) => state.logActivity);
+  const communityEnabled = useCommunityEnabled();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>(undefined);
   const [tipDismissed, setTipDismissed] = useState(false);
@@ -107,18 +109,20 @@ export const ProjectsModule: React.FC = () => {
               >
                 {project.isArchived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
               </Button>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShareTarget(project);
-                }}
-                aria-label={t('projects.shareAria')}
-                className="text-magy-muted hover:text-magy-violet-text"
-              >
-                <Share2Icon />
-              </Button>
+              {communityEnabled && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShareTarget(project);
+                  }}
+                  aria-label={t('projects.shareAria')}
+                  className="text-magy-muted hover:text-magy-violet-text"
+                >
+                  <Share2Icon />
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon-xs"
@@ -373,14 +377,16 @@ export const ProjectsModule: React.FC = () => {
       )}
 
       <ProjectModal open={modalOpen} onOpenChange={setModalOpen} project={editing} />
-      <ShareDialog
-        open={shareTarget !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setShareTarget(undefined);
-        }}
-        entityId={shareTarget?.id ?? ''}
-        entityName={shareTarget?.name ?? ''}
-      />
+      {communityEnabled && (
+        <ShareDialog
+          open={shareTarget !== undefined}
+          onOpenChange={(open) => {
+            if (!open) setShareTarget(undefined);
+          }}
+          entityId={shareTarget?.id ?? ''}
+          entityName={shareTarget?.name ?? ''}
+        />
+      )}
     </div>
   );
 };
