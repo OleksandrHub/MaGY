@@ -2,26 +2,14 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { SearchIcon, UsersIcon, CheckCircle2Icon, RotateCcwIcon } from 'lucide-react';
+import { SearchIcon, UsersIcon, RotateCcwIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FILTERS } from '../constants';
-import type { UserFilter } from '../types';
+import { UserFilter, type AdminToolbarProps } from '../types';
 
-interface AdminToolbarProps {
-  total: number;
-  adminsCount: number;
-  bannedCount: number;
-  filteredCount: number;
-  search: string;
-  onSearchChange: (value: string) => void;
-  filter: UserFilter;
-  onFilterChange: (filter: UserFilter) => void;
-  onReset: () => void;
-  /** Whether to show the admin hint (signed-in user is admin). */
-  showHint: boolean;
-}
 
-/** Toolbar: stats + user search + filters + reset. Full-width, above the grid. */
+// #region Component
+
 export const AdminToolbar: React.FC<AdminToolbarProps> = ({
   total,
   adminsCount,
@@ -32,10 +20,9 @@ export const AdminToolbar: React.FC<AdminToolbarProps> = ({
   filter,
   onFilterChange,
   onReset,
-  showHint,
 }) => {
   const t = useT();
-  const hasActiveTools = search.trim() !== '' || filter !== 'ALL';
+  const hasActiveTools = search.trim() !== '' || filter !== UserFilter.All;
 
   return (
     <Card className="bg-magy-surface border-magy-border text-magy-text mb-6">
@@ -112,13 +99,9 @@ export const AdminToolbar: React.FC<AdminToolbarProps> = ({
           </span>
         </div>
 
-        {showHint && (
-          <p className="text-[11px] text-magy-muted flex items-center gap-1">
-            <CheckCircle2Icon className="size-3 text-magy-lime-primary" />
-            {t('admin.users.hint')}
-          </p>
-        )}
       </CardContent>
     </Card>
   );
 };
+
+// #endregion

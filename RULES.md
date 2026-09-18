@@ -66,7 +66,29 @@ Guard it with its open flag, or route it through a dialog host
 (`TaskDialogs` + `useTaskDialogStore`). A list of N items must not mount N
 hidden dialogs.
 
-## 6. Keep the initial bundle honest
+## 6. Repeated logic becomes a shared utility
+
+A helper written a second time in another module belongs in `src/utils/`, not
+copied. If it could plausibly serve a third caller, put it there the first time
+it is extracted.
+
+What lives there now:
+
+| Utility | Replaces |
+| --- | --- |
+| `utils/firestoreAction.ts` | `getFirestoreDb()` + `if (!db) return` + `try/catch` + toast |
+| `utils/i18n.ts` | `const t = () => useI18nStore.getState().t` in a store |
+| `utils/storeRef.ts` | `export const useXRef = { current: '' }` |
+| `utils/search.ts` | substring matching across fields |
+| `utils/avatar.ts` | avatar colour and initial |
+
+Module-specific helpers stay in that module's `utils.ts`. The test is whether a
+second module could call it without dragging in module concepts.
+
+Every translation key a utility falls back to must exist in both `uk.ts` and
+`en.ts` — a missing key renders as the raw key string.
+
+## 7. Keep the initial bundle honest
 
 - Feature modules are lazy — add new ones to `src/modules/registry.ts`.
 - Do not import `calendar-impl` or `i18n/en` directly; both are deliberately
@@ -75,12 +97,12 @@ hidden dialogs.
   or `BottomNav`, check what it drags in. These four are in the startup chunk,
   so anything they touch ships to every user on first load.
 
-## 7. Verify before claiming
+## 8. Verify before claiming
 
 `npx tsc -b` and `npx eslint <files>` must be clean before work is reported as
 done. Measure bundle claims against a real `vite build`, and say plainly what
 was not verified — in particular anything that needs a browser.
 
-## 8. Commits are the user's
+## 9. Commits are the user's
 
 Do not run `git commit`, branch or push. Leave changes in the working tree.

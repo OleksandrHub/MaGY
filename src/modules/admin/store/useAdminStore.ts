@@ -8,30 +8,18 @@ import {
   onSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { toast } from 'sonner';
 import { getFirestoreDb } from '@/lib/firestore';
-import { useI18nStore } from '@/i18n/useI18nStore';
+import { runFirestoreAction } from '@/utils/firestoreAction';
+import { createEmailRef } from '@/utils/storeRef';
 import { useAdminAccessStore } from '@/store/useAdminAccessStore';
 import { SUPER_ADMIN_EMAILS } from '@/utils/admin';
 import { fetchAdminUids, toRow } from './mappers';
-import type { AdminUserRow } from '../types';
+import type { AdminState } from '../types';
 
-export type { AdminUserRow } from '../types';
+export type { AdminUserRow, AdminState } from '../types';
 
-interface AdminState {
-  available: boolean;
-  ready: boolean;
-  canView: boolean;
-  isAdmin: boolean;
-  users: AdminUserRow[];
-  init: (user: { uid: string; email: string }) => void;
-  reset: () => void;
-  promote: (uid: string, email: string) => Promise<void>;
-  demote: (uid: string) => Promise<void>;
-  setBanned: (uid: string, banned: boolean) => Promise<void>;
-}
 
-const t = () => useI18nStore.getState().t;
+// #region Store
 
 export const useAdminStore = create<AdminState>((set, get) => {
   let unsubscribers: Unsubscribe[] = [];
@@ -116,48 +104,43 @@ export const useAdminStore = create<AdminState>((set, get) => {
     },
 
     promote: async (uid, email) => {
-      const db = getFirestoreDb();
-      if (!db) return;
-      try {
-        await setDoc(doc(db, 'admins', uid), {
-          email: email.toLowerCase(),
-          addedBy: useAuthEmailRef.current,
-          at: new Date().toISOString(),
-        });
-        toast.success(t()('toast.adminAdded'));
-      } catch {
-        toast.error(t()('admin.error'));
-      }
+      await runFirestoreAction(
+        (db) =>
+          setDoc(doc(db, 'admins', uid), {
+            email: email.toLowerCase(),
+            addedBy: useAuthEmailRef.current,
+            at: new Date().toISOString(),
+          }),
+        { successKey: 'toast.adminAdded', errorKey: 'admin.error' }
+      );
     },
 
     demote: async (uid) => {
-      const db = getFirestoreDb();
-      if (!db) return;
-      try {
-        await deleteDoc(doc(db, 'admins', uid));
-        toast.success(t()('toast.adminRemoved'));
-      } catch {
-        toast.error(t()('admin.error'));
-      }
+      await runFirestoreAction((db) => deleteDoc(doc(db, 'admins', uid)), {
+        successKey: 'toast.adminRemoved',
+        errorKey: 'admin.error',
+      });
     },
 
     setBanned: async (uid, banned) => {
-      const db = getFirestoreDb();
-      if (!db) return;
-      try {
-        await updateDoc(doc(db, 'users', uid), { banned });
-        toast.success(t()(banned ? 'toast.userBanned' : 'toast.userUnbanned'));
-      } catch {
-        toast.error(t()('admin.error'));
-      }
+      await runFirestoreAction((db) => updateDoc(doc(db, 'users', uid), { banned }), {
+        successKey: banned ? 'toast.userBanned' : 'toast.userUnbanned',
+        errorKey: 'admin.error',
+      });
     },
   };
 });
 
-export const useAuthEmailRef = { current: '' };
+export const useAuthEmailRef = createEmailRef();
+
+// #endregion
+
+// #region Public API
 
 useAdminStore.subscribe((state, previous) => {
   if (state.canView !== previous.canView) {
     useAdminAccessStore.getState().setCanView(state.canView);
   }
 });
+
+// #endregion

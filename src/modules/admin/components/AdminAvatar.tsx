@@ -1,8 +1,9 @@
 import { resolveAvatarColor, avatarInitial } from '@/utils/avatar';
-import type { AvatarSource } from '../types';
+import type { AdminAvatarProps } from '../types';
 
-/** Avatar: colored circle with the first letter of the name/email. */
-export const AdminAvatar: React.FC<{ row: AvatarSource }> = ({ row }) => {
+// #region Component
+
+export const AdminAvatar: React.FC<AdminAvatarProps> = ({ row }) => {
   const color = resolveAvatarColor(row.avatarColor);
   const emoji = row.avatarEmoji;
   return (
@@ -14,3 +15,5 @@ export const AdminAvatar: React.FC<{ row: AvatarSource }> = ({ row }) => {
     </span>
   );
 };
+
+// #endregion

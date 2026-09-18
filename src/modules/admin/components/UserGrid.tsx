@@ -5,23 +5,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ShieldCheckIcon } from 'lucide-react';
 import { UserCard } from './UserCard';
 import { PAGE_SIZES } from '../constants';
-import type { AdminUserRow } from '../types';
+import type { UserGridProps } from '../types';
 
-interface UserGridProps {
-  /** Full live list (for the "empty portal" state). */
-  total: number;
-  /** Items after toolbar filters + search. */
-  filtered: AdminUserRow[];
-  /** Current page slice of `filtered`. */
-  pageItems: AdminUserRow[];
-  page: number;
-  pageSize: number;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (size: number) => void;
-  selfUid?: string;
-}
 
-/** User list — its own Masonry grid with pagination. */
+// #region Component
+
 export const UserGrid: React.FC<UserGridProps> = ({
   total,
   filtered,
@@ -75,3 +63,5 @@ export const UserGrid: React.FC<UserGridProps> = ({
     </>
   );
 };
+
+// #endregion

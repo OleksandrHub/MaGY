@@ -1,7 +1,8 @@
 import { collection, getDocs, type Firestore } from 'firebase/firestore';
 import type { AdminUserRow } from '../types';
 
-/** Reads the current admins/{uid} docs and returns a Set of admin uids. */
+// #region Public API
+
 export const fetchAdminUids = async (db: Firestore): Promise<Set<string>> => {
   const set = new Set<string>();
   try {
@@ -13,7 +14,6 @@ export const fetchAdminUids = async (db: Firestore): Promise<Set<string>> => {
   return set;
 };
 
-/** Maps a Firestore `users/{uid}` doc into the admin portal row shape. */
 export const toRow = (
   uid: string,
   data: Record<string, unknown>,
@@ -32,3 +32,5 @@ export const toRow = (
   createdAt: (data.createdAt as string) || undefined,
   isAdmin: adminUids.has(uid) || superUids.has((data.email as string)?.toLowerCase() ?? ''),
 });
+
+// #endregion

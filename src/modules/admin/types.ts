@@ -1,4 +1,5 @@
-/** A user row shown in the admin portal. */
+// #region Types
+
 export interface AdminUserRow {
   uid: string;
   email: string;
@@ -10,14 +11,11 @@ export interface AdminUserRow {
   friendCount?: number;
   banned?: boolean;
   createdAt?: string;
-  /** Whether the user has an admin doc (or is a super admin by email). */
   isAdmin: boolean;
 }
 
-/** List filter for the admin toolbar. */
-export type UserFilter = 'ALL' | 'ADMINS' | 'BANNED';
+export type UserFilter = (typeof UserFilter)[keyof typeof UserFilter];
 
-/** The minimal profile fields needed to render an avatar. */
 export interface AvatarSource {
   email: string;
   username?: string;
@@ -25,3 +23,66 @@ export interface AvatarSource {
   avatarEmoji?: string;
   avatarColor?: string;
 }
+
+export interface UserStats {
+  total: number;
+  admins: number;
+  banned: number;
+}
+
+export interface AdminState {
+  available: boolean;
+  ready: boolean;
+  canView: boolean;
+  isAdmin: boolean;
+  users: AdminUserRow[];
+  init: (user: { uid: string; email: string }) => void;
+  reset: () => void;
+  promote: (uid: string, email: string) => Promise<void>;
+  demote: (uid: string) => Promise<void>;
+  setBanned: (uid: string, banned: boolean) => Promise<void>;
+}
+
+export interface AdminToolbarProps {
+  total: number;
+  adminsCount: number;
+  bannedCount: number;
+  filteredCount: number;
+  search: string;
+  onSearchChange: (value: string) => void;
+  filter: UserFilter;
+  onFilterChange: (filter: UserFilter) => void;
+  onReset: () => void;
+}
+
+export interface UserGridProps {
+  total: number;
+  filtered: AdminUserRow[];
+  pageItems: AdminUserRow[];
+  page: number;
+  pageSize: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (size: number) => void;
+  selfUid?: string;
+}
+
+export interface UserCardProps {
+  user: AdminUserRow;
+  isSelf: boolean;
+}
+
+export interface AdminAvatarProps {
+  row: AvatarSource;
+}
+
+// #endregion
+
+// #region Constants
+
+export const UserFilter = {
+  All: 'ALL',
+  Admins: 'ADMINS',
+  Banned: 'BANNED',
+} as const;
+
+// #endregion

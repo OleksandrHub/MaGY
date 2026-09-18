@@ -1,18 +1,16 @@
 import { matchesQueryFields } from '@/utils/search';
-import type { AdminUserRow } from './types';
+import type { AdminUserRow, UserStats } from './types';
 
-/**
- * Substring match across email/username/displayName (case-insensitive).
- * The live `users` list already comes from Firestore via onSnapshot —
- * Firestore itself has no LIKE/substring queries, so partial search
- * is done locally over that live data.
- */
+// #region Public API
+
+// Substring search runs locally over the live list — Firestore has no LIKE.
 export const matchesQuery = (user: AdminUserRow, q: string): boolean =>
   matchesQueryFields(user, q, (u) => [u.email, u.username, u.displayName]);
 
-/** Counts for the toolbar stats (computed over the full live list). */
-export const countStats = (users: AdminUserRow[]): { total: number; admins: number; banned: number } => ({
+export const countStats = (users: AdminUserRow[]): UserStats => ({
   total: users.length,
   admins: users.filter((u) => u.isAdmin).length,
   banned: users.filter((u) => u.banned).length,
 });
+
+// #endregion

@@ -8,38 +8,39 @@ import { AdminToolbar } from './components/AdminToolbar';
 import { UserGrid } from './components/UserGrid';
 import { DEFAULT_PAGE_SIZE } from './constants';
 import { countStats, matchesQuery } from './utils';
-import type { UserFilter } from './types';
+import { UserFilter } from './types';
+
+// #region Component
 
 export const AdminModule: React.FC = () => {
   const t = useT();
-  const { available, ready, canView, isAdmin, users } = useAdminStore();
+  const { available, ready, canView, users } = useAdminStore();
   const authUser = useAuthStore((state) => state.user);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<UserFilter>('ALL');
+  const [filter, setFilter] = useState<UserFilter>(UserFilter.All);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   const { total, admins, banned } = countStats(users);
 
-  /** Toolbar filters never destroy data: they only narrow the live list. */
   const filtered = useMemo(() => {
     const byFilter =
-      filter === 'ADMINS'
+      filter === UserFilter.Admins
         ? users.filter((u) => u.isAdmin)
-        : filter === 'BANNED'
+        : filter === UserFilter.Banned
           ? users.filter((u) => u.banned)
           : users;
     return byFilter.filter((u) => matchesQuery(u, search));
   }, [users, filter, search]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  /** Clamped page: survives list shrinkage without an effect. */
+  // Clamped so the view survives list shrinkage without an effect.
   const safePage = Math.min(Math.max(1, page), pageCount);
   const pageItems = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const handleReset = () => {
     setSearch('');
-    setFilter('ALL');
+    setFilter(UserFilter.All);
     setPage(1);
   };
 
@@ -90,7 +91,6 @@ export const AdminModule: React.FC = () => {
               setPage(1);
             }}
             onReset={handleReset}
-            showHint={isAdmin}
           />
           <UserGrid
             total={total}
@@ -110,3 +110,5 @@ export const AdminModule: React.FC = () => {
     </div>
   );
 };
+
+// #endregion

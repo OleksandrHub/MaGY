@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const DEFERRED_PRELOAD = /(firestore|useSyncStore|useCommunityStore|useSupportStore|useChatStore|useTeamStore|useBlogStore|useAdminStore)-/
+
 export default defineConfig({
   plugins: [
     react(),
@@ -43,6 +45,17 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
+    },
+  },
+  build: {
+    // Firestore and the cloud stores are only reachable after sign-in, but
+    // Vite preloads every statically reachable chunk, putting ~157 kB gzipped
+    // on the critical path of the first paint. Dropping them from the
+    // modulepreload hints lets the browser fetch them when they are actually
+    // imported. See docs/dev/performance-notes.md.
+    modulePreload: {
+      resolveDependencies: (_url, deps) =>
+        deps.filter((dep) => !DEFERRED_PRELOAD.test(dep)),
     },
   },
 })

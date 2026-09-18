@@ -3,17 +3,13 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
 import { CrownIcon, BanIcon } from 'lucide-react';
 import { AdminAvatar } from './AdminAvatar';
-import type { AdminUserRow } from '../types';
+import type { UserCardProps } from '../types';
 
-interface UserCardProps {
-  user: AdminUserRow;
-  isSelf: boolean;
-}
 
-/** One user as its own Pinterest-style card: avatar, badges, admin actions. */
+// #region Component
+
 export const UserCard: React.FC<UserCardProps> = ({ user, isSelf }) => {
   const t = useT();
   const promote = useAdminStore((state) => state.promote);
@@ -69,14 +65,19 @@ export const UserCard: React.FC<UserCardProps> = ({ user, isSelf }) => {
                   {t('admin.promote')}
                 </Button>
               )}
-              <div className="flex items-center gap-1.5 ml-auto">
-                <Switch
-                  checked={!!user.banned}
-                  onCheckedChange={(v) => void setBanned(user.uid, v)}
-                  aria-label={t('admin.ban')}
-                  title={t('admin.ban')}
-                />
-              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className={
+                  user.banned
+                    ? 'h-7 px-2 ml-auto text-xs border-magy-border text-magy-muted'
+                    : 'h-7 px-2 ml-auto text-xs border-magy-error text-magy-error-text'
+                }
+                onClick={() => void setBanned(user.uid, !user.banned)}
+              >
+                <BanIcon className="size-3" />
+                {user.banned ? t('admin.unban') : t('admin.ban')}
+              </Button>
             </>
           )}
         </div>
@@ -84,3 +85,5 @@ export const UserCard: React.FC<UserCardProps> = ({ user, isSelf }) => {
     </Card>
   );
 };
+
+// #endregion
