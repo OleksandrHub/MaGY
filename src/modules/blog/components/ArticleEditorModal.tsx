@@ -1,24 +1,23 @@
 import React, { useState } from 'react';
-import { useBlogStore, type BlogArticleDoc } from '../store/useBlogStore';
-import { BLOG_LANGUAGES } from '../articles';
+import { useBlogStore } from '../store/useBlogStore';
 import { useT } from '@/i18n/useI18nStore';
+import { BUSY_LABEL } from '@/utils/ui';
+import { BLOG_LANGUAGES, EDITOR_ROWS, INPUT_CLASS, SELECT_CLASS } from '../types';
+import type { ArticleEditorModalProps, LocalizedText } from '../types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PenLineIcon } from 'lucide-react';
 
-interface ArticleEditorModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Existing article for editing; undefined when creating a new one. */
-  article?: BlogArticleDoc;
-}
+// #region Internal helpers
 
-/** Empty text map for every supported language. */
-const emptyTexts = (): Record<string, string> =>
+const emptyTexts = (): LocalizedText =>
   Object.fromEntries(BLOG_LANGUAGES.map((code) => [code, '']));
 
-/** Admin editor: creates or updates a localized article (one language at a time). */
+// #endregion
+
+// #region Component
+
 export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, onOpenChange, article }) => {
   const t = useT();
   const publishing = useBlogStore((state) => state.publishing);
@@ -27,18 +26,17 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
 
   const editing = !!article;
   const [language, setLanguage] = useState<string>(BLOG_LANGUAGES[0]);
-  const [title, setTitle] = useState<Record<string, string>>(() =>
+  const [title, setTitle] = useState<LocalizedText>(() =>
     article ? { ...article.title } : emptyTexts()
   );
-  const [summary, setSummary] = useState<Record<string, string>>(() =>
+  const [summary, setSummary] = useState<LocalizedText>(() =>
     article ? { ...article.summary } : emptyTexts()
   );
-  const [contentMd, setContentMd] = useState<Record<string, string>>(() =>
+  const [contentMd, setContentMd] = useState<LocalizedText>(() =>
     article ? { ...article.contentMd } : emptyTexts()
   );
   const [tags, setTags] = useState(article ? article.tags.join(', ') : '');
 
-  /** The parent remounts this modal (key changes with article id) so state resets on open. */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const input = {
@@ -73,7 +71,7 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+                className={SELECT_CLASS}
               >
                 {BLOG_LANGUAGES.map((code) => (
                   <option key={code} value={code}>
@@ -88,12 +86,11 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
                 placeholder={t('blog.editor.tagsPlaceholder')}
-                className="bg-magy-surface-2 border-magy-border text-magy-text"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
 
-          {/* Fields of the selected language only */}
           <div className="rounded-lg border border-magy-border bg-magy-surface-2/40 p-3 flex flex-col gap-3">
             <p className="text-xs font-bold text-magy-violet-text uppercase">
               {t(`blog.editor.${language}`)}
@@ -103,7 +100,7 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
               <Input
                 value={title[language] ?? ''}
                 onChange={(e) => setTitle((prev) => ({ ...prev, [language]: e.target.value }))}
-                className="bg-magy-surface-2 border-magy-border text-magy-text"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
@@ -111,7 +108,7 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
               <Input
                 value={summary[language] ?? ''}
                 onChange={(e) => setSummary((prev) => ({ ...prev, [language]: e.target.value }))}
-                className="bg-magy-surface-2 border-magy-border text-magy-text"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
@@ -119,7 +116,7 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
               <textarea
                 value={contentMd[language] ?? ''}
                 onChange={(e) => setContentMd((prev) => ({ ...prev, [language]: e.target.value }))}
-                rows={10}
+                rows={EDITOR_ROWS}
                 className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text resize-y font-mono focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
               />
             </div>
@@ -139,7 +136,7 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
               disabled={publishing || !hasTitle}
               className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
             >
-              {publishing ? '…' : t(editing ? 'blog.editor.save' : 'blog.editor.publish')}
+              {publishing ? BUSY_LABEL : t(editing ? 'blog.editor.save' : 'blog.editor.publish')}
             </Button>
           </DialogFooter>
         </form>
@@ -147,3 +144,5 @@ export const ArticleEditorModal: React.FC<ArticleEditorModalProps> = ({ open, on
     </Dialog>
   );
 };
+
+// #endregion

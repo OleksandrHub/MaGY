@@ -856,6 +856,8 @@ export const uk: Dictionary = {
   'blog.title': 'Блог та гайди',
   'blog.subtitle': 'База знань: короткі гайди, як використовувати MaGY на повну',
   'blog.all': 'Всі',
+  'blog.featured': 'Рекомендований гайд',
+  'blog.read': 'Читати →',
   'blog.empty': 'Немає статей за цим фільтром',
   'blog.back': 'Назад до статей',
   'blog.newArticle': ' Нова стаття',

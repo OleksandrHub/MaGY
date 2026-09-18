@@ -1,31 +1,6 @@
-/**
- * Knowledge-base articles (Module 10: Blog & Guides).
- * Content is static Markdown stored in code — nothing lives in the database,
- * so the module works fully offline. Each article has a Ukrainian and an
- * English variant; the UI picks one based on the current app language.
- */
+import type { BlogArticle } from './types';
 
-/** Language codes supported by articles (editor dropdown + localization).
- * Add a new code here (plus its `blog.editor.<code>` translation) to support
- * another language — the data model below is keyed by language code. */
-export const BLOG_LANGUAGES = ['uk', 'en'] as const;
-
-export type BlogLanguage = (typeof BLOG_LANGUAGES)[number];
-
-export interface BlogArticle {
-  id: string;
-  /** Optional — admin-authored articles from Firestore have no slug. */
-  slug?: string;
-  tags: string[];
-  /** ISO date, used only for display. */
-  createdAt: string;
-  /** Localized text keyed by language code (e.g. uk/en). */
-  title: Record<string, string>;
-  summary: Record<string, string>;
-  contentMd: Record<string, string>;
-  /** Author display name — only set on admin-authored (Firestore) articles. */
-  authorName?: string;
-}
+// #region Constants
 
 export const ARTICLES: BlogArticle[] = [
   {
@@ -257,3 +232,5 @@ Pick a task from your *Today* list before starting — completed sessions are re
     },
   },
 ];
+
+// #endregion

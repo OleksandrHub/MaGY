@@ -11,70 +11,31 @@ import {
 } from 'firebase/firestore';
 import { toast } from 'sonner';
 import { getFirestoreDb } from '@/lib/firestore';
-import { useI18nStore } from '@/i18n/useI18nStore';
+import { t } from '@/utils/i18n';
+import { createUidRef, createEmailRef, createNameRef } from '@/utils/storeRef';
+import { withTimeout } from '@/utils/withTimeout';
 import { SUPER_ADMIN_EMAILS } from '@/utils/admin';
-import type { BlogArticle } from '../articles';
+import {
+  ADMINS_COLLECTION,
+  BLOG_COLLECTION,
+  BLOG_TIMEOUT_MS,
+  FALLBACK_AUTHOR_NAME,
+} from '../types';
+import type { ArticleInput, BlogArticleDoc, BlogState, LocalizedText } from '../types';
 
-/** Admin-authored article: a BlogArticle plus authorship metadata. */
-export interface BlogArticleDoc extends BlogArticle {
-  authorUid: string;
-  authorName: string;
-  authorEmail: string;
-  updatedAt: string;
-}
+export type { BlogArticleDoc } from '../types';
 
-interface BlogState {
-  /** False when Firestore is unreachable/unconfigured — module still shows static guides. */
-  available: boolean;
-  ready: boolean;
-  /** True when the signed-in user is a super admin (can write/delete articles). */
-  isAdmin: boolean;
-  /** Admin-authored articles from Firestore (static ARTICLES are merged in the UI). */
-  articles: BlogArticleDoc[];
-  publishing: boolean;
-  init: (user: { uid: string; email: string; displayName?: string }) => void;
-  reset: () => void;
-  /** Admin action: publish a new article (localized text keyed by language code). */
-  publishArticle: (input: {
-    title: Record<string, string>;
-    summary: Record<string, string>;
-    contentMd: Record<string, string>;
-    tags: string[];
-  }) => Promise<boolean>;
-  /** Admin action: update an existing article. */
-  updateArticle: (id: string, input: {
-    title: Record<string, string>;
-    summary: Record<string, string>;
-    contentMd: Record<string, string>;
-    tags: string[];
-  }) => Promise<boolean>;
-  /** Admin action: remove an article. */
-  deleteArticle: (id: string) => Promise<void>;
-}
+// #region Internal helpers
 
-const t = () => useI18nStore.getState().t;
+const emptyState = () => ({
+  available: false,
+  ready: false,
+  isAdmin: false,
+  articles: [] as BlogArticleDoc[],
+  publishing: false,
+});
 
-/** How long a Firestore write is allowed to run before giving up (ms). */
-const TIMEOUT_MS = 6000;
-
-/** Rejects with a timeout error when Firestore does not respond. */
-const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
-  new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Firestore request timed out')), ms);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      }
-    );
-  });
-
-/** Coerces a stored object into a language-code → string map (all keys kept). */
-const asTextMap = (value: unknown): Record<string, string> => {
+const asTextMap = (value: unknown): LocalizedText => {
   if (!value || typeof value !== 'object') return {};
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, val]) => [key, String(val ?? '')])
@@ -94,6 +55,33 @@ const toArticle = (id: string, data: Record<string, unknown>): BlogArticleDoc =>
   contentMd: asTextMap(data.contentMd),
 });
 
+const hasAnyTitle = (title: LocalizedText): boolean =>
+  Object.values(title).some((value) => value.trim());
+
+const authorName = (): string =>
+  useBlogNameRef.current || useBlogEmailRef.current.split('@')[0] || FALLBACK_AUTHOR_NAME;
+
+const runWrite = async (
+  action: () => Promise<unknown>,
+  successKey: string,
+  onDone?: (ok: boolean) => void
+): Promise<boolean> => {
+  try {
+    await withTimeout(action(), BLOG_TIMEOUT_MS);
+    toast.success(t(successKey));
+    onDone?.(true);
+    return true;
+  } catch {
+    toast.error(t('blog.error'));
+    onDone?.(false);
+    return false;
+  }
+};
+
+// #endregion
+
+// #region Store
+
 export const useBlogStore = create<BlogState>((set, get) => {
   let unsubscribers: Unsubscribe[] = [];
 
@@ -106,15 +94,13 @@ export const useBlogStore = create<BlogState>((set, get) => {
     const isSuper = SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
     set({ isAdmin: isSuper });
     unsubscribers.push(
-      /** Admins promoted via the admin portal (admins/{uid}) can write too —
-       * previously only super-admin emails saw the editor at all. */
       onSnapshot(
-        doc(db, 'admins', user.uid),
+        doc(db, ADMINS_COLLECTION, user.uid),
         (snap) => set({ isAdmin: snap.exists() || isSuper }),
         () => {}
       ),
       onSnapshot(
-        query(collection(db, 'blogArticles')),
+        query(collection(db, BLOG_COLLECTION)),
         (snap) => {
           const articles = snap.docs
             .map((d) => toArticle(d.id, d.data() as Record<string, unknown>))
@@ -126,12 +112,25 @@ export const useBlogStore = create<BlogState>((set, get) => {
     );
   };
 
+  const writeArticle = async (
+    input: ArticleInput,
+    action: (db: NonNullable<ReturnType<typeof getFirestoreDb>>) => Promise<unknown>,
+    successKey: string
+  ): Promise<boolean> => {
+    const db = getFirestoreDb();
+    if (!db) return false;
+    if (!hasAnyTitle(input.title)) {
+      toast.error(t('blog.editor.titleRequired'));
+      return false;
+    }
+    set({ publishing: true });
+    const ok = await runWrite(() => action(db), successKey);
+    set({ publishing: false });
+    return ok;
+  };
+
   return {
-    available: false,
-    ready: false,
-    isAdmin: false,
-    articles: [],
-    publishing: false,
+    ...emptyState(),
 
     init: (user) => {
       get().reset();
@@ -146,28 +145,20 @@ export const useBlogStore = create<BlogState>((set, get) => {
     reset: () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       unsubscribers = [];
-      set({ available: false, ready: false, isAdmin: false, articles: [], publishing: false });
+      set(emptyState());
     },
 
     publishArticle: async (input) => {
-      const db = getFirestoreDb();
       const me = useBlogUidRef.current;
-      const email = useBlogEmailRef.current;
-      const name = useBlogNameRef.current;
-      if (!db || !me) return false;
-      const hasTitle = Object.values(input.title).some((value) => value.trim());
-      if (!hasTitle) {
-        toast.error(t()('blog.editor.titleRequired'));
-        return false;
-      }
-      set({ publishing: true });
+      if (!me) return false;
       const now = new Date().toISOString();
-      try {
-        await withTimeout(
-          addDoc(collection(db, 'blogArticles'), {
+      return writeArticle(
+        input,
+        (db) =>
+          addDoc(collection(db, BLOG_COLLECTION), {
             authorUid: me,
-            authorName: name || email.split('@')[0] || 'Admin',
-            authorEmail: email,
+            authorName: authorName(),
+            authorEmail: useBlogEmailRef.current,
             tags: input.tags,
             createdAt: now,
             updatedAt: now,
@@ -175,63 +166,41 @@ export const useBlogStore = create<BlogState>((set, get) => {
             summary: input.summary,
             contentMd: input.contentMd,
           }),
-          TIMEOUT_MS
-        );
-        toast.success(t()('toast.articlePublished'));
-        return true;
-      } catch {
-        toast.error(t()('blog.error'));
-        return false;
-      } finally {
-        set({ publishing: false });
-      }
+        'toast.articlePublished'
+      );
     },
 
-    updateArticle: async (id, input) => {
-      const db = getFirestoreDb();
-      if (!db) return false;
-      const titleUk = input.title.uk?.trim() ?? '';
-      const titleEn = input.title.en?.trim() ?? '';
-      if (!titleUk && !titleEn) {
-        toast.error(t()('blog.editor.titleRequired'));
-        return false;
-      }
-      set({ publishing: true });
-      try {
-        await withTimeout(
-          updateDoc(doc(db, 'blogArticles', id), {
+    updateArticle: async (id, input) =>
+      writeArticle(
+        input,
+        (db) =>
+          updateDoc(doc(db, BLOG_COLLECTION, id), {
             title: input.title,
             summary: input.summary,
             contentMd: input.contentMd,
             tags: input.tags,
             updatedAt: new Date().toISOString(),
           }),
-          TIMEOUT_MS
-        );
-        toast.success(t()('toast.articleUpdated'));
-        return true;
-      } catch {
-        toast.error(t()('blog.error'));
-        return false;
-      } finally {
-        set({ publishing: false });
-      }
-    },
+        'toast.articleUpdated'
+      ),
 
     deleteArticle: async (id) => {
       const db = getFirestoreDb();
       if (!db) return;
-      try {
-        await withTimeout(deleteDoc(doc(db, 'blogArticles', id)), TIMEOUT_MS);
-        toast.success(t()('toast.articleDeleted'));
-      } catch {
-        toast.error(t()('blog.error'));
-      }
+      await runWrite(
+        () => deleteDoc(doc(db, BLOG_COLLECTION, id)),
+        'toast.articleDeleted'
+      );
     },
   };
 });
 
-/** Current user refs for Firestore writes without importing the auth store. */
-export const useBlogUidRef = { current: '' };
-export const useBlogEmailRef = { current: '' };
-export const useBlogNameRef = { current: '' };
+// #endregion
+
+// #region Public API
+
+export const useBlogUidRef = createUidRef();
+export const useBlogEmailRef = createEmailRef();
+export const useBlogNameRef = createNameRef();
+
+// #endregion

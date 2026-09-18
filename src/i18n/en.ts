@@ -854,6 +854,8 @@ export const en: Dictionary = {
   'blog.title': 'Blog & Guides',
   'blog.subtitle': 'Knowledge base: short guides on getting the most out of MaGY',
   'blog.all': 'All',
+  'blog.featured': 'Featured guide',
+  'blog.read': 'Read →',
   'blog.empty': 'No articles match this filter',
   'blog.back': 'Back to articles',
   'blog.newArticle': ' New article',
