@@ -71,13 +71,13 @@ interface TeamState {
   /** Owner shares a project: creates/updates the teamProjects doc. */
   shareProject: (
     project: Project,
-    friends: { user: CommunityUser; role: Exclude<TeamRole, 'OWNER'> }[]
+    friends: { user: CommunityUser; role: TeamRole }[]
   ) => Promise<void>;
-  /** Owner changes a member's role or removes them. */
+  /** An owner changes a member's role (any role, with last-owner guard). */
   updateMember: (projectId: string, uid: string, role: TeamRole | null) => Promise<void>;
-  /** Owner removes a member (role = null). */
+  /** An owner removes a member (never the last owner). */
   removeMember: (projectId: string, uid: string) => Promise<void>;
-  /** Owner stops sharing: deletes the teamProjects doc + its tasks/activity. */
+  /** An owner stops sharing: deletes the teamProjects doc + its tasks/activity. */
   unshare: (projectId: string) => Promise<void>;
   /** Owner pushes the local task list into the team mirror. */
   publishTasks: (projectId: string, tasks: Task[]) => Promise<void>;
@@ -370,10 +370,27 @@ export const useTeamStore = create<TeamState>((set, get) => {
         const snap = await getDoc(ref);
         if (!snap.exists()) return;
         const data = snap.data() as SharedProject;
+        const target = data.members.find((m) => m.uid === uid);
+        if (!target) return;
+        // The last owner can neither be demoted nor removed — the project
+        // must always have someone able to manage it.
+        if (target.role === 'OWNER' && role !== 'OWNER') {
+          const ownerCount = data.members.filter((m) => m.role === 'OWNER').length;
+          if (ownerCount <= 1) {
+            toast.error(t()('team.lastOwnerError'));
+            return;
+          }
+        }
         const members = data.members.map((m) => (m.uid === uid ? { ...m, role: role ?? m.role } : m));
         const roles = Object.fromEntries(members.map((m) => [m.uid, m.role])) as Record<string, TeamRole>;
         await updateDoc(ref, { members, roles, updatedAt: new Date().toISOString() });
-        if (role) toast.success(t()('toast.roleUpdated'));
+        if (role && role !== target.role) {
+          toast.success(t()('toast.roleUpdated'));
+          void get().logActivity(projectId, {
+            action: 'ROLE_CHANGED',
+            entityName: target.displayName,
+          });
+        }
       } catch {
         toast.error(t()('team.error'));
       }
@@ -387,6 +404,14 @@ export const useTeamStore = create<TeamState>((set, get) => {
         const snap = await getDoc(ref);
         if (!snap.exists()) return;
         const data = snap.data() as SharedProject;
+        const target = data.members.find((m) => m.uid === uid);
+        if (target?.role === 'OWNER') {
+          const ownerCount = data.members.filter((m) => m.role === 'OWNER').length;
+          if (ownerCount <= 1) {
+            toast.error(t()('team.lastOwnerError'));
+            return;
+          }
+        }
         const members = data.members.filter((m) => m.uid !== uid);
         const memberUids = members.map((m) => m.uid);
         const roles = Object.fromEntries(members.map((m) => [m.uid, m.role])) as Record<string, TeamRole>;
@@ -431,6 +456,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
       const editors = project.members
         .filter((m) => m.role === 'OWNER' || m.role === 'MEMBER')
         .map((m) => m.uid);
+      const ownerUids = project.members.filter((m) => m.role === 'OWNER').map((m) => m.uid);
       set({ publishing: true });
       try {
         const tasksCol = collection(fdb, 'teamProjects', projectId, 'tasks');
@@ -441,6 +467,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
               ...task,
               projectId,
               ownerId: project.ownerId,
+              ownerUids,
               memberUids: project.memberUids,
               editorUids: editors,
             }),

@@ -10,3 +10,16 @@ export interface Project {
   isArchived: boolean;
   createdAt: string;
 }
+
+// #region Detail tabs
+
+export type ProjectDetailTab = (typeof ProjectDetailTab)[keyof typeof ProjectDetailTab];
+
+export const ProjectDetailTab = {
+  Overview: 'overview',
+  Tasks: 'tasks',
+  Members: 'members',
+  Chat: 'chat',
+} as const;
+
+// #endregion

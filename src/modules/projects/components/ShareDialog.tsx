@@ -6,7 +6,8 @@ import { useT } from '@/i18n/useI18nStore';
 import type { TeamRole } from '@/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Share2Icon, UsersIcon, CrownIcon, ShieldIcon, EyeIcon, XIcon } from 'lucide-react';
+import { RoleBadge } from '@/modules/team/components/ProjectMembers';
+import { Share2Icon, UsersIcon, CrownIcon, ShieldIcon, EyeIcon, LockIcon, XIcon } from 'lucide-react';
 import { useProjectStore } from '../store/useProjectStore';
 
 interface ShareDialogProps {
@@ -18,7 +19,8 @@ interface ShareDialogProps {
 }
 
 /** Describes a role for the picker + badge (translated in the UI). */
-const ROLE_OPTIONS: { value: Exclude<TeamRole, 'OWNER'>; icon: React.ReactNode; labelKey: string; hintKey: string }[] = [
+const ROLE_OPTIONS: { value: TeamRole; icon: React.ReactNode; labelKey: string; hintKey: string }[] = [
+  { value: 'OWNER', icon: <CrownIcon className="size-3.5" />, labelKey: 'team.role.owner', hintKey: 'team.role.ownerHint' },
   { value: 'MEMBER', icon: <ShieldIcon className="size-3.5" />, labelKey: 'team.role.member', hintKey: 'team.role.memberHint' },
   { value: 'VIEWER', icon: <EyeIcon className="size-3.5" />, labelKey: 'team.role.viewer', hintKey: 'team.role.viewerHint' },
 ];
@@ -34,11 +36,13 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
   const sharedProjects = useTeamStore((state) => state.sharedProjects);
   const project = useProjectStore((state) => state.projects.find((p) => p.id === entityId));
 
-  const [selected, setSelected] = useState<Record<string, Exclude<TeamRole, 'OWNER'>>>({});
+  const [selected, setSelected] = useState<Record<string, TeamRole>>({});
   const [sending, setSending] = useState(false);
 
   const shared = sharedProjects.find((p) => p.id === entityId);
-  const isOwner = shared?.ownerId === authUser?.uid;
+  // Any owner manages the roster (a project can have several owners).
+  const isOwner = shared?.roles[authUser?.uid ?? ''] === 'OWNER';
+  const ownerCount = shared?.members.filter((m) => m.role === 'OWNER').length ?? 0;
   const existingMemberUids = new Set(shared?.members.map((m) => m.uid) ?? []);
   const availableFriends = friends.filter((friend) => !existingMemberUids.has(friend.uid));
 
@@ -75,7 +79,8 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
             </p>
             {shared.members.map((member) => {
               const isSelf = member.uid === authUser?.uid;
-              const isOwnerRow = member.role === 'OWNER';
+              // The last owner keeps the crown: no demote, no remove.
+              const isProtectedOwner = member.role === 'OWNER' && ownerCount <= 1;
               return (
                 <div
                   key={member.uid}
@@ -89,17 +94,17 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
                     </p>
                     <p className="text-[11px] text-magy-muted truncate">{member.email}</p>
                   </div>
-                  {isOwnerRow ? (
-                    <span className="flex items-center gap-1 text-xs font-bold text-magy-warning-text shrink-0">
-                      <CrownIcon className="size-3.5" />
-                      {t('team.role.owner')}
+                  {isProtectedOwner ? (
+                    <span className="flex items-center gap-1.5 shrink-0" title={t('team.lastOwnerError')}>
+                      <LockIcon className="size-3.5 text-magy-muted" />
+                      <RoleBadge role={member.role} />
                     </span>
                   ) : isOwner ? (
                     <>
                       <select
-                        value={member.role === 'MEMBER' ? 'MEMBER' : 'VIEWER'}
+                        value={member.role}
                         onChange={(e) =>
-                          void updateMember(entityId, member.uid, e.target.value as Exclude<TeamRole, 'OWNER'>)
+                          void updateMember(entityId, member.uid, e.target.value as TeamRole)
                         }
                         className="bg-magy-surface border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
                         aria-label={t('team.roleLabel')}
@@ -121,9 +126,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
                       </Button>
                     </>
                   ) : (
-                    <span className="text-xs text-magy-muted shrink-0">
-                      {member.role === 'MEMBER' ? t('team.role.member') : t('team.role.viewer')}
-                    </span>
+                    <RoleBadge role={member.role} />
                   )}
                 </div>
               );
@@ -160,7 +163,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
                 <select
                   value={selected[friend.uid] ?? 'VIEWER'}
                   onChange={(e) =>
-                    setSelected((prev) => ({ ...prev, [friend.uid]: e.target.value as Exclude<TeamRole, 'OWNER'> }))
+                    setSelected((prev) => ({ ...prev, [friend.uid]: e.target.value as TeamRole }))
                   }
                   className="bg-magy-surface border border-magy-border rounded-md p-1.5 text-xs text-magy-text"
                   aria-label={t('team.roleLabel')}

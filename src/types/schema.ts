@@ -285,7 +285,7 @@ export interface TeamProject {
   deadline?: string;
   /** Everyone with access (owner included) — used by rules and queries. */
   memberUids: string[];
-  /** uid → role map (rules + UI badges). */
+  /** uid → role map (rules + UI badges). Several members may hold OWNER. */
   roles: Record<string, TeamRole>;
   updatedAt: string;
 }

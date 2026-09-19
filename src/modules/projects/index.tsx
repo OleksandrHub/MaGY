@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import type { Project } from './types';
 import type { Task } from '@/modules/tasks/types';
 import { PROJECT_COLOR_HEX, useProjectStore } from './store/useProjectStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useTeamStore } from '@/modules/team/store/useTeamStore';
-import { TeamPanel } from '@/modules/team/components/TeamPanel';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
@@ -16,10 +15,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
 import { ShareDialog } from './components/ShareDialog';
+import { ProjectDetail } from './components/ProjectDetail';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
-import { TaskCard } from '@/modules/tasks/components/TaskCard';
 import { getTaskProjectIds } from '@/modules/tasks/types';
-import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, ArrowLeftIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { projectProgress } from '@/lib/progress';
 
@@ -32,9 +31,6 @@ export const ProjectsModule: React.FC = () => {
   const guidedMode = useSettingsStore((state) => state.guidedMode);
   const authUser = useAuthStore((state) => state.user);
   const sharedProjects = useTeamStore((state) => state.sharedProjects);
-  const publishTasks = useTeamStore((state) => state.publishTasks);
-  const pullMirrorChanges = useTeamStore((state) => state.pullMirrorChanges);
-  const logActivity = useTeamStore((state) => state.logActivity);
   const communityEnabled = useCommunityEnabled();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>(undefined);
@@ -45,6 +41,16 @@ export const ProjectsModule: React.FC = () => {
   const handleDelete = (project: Project) => {
     if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
       deleteProject(project.id);
+    }
+  };
+
+  // Archiving also archives the project's tasks (and unarchiving restores
+  // them), so the toggle asks for confirmation when tasks are involved.
+  const handleToggleArchive = (project: Project) => {
+    const count = projectTasksOf(tasks, project.id).length;
+    const key = project.isArchived ? 'projects.unarchiveConfirm' : 'projects.archiveConfirm';
+    if (count === 0 || confirm(t(key, { name: project.name, n: count }))) {
+      toggleArchive(project.id);
     }
   };
 
@@ -102,7 +108,7 @@ export const ProjectsModule: React.FC = () => {
                 size="icon-xs"
                 onClick={(e) => {
                   e.stopPropagation();
-                  toggleArchive(project.id);
+                  handleToggleArchive(project);
                 }}
                 aria-label={project.isArchived ? t('projects.unarchive') : t('projects.archive')}
                 className="text-magy-muted hover:text-magy-teal-text"
@@ -190,115 +196,37 @@ export const ProjectsModule: React.FC = () => {
     );
   };
 
-  /** Detail view: tasks belonging to the selected project, manageable inline. */
-  const selected = projects.find((p) => p.id === selectedId) ?? null;
-  /** A shared project I'm a member of but don't have locally (owner's device). */
-  const selectedShared = !selected
-    ? sharedProjects.find((p) => p.id === selectedId) ?? null
-    : null;
-  const selectedIsShared = selected ? sharedProjects.some((p) => p.id === selected.id) : false;
-  const selectedIsOwner =
-    !!selected && sharedProjects.find((p) => p.id === selected.id)?.ownerId === authUser?.uid;
-
-  /**
-   * Team sync for the owner: when a shared project's detail is open, publish
-   * the local tasks to the team mirror and pull member-side changes back.
-   * Re-publishes whenever the task list changes while the view is open.
-   */
-  useEffect(() => {
-    if (!selected || !selectedIsShared || !selectedIsOwner) return;
-    void pullMirrorChanges(selected.id);
-    /** Track which tasks were just completed so the owner's work lands in the feed. */
-    let previous = new Map(useTaskStore.getState().tasks.map((task) => [task.id, task]));
-    const publish = () => {
-      const current = useTaskStore.getState().tasks;
-      const projectTasks = current.filter((task) => getTaskProjectIds(task).includes(selected.id));
-      void publishTasks(selected.id, projectTasks);
-      // Log owner-side completions (member toggles are logged by the team store).
-      current.forEach((task) => {
-        const before = previous.get(task.id);
-        if (task.isCompleted && before && !before.isCompleted && getTaskProjectIds(task).includes(selected.id)) {
-          void logActivity(selected.id, { action: 'TASK_COMPLETED', entityName: task.title });
-        }
-      });
-      previous = new Map(current.map((task) => [task.id, task]));
-    };
-    publish();
-    const unsub = useTaskStore.subscribe((state, prev) => {
-      if (state.tasks !== prev.tasks) publish();
-    });
-    return () => unsub();
-  }, [selected?.id, selectedIsShared, selectedIsOwner, publishTasks, pullMirrorChanges, logActivity]);
-
-  if (selected) {
-    /** Sort by due date (undated last), completed tasks at the bottom. */
-    const projectTasks = tasks
-      .filter((task) => getTaskProjectIds(task).includes(selected.id))
-      .sort((a, b) => {
-        if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
-        if (!a.dueDate && !b.dueDate) return b.createdAt.localeCompare(a.createdAt);
-        if (!a.dueDate) return 1;
-        if (!b.dueDate) return -1;
-        return a.dueDate.localeCompare(b.dueDate);
-      });
+  // Detail view (owner side, member side, or both) lives in its own
+  // component: header + tabs (overview, tasks, members, chat).
+  if (selectedId) {
+    const detailProject = projects.find((p) => p.id === selectedId) ?? null;
     return (
       <div className="font-body">
-        <button
-          type="button"
-          onClick={() => setSelectedId(null)}
-          className="mb-4 flex items-center gap-1 text-sm text-magy-muted hover:text-magy-lime-text cursor-pointer"
-        >
-          <ArrowLeftIcon className="size-4" />
-          {t('projects.back')}
-        </button>
+        <ProjectDetail
+          projectId={selectedId}
+          onBack={() => setSelectedId(null)}
+          onShare={() => {
+            if (detailProject) setShareTarget(detailProject);
+          }}
+          onEdit={() => {
+            if (detailProject) {
+              setEditing(detailProject);
+              setModalOpen(true);
+            }
+          }}
+        />
 
-        <div className="flex items-center gap-3 mb-6">
-          <span className="text-3xl">{selected.emoji}</span>
-          <div>
-            <h2 className="text-2xl font-heading text-magy-lime-text break-words">{selected.name}</h2>
-            <p className="text-xs text-magy-muted">
-              {t('projects.tasksCount', { n: projectTasks.length })} · {projectProgress(projectTasks)}%
-            </p>
-          </div>
-        </div>
-
-        {projectTasks.length === 0 ? (
-          <p className="text-magy-muted">{t('projects.tasksEmpty')}</p>
-        ) : (
-          <Masonry>{projectTasks.map((task) => <TaskCard key={task.id} task={task} />)}</Masonry>
+        <ProjectModal open={modalOpen} onOpenChange={setModalOpen} project={editing} />
+        {communityEnabled && (
+          <ShareDialog
+            open={shareTarget !== undefined}
+            onOpenChange={(open) => {
+              if (!open) setShareTarget(undefined);
+            }}
+            entityId={shareTarget?.id ?? ''}
+            entityName={shareTarget?.name ?? ''}
+          />
         )}
-
-        {selectedIsShared && <div className="mt-6"><TeamPanel projectId={selected.id} /></div>}
-      </div>
-    );
-  }
-
-  /** Remote shared project (member view): no local tasks — show team data. */
-  if (selectedShared) {
-    return (
-      <div className="font-body">
-        <button
-          type="button"
-          onClick={() => setSelectedId(null)}
-          className="mb-4 flex items-center gap-1 text-sm text-magy-muted hover:text-magy-lime-text cursor-pointer"
-        >
-          <ArrowLeftIcon className="size-4" />
-          {t('projects.back')}
-        </button>
-
-        <div className="flex items-center gap-3 mb-6">
-          <span className="text-3xl">{selectedShared.emoji}</span>
-          <div>
-            <h2 className="text-2xl font-heading text-magy-lime-text break-words">
-              {selectedShared.name}
-            </h2>
-            <p className="text-xs text-magy-muted">
-              {t('team.sharedByOwner')} · {selectedShared.members.length} {t('team.membersTitle').toLowerCase()}
-            </p>
-          </div>
-        </div>
-
-        <TeamPanel projectId={selectedShared.id} />
       </div>
     );
   }
@@ -323,10 +251,10 @@ export const ProjectsModule: React.FC = () => {
         <GuidedTip messageKey="projects.tip" onDismiss={() => setTipDismissed(true)} />
       )}
 
-      {/* Shared with me: projects from other owners' devices (no local copy). */}
+      {/* Shared with me: team projects without a local copy on this device. */}
       {(() => {
         const remote = sharedProjects.filter(
-          (p) => p.ownerId !== authUser?.uid && !projects.some((local) => local.id === p.id)
+          (p) => !projects.some((local) => local.id === p.id)
         );
         if (remote.length === 0) return null;
         return (
@@ -355,7 +283,7 @@ export const ProjectsModule: React.FC = () => {
                     <div className="flex items-center gap-1 text-[11px] text-magy-muted">
                       <UsersIcon className="size-3" />
                       {shared.members
-                        .filter((m) => m.uid !== shared.ownerId)
+                        .slice(0, 10)
                         .map((m) => m.avatarEmoji)
                         .join(' ')}
                     </div>

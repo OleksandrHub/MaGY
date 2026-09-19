@@ -188,6 +188,8 @@ interface TaskState {
   setTaskArchived: (taskId: string, archived: boolean) => void;
   // Archives every currently visible task — «start over» without losing history.
   archiveAll: (taskIds: string[]) => number;
+  // Restores archived tasks back (used when a project leaves the archive).
+  unarchiveAll: (taskIds: string[]) => number;
   // Materializes habit dates up to the end of the current week (manual only).
   extendHabits: () => number;
   updateTask: (
@@ -832,6 +834,30 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         !task.isArchived;
       if (!inScope) return task;
       const next = { ...task, isArchived: true, archivedAt };
+      changed.push(next);
+      return next;
+    });
+    if (changed.length === 0) return 0;
+    set({ tasks });
+    void db.tasks.bulkPut(changed);
+    return changed.length;
+  },
+
+  unarchiveAll: (taskIds) => {
+    const ids = new Set(taskIds);
+    if (ids.size === 0) return 0;
+    const seriesIds = new Set(
+      get()
+        .tasks.filter((task) => ids.has(task.id) && task.type === 'HABIT' && task.seriesId)
+        .map((task) => task.seriesId as string)
+    );
+    const changed: Task[] = [];
+    const tasks = get().tasks.map((task) => {
+      const inScope =
+        (ids.has(task.id) || (task.seriesId !== undefined && seriesIds.has(task.seriesId))) &&
+        task.isArchived;
+      if (!inScope) return task;
+      const next = { ...task, isArchived: false, archivedAt: undefined };
       changed.push(next);
       return next;
     });

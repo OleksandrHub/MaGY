@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import type { Project, ProjectColor } from '../types';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import { useTaskStore } from '@/store/useTaskStore';
+import { getTaskProjectIds } from '@/modules/tasks/types';
 import { db } from '@/lib/db';
 
 interface ProjectState {
@@ -111,10 +112,27 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
 
   toggleArchive: (id) => {
+    const target = get().projects.find((project) => project.id === id);
+    if (!target) return;
+    const archived = !target.isArchived;
     const projects = get().projects.map((project) =>
-      project.id === id ? { ...project, isArchived: !project.isArchived } : project
+      project.id === id ? { ...project, isArchived: archived } : project
     );
     set({ projects });
     void db.projects.bulkPut(projects);
+    // The project's tasks follow it: archiving hides them everywhere,
+    // unarchiving restores them all back.
+    const taskIds = useTaskStore
+      .getState()
+      .tasks.filter((task) => getTaskProjectIds(task).includes(id))
+      .map((task) => task.id);
+    const taskStore = useTaskStore.getState();
+    if (archived) {
+      taskStore.archiveAll(taskIds);
+      toast.success(useI18nStore.getState().t('toast.projectArchived'));
+    } else {
+      taskStore.unarchiveAll(taskIds);
+      toast.success(useI18nStore.getState().t('toast.projectUnarchived'));
+    }
   },
 }));
