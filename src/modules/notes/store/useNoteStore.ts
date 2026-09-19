@@ -2,27 +2,25 @@ import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Note } from '@/types';
 import { db } from '@/lib/db';
-import { useI18nStore } from '@/i18n/useI18nStore';
+import { t } from '@/utils/i18n';
+import { DEFAULT_NOTE_COLOR } from '../types';
+import type { NoteUpdates } from '../types';
 
-export type NoteUpdates = Partial<
-  Pick<Note, 'title' | 'contentMd' | 'color' | 'pinned' | 'projectId' | 'taskId'>
->;
+// #region Types
 
 interface NoteState {
   notes: Note[];
-  /** Loads notes from the Dexie `notes` table at startup. */
   init: () => Promise<void>;
   addNote: (draft: NoteUpdates) => void;
-  /** `silent` suppresses the toast — used by the auto-save in the editor. */
   updateNote: (id: string, updates: NoteUpdates, opts?: { silent?: boolean }) => void;
+  togglePin: (id: string) => void;
   deleteNote: (id: string) => void;
 }
 
-/**
- * Notes store backed by the Dexie `notes` table (Local-First).
- * Same pattern as tasks/projects: in-memory state for the UI, write-through
- * to IndexedDB on every mutation.
- */
+// #endregion
+
+// #region Store
+
 export const useNoteStore = create<NoteState>((set, get) => ({
   notes: [],
 
@@ -37,36 +35,43 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       id: crypto.randomUUID(),
       title: draft.title,
       contentMd: draft.contentMd ?? '',
-      color: draft.color ?? 'default',
+      color: draft.color ?? DEFAULT_NOTE_COLOR,
       pinned: draft.pinned ?? false,
       projectId: draft.projectId,
       taskId: draft.taskId,
       createdAt: now,
       updatedAt: now,
     };
-    const notes = [note, ...get().notes];
-    set({ notes });
-    void db.notes.bulkPut(notes);
-    toast.success(useI18nStore.getState().t('toast.noteCreated'));
+    set({ notes: [note, ...get().notes] });
+    void db.notes.put(note);
+    toast.success(t('toast.noteCreated'));
   },
 
   updateNote: (id, updates, opts) => {
-    const notes = get().notes.map((note) =>
-      note.id === id ? { ...note, ...updates, updatedAt: new Date().toISOString() } : note
-    );
+    let saved: Note | undefined;
+    const notes = get().notes.map((note) => {
+      if (note.id !== id) return note;
+      saved = { ...note, ...updates, updatedAt: new Date().toISOString() };
+      return saved;
+    });
+    if (!saved) return;
     set({ notes });
-    void db.notes.bulkPut(notes);
-    if (!opts?.silent) {
-      toast.success(useI18nStore.getState().t('toast.noteUpdated'));
-    }
+    void db.notes.put(saved);
+    if (!opts?.silent) toast.success(t('toast.noteUpdated'));
+  },
+
+  togglePin: (id) => {
+    const current = get().notes.find((note) => note.id === id);
+    if (!current) return;
+    get().updateNote(id, { pinned: !current.pinned }, { silent: true });
+    toast.success(t(current.pinned ? 'toast.noteUnpinned' : 'toast.notePinned'));
   },
 
   deleteNote: (id) => {
-    const notes = get().notes.filter((note) => note.id !== id);
-    set({ notes });
-    // Remove from IndexedDB too — bulkPut only adds/updates, it never deletes.
+    set({ notes: get().notes.filter((note) => note.id !== id) });
     void db.notes.delete(id);
-    void db.notes.bulkPut(notes);
-    toast.success(useI18nStore.getState().t('toast.noteDeleted'));
+    toast.success(t('toast.noteDeleted'));
   },
 }));
+
+// #endregion

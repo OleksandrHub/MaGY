@@ -30,6 +30,30 @@
   --color-magy-text: var(--magy-text);
   --color-magy-muted: var(--magy-muted);
 
+  /* Note surfaces (switch with dark/light theme) */
+  --color-magy-note-text: var(--magy-note-text);
+  --color-magy-note-muted: var(--magy-note-muted);
+  --color-magy-note-border-strong: var(--magy-note-border-strong);
+  --color-magy-note-link: var(--magy-note-link);
+  --color-magy-note-code: var(--magy-note-code);
+  --color-magy-note-accent: var(--magy-note-accent);
+  --color-magy-note-hover: var(--magy-note-hover);
+  --color-magy-note-chip: var(--magy-note-chip);
+  --color-magy-note-field: var(--magy-note-field);
+  --color-magy-note-danger: var(--magy-note-danger);
+  --color-magy-note-default: var(--magy-note-default);
+  --color-magy-note-default-border: var(--magy-note-default-border);
+  --color-magy-note-lime: var(--magy-note-lime);
+  --color-magy-note-lime-border: var(--magy-note-lime-border);
+  --color-magy-note-violet: var(--magy-note-violet);
+  --color-magy-note-violet-border: var(--magy-note-violet-border);
+  --color-magy-note-teal: var(--magy-note-teal);
+  --color-magy-note-teal-border: var(--magy-note-teal-border);
+  --color-magy-note-amber: var(--magy-note-amber);
+  --color-magy-note-amber-border: var(--magy-note-amber-border);
+  --color-magy-note-rose: var(--magy-note-rose);
+  --color-magy-note-rose-border: var(--magy-note-rose-border);
+
   /* Text variants of accent/status colors (contrast >= 4.5:1 on surfaces) */
   --color-magy-lime-text: var(--color-lime-text);
   --color-magy-violet-text: var(--color-violet-text);
@@ -106,6 +130,32 @@
     --magy-text: #F5F5F5;
     --magy-muted: #9CA3AF;
 
+    /* Note surfaces — dark cards with light text. Tinted from the brand hues
+       rather than Tailwind's near-black -900 shades, which read as muddy.
+       See docs/dev/notes-editing.md. */
+    --magy-note-text: #F5F5F5;
+    --magy-note-muted: #B8BCC2;
+    --magy-note-border-strong: #FFFFFF2E;
+    --magy-note-link: #C7EA46;
+    --magy-note-code: #FFFFFF14;
+    --magy-note-accent: #C7EA46;
+    --magy-note-hover: #FFFFFF1A;
+    --magy-note-chip: #FFFFFF14;
+    --magy-note-field: #00000038;
+    --magy-note-danger: #FF8A8A;
+    --magy-note-default: #1E1E1E;
+    --magy-note-default-border: #4A4A4A;
+    --magy-note-lime: #333D1B;
+    --magy-note-lime-border: #6E8C2A;
+    --magy-note-violet: #362A45;
+    --magy-note-violet-border: #8A5BB0;
+    --magy-note-teal: #173B36;
+    --magy-note-teal-border: #26907B;
+    --magy-note-amber: #3E3213;
+    --magy-note-amber-border: #AD8B28;
+    --magy-note-rose: #402624;
+    --magy-note-rose-border: #AC5757;
+
     /* Shadcn — dark theme by default */
     --background: oklch(0.205 0 0);
     --foreground: oklch(0.985 0 0);
@@ -148,6 +198,31 @@
     --color-teal-text: #0F766E;
     --color-error-text: #DC2626;
     --color-warning-text: #B45309;
+
+    /* Note surfaces — light theme: soft tints with dark text, so the cards do
+       not float as dark blocks on a white page. */
+    --magy-note-text: #27272A;
+    --magy-note-muted: #6B7280;
+    --magy-note-border-strong: #00000026;
+    --magy-note-link: #4D7C0F;
+    --magy-note-code: #00000010;
+    --magy-note-accent: #4D7C0F;
+    --magy-note-hover: #0000000D;
+    --magy-note-chip: #0000000D;
+    --magy-note-field: #FFFFFFB3;
+    --magy-note-danger: #DC2626;
+    --magy-note-default: #FFFFFF;
+    --magy-note-default-border: #D4D4D8;
+    --magy-note-lime: #F2F8DE;
+    --magy-note-lime-border: #C3DC7A;
+    --magy-note-violet: #F5EDFB;
+    --magy-note-violet-border: #D3B0EC;
+    --magy-note-teal: #E3F6F2;
+    --magy-note-teal-border: #8FD6C8;
+    --magy-note-amber: #FDF3D7;
+    --magy-note-amber-border: #EACB77;
+    --magy-note-rose: #FCEBEB;
+    --magy-note-rose-border: #EFAFAF;
 
     /* Shadcn — light theme */
     --background: oklch(1 0 0);

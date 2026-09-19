@@ -3,13 +3,10 @@ import DOMPurify from 'dompurify';
 
 marked.setOptions({ gfm: true, breaks: true });
 
-/**
- * Only the tags/attributes that Markdown can legitimately produce are allowed.
- * Anything else (`<script>`, `<iframe>`, `<object>`, event handlers like
- * `onerror`, `javascript:` URLs, raw `<img>`/`<svg>`) is stripped by DOMPurify
- * before the HTML ever reaches `dangerouslySetInnerHTML`. Note content can
- * therefore never inject or execute code.
- */
+// #region Constants
+
+// Allow-list, not a block-list: only what Markdown can legitimately produce.
+// Do not widen it without reading docs/dev/notes-editing.md.
 DOMPurify.setConfig({
   ALLOWED_TAGS: [
     'h1',
@@ -43,10 +40,11 @@ DOMPurify.setConfig({
   ALLOWED_ATTR: ['href', 'title', 'checked', 'type', 'disabled', 'align'],
 });
 
-/**
- * Renders a Markdown string to sanitized HTML for preview.
- * GFM adds task lists, tables and strikethrough; DOMPurify strips any
- * dangerous markup so note content can never inject scripts.
- */
+// #endregion
+
+// #region Public API
+
 export const renderMarkdown = (source: string): string =>
   DOMPurify.sanitize(marked.parse(source, { async: false }) as string);
+
+// #endregion

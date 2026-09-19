@@ -34,7 +34,16 @@ export type { ModuleConfig, ModuleKey } from './modules';
  * Module 6: Notes — spec: module-6-notes.md
  * ==================================================================== */
 
-export type NoteColor = 'default' | 'lime' | 'violet' | 'teal' | 'warning';
+export type NoteColor = (typeof NoteColor)[keyof typeof NoteColor];
+
+export const NoteColor = {
+  Default: 'default',
+  Lime: 'lime',
+  Violet: 'violet',
+  Teal: 'teal',
+  Amber: 'warning',
+  Rose: 'rose',
+} as const;
 
 /** Keep-style note with Markdown and an optional project/task binding. */
 export interface Note {

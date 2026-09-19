@@ -1,91 +1,85 @@
-import React, { useState } from 'react';
-import type { Note } from '@/types';
-import { useNoteStore } from '../store/useNoteStore';
-import { useProjectStore } from '@/modules/projects/store/useProjectStore';
-import { useTaskStore } from '@/store/useTaskStore';
+import React, { useMemo } from 'react';
 import { useT } from '@/i18n/useI18nStore';
 import { renderMarkdown } from '../markdown';
 import { Button } from '@/components/ui/button';
-import { PinIcon, PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
-import { NoteModal } from './NoteModal';
-import { NOTE_COLOR_CLASSES } from '../noteColors';
-import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
-import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
-import { ShareEntityType } from '@/types';
+import { PinIcon, PinOffIcon, PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { NoteBadges } from './NoteBadges';
+import { hasTextSelection } from '../utils';
+import {
+  DEFAULT_NOTE_COLOR,
+  MARKDOWN_PREVIEW_CLASS,
+  NOTE_COLOR_CLASSES,
+  NOTE_SURFACE_MUTED_CLASS,
+  NOTE_SURFACE_TEXT_CLASS,
+} from '../types';
+import type { NoteCardProps } from '../types';
 
-interface NoteCardProps {
-  note: Note;
-}
+// #region Component
 
-export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
-  const { updateNote, deleteNote } = useNoteStore();
-  const project = useProjectStore((state) =>
-    state.projects.find((p) => p.id === note.projectId && !p.isArchived)
-  );
-  const task = useTaskStore((state) => state.tasks.find((t) => t.id === note.taskId));
+export const NoteCard: React.FC<NoteCardProps> = ({
+  note,
+  onOpen,
+  onDelete,
+  onShare,
+  onTogglePin,
+  communityEnabled,
+}) => {
   const t = useT();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [focusContent, setFocusContent] = useState(false);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const communityEnabled = useCommunityEnabled();
+  const html = useMemo(
+    () => (note.contentMd ? renderMarkdown(note.contentMd) : ''),
+    [note.contentMd]
+  );
 
-  const html = note.contentMd ? renderMarkdown(note.contentMd) : '';
-
-  const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirmingDelete) {
-      setConfirmingDelete(true);
-      setTimeout(() => setConfirmingDelete(false), 2500);
-      return;
-    }
-    deleteNote(note.id);
+  // A click that ends a selection must not open the note — see
+  // docs/dev/notes-editing.md.
+  const open = (focusContent: boolean) => {
+    if (hasTextSelection()) return;
+    onOpen(note, focusContent);
   };
 
   return (
     <article
-      className={`border rounded-lg p-4 shadow-md text-magy-text transition-colors cursor-pointer hover:border-magy-lime-primary/50 ${NOTE_COLOR_CLASSES[note.color ?? 'default']}`}
-      onClick={() => {
-        setFocusContent(false);
-        setModalOpen(true);
-      }}
-      aria-label={t('notes.view')}
+      className={cn(
+        'border rounded-lg p-4 shadow-md transition-shadow hover:shadow-lg',
+        NOTE_SURFACE_TEXT_CLASS,
+        NOTE_COLOR_CLASSES[note.color ?? DEFAULT_NOTE_COLOR],
+        note.pinned && 'ring-2 ring-magy-lime-primary'
+      )}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <h3
+          className={cn(
+            'font-heading text-base break-words min-w-0',
+            note.title?.trim() ? NOTE_SURFACE_TEXT_CLASS : NOTE_SURFACE_MUTED_CLASS
+          )}
+        >
+          {note.title?.trim() || t('notes.untitled')}
+        </h3>
+        <div className="flex items-center gap-1 shrink-0">
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              updateNote(note.id, { pinned: !note.pinned });
-            }}
+            onClick={() => onTogglePin(note)}
             aria-label={note.pinned ? t('notes.unpin') : t('notes.pin')}
             title={note.pinned ? t('notes.unpin') : t('notes.pin')}
-            className={
+            className={cn(
+              'hover:bg-magy-note-hover',
               note.pinned
-                ? 'shrink-0 text-magy-lime-primary! hover:text-magy-lime-secondary!'
-                : 'shrink-0 text-magy-muted hover:text-magy-lime-text'
-            }
+                ? 'text-magy-note-accent!'
+                : 'text-magy-note-muted hover:text-magy-note-text'
+            )}
           >
-            <PinIcon className="size-4" />
+            {note.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}
           </Button>
-          <h3 className="font-heading text-base text-magy-lime-text break-words">
-            {note.title}
-          </h3>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
           {communityEnabled && (
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShareOpen(true);
-              }}
+              onClick={() => onShare(note)}
               aria-label={t('notes.shareAria')}
               title={t('notes.shareAria')}
-              className="text-magy-muted hover:text-magy-violet-text"
+              className="text-magy-note-muted hover:text-magy-note-text hover:bg-magy-note-hover"
             >
               <Share2Icon className="size-4" />
             </Button>
@@ -93,27 +87,20 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              setFocusContent(true);
-              setModalOpen(true);
-            }}
+            onClick={() => onOpen(note, true)}
             aria-label={t('notes.editAria')}
-            className="text-magy-muted hover:text-magy-lime-text"
+            title={t('notes.editAria')}
+            className="text-magy-note-muted hover:text-magy-note-text hover:bg-magy-note-hover"
           >
             <PencilIcon className="size-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon-sm"
-            onClick={handleDelete}
+            onClick={() => onDelete(note)}
             aria-label={t('notes.delete')}
-            title={confirmingDelete ? t('notes.deleteConfirm') : t('notes.delete')}
-            className={
-              confirmingDelete
-                ? 'text-magy-error-text! hover:text-magy-error-text! font-bold'
-                : 'text-magy-muted hover:text-magy-error-text'
-            }
+            title={t('notes.delete')}
+            className="text-magy-note-muted hover:text-magy-note-danger hover:bg-magy-note-hover"
           >
             <Trash2Icon className="size-4" />
           </Button>
@@ -122,53 +109,26 @@ export const NoteCard: React.FC<NoteCardProps> = ({ note }) => {
 
       {html && (
         <div
-          className="mt-2 text-sm leading-relaxed line-clamp-6 [&_a]:text-magy-lime-text [&_code]:bg-magy-surface-2 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-magy-surface-2 [&_pre]:p-2 [&_pre]:rounded-md [&_pre]:overflow-x-auto [&_li]:mb-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_h1]:text-base [&_h1]:font-heading [&_h2]:text-sm [&_h2]:font-heading [&_h3]:text-sm [&_h3]:font-heading"
+          onDoubleClick={() => open(false)}
+          className={cn(
+            'mt-2 text-sm leading-relaxed line-clamp-6 select-text cursor-text',
+            MARKDOWN_PREVIEW_CLASS
+          )}
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}
 
-      {(project || task) && (
-        <div className="mt-3 flex flex-wrap gap-1">
-          {project && (
-            <span className="text-[11px] text-magy-muted bg-magy-surface-2 px-2 py-0.5 rounded-full">
-              {project.emoji} {project.name}
-            </span>
-          )}
-          {task && (
-            <span className="text-[11px] text-magy-muted bg-magy-surface-2 px-2 py-0.5 rounded-full truncate max-w-[160px]">
-              ☑ {task.title}
-            </span>
-          )}
-        </div>
-      )}
+      <NoteBadges projectId={note.projectId} taskId={note.taskId} pinned={note.pinned} />
 
-      {html && (
-        <div className="mt-2 text-[11px] text-magy-muted/80 hover:text-magy-lime-text">
-          {t('notes.viewFull')} →
-        </div>
-      )}
-
-      {/* Mounted on demand: a wall of notes should not carry a hidden editor
-          and share dialog per card. */}
-      {modalOpen && (
-        <NoteModal
-          note={note}
-          open
-          onOpenChange={setModalOpen}
-          focusContent={focusContent}
-        />
-      )}
-      {communityEnabled && shareOpen && (
-        <ShareEntityDialog
-          open
-          onOpenChange={setShareOpen}
-          entityType={ShareEntityType.Note}
-          entityId={note.id}
-          entityTitle={note.title || note.contentMd.slice(0, 60)}
-          entityEmoji={note.color === 'default' ? '📝' : '🎨'}
-          entityContent={note.contentMd}
-        />
-      )}
+      <button
+        type="button"
+        onClick={() => open(false)}
+        className="mt-2 text-[11px] text-magy-note-muted hover:text-magy-note-text cursor-pointer underline"
+      >
+        {t('notes.viewFull')} →
+      </button>
     </article>
   );
 };
+
+// #endregion

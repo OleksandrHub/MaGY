@@ -1,91 +1,169 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import type { Note } from '@/types';
 import { useNoteStore } from './store/useNoteStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Masonry } from '@/components/Masonry';
+import { GuidedTip } from '@/components/GuidedTip';
+import { Button } from '@/components/ui/button';
+import { PlusIcon, StickyNoteIcon } from 'lucide-react';
+import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
+import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
+import { ShareEntityType } from '@/types';
 import { NoteCard } from './components/NoteCard';
 import { NoteModal } from './components/NoteModal';
-import { Button } from '@/components/ui/button';
-import { PlusIcon, XIcon } from 'lucide-react';
+import { NoteFilters } from './components/NoteFilters';
+import { NoteSection } from './components/NoteSection';
+import { DeleteNoteDialog } from './components/DeleteNoteDialog';
+import { emptyFilter, filterNotes, groupByPinned, isFilterActive, noteExcerpt, sortNotes } from './utils';
+import { NoteSort, SHARE_EXCERPT_LENGTH } from './types';
+import type { NoteFilter } from './types';
+
+// #region Component
 
 export const NotesModule: React.FC = () => {
-  const { notes } = useNoteStore();
-  // Select the stable array reference, filter outside the selector (a new array
-  // per render would trigger an infinite re-render loop in Zustand).
-  const allProjects = useProjectStore((state) => state.projects);
-  const projects = allProjects.filter((p) => !p.isArchived);
-  const guidedMode = useSettingsStore((state) => state.guidedMode);
   const t = useT();
+  const notes = useNoteStore((state) => state.notes);
+  const deleteNote = useNoteStore((state) => state.deleteNote);
+  const togglePin = useNoteStore((state) => state.togglePin);
+  const allProjects = useProjectStore((state) => state.projects);
+  const projects = allProjects.filter((project) => !project.isArchived);
+  const guidedMode = useSettingsStore((state) => state.guidedMode);
+  const communityEnabled = useCommunityEnabled();
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [projectFilter, setProjectFilter] = useState<string>('all');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Note | undefined>(undefined);
+  const [focusContent, setFocusContent] = useState(false);
+  const [deleting, setDeleting] = useState<Note | undefined>(undefined);
+  const [sharing, setSharing] = useState<Note | undefined>(undefined);
+  const [filter, setFilter] = useState<NoteFilter>(emptyFilter);
+  const [sort, setSort] = useState<NoteSort>(NoteSort.Updated);
   const [tipDismissed, setTipDismissed] = useState(false);
 
-  const sortedNotes = [...notes].sort((a, b) => {
-    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
-    return b.updatedAt.localeCompare(a.updatedAt);
-  });
+  const groups = useMemo(
+    () => groupByPinned(sortNotes(filterNotes(notes, filter), sort)),
+    [notes, filter, sort]
+  );
 
-  const visibleNotes =
-    projectFilter === 'all' ? sortedNotes : sortedNotes.filter((n) => n.projectId === projectFilter);
+  const visibleCount = groups.pinned.length + groups.rest.length;
+
+  const openNote = (note: Note | undefined, withContent: boolean) => {
+    setEditing(note);
+    setFocusContent(withContent);
+    setModalOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (deleting) deleteNote(deleting.id);
+    setDeleting(undefined);
+  };
+
+  const renderCard = (note: Note) => (
+    <NoteCard
+      key={note.id}
+      note={note}
+      onOpen={openNote}
+      onDelete={setDeleting}
+      onShare={setSharing}
+      onTogglePin={(target) => togglePin(target.id)}
+      communityEnabled={communityEnabled}
+    />
+  );
 
   return (
-    <div>
-      <h2 className="text-2xl font-heading text-magy-lime-text mb-6">{t('notes.title')}</h2>
-
-      {guidedMode && !tipDismissed && (
-        <div className="mb-4 p-3 bg-magy-surface-2 border border-magy-border rounded-lg text-xs text-magy-muted flex items-center justify-between gap-2">
-          <span>💡 {t('notes.tip')}</span>
-          <button
-            type="button"
-            onClick={() => setTipDismissed(true)}
-            aria-label={t('tasks.tip.dismiss')}
-            className="shrink-0 cursor-pointer text-magy-muted hover:text-magy-text"
-          >
-            <XIcon size={14} />
-          </button>
-        </div>
-      )}
-
-      {/* Toolbar: create button + project filter, above the grid */}
-      <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+    <div className="font-body">
+      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+        <h2 className="text-2xl font-heading text-magy-lime-text">{t('notes.title')}</h2>
         <Button
-          onClick={() => setCreateOpen(true)}
+          onClick={() => openNote(undefined, true)}
           className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold"
         >
-          <PlusIcon className="size-4" /> {t('notes.new')}
+          <PlusIcon className="size-4" />
+          {t('notes.new')}
         </Button>
-
-        {projects.length > 0 && (
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-magy-muted">{t('tasks.filter.project')}</label>
-            <select
-              value={projectFilter}
-              onChange={(e) => setProjectFilter(e.target.value)}
-              className="bg-magy-surface border border-magy-border rounded-md p-1.5 text-sm text-magy-text"
-            >
-              <option value="all">{t('tasks.filter.projectAll')}</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.emoji} {project.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
       </div>
 
-      <Masonry>
-        {visibleNotes.map((note) => (
-          <NoteCard key={note.id} note={note} />
-        ))}
-      </Masonry>
+      {guidedMode && !tipDismissed && (
+        <GuidedTip messageKey="notes.tip" onDismiss={() => setTipDismissed(true)} />
+      )}
 
-      {visibleNotes.length === 0 && <p className="text-magy-muted mt-4">{t('notes.empty')}</p>}
+      {notes.length > 0 && (
+        <NoteFilters
+          filter={filter}
+          sort={sort}
+          projects={projects}
+          onFilterChange={setFilter}
+          onSortChange={setSort}
+          resultCount={visibleCount}
+          totalCount={notes.length}
+        />
+      )}
 
-      {/* Create mode: opens the editor modal directly */}
-      <NoteModal open={createOpen} onOpenChange={setCreateOpen} focusContent />
+      {notes.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+          <StickyNoteIcon className="size-10 text-magy-violet-primary" />
+          <p className="text-magy-muted">{t('notes.empty')}</p>
+        </div>
+      ) : visibleCount === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+          <p className="text-magy-muted">{t('notes.emptySearch')}</p>
+          {isFilterActive(filter) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setFilter(emptyFilter())}
+              className="border-magy-border text-magy-muted hover:text-magy-text"
+            >
+              {t('notes.clearFilters')}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <>
+          {groups.pinned.length > 0 && (
+            <NoteSection titleKey="notes.section.pinned" count={groups.pinned.length}>
+              <Masonry>{groups.pinned.map(renderCard)}</Masonry>
+            </NoteSection>
+          )}
+          {groups.rest.length > 0 && (
+            <NoteSection
+              titleKey={groups.pinned.length > 0 ? 'notes.section.others' : 'notes.section.all'}
+              count={groups.rest.length}
+            >
+              <Masonry>{groups.rest.map(renderCard)}</Masonry>
+            </NoteSection>
+          )}
+        </>
+      )}
+
+      <NoteModal
+        key={modalOpen ? (editing?.id ?? 'new') : 'closed'}
+        note={editing}
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        focusContent={focusContent}
+      />
+
+      <DeleteNoteDialog
+        note={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleting(undefined)}
+      />
+
+      {communityEnabled && sharing && (
+        <ShareEntityDialog
+          open
+          onOpenChange={(open) => !open && setSharing(undefined)}
+          entityType={ShareEntityType.Note}
+          entityId={sharing.id}
+          entityTitle={noteExcerpt(sharing, SHARE_EXCERPT_LENGTH)}
+          entityEmoji="📝"
+          entityContent={sharing.contentMd}
+        />
+      )}
     </div>
   );
 };
+
+// #endregion
