@@ -15,8 +15,19 @@ occurrence, on skipping one, and on **every application start** (`normalizeSerie
 now removed). The user asked for the opposite: press a button once a week and
 get dates only through the end of that week.
 
-All three automatic paths were removed. `extendHabits` is the only thing that
+Creating a habit was a fourth automatic path, and the one that survived
+longest: `addTask` called `generateOccurrences` and materialized seven dates
+the moment the habit was saved, so a new habit appeared as eight rows. So did
+`duplicateTask`. Both now write a single row — the base date — and nothing
+else. A habit that was never extended is exactly one task.
+
+All four automatic paths are gone. `extendHabits` is the only thing that
 creates habit dates.
+
+Consequently there is no "how many habit tasks ahead" setting: the old
+`habitAheadCount` controlled nothing after the automatic paths were removed,
+and its settings field promised behaviour the app no longer had. It was
+deleted along with `SETTINGS_LIMITS.habitAheadMin/Max`.
 
 Code: `extendHabits` and `extendSeriesToWeekEnd` in `src/store/useTaskStore.ts`;
 the button is `TaskListActions`.

@@ -20,7 +20,7 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { projectProgress } from '@/lib/progress';
+import { projectProgress, taskGroupCounts } from '@/lib/progress';
 
 export const ProjectsModule: React.FC = () => {
   const t = useT();
@@ -63,6 +63,7 @@ export const ProjectsModule: React.FC = () => {
   const renderCard = (project: Project) => {
     const projectTasks = projectTasksOf(tasks, project.id);
     const progress = projectProgress(projectTasks);
+    const counts = taskGroupCounts(projectTasks);
     const isOverdue = project.deadline ? project.deadline < todayDateString() : false;
     const hex = PROJECT_COLOR_HEX[project.color];
     const isShared = sharedProjects.some((p) => p.id === project.id);
@@ -187,9 +188,17 @@ export const ProjectsModule: React.FC = () => {
             />
           </div>
 
-          <div className="mt-3 text-[11px] text-magy-muted flex items-center gap-1">
-            <EyeIcon className="size-3" />
-            {t('projects.viewTasks')}
+          <div className="mt-3 text-[11px] text-magy-muted flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1">
+              <EyeIcon className="size-3" />
+              {t('projects.viewTasks')}
+            </span>
+            <span>
+              {t('projects.progressCounts', {
+                done: counts.done,
+                total: counts.done + counts.active,
+              })}
+            </span>
           </div>
         </CardContent>
       </Card>

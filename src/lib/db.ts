@@ -200,18 +200,36 @@ export const loadAllData = async (): Promise<{
   return { tasks, projects, notes, goals, wallets, transactions, taxEntries };
 };
 
+// Entity tables a selective reset can clear one by one (`kv` is app-internal
+// and goes with a full wipe only).
+export type LocalTableName =
+  | 'tasks'
+  | 'projects'
+  | 'notes'
+  | 'goals'
+  | 'wallets'
+  | 'transactions'
+  | 'taxEntries';
+
+export const LOCAL_TABLE_NAMES: LocalTableName[] = [
+  'tasks',
+  'projects',
+  'notes',
+  'goals',
+  'wallets',
+  'transactions',
+  'taxEntries',
+];
+
+// Wipes the named entity tables — the selective reset clears only what the
+// user ticked, see docs/dev/selective-reset.md.
+export const clearTables = async (names: LocalTableName[]): Promise<void> => {
+  await Promise.all(names.map((name) => db[name].clear()));
+};
+
 // Wipes all local data (IndexedDB tables). Config in localStorage is untouched.
 export const clearDatabase = async (): Promise<void> => {
-  await Promise.all([
-    db.tasks.clear(),
-    db.projects.clear(),
-    db.kv.clear(),
-    db.notes.clear(),
-    db.goals.clear(),
-    db.wallets.clear(),
-    db.transactions.clear(),
-    db.taxEntries.clear(),
-  ]);
+  await Promise.all([db.kv.clear(), clearTables(LOCAL_TABLE_NAMES)]);
 };
 
 // List of localStorage keys that belong to MaGY app config (for backup).

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { db, clearDatabase, APP_CONFIG_KEYS } from '@/lib/db';
+import { db, clearTables, APP_CONFIG_KEYS } from '@/lib/db';
 import { downloadJson, datedFilename } from '@/utils/download';
 import { t } from '@/utils/i18n';
 import type { Task } from '@/modules/tasks/types';
@@ -11,6 +11,9 @@ import {
   BACKUP_VERSION,
   LEGACY_DEFAULT_USER_NAME,
   LEGACY_STORAGE_KEYS,
+  LOCAL_RESET_SCOPES,
+  RESET_SCOPE_OPTIONS,
+  RESET_SCOPE_TABLES,
   RESETTABLE_STORAGE_KEYS,
   ResetScope,
   SETTINGS_DEFAULTS,
@@ -71,7 +74,6 @@ export const useSettingsStore = create<SettingsState>()(
       postponeThreshold: SETTINGS_DEFAULTS.postponeThreshold,
       autoArchiveCompleted: false,
       keepHistory: true,
-      habitAheadCount: SETTINGS_DEFAULTS.habitAheadCount,
       compactHistoryDays: SETTINGS_DEFAULTS.compactHistoryDays,
       guidedMode: true,
       userLevel: UserLevel.Beginner,
@@ -84,14 +86,6 @@ export const useSettingsStore = create<SettingsState>()(
       toggleAutoArchive: () =>
         set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
       setKeepHistory: (enabled) => set({ keepHistory: enabled }),
-      setHabitAheadCount: (habitAheadCount) =>
-        set({
-          habitAheadCount: clamp(
-            habitAheadCount,
-            SETTINGS_LIMITS.habitAheadMin,
-            SETTINGS_LIMITS.habitAheadMax
-          ),
-        }),
       setCompactHistoryDays: (compactHistoryDays) =>
         set({
           compactHistoryDays: clamp(
@@ -138,18 +132,21 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
 
+      // Clears only the ticked groups. The device stays signed in and paired:
+      // no scope touches the account or sync keys, see docs/dev/selective-reset.md.
       resetSelected: async (selection) => {
-        const scopeNames = [
-          selection[ResetScope.LocalData] ? t('settings.reset.scopeLocal') : '',
-          selection[ResetScope.Settings] ? t('settings.reset.scopeSettings') : '',
-          selection[ResetScope.Cloud] ? t('settings.reset.scopeCloud') : '',
-        ].filter(Boolean);
-        if (scopeNames.length === 0) {
+        const chosen = RESET_SCOPE_OPTIONS.filter((option) => selection[option.value]);
+        if (chosen.length === 0) {
           toast.error(t('settings.reset.pickOne'));
           return;
         }
+        const scopeNames = chosen.map((option) => t(option.labelKey));
         if (!confirm(t('settings.reset.confirm', { scopes: scopeNames.join(', ') }))) return;
-        if (selection[ResetScope.LocalData]) await clearDatabase();
+
+        const tables = LOCAL_RESET_SCOPES.filter((scope) => selection[scope]).flatMap(
+          (scope) => RESET_SCOPE_TABLES[scope] ?? []
+        );
+        if (tables.length > 0) await clearTables(tables);
         if (selection[ResetScope.Settings]) {
           RESETTABLE_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
         }
@@ -158,7 +155,9 @@ export const useSettingsStore = create<SettingsState>()(
           await useSyncStore.getState().clearOwnSnapshots();
         }
         toast.success(t('settings.reset.done'));
-        if (selection[ResetScope.LocalData] || selection[ResetScope.Settings]) {
+        if (tables.length > 0 || selection[ResetScope.Settings]) {
+          // The in-memory stores still hold the cleared rows — reload rebuilds
+          // them from the database, which is now the trimmed truth.
           window.location.reload();
         } else {
           // Cloud-only reset: drop the stale team cache without reloading.

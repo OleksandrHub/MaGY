@@ -9,8 +9,6 @@ import { CARD_CLASS, INPUT_CLASS, SETTINGS_LIMITS } from '../types';
 
 export const HabitsCard: React.FC = () => {
   const t = useT();
-  const habitAheadCount = useSettingsStore((state) => state.habitAheadCount);
-  const setHabitAheadCount = useSettingsStore((state) => state.setHabitAheadCount);
   const compactHistoryDays = useSettingsStore((state) => state.compactHistoryDays);
   const setCompactHistoryDays = useSettingsStore((state) => state.setCompactHistoryDays);
 
@@ -23,25 +21,6 @@ export const HabitsCard: React.FC = () => {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-xs text-magy-muted">{t('settings.habits.description')}</p>
-
-        <div>
-          <label className="text-xs text-magy-muted mb-1 block">
-            {t('settings.habits.aheadLabel')}
-          </label>
-          <DraftNumberInput
-            value={habitAheadCount}
-            min={SETTINGS_LIMITS.habitAheadMin}
-            max={SETTINGS_LIMITS.habitAheadMax}
-            onChange={(value) => {
-              setHabitAheadCount(value);
-              useTaskStore.getState().rebalanceSeries();
-            }}
-            className={`${INPUT_CLASS} w-24`}
-          />
-          <p className="text-[11px] text-magy-muted mt-1">{t('settings.habits.aheadHint')}</p>
-        </div>
-
-        <div className="h-px bg-magy-border" />
 
         <div>
           <label className="text-xs text-magy-muted mb-1 block">

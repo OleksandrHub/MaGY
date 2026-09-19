@@ -329,24 +329,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         order: index + 1,
       })),
     };
-    // A habit with a formula becomes a series: the base task plus the next
-    // occurrences materialized ahead (one task per date, own subtasks). The
-    // calendar then shows the whole recurrence at a glance.
-    if (type === 'HABIT' && habitRule) {
-      const seriesId = crypto.randomUUID();
-      const base: Task = { ...newTask, seriesId };
-      const from = dueDate ? parseDateString(dueDate) : new Date();
-      const occurrences = generateOccurrences(base, from, base.completionCount ?? 0);
-      const tasks = [base, ...occurrences, ...get().tasks];
-      set({ tasks });
-      void db.tasks.bulkPut(tasks);
-      toast.success(useI18nStore.getState().t('toast.taskCreated'));
-      return;
-    }
+    // A habit with a formula becomes a series — but only the base date exists
+    // now. Future dates are created solely by «Extend habits», never here:
+    // see docs/dev/habit-manual-extension.md.
+    const created: Task =
+      type === 'HABIT' && habitRule ? { ...newTask, seriesId: crypto.randomUUID() } : newTask;
 
-    const tasks = [newTask, ...get().tasks];
-    set({ tasks });
-    void db.tasks.bulkPut(tasks);
+    set({ tasks: [created, ...get().tasks] });
+    void db.tasks.put(created);
     toast.success(useI18nStore.getState().t('toast.taskCreated'));
   },
 
@@ -599,21 +589,23 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       subtasks: source.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
     };
 
-    if (base.type === 'HABIT' && base.habitRule) {
-      // A duplicated habit becomes its own series, starting today (or from its date when future).
-      const seriesId = crypto.randomUUID();
-      const from =
-        base.dueDate && base.dueDate >= todayDateString() ? parseDateString(base.dueDate) : new Date();
-      const withSeries: Task = { ...base, seriesId, dueDate: toDateString(from) };
-      const occurrences = generateOccurrences(withSeries, from, 0);
-      const tasks = [withSeries, ...occurrences, ...get().tasks];
-      set({ tasks });
-      void db.tasks.bulkPut(tasks);
-    } else {
-      const tasks = [base, ...get().tasks];
-      set({ tasks });
-      void db.tasks.bulkPut(tasks);
-    }
+    // A duplicated habit becomes its own series, starting today (or from its
+    // date when future). Only that first date is created — further dates come
+    // from «Extend habits», see docs/dev/habit-manual-extension.md.
+    const created: Task =
+      base.type === 'HABIT' && base.habitRule
+        ? {
+            ...base,
+            seriesId: crypto.randomUUID(),
+            dueDate:
+              base.dueDate && base.dueDate >= todayDateString()
+                ? base.dueDate
+                : toDateString(new Date()),
+          }
+        : base;
+
+    set({ tasks: [created, ...get().tasks] });
+    void db.tasks.put(created);
     toast.success(useI18nStore.getState().t('toast.taskDuplicated'));
   },
 

@@ -1,7 +1,7 @@
 import { Language } from '@/i18n/types';
 import type { ModuleKey } from '@/types/modules';
 import type { SyncCounts } from '@/store/useSyncStore';
-import { AUTH_STORAGE_KEYS } from '@/store/types/auth';
+import type { LocalTableName } from '@/lib/db';
 
 // #region Types
 
@@ -50,6 +50,12 @@ export interface ModuleOption {
   labelKey: string;
 }
 
+export interface ResetScopeOption {
+  value: ResetScope;
+  labelKey: string;
+  hintKey: string;
+}
+
 export interface CountLabel {
   key: keyof SyncCounts;
   labelKey: string;
@@ -62,7 +68,6 @@ export interface SettingsState {
   postponeThreshold: number;
   autoArchiveCompleted: boolean;
   keepHistory: boolean;
-  habitAheadCount: number;
   compactHistoryDays: number;
   guidedMode: boolean;
   userLevel: UserLevel;
@@ -73,7 +78,6 @@ export interface SettingsState {
   setPostponeThreshold: (threshold: number) => void;
   toggleAutoArchive: () => void;
   setKeepHistory: (enabled: boolean) => void;
-  setHabitAheadCount: (count: number) => void;
   setCompactHistoryDays: (days: number) => void;
   setGuidedMode: (enabled: boolean) => void;
   setUserLevel: (level: UserLevel) => void;
@@ -144,13 +148,47 @@ export const SETTINGS_STORAGE_NAME = 'magy-settings-storage';
 export const SETTINGS_STORAGE_VERSION = 2;
 
 export const ResetScope = {
-  LocalData: 'local',
+  Tasks: 'tasks',
+  Projects: 'projects',
+  Notes: 'notes',
+  Goals: 'goals',
+  Budget: 'budget',
   Settings: 'settings',
   Cloud: 'cloud',
 } as const;
 
-// Every localStorage key the app owns: module stores, auth session, legacy.
-// Used by the selective reset (settings scope) instead of localStorage.clear().
+// The scopes that wipe local entity tables, in the order the dialog lists them.
+export const LOCAL_RESET_SCOPES: ResetScope[] = [
+  ResetScope.Tasks,
+  ResetScope.Projects,
+  ResetScope.Notes,
+  ResetScope.Goals,
+  ResetScope.Budget,
+];
+
+// Every scope in dialog order, with the strings that name and explain it.
+export const RESET_SCOPE_OPTIONS: ResetScopeOption[] = [
+  { value: ResetScope.Tasks, labelKey: 'settings.reset.scopeTasks', hintKey: 'settings.reset.scopeTasksHint' },
+  { value: ResetScope.Projects, labelKey: 'settings.reset.scopeProjects', hintKey: 'settings.reset.scopeProjectsHint' },
+  { value: ResetScope.Notes, labelKey: 'settings.reset.scopeNotes', hintKey: 'settings.reset.scopeNotesHint' },
+  { value: ResetScope.Goals, labelKey: 'settings.reset.scopeGoals', hintKey: 'settings.reset.scopeGoalsHint' },
+  { value: ResetScope.Budget, labelKey: 'settings.reset.scopeBudget', hintKey: 'settings.reset.scopeBudgetHint' },
+  { value: ResetScope.Settings, labelKey: 'settings.reset.scopeSettings', hintKey: 'settings.reset.scopeSettingsHint' },
+  { value: ResetScope.Cloud, labelKey: 'settings.reset.scopeCloud', hintKey: 'settings.reset.scopeCloudHint' },
+];
+
+// Dexie tables each local scope clears (budget covers the whole money module).
+export const RESET_SCOPE_TABLES: Partial<Record<ResetScope, LocalTableName[]>> = {
+  [ResetScope.Tasks]: ['tasks'],
+  [ResetScope.Projects]: ['projects'],
+  [ResetScope.Notes]: ['notes'],
+  [ResetScope.Goals]: ['goals'],
+  [ResetScope.Budget]: ['wallets', 'transactions', 'taxEntries'],
+};
+
+// App-config localStorage keys the «settings» scope clears. Account and sync
+// keys are deliberately absent — resetting data must not sign the device out
+// or break cross-device sync, see docs/dev/selective-reset.md.
 export const RESETTABLE_STORAGE_KEYS: string[] = [
   SETTINGS_STORAGE_NAME,
   'magy-modules-storage',
@@ -160,21 +198,16 @@ export const RESETTABLE_STORAGE_KEYS: string[] = [
   'magy-tax-storage',
   LEGACY_STORAGE_KEYS.Tasks,
   LEGACY_STORAGE_KEYS.Projects,
-  AUTH_STORAGE_KEYS.KnownAccounts,
-  AUTH_STORAGE_KEYS.LastSession,
 ];
 
 export const LEGACY_DEFAULT_USER_NAME = 'User';
 
 export const SETTINGS_DEFAULTS = {
   postponeThreshold: 2,
-  habitAheadCount: 7,
   compactHistoryDays: 30,
 } as const;
 
 export const SETTINGS_LIMITS = {
-  habitAheadMin: 1,
-  habitAheadMax: 30,
   compactHistoryMin: 0,
   compactHistoryMax: 365,
   postponeMin: 1,
