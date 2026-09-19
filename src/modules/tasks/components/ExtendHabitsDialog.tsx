@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useT } from '@/i18n/useI18nStore';
 import { defaultHabitHorizon, formatDateString, toDateString, todayDateString } from '../dateUtils';
 import type { ExtendHabitsDialogProps } from '../types';
@@ -22,6 +22,9 @@ export const ExtendHabitsDialog: React.FC<ExtendHabitsDialogProps> = ({
 }) => {
   const t = useT();
   const [endDate, setEndDate] = useState<Date>(() => defaultHabitHorizon());
+  // Stable across renders: a fresh Date here would hand DayPicker a new
+  // `disabled` matcher every time and make it re-evaluate every cell.
+  const notBefore = useMemo(() => ({ before: new Date() }), []);
 
   const chosen = toDateString(endDate);
   // Extending into the past can only ever produce nothing.
@@ -43,7 +46,7 @@ export const ExtendHabitsDialog: React.FC<ExtendHabitsDialogProps> = ({
           mode="single"
           selected={endDate}
           defaultMonth={endDate}
-          disabled={{ before: new Date() }}
+          disabled={notBefore}
           onSelect={(date) => date && setEndDate(date)}
           className="bg-magy-surface-2 rounded-md border border-magy-border"
         />

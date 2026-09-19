@@ -21,6 +21,7 @@ import { useTeamStore } from '@/modules/team/store/useTeamStore';
 import { RoleBadge } from '@/modules/team/components/ProjectMembers';
 import { useT } from '@/i18n/useI18nStore';
 import { projectProgress } from '@/lib/progress';
+import { truncateText } from '@/utils/format';
 import {
   addDays,
   currentLocale,
@@ -98,7 +99,9 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
             >
               <div className="flex items-center gap-2">
                 <span>{project.emoji}</span>
-                <span className="text-sm font-bold text-magy-text truncate flex-1">{project.name}</span>
+                <span className="text-sm font-bold text-magy-text truncate flex-1" title={project.name}>
+                  {truncateText(project.name)}
+                </span>
                 <span className="text-[11px] text-magy-muted shrink-0">
                   {t('dashboard.projects.remaining', { n: remaining })}
                 </span>
@@ -249,7 +252,9 @@ export const InboxWidget: React.FC<InboxWidgetProps> = ({ tasks, onNavigateTasks
       ) : (
         unscheduled.map((task) => (
           <div key={task.id} className="flex items-center gap-2 rounded-md px-1 -mx-1 py-1">
-            <span className="flex-1 text-sm text-magy-text truncate min-w-0">{task.title}</span>
+            <span className="flex-1 text-sm text-magy-text truncate min-w-0" title={task.title}>
+            {truncateText(task.title)}
+          </span>
             <Button
               variant="ghost"
               size="icon-xs"
@@ -321,7 +326,7 @@ export const NotesWidget: React.FC<NotesWidgetProps> = ({ notes, onNavigateNotes
           <span className="flex-1 min-w-0">
             <span className="block text-sm text-magy-text truncate">
               {note.pinned && '📌 '}
-              {note.title || t('notes.untitled')}
+              {truncateText(note.title || t('notes.untitled'))}
             </span>
             <span className="block text-[11px] text-magy-muted truncate">
               {note.contentMd.replace(/[#*`>[\]]/g, '').slice(0, 60)}
@@ -590,7 +595,9 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({ goals, tasks, onNaviga
             className="flex flex-col items-stretch gap-1.5 rounded-lg border border-magy-border bg-magy-surface-2/50 p-3 text-left h-auto font-normal hover:bg-magy-surface-hover"
           >
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-magy-text truncate flex-1">{goal.title}</span>
+              <span className="text-sm font-bold text-magy-text truncate flex-1" title={goal.title}>
+                {truncateText(goal.title)}
+              </span>
               <span className="text-xs font-bold text-magy-lime-text tabular-nums shrink-0">
                 {percent}%
               </span>
@@ -650,7 +657,9 @@ export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
             aria-label={task.title}
             className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
           />
-          <span className="flex-1 text-sm text-magy-text truncate min-w-0">{task.title}</span>
+          <span className="flex-1 text-sm text-magy-text truncate min-w-0" title={task.title}>
+            {truncateText(task.title)}
+          </span>
           {(task.streak ?? 0) > 0 && (
             <span className="text-[11px] font-bold text-magy-warning-text tabular-nums shrink-0">
               🔥 {task.streak}

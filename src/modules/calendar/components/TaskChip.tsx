@@ -3,6 +3,7 @@ import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
+import { truncateText } from '@/utils/format';
 import { PencilIcon } from 'lucide-react';
 
 // Color of a task block: the bound project's palette color, or the violet
@@ -36,7 +37,7 @@ export const TaskChip: React.FC<{
     >
       {task.isCompleted && <span>✓</span>}
       {task.skipped && !task.isCompleted && <span title={t('calendar.taskView.status.skipped')}>⏭</span>}
-      <span className={`truncate ${task.isCompleted || task.skipped ? 'line-through' : ''}`}>{task.title}</span>
+      <span className={`truncate ${task.isCompleted || task.skipped ? 'line-through' : ''}`}>{truncateText(task.title)}</span>
       {block && task.scheduledTime && (
         <span className="text-[10px] opacity-70">
           {task.scheduledTime}

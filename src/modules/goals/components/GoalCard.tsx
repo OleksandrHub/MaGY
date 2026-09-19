@@ -3,6 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { truncateText } from '@/utils/format';
 import { GoalBadges } from './GoalBadges';
 import { GoalProgressBar } from './GoalProgressBar';
 import { MilestoneList } from './MilestoneList';
@@ -38,7 +39,9 @@ export const GoalCard: React.FC<GoalCardProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-2xl shrink-0">{meta?.emoji ?? DEFAULT_GOAL_EMOJI}</span>
             <div className="min-w-0">
-              <h3 className="font-heading text-base text-magy-text break-words">{goal.title}</h3>
+              <h3 className="font-heading text-base text-magy-text break-words" title={goal.title}>
+                {truncateText(goal.title)}
+              </h3>
               {goal.why && (
                 <p className="text-[11px] text-magy-muted break-words">{goal.why}</p>
               )}

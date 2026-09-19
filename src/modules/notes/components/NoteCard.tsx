@@ -4,6 +4,7 @@ import { renderMarkdown } from '../markdown';
 import { Button } from '@/components/ui/button';
 import { PinIcon, PinOffIcon, PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { truncateText } from '@/utils/format';
 import { NoteBadges } from './NoteBadges';
 import { hasTextSelection } from '../utils';
 import {
@@ -54,7 +55,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             note.title?.trim() ? NOTE_SURFACE_TEXT_CLASS : NOTE_SURFACE_MUTED_CLASS
           )}
         >
-          {note.title?.trim() || t('notes.untitled')}
+          {truncateText(note.title?.trim() || t('notes.untitled'))}
         </h3>
         <div className="flex items-center gap-1 shrink-0">
           <Button

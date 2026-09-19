@@ -4,6 +4,12 @@ export const BYTE_UNITS = ['B', 'KB', 'MB', 'GB'] as const;
 
 const BYTE_STEP = 1024;
 
+// Longest entity name (task, project, goal, note) shown in full. Past this the
+// name is cut and «…» appended — see docs/dev/long-name-truncation.md.
+export const NAME_LIMIT = 20;
+
+const ELLIPSIS = '…';
+
 // #endregion
 
 // #region Public API
@@ -20,5 +26,15 @@ export const formatBytes = (bytes: number): string => {
 };
 
 export const formatPercent = (ratio: number): string => `${Math.round(ratio * 100)}%`;
+
+// Cuts `value` to `limit` characters, appending «…» when anything was removed.
+// Trailing whitespace is dropped first, so a cut landing on a space does not
+// read as «Word …». Returns the input untouched when it already fits.
+export const truncateText = (value: string, limit: number = NAME_LIMIT): string => {
+  if (limit <= 0) return ELLIPSIS;
+  if (value.length <= limit) return value;
+  return `${value.slice(0, limit).trimEnd()}${ELLIPSIS}`;
+};
+
 
 // #endregion

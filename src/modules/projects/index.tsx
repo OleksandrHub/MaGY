@@ -21,6 +21,7 @@ import { getTaskProjectIds } from '@/modules/tasks/types';
 import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { projectProgress, taskGroupCounts } from '@/lib/progress';
+import { truncateText } from '@/utils/format';
 
 export const ProjectsModule: React.FC = () => {
   const t = useT();
@@ -84,7 +85,9 @@ export const ProjectsModule: React.FC = () => {
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-2xl shrink-0">{project.emoji}</span>
               <div className="min-w-0">
-                <h3 className="font-heading text-base text-magy-text break-words">{project.name}</h3>
+                <h3 className="font-heading text-base text-magy-text break-words" title={project.name}>
+              {truncateText(project.name)}
+            </h3>
                 <p className="text-[11px] text-magy-muted">
                   {t('projects.tasksCount', { n: projectTasks.length })}
                 </p>

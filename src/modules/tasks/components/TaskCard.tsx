@@ -10,6 +10,7 @@ import { useProjectStore, PROJECT_COLOR_HEX } from '@/modules/projects/store/use
 import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { ANONYMOUS_AVATAR_EMOJI } from '@/utils/ui';
+import { truncateText } from '@/utils/format';
 import { useT } from '@/i18n/useI18nStore';
 import { addDays, toDateString, todayDateString, formatShortDateString } from '../dateUtils';
 import { habitRuleLabel } from '../habitRule';
@@ -103,7 +104,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
       style={project ? { borderLeft: `4px solid ${PROJECT_COLOR_HEX[project.color]}` } : undefined}
     >
       <CardHeader className="pb-2">
-        <div className="flex items-center gap-3 min-w-0">
+        {/* On a phone the action icons drop to their own row: six of them
+            beside the title left almost no width for it. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
           {task.type === 'ONE_TIME' ? (
             oneTimeStatus === 'TODO' ? (
               <Button
@@ -142,12 +145,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             />
           )}
           <CardTitle
-            className={`text-lg font-body break-words flex-1 ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
+            className={`text-lg font-body break-words flex-1 min-w-0 ${task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
               }`}
+            title={task.title}
           >
-            {task.title}
+            {truncateText(task.title)}
           </CardTitle>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1 shrink-0 max-sm:w-full max-sm:justify-end">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -233,8 +237,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               key={tp.id}
               className="bg-magy-surface-2 text-magy-muted border max-w-[160px] truncate"
               style={{ borderColor: PROJECT_COLOR_HEX[tp.color] }}
+              title={tp.name}
             >
-              {tp.emoji} {tp.name}
+              {tp.emoji} {truncateText(tp.name)}
             </Badge>
           ))}
           {taskProjects.length > 2 && (
@@ -273,7 +278,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
               className="bg-magy-surface-2 text-magy-text border border-magy-violet-primary/40 max-w-[160px] truncate"
               title={t('task.assigneeTitle', { name: task.assigneeName })}
             >
-              {assigneeEmoji ?? ANONYMOUS_AVATAR_EMOJI} {task.assigneeName}
+              {assigneeEmoji ?? ANONYMOUS_AVATAR_EMOJI}{' '}
+              {truncateText(task.assigneeName)}
             </Badge>
           )}
           <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">

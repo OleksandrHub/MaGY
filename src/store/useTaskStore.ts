@@ -20,26 +20,31 @@ import { db } from '../lib/db';
 // See docs/dev/habit-manual-extension.md.
 const MAX_EXTEND_OCCURRENCES = 180;
 
-// Generates up to `maxCount` future occurrences of a habit series.
+// Generates the habit's occurrences from `fromDate` through `untilDate`
+// (YYYY-MM-DD), stopping at `MAX_EXTEND_OCCURRENCES` as a guard.
 //
 // Every date becomes an independent task (own id + own subtasks) sharing the
 // base `seriesId` — so the calendar shows the whole recurrence ahead and each
 // date can carry different subtasks. The first date is after `fromDate`.
-// Callers cap the result by the end date the user picked.
+//
+// The loop stops at `untilDate` rather than building the ceiling and letting
+// the caller filter: each occurrence allocates a uuid per task plus one per
+// subtask, and discarding that work froze the phone —
+// see docs/dev/habit-manual-extension.md.
 const generateOccurrences = (
   base: Task,
   fromDate: Date,
   startCompletionCount: number,
-  maxCount: number = MAX_EXTEND_OCCURRENCES
+  untilDate: string
 ): Task[] => {
   if (!base.habitRule) return [];
-  const limit = maxCount;
   const occurrences: Task[] = [];
   let cursor = fromDate;
   let completionCount = startCompletionCount;
-  for (let i = 0; i < limit; i += 1) {
+  for (let i = 0; i < MAX_EXTEND_OCCURRENCES; i += 1) {
     const next = computeNextDueDate(base.habitRule, cursor, completionCount);
     if (!next) break;
+    if (toDateString(next) > untilDate) break;
     completionCount += 1;
     cursor = next;
     occurrences.push({
@@ -86,8 +91,8 @@ const extendSeriesTo = (seriesId: string, endDate: string, allTasks: Task[]): Ta
   const resumeFrom =
     latest?.dueDate && latest.dueDate > yesterday ? latest.dueDate : yesterday;
   const startCount = latest?.completionCount ?? base.completionCount ?? 0;
-  return generateOccurrences(base, parseDateString(resumeFrom), startCount).filter(
-    (t) => t.dueDate !== undefined && t.dueDate <= endDate && !existingDates.has(t.dueDate)
+  return generateOccurrences(base, parseDateString(resumeFrom), startCount, endDate).filter(
+    (t) => t.dueDate !== undefined && !existingDates.has(t.dueDate)
   );
 };
 

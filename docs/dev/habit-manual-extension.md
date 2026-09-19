@@ -58,12 +58,23 @@ Code: `ExtendHabitsDialog` in `src/modules/tasks/components/`;
 `defaultHabitHorizon` in `src/modules/tasks/dateUtils.ts` is only the dialog's
 opening suggestion.
 
-## A ceiling, because the end date is now unbounded
+## The loop stops at the end date, it does not build and filter
 
-`MAX_EXTEND_OCCURRENCES` (180) caps what one press creates per series. With a
-user-chosen end date nothing else bounds the loop: a daily habit extended to
-"in five years" would otherwise write ~1800 rows per series into IndexedDB on
-a phone. 180 covers half a year of a daily habit, well past any real use.
+`generateOccurrences` takes `untilDate` and breaks as soon as the next date
+passes it. `MAX_EXTEND_OCCURRENCES` (180) is only a guard for a rule that never
+terminates.
+
+It first built the full 180 and let the caller filter down to the picked date.
+That froze the phone on a single press of «Extend habits»: every occurrence
+allocates a `crypto.randomUUID()` for the task **plus one per subtask**, per
+series. Ten habits with five subtasks each meant ~1800 task objects and ~10 800
+uuids, nearly all of them discarded immediately — enough synchronous work to
+lock the main thread in the PWA.
+
+Generate only what is asked for. If a future caller needs a different cap,
+pass a date, not a count.
+
+Code: `generateOccurrences` and `extendSeriesTo` in `src/store/useTaskStore.ts`.
 
 ## Extension resumes from yesterday, never from the distant past
 
