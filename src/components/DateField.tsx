@@ -5,7 +5,21 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
 import { formatDateString, parseDateString, toDateString } from '@/modules/tasks/dateUtils';
-import type { DateFieldProps } from '../types';
+
+// #region Types
+
+interface DateFieldProps {
+  label: string;
+  value: string;
+  placeholder: string;
+  min?: string;
+  max?: string;
+  // Omit for a required date: the «clear» button is then never offered.
+  clearable?: boolean;
+  onChange: (value: string) => void;
+}
+
+// #endregion
 
 // #region Component
 
@@ -15,6 +29,7 @@ export const DateField: React.FC<DateFieldProps> = ({
   placeholder,
   min,
   max,
+  clearable = true,
   onChange,
 }) => {
   const t = useT();
@@ -52,7 +67,7 @@ export const DateField: React.FC<DateFieldProps> = ({
               setOpen(false);
             }}
           />
-          {value && (
+          {clearable && value && (
             <Button
               type="button"
               variant="ghost"
@@ -63,7 +78,7 @@ export const DateField: React.FC<DateFieldProps> = ({
               }}
               className="w-full text-magy-teal-text hover:text-magy-teal-text"
             >
-              {t('support.filter.dateClear')}
+              {t('date.clear')}
             </Button>
           )}
         </PopoverContent>

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { FilterIcon, SearchIcon, RotateCcwIcon } from 'lucide-react';
 import { isDateRangeActive } from '@/utils/dateRange';
-import { DateField } from './DateField';
+import { DateField } from '@/components/DateField';
 import {
   SUGGESTION_STATUSES,
   SUGGESTION_TYPES,

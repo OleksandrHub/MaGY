@@ -6,6 +6,7 @@ import { toDateString } from '@/modules/tasks/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateField } from '@/components/DateField';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { FormError } from '@/components/ui/form-error';
 
@@ -197,15 +198,15 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
             <FormError message={errorTax ? t('finance.tax.taxRequired') : undefined} />
           </div>
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('finance.tax.date')}</label>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="bg-magy-surface-2 border-magy-border text-magy-text [color-scheme:dark]"
-            />
-          </div>
+          {/* The app's own picker, not the OS one: a native date input
+              renders in the browser locale (MM/DD) and ignores the theme. */}
+          <DateField
+            label={t('finance.tax.date')}
+            value={date}
+            placeholder={t('finance.tax.date')}
+            clearable={false}
+            onChange={setDate}
+          />
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('finance.transaction.note')}</label>

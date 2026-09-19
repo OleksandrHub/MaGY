@@ -113,15 +113,6 @@ export interface StatusBadgeProps {
   status: SuggestionStatus;
 }
 
-export interface DateFieldProps {
-  label: string;
-  value: string;
-  placeholder: string;
-  min?: string;
-  max?: string;
-  onChange: (value: string) => void;
-}
-
 // #endregion
 
 // #region Constants

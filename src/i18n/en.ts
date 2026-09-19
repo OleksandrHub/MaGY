@@ -1014,7 +1014,7 @@ export const en: Dictionary = {
   'support.filter.dateFrom': 'Created from',
   'support.filter.dateTo': 'Created to',
   'support.filter.dateAny': 'Any',
-  'support.filter.dateClear': 'Clear dates',
+  'date.clear': 'Clear date',
   'support.filter.empty': 'Nothing matches these filters.',
   'support.comment.title': 'Comments',
   'support.comment.placeholder': 'Clarify the issue…',

@@ -1016,7 +1016,7 @@ export const uk: Dictionary = {
   'support.filter.dateFrom': 'Створено з',
   'support.filter.dateTo': 'Створено до',
   'support.filter.dateAny': 'Будь-яка',
-  'support.filter.dateClear': 'Скинути дати',
+  'date.clear': 'Скинути дату',
   'support.filter.empty': 'Нічого не знайдено за цим фільтром.',
   'support.comment.title': 'Коментарі',
   'support.comment.placeholder': 'Уточніть проблему…',
