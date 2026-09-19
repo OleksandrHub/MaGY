@@ -56,11 +56,12 @@ export const startOfWeek = (date: Date): Date => addDays(date, 1 - weekdayNumber
 export const startOfWeekDateString = (date: Date = new Date()): string =>
   toDateString(startOfWeek(date));
 
-// Sunday of the week `date` falls in — the last date a manual habit
-// extension may materialize. See docs/dev/habit-manual-extension.md.
-export const endOfWeek = (date: Date): Date =>
-  addDays(date, DAYS_PER_WEEK - weekdayNumber(date));
+// The end date a manual habit extension proposes by default — a week out.
+// The user picks the real one in the dialog, so this is only the starting
+// suggestion. See docs/dev/habit-manual-extension.md.
+export const defaultHabitHorizon = (date: Date = new Date()): Date => addDays(date, DAYS_PER_WEEK);
 
-export const endOfWeekDateString = (date: Date = new Date()): string => toDateString(endOfWeek(date));
+export const defaultHabitHorizonDateString = (date: Date = new Date()): string =>
+  toDateString(defaultHabitHorizon(date));
 
 // #endregion

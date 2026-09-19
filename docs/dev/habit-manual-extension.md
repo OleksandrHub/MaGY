@@ -29,19 +29,51 @@ Consequently there is no "how many habit tasks ahead" setting: the old
 and its settings field promised behaviour the app no longer had. It was
 deleted along with `SETTINGS_LIMITS.habitAheadMin/Max`.
 
-Code: `extendHabits` and `extendSeriesToWeekEnd` in `src/store/useTaskStore.ts`;
+Code: `extendHabits` and `extendSeriesTo` in `src/store/useTaskStore.ts`;
 the button is `TaskListActions`.
 
-## The horizon is the end of the calendar week, not "7 days ahead"
+## The user picks the end date
 
-Extending on Saturday must produce dates through **Sunday only** — two days,
-not seven. The horizon is Sunday of the current week, so pressing the button
-later in the week yields fewer dates, and pressing it twice is a no-op.
+`extendHabits(endDate)` materializes every date each rule produces from now
+through the date the user chose in `ExtendHabitsDialog`. The dialog opens on a
+week out as a suggestion only; nothing in the code decides the horizon.
 
-Do not reintroduce a rolling `habitAheadCount` horizon: it was what made the
-list fill up with dates the user never asked for.
+Two fixed horizons were tried first and both failed the same way — the app
+chose a cutoff the user had no say in:
 
-Code: `endOfWeek` / `endOfWeekDateString` in `src/modules/tasks/dateUtils.ts`.
+- **Sunday of the current week.** Pressed on a Saturday, a Mon–Fri habit got
+  nothing at all: the only day inside the horizon was Sunday, which the rule
+  never matches, and the toast still claimed habits were "already extended".
+  How much you got depended on which weekday you happened to press.
+- **A rolling seven days.** Better, but still someone else's number: a habit
+  you want mapped out for the month took four presses, and there was no way to
+  ask for it.
+
+Do not reintroduce a fixed horizon, and do not turn the picked date into a
+saved setting that extends on its own — a stored `habitAheadCount` was what
+originally filled the list with dates the user never asked for. The date is
+chosen per press, deliberately.
+
+Code: `ExtendHabitsDialog` in `src/modules/tasks/components/`;
+`defaultHabitHorizon` in `src/modules/tasks/dateUtils.ts` is only the dialog's
+opening suggestion.
+
+## A ceiling, because the end date is now unbounded
+
+`MAX_EXTEND_OCCURRENCES` (180) caps what one press creates per series. With a
+user-chosen end date nothing else bounds the loop: a daily habit extended to
+"in five years" would otherwise write ~1800 rows per series into IndexedDB on
+a phone. 180 covers half a year of a daily habit, well past any real use.
+
+## Extension resumes from yesterday, never from the distant past
+
+A series is topped up after its last materialized date — but clamped to
+yesterday at the earliest. A habit left alone for a month has its last date far
+behind; walking forward from there spends the loop budget on dates that are
+already past, and the end-date filter then drops every one of them, so the
+button appears to do nothing on exactly the habits that need it most.
+
+Code: `resumeFrom` in `extendSeriesTo`.
 
 ## A skipped occurrence leaves the list for good
 

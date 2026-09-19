@@ -5,6 +5,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { ArchiveIcon, CalendarPlusIcon } from 'lucide-react';
 import { ArchiveAllDialog } from './ArchiveAllDialog';
+import { ExtendHabitsDialog } from './ExtendHabitsDialog';
 import { TaskFilter } from '../types';
 import type { TaskListActionsProps } from '../types';
 
@@ -15,12 +16,14 @@ export const TaskListActions: React.FC<TaskListActionsProps> = ({ filter, visibl
   const archiveAll = useTaskStore((state) => state.archiveAll);
   const extendHabits = useTaskStore((state) => state.extendHabits);
   const [confirming, setConfirming] = useState(false);
+  const [extending, setExtending] = useState(false);
 
   const archivable = visibleTasks.filter((task) => !task.isArchived);
   const isArchiveView = filter === TaskFilter.Archived;
 
-  const handleExtend = () => {
-    const added = extendHabits();
+  const handleExtend = (endDate: string) => {
+    const added = extendHabits(endDate);
+    setExtending(false);
     toast[added > 0 ? 'success' : 'info'](
       added > 0
         ? t('tasks.habits.extended', { n: added })
@@ -33,7 +36,7 @@ export const TaskListActions: React.FC<TaskListActionsProps> = ({ filter, visibl
       <Button
         variant="outline"
         size="sm"
-        onClick={handleExtend}
+        onClick={() => setExtending(true)}
         className="text-xs border-magy-border text-magy-text"
         title={t('tasks.habits.extendHint')}
       >
@@ -52,6 +55,11 @@ export const TaskListActions: React.FC<TaskListActionsProps> = ({ filter, visibl
           <ArchiveIcon className="size-3.5 mr-1.5" />
           {t('tasks.archiveAll', { n: archivable.length })}
         </Button>
+      )}
+
+      {/* Mounted only while open — the calendar chunk is lazy. */}
+      {extending && (
+        <ExtendHabitsDialog open onOpenChange={setExtending} onConfirm={handleExtend} />
       )}
 
       {/* One dialog for the whole list, never one per task (RULES.md rule 5). */}

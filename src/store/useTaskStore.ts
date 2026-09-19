@@ -8,28 +8,29 @@ import { computeNextDueDate } from '../modules/tasks/habitRule';
 import { earliestBlockStart, moveBlocksToTime } from '../modules/tasks/utils';
 import {
   addDays,
-  endOfWeekDateString,
   parseDateString,
   todayDateString,
   toDateString,
 } from '../modules/tasks/dateUtils';
 import { db } from '../lib/db';
 
-// Upper bound on dates generated in one manual extension. A daily habit needs
-// at most 7 for a full week; the real limit is the end-of-week horizon.
-const MAX_WEEK_OCCURRENCES = 7;
+// Hard ceiling on dates one manual extension may create per series. The user
+// picks the end date, so nothing else bounds this: a daily habit extended to
+// «in five years» would otherwise materialize ~1800 rows on a phone.
+// See docs/dev/habit-manual-extension.md.
+const MAX_EXTEND_OCCURRENCES = 180;
 
 // Generates up to `maxCount` future occurrences of a habit series.
 //
 // Every date becomes an independent task (own id + own subtasks) sharing the
 // base `seriesId` — so the calendar shows the whole recurrence ahead and each
 // date can carry different subtasks. The first date is after `fromDate`.
-// Callers cap the result by the end-of-week horizon.
+// Callers cap the result by the end date the user picked.
 const generateOccurrences = (
   base: Task,
   fromDate: Date,
   startCompletionCount: number,
-  maxCount: number = MAX_WEEK_OCCURRENCES
+  maxCount: number = MAX_EXTEND_OCCURRENCES
 ): Task[] => {
   if (!base.habitRule) return [];
   const limit = maxCount;
@@ -62,28 +63,31 @@ const generateOccurrences = (
   return occurrences;
 };
 
-// Extends one series up to (and including) the end of the current week.
+// Extends one series up to (and including) `endDate`, the date the user picked.
 //
-// Manual only — the user presses «Extend habits», typically once a week.
+// Manual only — the user presses «Extend habits» and chooses how far.
 // Nothing here runs on completion, on skip or on startup: automatic top-up
 // was removed on purpose, see docs/dev/habit-manual-extension.md.
-const extendSeriesToWeekEnd = (seriesId: string, allTasks: Task[]): Task[] => {
+const extendSeriesTo = (seriesId: string, endDate: string, allTasks: Task[]): Task[] => {
   const base = allTasks.find((t) => t.seriesId === seriesId && t.habitRule);
   if (!base?.habitRule) return [];
   const seriesTasks = allTasks.filter((t) => t.seriesId === seriesId);
   const existingDates = new Set(seriesTasks.map((t) => t.dueDate));
-  const horizon = endOfWeekDateString();
   const latest = seriesTasks
     .filter((t) => t.dueDate)
     .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))
     .at(-1);
-  // Already materialized through the horizon — pressing again is a no-op.
-  if (latest?.dueDate && latest.dueDate >= horizon) return [];
-  const from = latest?.dueDate ? parseDateString(latest.dueDate) : addDays(new Date(), -1);
+  // Already materialized through the chosen date — nothing to add.
+  if (latest?.dueDate && latest.dueDate >= endDate) return [];
+  // Resume after the last materialized date, but never walk up from the past:
+  // a series left alone for a month would spend the loop budget on dates that
+  // are already behind us and reach the end date with nothing to show.
+  const yesterday = toDateString(addDays(new Date(), -1));
+  const resumeFrom =
+    latest?.dueDate && latest.dueDate > yesterday ? latest.dueDate : yesterday;
   const startCount = latest?.completionCount ?? base.completionCount ?? 0;
-  // The horizon caps the result; MAX_WEEK_OCCURRENCES only bounds the loop.
-  return generateOccurrences(base, from, startCount, MAX_WEEK_OCCURRENCES).filter(
-    (t) => t.dueDate !== undefined && t.dueDate <= horizon && !existingDates.has(t.dueDate)
+  return generateOccurrences(base, parseDateString(resumeFrom), startCount).filter(
+    (t) => t.dueDate !== undefined && t.dueDate <= endDate && !existingDates.has(t.dueDate)
   );
 };
 
@@ -190,8 +194,9 @@ interface TaskState {
   archiveAll: (taskIds: string[]) => number;
   // Restores archived tasks back (used when a project leaves the archive).
   unarchiveAll: (taskIds: string[]) => number;
-  // Materializes habit dates up to the end of the current week (manual only).
-  extendHabits: () => number;
+  // Materializes habit dates up to `endDate` (YYYY-MM-DD), the date the user
+  // picked in the extend dialog. Manual only.
+  extendHabits: (endDate: string) => number;
   updateTask: (
     taskId: string,
     updates: Partial<
@@ -766,7 +771,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     void db.tasks.bulkPut(compacted);
   },
 
-  extendHabits: () => {
+  extendHabits: (endDate) => {
     const tasks = get().tasks;
     const seriesIds = new Set(
       tasks.filter((t) => t.type === 'HABIT' && t.seriesId && !t.isArchived).map((t) => t.seriesId)
@@ -775,7 +780,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const added: Task[] = [];
     for (const seriesId of seriesIds) {
       if (!seriesId) continue;
-      const fresh = extendSeriesToWeekEnd(seriesId, next);
+      const fresh = extendSeriesTo(seriesId, endDate, next);
       if (fresh.length > 0) {
         added.push(...fresh);
         next = [...next, ...fresh];

@@ -183,6 +183,13 @@ export interface TaskListActionsProps {
   visibleTasks: Task[];
 }
 
+export interface ExtendHabitsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  // Receives the chosen end date as YYYY-MM-DD.
+  onConfirm: (endDate: string) => void;
+}
+
 export interface ArchiveAllDialogProps {
   open: boolean;
   count: number;
