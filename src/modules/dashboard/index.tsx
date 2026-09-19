@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { useDashboardStore, type WidgetKey } from './store/useDashboardStore';
+import { useDashboardStore } from './store/useDashboardStore';
+import { COLUMN_OPTIONS, DashboardColumns, MoveDirection, WIDGET_META, WidgetKey } from './types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useNoteStore } from '@/modules/notes/store/useNoteStore';
 import { useTaxStore } from '@/modules/budget/store/useTaxStore';
+import { useGoalStore } from '@/modules/goals/store/useGoalStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
@@ -18,49 +20,47 @@ import {
   MiniCalendarWidget,
   TaxDeadlineWidget,
   MoneyWidget,
-  WidgetHeaderIcons,
+  GoalsWidget,
+  HabitsWidget,
+  TeamWidget,
 } from './components/widgets';
+import { WidgetHeaderIcons } from './components/widgetShared';
 import { GuidedTip } from '@/components/GuidedTip';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { GripVerticalIcon, PlusIcon, XIcon, Settings2Icon, Maximize2Icon, Minimize2Icon, ArrowUpIcon, ArrowDownIcon } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { GripVerticalIcon, PlusIcon, XIcon, Settings2Icon, Maximize2Icon, Minimize2Icon, ArrowUpIcon, ArrowDownIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+// #region Types
 
 interface DashboardModuleProps {
   onNavigate: (view: string) => void;
 }
 
-/** Widget metadata: i18n label key + optional module dependency. */
-const WIDGET_META: Record<WidgetKey, { labelKey: string; moduleKey?: 'projects' | 'pomodoro' | 'notes' | 'budget' }> = {
-  today: { labelKey: 'dashboard.widget.today' },
-  projects: { labelKey: 'dashboard.widget.projects', moduleKey: 'projects' },
-  pomodoro: { labelKey: 'dashboard.widget.pomodoro', moduleKey: 'pomodoro' },
-  calendar: { labelKey: 'dashboard.widget.calendar' },
-  weekly: { labelKey: 'dashboard.widget.weekly' },
-  inbox: { labelKey: 'dashboard.widget.inbox' },
-  notes: { labelKey: 'dashboard.widget.notes', moduleKey: 'notes' },
-  tax: { labelKey: 'dashboard.widget.tax', moduleKey: 'budget' },
-  money: { labelKey: 'dashboard.widget.money', moduleKey: 'budget' },
-};
+// #endregion
 
-/**
- * Custom dashboard: a grid of widgets the user arranges. Edit mode enables
- * drag-and-drop reordering (or the up/down arrows), a full/half width toggle,
- * and adding/removing widgets from the catalog. «Today» shows tasks due now
- * plus manually pinned ones (My Day) and overdue ones on top.
- */
+// #region Component
+
 export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) => {
   const t = useT();
   const {
     widgets,
     widths,
-    pinnedTaskIds,
+    columns,
+    setColumns,
     editMode,
     setEditMode,
     toggleWidget,
     toggleWidth,
     moveWidget,
     moveWidgetToIndex,
+    pinnedTaskIds,
     pinTask,
     unpinTask,
   } = useDashboardStore();
@@ -68,12 +68,13 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
   const projects = useProjectStore((state) => state.projects);
   const notes = useNoteStore((state) => state.notes);
   const taxEntries = useTaxStore((state) => state.entries);
+  const goals = useGoalStore((state) => state.goals);
   const modules = useModuleStore((state) => state.modules);
   const guidedMode = useSettingsStore((state) => state.guidedMode);
   const [tipDismissed, setTipDismissed] = useState(false);
   const dragKey = useRef<WidgetKey | null>(null);
 
-  /** Widgets whose module is disabled are hidden from the grid too. */
+  // Widgets whose module is disabled are hidden from the grid too.
   const visibleWidgets = widgets.filter((key) => {
     const dep = WIDGET_META[key].moduleKey;
     return !dep || modules[dep];
@@ -81,12 +82,10 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
 
   const goTo = (view: string) => () => onNavigate(view);
 
-  /**
-   * Drag-and-drop: inserts the dragged widget right where the target sits.
-   * Dropping onto an earlier widget places it before it, onto a later one —
-   * after it (mirroring how lists feel under the cursor). moveWidgetToIndex
-   * splices out first, so the target index is already correct in both cases.
-   */
+  // Drag-and-drop: inserts the dragged widget right where the target sits.
+  // Dropping onto an earlier widget places it before it, onto a later one —
+  // after it (mirroring how lists feel under the cursor). moveWidgetToIndex
+  // splices out first, so the target index is already correct in both cases.
   const handleDrop = (targetKey: WidgetKey) => {
     if (dragKey.current && dragKey.current !== targetKey) {
       moveWidgetToIndex(dragKey.current, widgets.indexOf(targetKey));
@@ -101,7 +100,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
 
     let content: React.ReactNode = null;
     switch (key) {
-      case 'today':
+      case WidgetKey.Today:
         content = (
           <TodayWidget
             tasks={tasks}
@@ -112,29 +111,38 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
           />
         );
         break;
-      case 'projects':
+      case WidgetKey.Projects:
         content = <ProjectsWidget projects={projects} tasks={tasks} onNavigateProjects={goTo('projects')} />;
         break;
-      case 'pomodoro':
+      case WidgetKey.Pomodoro:
         content = <PomodoroWidget />;
         break;
-      case 'weekly':
+      case WidgetKey.Weekly:
         content = <WeeklyWidget tasks={tasks} />;
         break;
-      case 'inbox':
+      case WidgetKey.Inbox:
         content = <InboxWidget tasks={tasks} onNavigateTasks={goTo('tasks')} />;
         break;
-      case 'notes':
+      case WidgetKey.Notes:
         content = <NotesWidget notes={notes} onNavigateNotes={goTo('notes')} />;
         break;
-      case 'calendar':
+      case WidgetKey.Calendar:
         content = <MiniCalendarWidget tasks={tasks} />;
         break;
-      case 'tax':
+      case WidgetKey.Tax:
         content = <TaxDeadlineWidget entries={taxEntries} />;
         break;
-      case 'money':
+      case WidgetKey.Money:
         content = <MoneyWidget onNavigateBudget={goTo('budget')} />;
+        break;
+      case WidgetKey.Goals:
+        content = <GoalsWidget goals={goals} tasks={tasks} onNavigateGoals={goTo('goals')} />;
+        break;
+      case WidgetKey.Habits:
+        content = <HabitsWidget tasks={tasks} />;
+        break;
+      case WidgetKey.Team:
+        content = <TeamWidget onNavigateProjects={goTo('projects')} />;
         break;
     }
 
@@ -176,7 +184,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  onClick={() => moveWidget(key, 'up')}
+                  onClick={() => moveWidget(key, MoveDirection.Up)}
                   aria-label={t('dashboard.edit.up')}
                   className="text-magy-muted hover:text-magy-lime-text"
                 >
@@ -185,7 +193,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  onClick={() => moveWidget(key, 'down')}
+                  onClick={() => moveWidget(key, MoveDirection.Down)}
                   aria-label={t('dashboard.edit.down')}
                   className="text-magy-muted hover:text-magy-lime-text"
                 >
@@ -209,7 +217,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
     );
   };
 
-  /** Widgets available in the catalog that are not currently shown. */
+  // Widgets available in the catalog that are not currently shown.
   const catalog = (Object.keys(WIDGET_META) as WidgetKey[]).filter(
     (key) => !visibleWidgets.includes(key)
   );
@@ -221,23 +229,59 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
           <span className="text-2xl">📊</span>
           <h2 className="text-2xl font-heading text-magy-lime-text">{t('dashboard.title')}</h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div
+            className="flex rounded-lg overflow-hidden border border-magy-border"
+            role="group"
+            aria-label={t('dashboard.columns.label')}
+            title={t('dashboard.columns.label')}
+          >
+            {COLUMN_OPTIONS.map((option) => (
+              <Button
+                key={option}
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setColumns(option)}
+                aria-label={`${t('dashboard.columns.label')}: ${option}`}
+                aria-pressed={columns === option}
+                className={cn(
+                  'rounded-none tabular-nums',
+                  columns === option
+                    ? 'bg-magy-lime-primary! text-magy-dark-bg! font-bold'
+                    : 'text-magy-muted hover:text-magy-text'
+                )}
+              >
+                {option}
+              </Button>
+            ))}
+          </div>
           {editMode && catalog.length > 0 && (
-            <select
-              value=""
-              onChange={(e) => {
-                if (e.target.value) toggleWidget(e.target.value as WidgetKey);
-              }}
-              className="bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-              aria-label={t('dashboard.edit.add')}
-            >
-              <option value="">{t('dashboard.edit.add')}…</option>
-              {catalog.map((key) => (
-                <option key={key} value={key}>
-                  {t(WIDGET_META[key].labelKey)}
-                </option>
-              ))}
-            </select>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-magy-surface border-magy-border text-magy-text font-body font-normal"
+                  >
+                    <PlusIcon className="size-4" />
+                    <span className="flex-1 text-left truncate">{t('dashboard.edit.add')}…</span>
+                    <ChevronDownIcon className="size-4 shrink-0" />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent className="bg-magy-surface border border-magy-border text-magy-text">
+                {catalog.map((key) => (
+                  <DropdownMenuItem
+                    key={key}
+                    onClick={() => toggleWidget(key)}
+                    className="cursor-pointer"
+                  >
+                    {t(WIDGET_META[key].labelKey)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           <Button
             onClick={() => setEditMode(!editMode)}
@@ -267,10 +311,18 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
           </Button>
         </div>
       ) : (
-        <Masonry wide={visibleWidgets.map((key) => widths[key])}>
+        <Masonry
+          maxColumns={columns}
+          twoColBreakpoint={1280}
+          threeColBreakpoint={columns >= DashboardColumns.Three ? 1280 : 1760}
+          fourColBreakpoint={columns >= DashboardColumns.Four ? 1280 : 9999}
+          wide={visibleWidgets.map((key) => widths[key])}
+        >
           {visibleWidgets.map((key) => renderWidget(key))}
         </Masonry>
       )}
     </div>
   );
 };
+
+// #endregion

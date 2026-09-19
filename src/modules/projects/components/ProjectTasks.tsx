@@ -14,7 +14,7 @@ import { matchesQueryFields } from '@/utils/search';
 import { paginate } from '@/utils/paginate';
 import { groupTasksByStatus } from '../utils';
 import { TaskCard } from '@/modules/tasks/components/TaskCard';
-import { FilterDropdown } from '@/modules/tasks/components/FilterDropdown';
+import { FilterDropdown } from '@/components/FilterDropdown';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { SearchIcon } from 'lucide-react';

@@ -3,11 +3,13 @@ import React, { Children, useCallback, useEffect, useLayoutEffect, useRef, useSt
 interface MasonryProps {
   children: React.ReactNode;
   /** Cap on the number of columns used on wide screens (3 by default). */
-  maxColumns?: 2 | 3;
+  maxColumns?: 1 | 2 | 3 | 4;
   /** Viewport width from which 2 columns are used. */
   twoColBreakpoint?: number;
   /** Viewport width from which 3 columns are used. */
   threeColBreakpoint?: number;
+  /** Viewport width from which 4 columns are used. */
+  fourColBreakpoint?: number;
   /**
    * Parallel to children: `true` makes that item span the full width as its
    * own row (like a banner). Everything else packs into the shortest column.
@@ -21,7 +23,7 @@ interface MasonryProps {
  * currently the shortest, so cards of different heights pack without gaps.
  * Items marked `wide` break the columns and take a full-width row instead.
  *
- * Column count follows the viewport (1 → 2 → 3 columns). Heights are
+ * Column count follows the viewport (1 → 2 → 3 → 4 columns). Heights are
  * measured with `useLayoutEffect` (before paint, so there is no flicker)
  * and re-measured on any container resize.
  *
@@ -32,11 +34,12 @@ export const Masonry: React.FC<MasonryProps> = ({
   maxColumns = 3,
   twoColBreakpoint = 1280,
   threeColBreakpoint = 1760,
+  fourColBreakpoint = 2200,
   wide,
   className,
 }) => {
   const items = Children.toArray(children).filter(Boolean) as React.ReactElement[];
-  const isWide = (index: number) => wide?.[index] === true;
+  const isWide = useCallback((index: number) => wide?.[index] === true, [wide]);
   const [columnCount, setColumnCount] = useState(1);
   /**
    * Effective column count: never leave empty columns on the right when there
@@ -53,13 +56,16 @@ export const Masonry: React.FC<MasonryProps> = ({
     const compute = () => {
       const vw = window.innerWidth;
       setColumnCount(
-        Math.min(maxColumns, vw >= threeColBreakpoint ? 3 : vw >= twoColBreakpoint ? 2 : 1)
+        Math.min(
+          maxColumns,
+          vw >= fourColBreakpoint ? 4 : vw >= threeColBreakpoint ? 3 : vw >= twoColBreakpoint ? 2 : 1
+        )
       );
     };
     compute();
     window.addEventListener('resize', compute);
     return () => window.removeEventListener('resize', compute);
-  }, [maxColumns, twoColBreakpoint, threeColBreakpoint]);
+  }, [maxColumns, twoColBreakpoint, threeColBreakpoint, fourColBreakpoint]);
 
   /**
    * Assigns each normal item to the shortest column, per segment. A segment is

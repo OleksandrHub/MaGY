@@ -1,70 +1,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { DashboardState, WidgetKey, WidgetWidths } from '../types';
+import { DEFAULT_COLUMNS, DEFAULT_WIDGETS, DEFAULT_WIDTHS, MoveDirection } from '../types';
 
-/** Available dashboard widgets (order in the array = display order). */
-export type WidgetKey =
-  | 'today'
-  | 'projects'
-  | 'pomodoro'
-  | 'calendar'
-  | 'weekly'
-  | 'inbox'
-  | 'notes'
-  | 'tax'
-  | 'money';
-
-/** Default widget lineup shown on the first run. */
-export const DEFAULT_WIDGETS: WidgetKey[] = [
-  'today',
-  'projects',
-  'pomodoro',
-  'weekly',
-  'inbox',
-  'money',
-  'tax',
-];
-
-/** Whether each widget is displayed at full width (true) or half (false). */
-export type WidgetWidths = Record<WidgetKey, boolean>;
-
-const DEFAULT_WIDTHS: WidgetWidths = {
-  today: false,
-  projects: false,
-  pomodoro: false,
-  calendar: true,
-  weekly: true,
-  inbox: false,
-  notes: false,
-  tax: false,
-  money: false,
-};
-
-interface DashboardState {
-  /** Enabled widgets in display order. */
-  widgets: WidgetKey[];
-  /** Full-width flags per widget. */
-  widths: WidgetWidths;
-  /** Tasks pinned to «Today» (manual focus / My Day). */
-  pinnedTaskIds: string[];
-  /** Edit mode: rearrange, resize, add/remove widgets. */
-  editMode: boolean;
-  setEditMode: (enabled: boolean) => void;
-  toggleWidget: (key: WidgetKey) => void;
-  toggleWidth: (key: WidgetKey) => void;
-  /** Moves a widget one step in the given direction (reorder). */
-  moveWidget: (key: WidgetKey, direction: 'up' | 'down') => void;
-  /** Reorders a widget to a concrete index (drag-and-drop). */
-  moveWidgetToIndex: (key: WidgetKey, targetIndex: number) => void;
-  pinTask: (taskId: string) => void;
-  unpinTask: (taskId: string) => void;
-  resetWidgets: () => void;
-}
+// #region Store
 
 export const useDashboardStore = create<DashboardState>()(
   persist(
     (set, get) => ({
       widgets: DEFAULT_WIDGETS,
       widths: DEFAULT_WIDTHS,
+      columns: DEFAULT_COLUMNS,
       pinnedTaskIds: [],
       editMode: false,
 
@@ -85,7 +31,7 @@ export const useDashboardStore = create<DashboardState>()(
       moveWidget: (key, direction) => {
         const widgets = [...get().widgets];
         const index = widgets.indexOf(key);
-        const target = direction === 'up' ? index - 1 : index + 1;
+        const target = direction === MoveDirection.Up ? index - 1 : index + 1;
         if (index === -1 || target < 0 || target >= widgets.length) return;
         const [moved] = widgets.splice(index, 1);
         widgets.splice(target, 0, moved);
@@ -102,6 +48,8 @@ export const useDashboardStore = create<DashboardState>()(
         set({ widgets });
       },
 
+      setColumns: (columns) => set({ columns }),
+
       pinTask: (taskId) => {
         if (get().pinnedTaskIds.includes(taskId)) return;
         set({ pinnedTaskIds: [...get().pinnedTaskIds, taskId] });
@@ -111,24 +59,24 @@ export const useDashboardStore = create<DashboardState>()(
         set({ pinnedTaskIds: get().pinnedTaskIds.filter((id) => id !== taskId) }),
 
       resetWidgets: () =>
-        set({ widgets: DEFAULT_WIDGETS, widths: DEFAULT_WIDTHS }),
+        set({ widgets: DEFAULT_WIDGETS, widths: DEFAULT_WIDTHS, columns: DEFAULT_COLUMNS }),
     }),
     {
       name: 'magy-dashboard-storage',
-      /** Edit mode is a transient UI state — never persisted. */
+      // Edit mode is a transient UI state — never persisted.
       partialize: (state) => ({
         widgets: state.widgets,
         widths: state.widths,
+        columns: state.columns,
         pinnedTaskIds: state.pinnedTaskIds,
       }),
-      /**
-       * Migration for users with an older saved lineup: newly added widgets
-       * are appended to the stored order instead of being dropped.
-       */
+      // Migration for users with an older saved lineup: newly added widgets
+      // are appended to the stored order instead of being dropped.
       migrate: (persisted) => {
         const state = persisted as Partial<{
           widgets: WidgetKey[];
           widths: WidgetWidths;
+          columns: DashboardState['columns'];
           pinnedTaskIds: string[];
         }>;
         const stored = state.widgets ?? [];
@@ -136,9 +84,12 @@ export const useDashboardStore = create<DashboardState>()(
         return {
           widgets: missing.length > 0 ? [...stored, ...missing] : stored,
           widths: { ...DEFAULT_WIDTHS, ...(state.widths ?? {}) },
+          columns: state.columns ?? DEFAULT_COLUMNS,
           pinnedTaskIds: state.pinnedTaskIds ?? [],
         };
       },
     }
   )
 );
+
+// #endregion

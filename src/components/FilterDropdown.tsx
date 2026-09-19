@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 
+// #region Types
+
 export interface FilterOption<T extends string> {
   value: T;
   /** Already-localized label rendered inside the menu. */
@@ -19,10 +21,10 @@ interface FilterDropdownProps<T extends string> {
   contentClassName?: string;
 }
 
-/**
- * The outline trigger + check-marked option menu used by the sort and project
- * filters in the Tasks module. Both lists shared the same markup before.
- */
+// #endregion
+
+// #region Component
+
 export const FilterDropdown = <T extends string>({
   triggerLabel,
   options,
@@ -68,3 +70,5 @@ export const FilterDropdown = <T extends string>({
     </DropdownMenu>
   );
 };
+
+// #endregion

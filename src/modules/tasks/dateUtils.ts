@@ -50,6 +50,12 @@ export const addDays = (date: Date, days: number): Date => {
 // Monday is day 1 and Sunday day 7, matching HabitRule.selectedWeekdays.
 export const weekdayNumber = (date: Date): number => (date.getDay() === 0 ? SUNDAY_INDEX : date.getDay());
 
+// Monday of the week `date` falls in (week starts on Monday everywhere here).
+export const startOfWeek = (date: Date): Date => addDays(date, 1 - weekdayNumber(date));
+
+export const startOfWeekDateString = (date: Date = new Date()): string =>
+  toDateString(startOfWeek(date));
+
 // Sunday of the week `date` falls in — the last date a manual habit
 // extension may materialize. See docs/dev/habit-manual-extension.md.
 export const endOfWeek = (date: Date): Date =>

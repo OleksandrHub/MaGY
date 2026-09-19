@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { PinIcon, SunIcon, ArrowUpIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+// #region Types
+
 interface TodayWidgetProps {
   tasks: Task[];
   /** Task ids pinned to Today by the user (My Day). */
@@ -19,11 +21,10 @@ interface TodayWidgetProps {
   onNavigateTasks?: () => void;
 }
 
-/**
- * «Today's Focus» widget: every active task that is due today, pinned to My
- * Day, or overdue. Quick checkbox to complete, pin toggle for manual focus.
- * Overdue tasks are grouped on top and highlighted.
- */
+// #endregion
+
+// #region Component
+
 export const TodayWidget: React.FC<TodayWidgetProps> = ({
   tasks,
   pinnedTaskIds,
@@ -40,7 +41,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   const isDueToday = (task: Task) => task.dueDate === today;
   const isPinned = (task: Task) => pinnedTaskIds.includes(task.id);
 
-  /** Overdue first, then pinned, then due today, then the rest (unscheduled pins). */
+  // Overdue first, then pinned, then due today, then the rest (unscheduled pins).
   const ordered = [...active].sort((a, b) => {
     const score = (task: Task) => (isOverdue(task) ? 0 : isPinned(task) ? 1 : isDueToday(task) ? 2 : 3);
     return score(a) - score(b) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999');
@@ -69,17 +70,17 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
               onCheckedChange={() => toggleTask(task.id)}
               className="border-magy-violet-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
             />
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={navigate}
+              title={task.title}
               className={cn(
-                'flex-1 text-left text-sm font-body min-w-0 truncate cursor-pointer',
+                'flex-1 justify-start text-left text-sm font-body font-normal min-w-0 px-1 h-auto truncate',
                 isOverdue(task) ? 'text-magy-error-text' : 'text-magy-text'
               )}
-              title={task.title}
             >
-              {task.title}
-            </button>
+              <span className="truncate">{task.title}</span>
+            </Button>
             {isOverdue(task) ? (
               <Badge className="bg-magy-error! text-magy-dark-bg! font-bold shrink-0">
                 ⚠️ {formatShortDateString(task.dueDate ?? today)}
@@ -112,8 +113,12 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   );
 };
 
-/** Small header icon used by the widget title. */
+// #endregion
+
+// #region Header icons
+
 export const TodayHeaderIcon: React.FC = () => <SunIcon className="size-4 text-magy-lime-text" />;
 
-/** Empty-state icon for the widget header area. */
 export const TodayOverdueIcon: React.FC = () => <ArrowUpIcon className="size-4 text-magy-error-text" />;
+
+// #endregion

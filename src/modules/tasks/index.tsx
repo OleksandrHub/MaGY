@@ -7,7 +7,7 @@ import { TaskCard } from './components/TaskCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { DayCapacity } from './components/DayCapacity';
 import { TaskListActions } from './components/TaskListActions';
-import { FilterDropdown, type FilterOption } from './components/FilterDropdown';
+import { FilterDropdown, type FilterOption } from '@/components/FilterDropdown';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { collapseHabitSeries, matchesFilter, sortTasks } from './utils';

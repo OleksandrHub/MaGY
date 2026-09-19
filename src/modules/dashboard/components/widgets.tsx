@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
-import type { Note } from '@/types';
+import type { Goal, Note, TaxEntry } from '@/types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { usePomodoroStore } from '@/modules/pomodoro/store/usePomodoroStore';
 import {
   MODE_BUTTON_CLASS,
@@ -15,18 +16,26 @@ import { formatClock } from '@/modules/pomodoro/utils';
 import { nextTaxDeadline } from '@/modules/budget/store/useTaxStore';
 import { useTaxStore } from '@/modules/budget/store/useTaxStore';
 import { useBudgetStore, toUAH, formatUAH } from '@/modules/budget/store/useBudgetStore';
-import { useI18nStore, useT } from '@/i18n/useI18nStore';
+import { progressOf } from '@/modules/goals/utils';
+import { useTeamStore } from '@/modules/team/store/useTeamStore';
+import { RoleBadge } from '@/modules/team/components/ProjectMembers';
+import { useT } from '@/i18n/useI18nStore';
 import { projectProgress } from '@/lib/progress';
-import { addDays, toDateString, todayDateString } from '@/modules/tasks/dateUtils';
+import {
+  addDays,
+  currentLocale,
+  formatShortDateString,
+  startOfWeekDateString,
+  toDateString,
+  todayDateString,
+} from '@/modules/tasks/dateUtils';
 import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
+import { MONTH_KEYS, NOTE_DOT_CLASS, activeDays } from './widgetShared';
 import {
-  FolderKanbanIcon,
   TimerIcon,
-  BarChart3Icon,
-  InboxIcon,
-  StickyNoteIcon,
-  CalendarDaysIcon,
   PlayIcon,
   PauseIcon,
   RotateCcwIcon,
@@ -34,15 +43,11 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CheckCircle2Icon,
-  SunIcon,
   ReceiptTextIcon,
-  WalletIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/* ------------------------------------------------------------------ */
-/* Projects widget                                                     */
-/* ------------------------------------------------------------------ */
+// #region Types
 
 interface ProjectsWidgetProps {
   projects: Project[];
@@ -50,7 +55,26 @@ interface ProjectsWidgetProps {
   onNavigateProjects?: () => void;
 }
 
-/** Active project cards with progress bars and remaining task counts. */
+interface InboxWidgetProps {
+  tasks: Task[];
+  onNavigateTasks?: () => void;
+}
+
+interface NotesWidgetProps {
+  notes: Note[];
+  onNavigateNotes?: () => void;
+}
+
+interface GoalsWidgetProps {
+  goals: Goal[];
+  tasks: Task[];
+  onNavigateGoals?: () => void;
+}
+
+// #endregion
+
+// #region Projects widget
+
 export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks, onNavigateProjects }) => {
   const t = useT();
   const active = projects.filter((p) => !p.isArchived);
@@ -66,11 +90,11 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
           const remaining = projectTasks.filter((task) => !task.isCompleted).length;
           const hex = PROJECT_COLOR_HEX[project.color];
           return (
-            <button
+            <Button
               key={project.id}
-              type="button"
+              variant="ghost"
               onClick={onNavigateProjects}
-              className="flex flex-col gap-1.5 rounded-lg border border-magy-border bg-magy-surface-2/50 p-3 text-left cursor-pointer hover:border-magy-border hover:bg-magy-surface-hover transition-colors"
+              className="flex flex-col items-stretch gap-1.5 rounded-lg border border-magy-border bg-magy-surface-2/50 p-3 text-left h-auto font-normal hover:bg-magy-surface-hover"
             >
               <div className="flex items-center gap-2">
                 <span>{project.emoji}</span>
@@ -85,7 +109,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
                   style={{ width: `${progress}%`, backgroundColor: hex }}
                 />
               </div>
-            </button>
+            </Button>
           );
         })
       )}
@@ -93,11 +117,10 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Pomodoro mini widget                                                */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-/** Quick start/pause timer straight from the dashboard. */
+// #region Pomodoro mini widget
+
 export const PomodoroWidget: React.FC = () => {
   const t = useT();
   const { mode, running, secondsLeft, start, pause, reset, switchMode } = usePomodoroStore();
@@ -106,21 +129,13 @@ export const PomodoroWidget: React.FC = () => {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="flex rounded-lg overflow-hidden border border-magy-border self-center">
-        {POMODORO_MODES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => switchMode(m)}
-            className={cn(
-              'px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer',
-              mode === m ? modeBg : 'bg-magy-surface text-magy-muted hover:text-magy-text'
-            )}
-          >
-            {t(MODE_LABEL_KEY[m])}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        options={POMODORO_MODES.map((m) => ({ value: m, labelKey: MODE_LABEL_KEY[m] }))}
+        value={mode}
+        onChange={switchMode}
+        activeClassName={modeBg}
+        size="xs"
+      />
 
       <span
         className={cn(
@@ -159,31 +174,28 @@ export const PomodoroWidget: React.FC = () => {
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Weekly progress                                                     */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-/** Percentage of tasks completed this week + focus hours from timeLog. */
+// #region Weekly progress
+
 export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   const t = useT();
 
   const stats = useMemo(() => {
-    const now = new Date();
-    const monday = addDays(now, 1 - ((now.getDay() + 6) % 7)); // Monday of this week
-    const weekStart = toDateString(monday);
+    const weekStart = startOfWeekDateString();
 
-    /** Tasks whose due date falls within this week (Mon–Sun). */
+    // Tasks whose due date falls within this week (Mon–Sun).
     const dueThisWeek = tasks.filter(
       (task) => task.dueDate && task.dueDate >= weekStart && !task.isCompleted
     ).length;
-    /** Tasks completed during this week (by completion date). */
+    // Tasks completed during this week (by completion date).
     const doneThisWeek = tasks.filter(
       (task) => task.isCompleted && task.completedAt && task.completedAt >= weekStart
     ).length;
     const total = dueThisWeek + doneThisWeek;
     const percent = total === 0 ? 0 : Math.round((doneThisWeek / total) * 100);
 
-    /** Focus minutes logged this week via Pomodoro. */
+    // Focus minutes logged this week via Pomodoro.
     const focusMinutes = tasks.reduce((sum, task) => {
       (task.timeLog ?? []).forEach((entry) => {
         const day = String(entry.at).slice(0, 10);
@@ -217,16 +229,10 @@ export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Unscheduled inbox                                                   */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-interface InboxWidgetProps {
-  tasks: Task[];
-  onNavigateTasks?: () => void;
-}
+// #region Unscheduled inbox
 
-/** Tasks without a due date — quick actions: schedule for tomorrow or today. */
 export const InboxWidget: React.FC<InboxWidgetProps> = ({ tasks, onNavigateTasks }) => {
   const t = useT();
   const postponeTask = useTaskStore((state) => state.postponeTask);
@@ -268,28 +274,23 @@ export const InboxWidget: React.FC<InboxWidgetProps> = ({ tasks, onNavigateTasks
         ))
       )}
       {unscheduled.length > 0 && onNavigateTasks && (
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="sm"
           onClick={onNavigateTasks}
-          className="self-start text-[11px] text-magy-teal-text hover:underline cursor-pointer mt-1"
+          className="self-start text-[11px] text-magy-teal-text h-auto p-0 mt-1"
         >
           {t('dashboard.inbox.more')} →
-        </button>
+        </Button>
       )}
     </div>
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Recent notes                                                        */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-interface NotesWidgetProps {
-  notes: Note[];
-  onNavigateNotes?: () => void;
-}
+// #region Recent notes
 
-/** Latest (or pinned) notes with a colored accent. */
 export const NotesWidget: React.FC<NotesWidgetProps> = ({ notes, onNavigateNotes }) => {
   const t = useT();
   const recent = useMemo(
@@ -310,22 +311,13 @@ export const NotesWidget: React.FC<NotesWidgetProps> = ({ notes, onNavigateNotes
   return (
     <div className="flex flex-col gap-1.5">
       {recent.map((note) => (
-        <button
+        <Button
           key={note.id}
-          type="button"
+          variant="ghost"
           onClick={onNavigateNotes}
-          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left cursor-pointer hover:bg-magy-surface-hover transition-colors"
+          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left h-auto font-normal hover:bg-magy-surface-hover"
         >
-          <span
-            className={cn(
-              'size-2.5 rounded-full shrink-0',
-              note.color === 'lime' && 'bg-lime-900',
-              note.color === 'violet' && 'bg-violet-900',
-              note.color === 'teal' && 'bg-teal-900',
-              note.color === 'warning' && 'bg-yellow-900',
-              (!note.color || note.color === 'default') && 'bg-magy-surface-2'
-            )}
-          />
+          <span className={cn('size-2.5 rounded-full shrink-0', NOTE_DOT_CLASS[note.color ?? 'default'])} />
           <span className="flex-1 min-w-0">
             <span className="block text-sm text-magy-text truncate">
               {note.pinned && '📌 '}
@@ -335,29 +327,18 @@ export const NotesWidget: React.FC<NotesWidgetProps> = ({ notes, onNavigateNotes
               {note.contentMd.replace(/[#*`>[\]]/g, '').slice(0, 60)}
             </span>
           </span>
-        </button>
+        </Button>
       ))}
     </div>
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Mini calendar                                                       */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-/** Days with active tasks, to draw dots on the mini calendar. */
-const activeDays = (tasks: Task[]): Set<string> => {
-  const days = new Set<string>();
-  tasks.forEach((task) => {
-    if (!task.isCompleted && task.dueDate) days.add(task.dueDate);
-  });
-  return days;
-};
+// #region Mini calendar
 
-/** Compact month view: today highlighted, dots on days that have tasks. */
 export const MiniCalendarWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   const t = useT();
-  const language = useI18nStore((state) => state.language);
   const today = todayDateString();
   const [cursor, setCursor] = useState(() => {
     const now = new Date();
@@ -378,7 +359,7 @@ export const MiniCalendarWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
     cells.push(toDateString(new Date(cursor.getFullYear(), cursor.getMonth(), day)));
   }
 
-  const monthLabel = cursor.toLocaleDateString(language === 'en' ? 'en-US' : 'uk-UA', {
+  const monthLabel = cursor.toLocaleDateString(currentLocale(), {
     month: 'long',
     year: 'numeric',
   });
@@ -386,23 +367,25 @@ export const MiniCalendarWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={() => shiftMonth(-1)}
           aria-label={t('calendar.prev')}
-          className="cursor-pointer p-1 text-magy-muted hover:text-magy-lime-text"
+          className="text-magy-muted hover:text-magy-lime-text"
         >
           <ChevronLeftIcon className="size-4" />
-        </button>
+        </Button>
         <span className="text-sm font-heading text-magy-text capitalize">{monthLabel}</span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={() => shiftMonth(1)}
           aria-label={t('calendar.next')}
-          className="cursor-pointer p-1 text-magy-muted hover:text-magy-lime-text"
+          className="text-magy-muted hover:text-magy-lime-text"
         >
           <ChevronRightIcon className="size-4" />
-        </button>
+        </Button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
         {weekLabels.map((key) => (
@@ -435,32 +418,27 @@ export const MiniCalendarWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Money widget (module 9, budget)                                     */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-/** Total assets + this week's income/expenses with a mini bar summary. */
+// #region Money widget
+
 export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNavigateBudget }) => {
   const t = useT();
   const wallets = useBudgetStore((state) => state.wallets);
   const transactions = useBudgetStore((state) => state.transactions);
   const rates = useBudgetStore((state) => state.rates);
 
-  const walletById = (id: string) => wallets.find((wallet) => wallet.id === id);
-
-  /** Total assets in UAH (hot + cold). */
+  // Total assets in UAH (hot + cold).
   const total = wallets.reduce((sum, wallet) => sum + toUAH(wallet.currentBalance, wallet.currency, rates), 0);
 
-  /** Income/expenses of the current week (Mon–Sun) in UAH. */
+  // Income/expenses of the current week (Mon–Sun) in UAH.
   const stats = useMemo(() => {
-    const now = new Date();
-    const monday = addDays(now, 1 - ((now.getDay() + 6) % 7));
-    const weekStart = toDateString(monday);
+    const weekStart = startOfWeekDateString();
     let income = 0;
     let expenses = 0;
     transactions.forEach((tx) => {
       if (tx.at.slice(0, 10) < weekStart) return;
-      const uah = toUAH(Math.abs(tx.amount), walletById(tx.walletId)?.currency ?? 'UAH', rates);
+      const uah = toUAH(Math.abs(tx.amount), wallets.find((wallet) => wallet.id === tx.walletId)?.currency ?? 'UAH', rates);
       if (tx.amount >= 0) income += uah;
       else expenses += uah;
     });
@@ -477,13 +455,14 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
           <p className="text-2xl font-heading text-magy-lime-text">{formatUAH(Math.round(total))}</p>
         </div>
         {onNavigateBudget && (
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="sm"
             onClick={onNavigateBudget}
-            className="text-[11px] text-magy-teal-text hover:underline cursor-pointer"
+            className="text-[11px] text-magy-teal-text h-auto p-0"
           >
             {t('dashboard.money.details')} →
-          </button>
+          </Button>
         )}
       </div>
       <div className="flex gap-4">
@@ -512,15 +491,21 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Tax deadline reminder (module 9, tax ledger)                        */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-/** Next unpaid tax deadline with days remaining, or a hint when all paid. */
-export const TaxDeadlineWidget: React.FC<{ entries: import('@/types').TaxEntry[] }> = ({ entries }) => {
+// #region Tax deadline reminder
+
+export const TaxDeadlineWidget: React.FC<{ entries: TaxEntry[] }> = ({ entries }) => {
   const t = useT();
   const dueDay = useTaxStore((state) => state.config.dueDay);
   const deadline = useMemo(() => nextTaxDeadline(entries, dueDay), [entries, dueDay]);
+  const daysLeft = useMemo(() => {
+    if (!deadline) return 0;
+    const dueAt = new Date(`${deadline.dueDate}T23:59:59`).getTime();
+    // eslint-disable-next-line react-hooks/purity -- «days left» is inherently time-dependent; recomputed only when the deadline changes.
+    const nowAt = Date.now();
+    return Math.ceil((dueAt - nowAt) / 86400000);
+  }, [deadline]);
 
   if (!deadline) {
     return <p className="text-sm text-magy-muted py-2">{t('dashboard.tax.none')}</p>;
@@ -529,26 +514,8 @@ export const TaxDeadlineWidget: React.FC<{ entries: import('@/types').TaxEntry[]
   const periodLabel =
     deadline.period === 'QUARTERLY'
       ? `Q${deadline.periodNumber}`
-      : t(
-          [
-            'month.jan',
-            'month.feb',
-            'month.mar',
-            'month.apr',
-            'month.may',
-            'month.jun',
-            'month.jul',
-            'month.aug',
-            'month.sep',
-            'month.oct',
-            'month.nov',
-            'month.dec',
-          ][(deadline.periodNumber - 1) % 12]
-        );
+      : t(MONTH_KEYS[(deadline.periodNumber - 1) % 12]);
 
-  const daysLeft = Math.ceil(
-    (new Date(`${deadline.dueDate}T23:59:59`).getTime() - Date.now()) / 86400000
-  );
   const overdue = daysLeft < 0;
 
   return (
@@ -596,18 +563,147 @@ export const TaxDeadlineWidget: React.FC<{ entries: import('@/types').TaxEntry[]
   );
 };
 
-/* ------------------------------------------------------------------ */
-/* Widget header icons (shared with the module)                        */
-/* ------------------------------------------------------------------ */
+// #endregion
 
-export const WidgetHeaderIcons = {
-  today: <SunIcon className="size-4 text-magy-lime-text" />,
-  projects: <FolderKanbanIcon className="size-4 text-magy-violet-text" />,
-  pomodoro: <TimerIcon className="size-4 text-magy-teal-text" />,
-  weekly: <BarChart3Icon className="size-4 text-magy-lime-text" />,
-  inbox: <InboxIcon className="size-4 text-magy-violet-text" />,
-  notes: <StickyNoteIcon className="size-4 text-magy-teal-text" />,
-  calendar: <CalendarDaysIcon className="size-4 text-magy-lime-text" />,
-  tax: <ReceiptTextIcon className="size-4 text-magy-violet-text" />,
-  money: <WalletIcon className="size-4 text-magy-lime-text" />,
+// #region Goals widget
+
+export const GoalsWidget: React.FC<GoalsWidgetProps> = ({ goals, tasks, onNavigateGoals }) => {
+  const t = useT();
+  const tasksByProject = (projectId: string) =>
+    tasks.filter((task) => getTaskProjectIds(task).includes(projectId));
+
+  if (goals.length === 0) {
+    return <p className="text-sm text-magy-muted py-2">{t('dashboard.goals.empty')}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {goals.slice(0, 4).map((goal) => {
+        const { percent } = progressOf(goal, tasksByProject);
+        const milestones = goal.milestones ?? [];
+        const doneMilestones = milestones.filter((milestone) => milestone.isCompleted).length;
+        return (
+          <Button
+            key={goal.id}
+            variant="ghost"
+            onClick={onNavigateGoals}
+            className="flex flex-col items-stretch gap-1.5 rounded-lg border border-magy-border bg-magy-surface-2/50 p-3 text-left h-auto font-normal hover:bg-magy-surface-hover"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-magy-text truncate flex-1">{goal.title}</span>
+              <span className="text-xs font-bold text-magy-lime-text tabular-nums shrink-0">
+                {percent}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-magy-lime-primary transition-all duration-300"
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+            <div className="flex items-center gap-2 text-[11px] text-magy-muted">
+              {milestones.length > 0 && (
+                <span>
+                  {t('dashboard.goals.milestones', { done: doneMilestones, total: milestones.length })}
+                </span>
+              )}
+              {goal.targetDate && <span>📅 {formatShortDateString(goal.targetDate)}</span>}
+            </div>
+          </Button>
+        );
+      })}
+    </div>
+  );
 };
+
+// #endregion
+
+// #region Habits widget
+
+export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
+  const t = useT();
+  const toggleTask = useTaskStore((state) => state.toggleTask);
+  const today = todayDateString();
+
+  const habits = useMemo(() => {
+    const active = tasks.filter(
+      (task) => task.type === 'HABIT' && !task.isCompleted && !task.isArchived && !task.skipped
+    );
+    const score = (task: Task) =>
+      task.dueDate && task.dueDate < today ? 0 : task.dueDate === today ? 1 : 2;
+    return [...active]
+      .sort((a, b) => score(a) - score(b) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
+      .slice(0, 6);
+  }, [tasks, today]);
+
+  if (habits.length === 0) {
+    return <p className="text-sm text-magy-muted py-2">{t('dashboard.habits.empty')}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {habits.map((task) => (
+        <div key={task.id} className="flex items-center gap-2 rounded-md px-1 -mx-1 py-1">
+          <Checkbox
+            checked={false}
+            onCheckedChange={() => toggleTask(task.id)}
+            aria-label={task.title}
+            className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
+          />
+          <span className="flex-1 text-sm text-magy-text truncate min-w-0">{task.title}</span>
+          {(task.streak ?? 0) > 0 && (
+            <span className="text-[11px] font-bold text-magy-warning-text tabular-nums shrink-0">
+              🔥 {task.streak}
+            </span>
+          )}
+          {task.dueDate && task.dueDate < today && (
+            <span className="text-[11px] text-magy-error-text shrink-0">
+              {formatShortDateString(task.dueDate)}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// #endregion
+
+// #region Team widget
+
+export const TeamWidget: React.FC<{ onNavigateProjects?: () => void }> = ({ onNavigateProjects }) => {
+  const t = useT();
+  const authUser = useAuthStore((state) => state.user);
+  const sharedProjects = useTeamStore((state) => state.sharedProjects);
+
+  if (sharedProjects.length === 0) {
+    return <p className="text-sm text-magy-muted py-2">{t('dashboard.team.empty')}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {sharedProjects.slice(0, 4).map((shared) => {
+        const myRole = shared.roles[authUser?.uid ?? ''];
+        return (
+          <Button
+            key={shared.id}
+            variant="ghost"
+            onClick={onNavigateProjects}
+            className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left h-auto font-normal hover:bg-magy-surface-hover"
+          >
+            <span className="text-lg shrink-0">{shared.emoji}</span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm text-magy-text truncate">{shared.name}</span>
+              <span className="block text-[11px] text-magy-muted truncate">
+                {t('team.membersCount', { n: shared.members.length })}
+              </span>
+            </span>
+            {myRole && <RoleBadge role={myRole} />}
+          </Button>
+        );
+      })}
+    </div>
+  );
+};
+
+// #endregion
