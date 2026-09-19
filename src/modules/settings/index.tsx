@@ -5,7 +5,6 @@ import { LanguageCard } from './components/LanguageCard';
 import { AppearanceCard } from './components/AppearanceCard';
 import { HabitsCard } from './components/HabitsCard';
 import { TasksCard } from './components/TasksCard';
-import { BudgetCard } from './components/BudgetCard';
 import { HistoryCard } from './components/HistoryCard';
 import { ModulesCard } from './components/ModulesCard';
 import { SyncCard } from './components/SyncCard';
@@ -27,7 +26,6 @@ export const SettingsModule: React.FC = () => {
         <AppearanceCard />
         <HabitsCard />
         <TasksCard />
-        <BudgetCard />
         <HistoryCard />
         <ModulesCard />
         <SyncCard />

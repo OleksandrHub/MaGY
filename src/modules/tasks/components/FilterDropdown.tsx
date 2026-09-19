@@ -11,12 +11,11 @@ export interface FilterOption<T extends string> {
 }
 
 interface FilterDropdownProps<T extends string> {
-  /** Trigger button text. */
   triggerLabel: React.ReactNode;
   options: FilterOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Extra classNames for the dropdown content (e.g. max-height for long lists). */
+  triggerClassName?: string;
   contentClassName?: string;
 }
 
@@ -29,6 +28,7 @@ export const FilterDropdown = <T extends string>({
   options,
   value,
   onChange,
+  triggerClassName,
   contentClassName,
 }: FilterDropdownProps<T>): React.ReactElement => {
   return (
@@ -38,10 +38,13 @@ export const FilterDropdown = <T extends string>({
           <Button
             variant="outline"
             size="sm"
-            className="bg-magy-surface border-magy-border text-magy-text font-body font-normal"
+            className={cn(
+              'bg-magy-surface border-magy-border text-magy-text font-body font-normal',
+              triggerClassName
+            )}
           >
-            {triggerLabel}
-            <ChevronDownIcon className="size-4" />
+            <span className="flex-1 text-left truncate">{triggerLabel}</span>
+            <ChevronDownIcon className="size-4 shrink-0" />
           </Button>
         }
       />
@@ -53,12 +56,12 @@ export const FilterDropdown = <T extends string>({
             key={option.value}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex items-center justify-between gap-2 cursor-pointer',
+              'flex items-center justify-between gap-2 cursor-pointer min-w-0',
               value === option.value && 'font-bold text-magy-lime-text'
             )}
           >
-            {option.label}
-            {value === option.value && <CheckIcon className="size-4" />}
+            <span className="flex-1 truncate min-w-0">{option.label}</span>
+            {value === option.value && <CheckIcon className="size-4 shrink-0" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

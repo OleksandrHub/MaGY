@@ -30,15 +30,16 @@ export const TaskDialogs: React.FC = () => {
 
   switch (kind) {
     case 'edit':
-      return <EditTaskModal task={task} open onOpenChange={onOpenChange} />;
+      return <EditTaskModal key={task.id} task={task} open onOpenChange={onOpenChange} />;
     case 'delete':
-      return <DeleteTaskDialog task={task} open onOpenChange={onOpenChange} />;
+      return <DeleteTaskDialog key={task.id} task={task} open onOpenChange={onOpenChange} />;
     case 'eventComplete':
-      return <EventCompleteDialog task={task} open onOpenChange={onOpenChange} />;
+      return <EventCompleteDialog key={task.id} task={task} open onOpenChange={onOpenChange} />;
     case 'share':
       if (!communityEnabled) return null;
       return (
         <ShareEntityDialog
+          key={task.id}
           open
           onOpenChange={onOpenChange}
           entityType={ShareEntityType.Task}

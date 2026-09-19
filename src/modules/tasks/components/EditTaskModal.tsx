@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Task, HabitRule, TaskPriority } from '../types';
+import type { Task, HabitRule, TaskPriority, TimeBlock } from '../types';
 import { getTaskProjectIds } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
 import { TaskComments } from './TaskComments';
-import { TimeInput } from '@/components/TimeInput';
+import { TimeBlocksField } from './TimeBlocksField';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
 interface EditTaskModalProps {
@@ -32,7 +32,8 @@ interface SubtaskDraft {
 }
 
 export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpenChange }) => {
-  const { updateTask, updateTaskSeries } = useTaskStore();
+  const updateTask = useTaskStore((state) => state.updateTask);
+  const updateTaskSeries = useTaskStore((state) => state.updateTaskSeries);
   const t = useT();
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
@@ -46,19 +47,17 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [scheduledTime, setScheduledTime] = useState<string | undefined>(task.scheduledTime);
+  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(task.estimatedMinutes);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
   const [assigneeUid, setAssigneeUid] = useState<string | undefined>(task.assigneeUid);
-  /** @mention directory for the comment thread (name + email prefix). */
   const mentionCandidates = friends.map((f) => ({
     uid: f.uid,
     names: [f.username, f.displayName, f.email.split('@')[0]].filter((n): n is string => !!n),
   }));
-  /** Edit scope for recurring (HABIT) tasks: this occurrence or the whole series. */
   const [scope, setScope] = useState<'ONE' | 'SERIES'>('ONE');
   const isSeries = task.type === 'HABIT' && !!task.seriesId;
 
@@ -86,14 +85,12 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
           : undefined)
       : undefined;
 
-    /** Template fields shared by every occurrence of the series. */
     const templateUpdates = {
       title: title.trim(),
       description: description.trim() || undefined,
       priority,
       projectIds,
-      /** Exact time-blocking slot (e.g. "15:33") used by the calendar. */
-      scheduledTime: scheduledTime || undefined,
+      timeBlocks,
       estimatedMinutes,
       habitRule: task.type === 'HABIT' ? habitRule : undefined,
       assigneeUid: assignee ? assignee.uid : undefined,
@@ -103,7 +100,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
     };
 
     if (isSeries && scope === 'SERIES') {
-      /** Whole series: every occurrence gets the template, keeping its own date. */
       updateTaskSeries(task.seriesId!, { ...templateUpdates, subtasks: filteredSubtasks });
     } else {
       updateTask(task.id, { ...templateUpdates, dueDate, subtasks: filteredSubtasks });
@@ -259,17 +255,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">
-                {t('edit.timeLabel')}
-              </label>
-              <TimeInput
-                value={scheduledTime}
-                onChange={setScheduledTime}
-                className="bg-magy-surface-2 border-magy-border text-magy-text"
-              />
-            </div>
+          <div>
             <div>
               <label className="text-xs text-magy-muted mb-1 block">
                 {t('edit.durationLabel')}
@@ -281,11 +267,17 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
                 onChange={(e) =>
                   setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
                 }
-                placeholder="60"
+                placeholder="480"
                 className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
               />
             </div>
           </div>
+
+          <TimeBlocksField
+            blocks={timeBlocks}
+            onChange={setTimeBlocks}
+            estimatedMinutes={estimatedMinutes}
+          />
 
           {scope !== 'SERIES' && (
             <div>

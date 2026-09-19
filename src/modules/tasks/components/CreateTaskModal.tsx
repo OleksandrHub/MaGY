@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
-import {
-  useSettingsStore,
-  capacityForDate,
-} from '@/modules/settings/store/useSettingsStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import type { TaskType, TaskPriority, HabitRule } from '../types';
+import type { TaskType, TaskPriority, HabitRule, TimeBlock } from '../types';
 import { toDateString, formatDateString } from '../dateUtils';
+import { timeBlocksOverlap, totalBlockMinutes } from '../utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,15 +12,13 @@ import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
-import { TimeInput } from '@/components/TimeInput';
+import { TimeBlocksField } from './TimeBlocksField';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface CreateTaskModalProps {
-  /** Controlled open state — the calendar uses this to create a task on a clicked day. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Pre-filled due date (YYYY-MM-DD) when opened from the calendar. */
   initialDueDate?: string;
 }
 
@@ -34,7 +29,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 }) => {
   const t = useT();
   const [internalOpen, setInternalOpen] = useState(false);
-  /** Controlled mode when `open` is passed; otherwise self-managed like before. */
   const open = controlledOpen ?? internalOpen;
   const setOpen = (value: boolean) => {
     if (controlledOnOpenChange) controlledOnOpenChange(value);
@@ -45,37 +39,32 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [subtasks, setSubtasks] = useState<string[]>(['']);
   const [dueDate, setDueDate] = useState<string | undefined>(initialDueDate);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open && !wasOpen) {
+    setWasOpen(true);
+    if (initialDueDate) setDueDate(initialDueDate);
+  } else if (!open && wasOpen) {
+    setWasOpen(false);
+  }
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
   const [projectIds, setProjectIds] = useState<string[]>([]);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
-  const [scheduledTime, setScheduledTime] = useState<string | undefined>(undefined);
+  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  /** Soft Barrier: set when the new task would overload today's budget. */
   const [overloadWarning, setOverloadWarning] = useState(false);
   const [titleError, setTitleError] = useState(false);
 
-  /**
-   * Sync the preset date every time the dialog opens: the modal stays mounted
-   * (the calendar renders it permanently), so useState(initialDueDate) alone
-   * would read the prop only once and keep the stale value.
-   */
-  React.useEffect(() => {
-    if (open && initialDueDate) setDueDate(initialDueDate);
-  }, [open, initialDueDate]);
-
   const { addTask } = useTaskStore();
-  const dayCapacity = useSettingsStore((state) => state.dayCapacity);
-  const timeBudgetEnabled = useSettingsStore((state) => state.timeBudgetEnabled);
   const allTasks = useTaskStore((state) => state.tasks);
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  /** Free focus budget in minutes for today: 24h minus this weekday's sleep/routines. */
-  const todayCapacity = capacityForDate(dayCapacity, today);
-  const budgetMinutes = Math.max(0, 24 - todayCapacity.sleepHours - todayCapacity.routineHours) * 60;
-  /** Completed tasks count too — the day's load includes what was already done. */
-  const plannedToday = allTasks
-    .filter((task) => task.dueDate === todayStr)
-    .reduce((sum, task) => sum + (task.estimatedMinutes ?? 0), 0);
+  const todaysBlocks = allTasks
+    .filter((task) => task.dueDate === todayStr && !task.isArchived && !task.skipped)
+    .flatMap((task) =>
+      (task.timeBlocks ?? [])
+        .filter((block) => block.start && block.minutes > 0)
+        .map((block) => ({ title: task.title, start: block.start, minutes: block.minutes }))
+    );
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
 
@@ -89,7 +78,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const handleTypeChange = (value: TaskType) => {
     setType(value);
-    /** Recurrence formula applies to HABIT only. */
     if (value !== 'HABIT') setHabitRule(undefined);
   };
 
@@ -97,12 +85,10 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setProjectIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   };
 
-  /** Actually creates the task and resets the form (used by the Soft Barrier flow). */
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, scheduledTime);
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks);
 
-    /** Reset the form and close the modal. */
     setTitle('');
     setType('ONE_TIME');
     setPriority('MEDIUM');
@@ -111,10 +97,15 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setHabitRule(undefined);
     setProjectIds([]);
     setEstimatedMinutes(undefined);
-    setScheduledTime(undefined);
+    setTimeBlocks([]);
     setOverloadWarning(false);
     setOpen(false);
   };
+
+  const newBlocks = timeBlocks.filter((block) => block.start && block.minutes > 0);
+  const conflicts = newBlocks.filter((block) =>
+    todaysBlocks.some((existing) => timeBlocksOverlap(block, existing))
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,17 +115,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     }
     setTitleError(false);
 
-    /**
-     * Soft Barrier (Time Budgeting): warn when the task is due today and its
-     * estimated time would push today's planned load over the free budget.
-     * Skipped entirely when the feature is disabled in Settings.
-     */
-    const wouldOverload =
-      timeBudgetEnabled &&
-      dueDate === todayStr &&
-      estimatedMinutes !== undefined &&
-      plannedToday + estimatedMinutes > budgetMinutes;
-    if (wouldOverload) {
+    if (dueDate === todayStr && conflicts.length > 0) {
       setOverloadWarning(true);
       return;
     }
@@ -143,7 +124,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {/** The trigger is only rendered in self-managed mode; the calendar drives the dialog directly. */}
       {controlledOpen === undefined && (
         <DialogTrigger
           render={
@@ -242,7 +222,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div>
             <div>
               <label className="text-xs text-magy-muted mb-1 block">
                 {t('create.estimatedLabel')}
@@ -254,22 +234,18 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 onChange={(e) =>
                   setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
                 }
-                placeholder="60"
+                placeholder="480"
                 className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">
-                {t('create.timeLabel')}
-              </label>
-              <TimeInput
-                value={scheduledTime}
-                onChange={setScheduledTime}
-                className="bg-magy-surface-2 border-magy-border text-magy-text"
               />
             </div>
           </div>
           <p className="text-[11px] text-magy-muted -mt-2">{t('create.estimatedHint')}</p>
+
+          <TimeBlocksField
+            blocks={timeBlocks}
+            onChange={setTimeBlocks}
+            estimatedMinutes={estimatedMinutes}
+          />
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
@@ -341,9 +317,9 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <div className="p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text">
               <p className="font-bold mb-2">⚠️ {t('budget.softBarrier.title')}</p>
               <p className="mb-3">
-                {t('budget.softBarrier.description', {
-                  planned: plannedToday + (estimatedMinutes ?? 0),
-                  limit: budgetMinutes,
+                {t('budget.softBarrier.overlap', {
+                  n: conflicts.length,
+                  time: totalBlockMinutes(conflicts),
                 })}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -360,7 +336,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   size="sm"
                   variant="ghost"
                   onClick={() => {
-                    /** Move the task to tomorrow and create it. */
                     const tomorrow = new Date();
                     tomorrow.setDate(tomorrow.getDate() + 1);
                     setDueDate(

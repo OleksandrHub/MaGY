@@ -1,5 +1,5 @@
 import type { HabitFormulaType, HabitRule } from './types';
-import { addDays } from './dateUtils';
+import { addDays, weekdayNumber } from './dateUtils';
 import { useI18nStore } from '@/i18n/useI18nStore';
 
 export const HABIT_FORMULA_OPTIONS: { value: HabitFormulaType; labelKey: string }[] = [
@@ -19,22 +19,15 @@ export const WEEKDAY_LABELS: { value: number; shortKey: string; fullKey: string 
   { value: 7, shortKey: 'weekday.sun', fullKey: 'weekday.sunday' },
 ];
 
-const toWeekdayNumber = (date: Date): number => {
-  const day = date.getDay(); // 0 = Sunday ... 6 = Saturday
-  return day === 0 ? 7 : day;
-};
-
-/**
- * Frequency Formula Engine — computes the next due date of a habit.
- *
- * - EVERY_N_DAYS (n + X): next day after `intervalValue` days (n + 1 when X = 1).
- * - PROGRESSIVE_2N (2n): the interval doubles: 1, 2, 4, 8... days.
- * - WEEKDAYS: the next selected weekday (strictly after `fromDate`).
- * - MONTHLY: the `dayOfMonth`-th day of the next month (respecting month length).
- *
- * @param completionCount number of completions before the current one (for 2n).
- * @returns the next date, or undefined if the formula yields nothing.
- */
+// Frequency Formula Engine — computes the next due date of a habit.
+//
+// - EVERY_N_DAYS (n + X): next day after `intervalValue` days (n + 1 when X = 1).
+// - PROGRESSIVE_2N (2n): the interval doubles: 1, 2, 4, 8... days.
+// - WEEKDAYS: the next selected weekday (strictly after `fromDate`).
+// - MONTHLY: the `dayOfMonth`-th day of the next month (respecting month length).
+//
+// @param completionCount number of completions before the current one (for 2n).
+// @returns the next date, or undefined if the formula yields nothing.
 export const computeNextDueDate = (
   rule: HabitRule,
   fromDate: Date,
@@ -50,7 +43,7 @@ export const computeNextDueDate = (
       if (days.length === 0) return undefined;
       for (let offset = 1; offset <= 7; offset += 1) {
         const candidate = addDays(fromDate, offset);
-        if (days.includes(toWeekdayNumber(candidate))) return candidate;
+        if (days.includes(weekdayNumber(candidate))) return candidate;
       }
       return undefined;
     }

@@ -1,0 +1,72 @@
+import React, { useState } from 'react';
+import { toast } from 'sonner';
+import { useTaskStore } from '@/store/useTaskStore';
+import { useT } from '@/i18n/useI18nStore';
+import { Button } from '@/components/ui/button';
+import { ArchiveIcon, CalendarPlusIcon } from 'lucide-react';
+import { ArchiveAllDialog } from './ArchiveAllDialog';
+import { TaskFilter } from '../types';
+import type { TaskListActionsProps } from '../types';
+
+// #region Component
+
+export const TaskListActions: React.FC<TaskListActionsProps> = ({ filter, visibleTasks }) => {
+  const t = useT();
+  const archiveAll = useTaskStore((state) => state.archiveAll);
+  const extendHabits = useTaskStore((state) => state.extendHabits);
+  const [confirming, setConfirming] = useState(false);
+
+  const archivable = visibleTasks.filter((task) => !task.isArchived);
+  const isArchiveView = filter === TaskFilter.Archived;
+
+  const handleExtend = () => {
+    const added = extendHabits();
+    toast[added > 0 ? 'success' : 'info'](
+      added > 0
+        ? t('tasks.habits.extended', { n: added })
+        : t('tasks.habits.alreadyExtended')
+    );
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 mb-4">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={handleExtend}
+        className="text-xs border-magy-border text-magy-text"
+        title={t('tasks.habits.extendHint')}
+      >
+        <CalendarPlusIcon className="size-3.5 mr-1.5" />
+        {t('tasks.habits.extend')}
+      </Button>
+
+      {/* The archive view itself has nothing left to archive. */}
+      {!isArchiveView && archivable.length > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setConfirming(true)}
+          className="text-xs border-magy-border text-magy-muted"
+        >
+          <ArchiveIcon className="size-3.5 mr-1.5" />
+          {t('tasks.archiveAll', { n: archivable.length })}
+        </Button>
+      )}
+
+      {/* One dialog for the whole list, never one per task (RULES.md rule 5). */}
+      <ArchiveAllDialog
+        open={confirming}
+        count={archivable.length}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          const archived = archiveAll(archivable.map((task) => task.id));
+          setConfirming(false);
+          toast.success(t('tasks.archivedAll', { n: archived }));
+        }}
+      />
+    </div>
+  );
+};
+
+// #endregion

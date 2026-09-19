@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Task } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useDashboardStore } from '@/modules/dashboard/store/useDashboardStore';
 import { useT } from '@/i18n/useI18nStore';
 import {
   Dialog,
@@ -18,14 +19,19 @@ interface DeleteTaskDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+// #region Component
+
 export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, onOpenChange }) => {
-  const { deleteTask, deleteTaskSeries } = useTaskStore();
+  const deleteTask = useTaskStore((state) => state.deleteTask);
+  const deleteTaskSeries = useTaskStore((state) => state.deleteTaskSeries);
+  const unpinTask = useDashboardStore((state) => state.unpinTask);
   const t = useT();
 
   const close = () => onOpenChange(false);
 
   const handleDeleteOne = () => {
     deleteTask(task.id);
+    unpinTask(task.id);
     close();
   };
 
@@ -33,7 +39,13 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
   const seriesId = task.type === 'HABIT' ? task.seriesId : undefined;
 
   const handleDeleteSeries = () => {
-    if (seriesId) deleteTaskSeries(seriesId);
+    if (!seriesId) return;
+    const memberIds = useTaskStore
+      .getState()
+      .tasks.filter((member) => member.seriesId === seriesId)
+      .map((member) => member.id);
+    deleteTaskSeries(seriesId);
+    memberIds.forEach((id) => unpinTask(id));
     close();
   };
 
@@ -44,39 +56,44 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
           <DialogTitle className="text-lg font-heading text-magy-error-text">
             {t('delete.title')}
           </DialogTitle>
-          <DialogDescription className="text-magy-muted text-sm">
+          <DialogDescription className="text-magy-muted text-sm break-words">
             {seriesId
               ? t('delete.seriesDescription', { title: task.title })
               : t('delete.description', { title: task.title })}
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2">
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={close}
+            className="w-full text-magy-muted hover:text-magy-text sm:w-auto"
+          >
+            {t('delete.cancel')}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={handleDeleteOne}
+            className="w-full bg-magy-error/70! text-magy-dark-bg! font-bold hover:bg-red-400! sm:w-auto"
+          >
+            {seriesId ? t('delete.onlyThisDate') : t('delete.confirm')}
+          </Button>
           {seriesId && (
             <Button
+              type="button"
               variant="destructive"
               onClick={handleDeleteSeries}
-              className="bg-magy-error! text-magy-dark-bg! font-bold hover:bg-red-400! sm:order-3"
+              className="w-full bg-magy-error! text-magy-dark-bg! font-bold hover:bg-red-400! sm:w-auto"
             >
               {t('delete.wholeSeries')}
             </Button>
           )}
-          <Button
-            variant="destructive"
-            onClick={handleDeleteOne}
-            className="bg-magy-error/70! text-magy-dark-bg! font-bold hover:bg-red-400! sm:order-2"
-          >
-            {seriesId ? t('delete.onlyThisDate') : t('delete.confirm')}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={close}
-            className="text-magy-muted hover:text-magy-text sm:order-1"
-          >
-            {t('delete.cancel')}
-          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 };
+
+// #endregion

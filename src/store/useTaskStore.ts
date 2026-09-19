@@ -1,32 +1,38 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule } from '../modules/tasks/types';
+import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule, TimeBlock } from '../modules/tasks/types';
 import { withTaskProjects, getTaskProjectIds } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { useSettingsStore } from '../modules/settings/store/useSettingsStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
-import { addDays, parseDateString, todayDateString, toDateString } from '../modules/tasks/dateUtils';
+import { earliestBlockStart } from '../modules/tasks/utils';
+import {
+  addDays,
+  endOfWeekDateString,
+  parseDateString,
+  todayDateString,
+  toDateString,
+} from '../modules/tasks/dateUtils';
 import { db } from '../lib/db';
 
-/** How many future habit occurrences are materialized (settings-overridable). */
-const defaultAheadCount = (): number => useSettingsStore.getState().habitAheadCount;
+// Upper bound on dates generated in one manual extension. A daily habit needs
+// at most 7 for a full week; the real limit is the end-of-week horizon.
+const MAX_WEEK_OCCURRENCES = 7;
 
-/**
- * Generates up to `maxCount` future occurrences of a habit series.
- *
- * Every date becomes an independent task (own id + own subtasks) sharing the
- * base `seriesId` — so the calendar shows the whole recurrence ahead and each
- * date can carry different subtasks. The first date is `fromDate` itself.
- * The count comes from Settings («habit tasks ahead»), default 7.
- */
+// Generates up to `maxCount` future occurrences of a habit series.
+//
+// Every date becomes an independent task (own id + own subtasks) sharing the
+// base `seriesId` — so the calendar shows the whole recurrence ahead and each
+// date can carry different subtasks. The first date is after `fromDate`.
+// Callers cap the result by the end-of-week horizon.
 const generateOccurrences = (
   base: Task,
   fromDate: Date,
   startCompletionCount: number,
-  maxCount?: number
+  maxCount: number = MAX_WEEK_OCCURRENCES
 ): Task[] => {
   if (!base.habitRule) return [];
-  const limit = maxCount ?? defaultAheadCount();
+  const limit = maxCount;
   const occurrences: Task[] = [];
   let cursor = fromDate;
   let completionCount = startCompletionCount;
@@ -44,84 +50,48 @@ const generateOccurrences = (
       completionCount,
       postponeCount: 0,
       createdAt: new Date().toISOString(),
-      /**
-       * A future date has no time spent yet. The base may be a completed
-       * occurrence carrying timeLog/actualMinutes — do NOT copy those, or the
-       * logged time would be multiplied across every materialized date.
-       */
+      // A future date has no time spent yet. The base may be a completed
+      // occurrence carrying timeLog/actualMinutes — do NOT copy those, or the
+      // logged time would be multiplied across every materialized date.
       actualMinutes: undefined,
       timeLog: undefined,
-      /** Fresh subtask copies per date — each occurrence is independently editable. */
+      // Fresh subtask copies per date — each occurrence is independently editable.
       subtasks: base.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
     });
   }
   return occurrences;
 };
 
-/**
- * Tops a series up to the configured «ahead» count: generates only the
- * missing occurrences after the latest existing one, skipping dates already
- * materialized. Called after completing/skipping an occurrence, so the list
- * always keeps ~habitAheadCount future tasks and nothing more.
- */
-const topUpSeries = (seriesId: string, allTasks: Task[]): Task[] => {
+// Extends one series up to (and including) the end of the current week.
+//
+// Manual only — the user presses «Extend habits», typically once a week.
+// Nothing here runs on completion, on skip or on startup: automatic top-up
+// was removed on purpose, see docs/dev/habit-manual-extension.md.
+const extendSeriesToWeekEnd = (seriesId: string, allTasks: Task[]): Task[] => {
   const base = allTasks.find((t) => t.seriesId === seriesId && t.habitRule);
   if (!base?.habitRule) return [];
   const seriesTasks = allTasks.filter((t) => t.seriesId === seriesId);
   const existingDates = new Set(seriesTasks.map((t) => t.dueDate));
-  /** Only active (not completed / not skipped) occurrences count as «ahead». */
-  const ahead = seriesTasks.filter((t) => !t.isCompleted && !t.skipped).length;
-  const shortfall = Math.max(0, defaultAheadCount() - ahead);
-  if (shortfall === 0) return [];
+  const horizon = endOfWeekDateString();
   const latest = seriesTasks
     .filter((t) => t.dueDate)
     .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))
     .at(-1);
-  const from = latest?.dueDate ? parseDateString(latest.dueDate) : new Date();
+  // Already materialized through the horizon — pressing again is a no-op.
+  if (latest?.dueDate && latest.dueDate >= horizon) return [];
+  const from = latest?.dueDate ? parseDateString(latest.dueDate) : addDays(new Date(), -1);
   const startCount = latest?.completionCount ?? base.completionCount ?? 0;
-  return generateOccurrences(base, from, startCount, shortfall).filter((t) => !existingDates.has(t.dueDate));
-};
-
-/**
- * Trims every habit series to the configured «ahead» count (drops the excess
- * future occurrences) and then tops up the shortfall. Used on init and when
- * the user changes the setting, so a series never grows beyond the limit.
- */
-const normalizeSeries = (allTasks: Task[]): { tasks: Task[]; deletedIds: string[]; addedCount: number } => {
-  let tasks = allTasks;
-  const deletedIds: string[] = [];
-  let addedCount = 0;
-  const seriesIds = new Set(
-    tasks.filter((t) => t.type === 'HABIT' && t.seriesId).map((t) => t.seriesId)
+  // The horizon caps the result; MAX_WEEK_OCCURRENCES only bounds the loop.
+  return generateOccurrences(base, from, startCount, MAX_WEEK_OCCURRENCES).filter(
+    (t) => t.dueDate !== undefined && t.dueDate <= horizon && !existingDates.has(t.dueDate)
   );
-  for (const seriesId of seriesIds) {
-    if (!seriesId) continue;
-    const seriesTasks = tasks.filter((t) => t.seriesId === seriesId);
-    const ahead = seriesTasks
-      .filter((t) => !t.isCompleted && !t.skipped)
-      .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
-    const excess = ahead.slice(defaultAheadCount());
-    if (excess.length > 0) {
-      const excessIds = new Set(excess.map((t) => t.id));
-      deletedIds.push(...excessIds);
-      tasks = tasks.filter((t) => !excessIds.has(t.id));
-    }
-    const added = topUpSeries(seriesId, tasks);
-    if (added.length > 0) {
-      addedCount += added.length;
-      tasks = [...tasks, ...added];
-    }
-  }
-  return { tasks, deletedIds, addedCount };
 };
 
-/**
- * Compacts old completed tasks: once a completed task is older than
- * `compactHistoryDays` (settings), its heavy fields (subtasks, timeLog, habit
- * rule, description) are stripped so the database stays small on the phone.
- * The record itself (date, title, series link, streak) is kept for the
- * calendar retrospective.
- */
+// Compacts old completed tasks: once a completed task is older than
+// `compactHistoryDays` (settings), its heavy fields (subtasks, timeLog, habit
+// rule, description) are stripped so the database stays small on the phone.
+// The record itself (date, title, series link, streak) is kept for the
+// calendar retrospective.
 const compactOldCompleted = (allTasks: Task[]): Task[] => {
   const days = useSettingsStore.getState().compactHistoryDays;
   if (!days || days <= 0) return allTasks;
@@ -153,10 +123,10 @@ const compactOldCompleted = (allTasks: Task[]): Task[] => {
   });
 };
 
-/** Empty default list — no demo data on first run. */
+// Empty default list — no demo data on first run.
 const seedTasks: Task[] = [];
 
-/** Normalizes a task read from storage (legacy ISO dates → YYYY-MM-DD). */
+// Normalizes a task read from storage (legacy ISO dates → YYYY-MM-DD).
 const normalizeTask = (task: Task): Task => {
   const ids =
     task.projectIds && task.projectIds.length > 0
@@ -171,7 +141,7 @@ const normalizeTask = (task: Task): Task => {
   };
 };
 
-/** Reads the pre-Dexie tasks from localStorage (one-time migration). */
+// Reads the pre-Dexie tasks from localStorage (one-time migration).
 const readLegacyTasks = (): Task[] => {
   const raw = localStorage.getItem('magy-tasks-storage');
   if (!raw) return [];
@@ -186,7 +156,7 @@ const readLegacyTasks = (): Task[] => {
 
 interface TaskState {
   tasks: Task[];
-  /** Loads tasks from IndexedDB (migrating legacy localStorage on first run). */
+  // Loads tasks from IndexedDB (migrating legacy localStorage on first run).
   init: () => Promise<void>;
   addTask: (
     title: string,
@@ -197,23 +167,29 @@ interface TaskState {
     habitRule?: HabitRule,
     projectIds?: string[],
     estimatedMinutes?: number,
-    scheduledTime?: string
+    timeBlocks?: TimeBlock[]
   ) => void;
   toggleTask: (taskId: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
-  /** Moves a ONE_TIME task through TODO → IN_PROGRESS → COMPLETED. */
+  // Moves a ONE_TIME task through TODO → IN_PROGRESS → COMPLETED.
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
   postponeTask: (taskId: string, newDueDate?: string) => void;
   completeEventTask: (taskId: string, newDueDate?: string) => void;
-  /** Skips a habit occurrence: it leaves the active list without breaking anything. */
+  // Skips a habit occurrence: it leaves the active list without breaking anything.
   skipTask: (taskId: string) => void;
-  /** Creates an independent copy of a task (fresh ids, not completed). */
+  // Creates an independent copy of a task (fresh ids, not completed).
   duplicateTask: (taskId: string) => void;
-  /** Deletes every occurrence of a habit series. */
+  // Deletes every occurrence of a habit series.
   deleteTaskSeries: (seriesId: string) => void;
   deleteTask: (taskId: string) => void;
-  /** Hides the decompose suggestion for a task without changing its data. */
+  // Hides the decompose suggestion for a task without changing its data.
   dismissDecomposeHint: (taskId: string) => void;
+  // Moves a task in or out of the archive; archived tasks are never deleted.
+  setTaskArchived: (taskId: string, archived: boolean) => void;
+  // Archives every currently visible task — «start over» without losing history.
+  archiveAll: (taskIds: string[]) => number;
+  // Materializes habit dates up to the end of the current week (manual only).
+  extendHabits: () => number;
   updateTask: (
     taskId: string,
     updates: Partial<
@@ -227,17 +203,15 @@ interface TaskState {
         | 'priority'
         | 'projectIds'
         | 'estimatedMinutes'
-        | 'scheduledTime'
+        | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'
       >
     >
   ) => void;
-  /**
-   * Applies template edits (title, project, duration, rule, assignee, steps) to
-   * every occurrence of a habit series. Per-occurrence state (due date, own
-   * subtask copies, completion/streak data) is preserved.
-   */
+  // Applies template edits (title, project, duration, rule, assignee, steps) to
+  // every occurrence of a habit series. Per-occurrence state (due date, own
+  // subtask copies, completion/streak data) is preserved.
   updateTaskSeries: (
     seriesId: string,
     updates: Partial<
@@ -250,41 +224,33 @@ interface TaskState {
         | 'priority'
         | 'projectIds'
         | 'estimatedMinutes'
-        | 'scheduledTime'
+        | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'
       >
     >
   ) => void;
-  /** Removes the project binding from all its tasks (used when a project is deleted). */
+  // Removes the project binding from all its tasks (used when a project is deleted).
   unlinkProject: (projectId: string) => void;
-  /**
-   * Moves a task to a new day/time (calendar drag-and-drop). Silent on purpose:
-   * a drag is a continuous gesture and should not spam success toasts.
-   */
+  // Moves a task to a new day/time (calendar drag-and-drop). Silent on purpose:
+  // a drag is a continuous gesture and should not spam success toasts.
   moveTaskDate: (taskId: string, dueDate: string | undefined, scheduledTime?: string) => void;
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
-  /** Moves a subtask to a concrete index (drag-and-drop). */
+  // Moves a subtask to a concrete index (drag-and-drop).
   moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
-  /**
-   * Re-applies the configured «habit tasks ahead» limit to every series:
-   * trims excess future occurrences and tops up the shortfall. Called when
-   * the user changes the setting.
-   */
+  // Re-applies the configured «habit tasks ahead» limit to every series:
+  // trims excess future occurrences and tops up the shortfall. Called when
+  // the user changes the setting.
   rebalanceSeries: () => void;
-  /** Deletes every completed task (clears the archive/history). */
+  // Deletes every completed task (clears the archive/history).
   clearHistory: () => void;
-  /**
-   * Logs actual time spent on a task (called by the Pomodoro timer). Appends
-   * to `timeLog` and increments `actualMinutes`. Silent — no toast spam.
-   */
+  // Logs actual time spent on a task (called by the Pomodoro timer). Appends
+  // to `timeLog` and increments `actualMinutes`. Silent — no toast spam.
   logTime: (taskId: string, minutes: number) => void;
 }
 
-/**
- * Celebrates finishing a task faster than estimated (Time Budgeting 🎉).
- * Fires only when actual time was actually tracked and beat the estimate.
- */
+// Celebrates finishing a task faster than estimated (Time Budgeting 🎉).
+// Fires only when actual time was actually tracked and beat the estimate.
 const celebrateIfEarly = (task: Task) => {
   if (
     task.estimatedMinutes &&
@@ -299,11 +265,9 @@ const celebrateIfEarly = (task: Task) => {
   }
 };
 
-/**
- * Task store backed by the Dexie `tasks` table.
- * In-memory state powers the UI (hooks stay unchanged); every mutation is
- * written through to IndexedDB so the app works fully offline.
- */
+// Task store backed by the Dexie `tasks` table.
+// In-memory state powers the UI (hooks stay unchanged); every mutation is
+// written through to IndexedDB so the app works fully offline.
 export const useTaskStore = create<TaskState>((set, get) => ({
   tasks: seedTasks,
 
@@ -316,10 +280,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       const legacy = readLegacyTasks();
       loaded = legacy.length > 0 ? legacy : get().tasks;
     }
-    /**
-     * Backfill: legacy habits have no seriesId. Give each its own series and
-     * materialize future occurrences so the calendar shows them ahead.
-     */
+    // Backfill: legacy habits have no seriesId. Give each its own series.
+    // No dates are materialized here — extending is manual, see
+    // docs/dev/habit-manual-extension.md.
     let dirty = false;
     let withSeries = loaded.map((task) => {
       if (task.type === 'HABIT' && task.habitRule && !task.seriesId) {
@@ -328,25 +291,19 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       }
       return task;
     });
-    /** Apply the «ahead» limit + compact old completed tasks on every start. */
-    const normalized = normalizeSeries(withSeries);
-    if (normalized.addedCount > 0) dirty = true;
-    if (normalized.deletedIds.length > 0) {
-      dirty = true;
-      void db.tasks.bulkDelete(normalized.deletedIds);
-    }
-    const compacted = compactOldCompleted(normalized.tasks);
-    if (compacted.some((task, i) => task !== normalized.tasks[i])) dirty = true;
+    const compacted = compactOldCompleted(withSeries);
+    if (compacted.some((task, i) => task !== withSeries[i])) dirty = true;
     withSeries = compacted;
-    /** Steady state: skip the full-table rewrite when nothing changed —
-     * init runs twice on login (mount + account DB switch) and the bulkPut
-     * of every task was the slowest part of startup. */
+    // Steady state: skip the full-table rewrite when nothing changed —
+    // init runs twice on login (mount + account DB switch) and the bulkPut
+    // of every task was the slowest part of startup.
     if (dirty || stored.length === 0) await db.tasks.bulkPut(withSeries);
     set({ tasks: withSeries });
     localStorage.removeItem('magy-tasks-storage');
   },
 
-  addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectIds, estimatedMinutes, scheduledTime) => {
+  addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks) => {
+    const blocks = (timeBlocks ?? []).filter((block) => block.start && block.minutes > 0);
     const newTask: Task = {
       id: crypto.randomUUID(),
       title,
@@ -355,7 +312,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       ...withTaskProjects(projectIds),
       dueDate,
       estimatedMinutes,
-      scheduledTime,
+      timeBlocks: blocks,
+      scheduledTime: earliestBlockStart(blocks),
       habitRule: type === 'HABIT' ? habitRule : undefined,
       isCompleted: false,
       postponeCount: 0,
@@ -367,11 +325,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         order: index + 1,
       })),
     };
-    /**
-     * A habit with a formula becomes a series: the base task plus the next
-     * occurrences materialized ahead (one task per date, own subtasks). The
-     * calendar then shows the whole recurrence at a glance.
-     */
+    // A habit with a formula becomes a series: the base task plus the next
+    // occurrences materialized ahead (one task per date, own subtasks). The
+    // calendar then shows the whole recurrence at a glance.
     if (type === 'HABIT' && habitRule) {
       const seriesId = crypto.randomUUID();
       const base: Task = { ...newTask, seriesId };
@@ -394,17 +350,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const target = get().tasks.find((task) => task.id === taskId);
     if (!target) return;
 
-    /**
-     * A HABIT with a formula: complete the current occurrence of the series.
-     * Future occurrences are already materialized (one task per date), so the
-     * series is only topped up; the completed occurrence stays in the archive
-     * unless the user disabled history.
-     */
+    // A HABIT with a formula: complete the current occurrence of the series.
+    // Future occurrences are already materialized (one task per date), so the
+    // series is only topped up; the completed occurrence stays in the archive
+    // unless the user disabled history.
     if (target.type === 'HABIT' && target.habitRule && !target.isCompleted) {
       const today = todayDateString();
       const yesterday = toDateString(addDays(new Date(), -1));
       const seriesId = target.seriesId ?? crypto.randomUUID();
-      /** Streak continues when the last completed occurrence was yesterday. */
+      // Streak continues when the last completed occurrence was yesterday.
       const completedInSeries = get().tasks
         .filter((t) => t.seriesId === seriesId && t.isCompleted && t.completedAt)
         .sort((a, b) => (a.completedAt ?? '').localeCompare(b.completedAt ?? ''));
@@ -422,12 +376,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         lastCompletedDate: today,
       };
 
+      // No top-up here: completing an occurrence must not silently create the
+      // next date. The user extends the week explicitly.
       let tasks = get().tasks.map((task) => (task.id === taskId ? completed : task));
-      /** Keep the horizon materialized (generate more dates after the latest). */
-      const added = topUpSeries(seriesId, tasks);
-      if (added.length > 0) tasks = [...tasks, ...added];
 
-      /** History disabled → the completed occurrence is deleted, not archived. */
+      // History disabled → the completed occurrence is deleted, not archived.
       if (!useSettingsStore.getState().keepHistory) {
         tasks = tasks.filter((t) => t.id !== taskId);
         void db.tasks.delete(taskId);
@@ -438,11 +391,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       return;
     }
 
-    /**
-     * A recurring EVENT task never stays completed: archive the finished
-     * occurrence in «Completed» and reset the task to «Unscheduled» (a next
-     * date can be picked from the TaskCard dialog).
-     */
+    // A recurring EVENT task never stays completed: archive the finished
+    // occurrence in «Completed» and reset the task to «Unscheduled» (a next
+    // date can be picked from the TaskCard dialog).
     if (target.type === 'EVENT_TRIGGERED' && !target.isCompleted) {
       get().completeEventTask(taskId, undefined);
       return;
@@ -451,14 +402,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     let tasks = get().tasks.map((task) => {
       if (task.id !== taskId) return task;
       const isCompleted = !task.isCompleted;
-      /** Keep the ONE_TIME lifecycle in sync with the completion flag. */
+      // Keep the ONE_TIME lifecycle in sync with the completion flag.
       const status: TaskStatus | undefined =
         task.type === 'ONE_TIME' ? (isCompleted ? 'COMPLETED' : 'TODO') : task.status;
-      /** Record when the task was completed (calendar retrospective). */
+      // Record when the task was completed (calendar retrospective).
       const completedAt = isCompleted ? todayDateString() : undefined;
       return { ...task, isCompleted, status, completedAt };
     });
-    /** Celebrate finishing faster than estimated; keep history rules. */
+    // Celebrate finishing faster than estimated; keep history rules.
     const targetAfter = tasks.find((t) => t.id === taskId);
     if (targetAfter?.isCompleted) {
       if (target.type !== 'HABIT') celebrateIfEarly(target);
@@ -492,7 +443,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
       const allDone = updatedSubtasks.every((st) => st.isCompleted);
 
-      /** Completing the last subtask also completes a ONE_TIME task. */
+      // Completing the last subtask also completes a ONE_TIME task.
       if (task.type === 'ONE_TIME' && allDone) completedTaskId = task.id;
 
       return {
@@ -500,11 +451,11 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         subtasks: updatedSubtasks,
         isCompleted: allDone,
         status: task.type === 'ONE_TIME' && allDone ? 'COMPLETED' : task.status,
-        /** Record completion for the calendar retrospective. */
+        // Record completion for the calendar retrospective.
         completedAt: allDone ? todayDateString() : undefined,
       };
     });
-    /** History disabled → the just-completed task is deleted, not archived. */
+    // History disabled → the just-completed task is deleted, not archived.
     if (completedTaskId) {
       const completed = tasks.find((t) => t.id === completedTaskId);
       if (completed) celebrateIfEarly(completed);
@@ -531,10 +482,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     void db.tasks.bulkPut(tasks);
   },
 
-  /**
-   * ONE_TIME tasks move through TODO → IN_PROGRESS → COMPLETED; starting or
-   * completing also updates isCompleted so filters and archives keep working.
-   */
+  // ONE_TIME tasks move through TODO → IN_PROGRESS → COMPLETED; starting or
+  // completing also updates isCompleted so filters and archives keep working.
   setTaskStatus: (taskId, status) => {
     const completed = get().tasks.find((t) => t.id === taskId);
     if (status === 'COMPLETED' && completed) celebrateIfEarly(completed);
@@ -544,12 +493,12 @@ export const useTaskStore = create<TaskState>((set, get) => ({
             ...task,
             status,
             isCompleted: status === 'COMPLETED',
-            /** Record completion for the calendar retrospective. */
+            // Record completion for the calendar retrospective.
             completedAt: status === 'COMPLETED' ? todayDateString() : undefined,
           }
         : task
     );
-    /** History disabled → a completed task is deleted, not archived. */
+    // History disabled → a completed task is deleted, not archived.
     if (status === 'COMPLETED' && !useSettingsStore.getState().keepHistory) {
       tasks = tasks.filter((t) => t.id !== taskId);
       void db.tasks.delete(taskId);
@@ -571,11 +520,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     }
   },
 
-  /**
-   * Event completed: the finished occurrence is archived in «Completed» (when
-   * history is kept) and the task resets to the next occurrence — either on a
-   * new date or back in «Unscheduled».
-   */
+  // Event completed: the finished occurrence is archived in «Completed» (when
+  // history is kept) and the task resets to the next occurrence — either on a
+  // new date or back in «Unscheduled».
   completeEventTask: (taskId, newDueDate) => {
     const target = get().tasks.find((t) => t.id === taskId);
     if (!target) return;
@@ -588,14 +535,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     );
     if (target.type === 'EVENT_TRIGGERED' && keepHistory) {
       celebrateIfEarly(target);
-      /** The finished occurrence keeps its date so the calendar retrospective shows it. */
+      // The finished occurrence keeps its date so the calendar retrospective shows it.
       const completedCopy: Task = {
         ...target,
         id: crypto.randomUUID(),
         isCompleted: true,
         completedAt: today,
         status: undefined,
-        /** Fresh subtask copies — later edits of the active task stay isolated. */
+        // Fresh subtask copies — later edits of the active task stay isolated.
         subtasks: target.subtasks.map((st) => ({ ...st, id: crypto.randomUUID() })),
       };
       tasks = [completedCopy, ...tasks];
@@ -604,29 +551,26 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     void db.tasks.bulkPut(tasks);
   },
 
-  /**
-   * Skips a habit occurrence for today: the user does not want to (or cannot)
-   * do it, but it is not a miss and must not stay in the active list. The
-   * occurrence is marked skipped and the series simply moves on to the next
-   * materialized date. Skipped dates still show in the calendar (greyed).
-   */
+  // Skips a habit occurrence for today: the user does not want to (or cannot)
+  // do it, but it is not a miss and must not stay in the active list. The
+  // occurrence is marked skipped and the series simply moves on to the next
+  // materialized date. Skipped dates still show in the calendar (greyed).
   skipTask: (taskId) => {
     const target = get().tasks.find((t) => t.id === taskId);
     if (!target || target.type !== 'HABIT' || target.isCompleted) return;
     const today = todayDateString();
-    const tasks = get().tasks.map((task) =>
-      task.id === taskId ? { ...task, skipped: true, skippedAt: today } : task
-    );
+    // A skipped occurrence can no longer be completed, so it leaves the task
+    // list for good; the calendar still shows it as ⏭ for the retrospective.
+    const skipped: Task = { ...target, skipped: true, skippedAt: today };
+    const tasks = get().tasks.map((task) => (task.id === taskId ? skipped : task));
     set({ tasks });
-    void db.tasks.bulkPut(tasks);
+    void db.tasks.put(skipped);
     toast.success(useI18nStore.getState().t('toast.taskSkipped'));
   },
 
-  /**
-   * Duplicates a task with all its fields (subtasks, date, time, priority,
-   * project). The copy is fresh: not completed, no postpone/streak history.
-   * Duplicating a habit starts an independent new series from the same rule.
-   */
+  // Duplicates a task with all its fields (subtasks, date, time, priority,
+  // project). The copy is fresh: not completed, no postpone/streak history.
+  // Duplicating a habit starts an independent new series from the same rule.
   duplicateTask: (taskId) => {
     const source = get().tasks.find((t) => t.id === taskId);
     if (!source) return;
@@ -647,12 +591,12 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       seriesId: undefined,
       actualMinutes: undefined,
       timeLog: undefined,
-      /** Fresh subtask copies — the duplicate starts from zero. */
+      timeBlocks: (source.timeBlocks ?? []).map((block) => ({ ...block, id: crypto.randomUUID() })),
       subtasks: source.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
     };
 
     if (base.type === 'HABIT' && base.habitRule) {
-      /** A duplicated habit becomes its own series, starting today (or from its date when future). */
+      // A duplicated habit becomes its own series, starting today (or from its date when future).
       const seriesId = crypto.randomUUID();
       const from =
         base.dueDate && base.dueDate >= todayDateString() ? parseDateString(base.dueDate) : new Date();
@@ -669,7 +613,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     toast.success(useI18nStore.getState().t('toast.taskDuplicated'));
   },
 
-  /** Deletes every occurrence of a habit series (all materialized dates). */
+  // Deletes every occurrence of a habit series (all materialized dates).
   deleteTaskSeries: (seriesId) => {
     const ids = get().tasks.filter((t) => t.seriesId === seriesId).map((t) => t.id);
     if (ids.length === 0) return;
@@ -698,6 +642,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   },
 
   updateTask: (taskId, updates) => {
+    const blocks = updates.timeBlocks?.filter((block) => block.start && block.minutes > 0);
     const tasks = get().tasks.map((task) => {
       if (task.id !== taskId) return task;
 
@@ -706,7 +651,6 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           ? updates.subtasks.map((st, index) => ({ ...st, order: index + 1 }))
           : task.subtasks;
 
-      /** Keep the legacy `projectId` mirror in sync when `projectIds` changes. */
       const projectFields =
         updates.projectIds !== undefined ? withTaskProjects(updates.projectIds) : {};
 
@@ -715,6 +659,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         ...updates,
         ...projectFields,
         subtasks: nextSubtasks,
+        ...(blocks !== undefined
+          ? { timeBlocks: blocks, scheduledTime: earliestBlockStart(blocks) }
+          : {}),
       };
     });
     set({ tasks });
@@ -723,16 +670,13 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   },
 
   updateTaskSeries: (seriesId, updates) => {
+    const blocks = updates.timeBlocks?.filter((block) => block.start && block.minutes > 0);
     const tasks = get().tasks.map((task) => {
       if (task.seriesId !== seriesId) return task;
 
-      /**
-       * Preserve completed / skipped occurrences exactly as they were so the
-       * history stays immutable. Only active occurrences get template changes.
-       */
       if (task.isCompleted || task.skipped) return task;
 
-      /** Fresh uncompleted step copies per occurrence (each date stays editable). */
+      // Fresh uncompleted step copies per occurrence (each date stays editable).
       const nextSubtasks =
         updates.subtasks !== undefined
           ? updates.subtasks.map((st, index) => ({
@@ -743,16 +687,20 @@ export const useTaskStore = create<TaskState>((set, get) => ({
             }))
           : task.subtasks;
 
-      /** Keep the legacy `projectId` mirror in sync when `projectIds` changes. */
       const projectFields =
         updates.projectIds !== undefined ? withTaskProjects(updates.projectIds) : {};
 
-      /** dueDate is deliberately not in `updates` — each occurrence keeps its date. */
       return {
         ...task,
         ...updates,
         ...projectFields,
         subtasks: nextSubtasks,
+        ...(blocks !== undefined
+          ? {
+              timeBlocks: blocks.map((block) => ({ ...block, id: crypto.randomUUID() })),
+              scheduledTime: earliestBlockStart(blocks),
+            }
+          : {}),
       };
     });
     set({ tasks });
@@ -799,7 +747,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         ? {
             ...task,
             dueDate,
-            /** When the time slot is dropped, keep it; otherwise clear stale time. */
+            // When the time slot is dropped, keep it; otherwise clear stale time.
             scheduledTime: scheduledTime !== undefined ? scheduledTime : task.scheduledTime,
           }
         : task
@@ -808,19 +756,84 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     void db.tasks.bulkPut(tasks);
   },
 
-  /**
-   * Re-applies the task rules after a settings change: trims/tops up habit
-   * series to the configured «ahead» count and compacts old completed tasks.
-   */
+  // Re-applies the task rules after a settings change. Habit series are left
+  // alone — only a manual extension may add dates.
   rebalanceSeries: () => {
-    const { tasks, deletedIds } = normalizeSeries(get().tasks);
-    const compacted = compactOldCompleted(tasks);
+    const compacted = compactOldCompleted(get().tasks);
     set({ tasks: compacted });
-    if (deletedIds.length > 0) void db.tasks.bulkDelete(deletedIds);
     void db.tasks.bulkPut(compacted);
   },
 
-  /** Deletes every completed task (clears the archive/history). */
+  extendHabits: () => {
+    const tasks = get().tasks;
+    const seriesIds = new Set(
+      tasks.filter((t) => t.type === 'HABIT' && t.seriesId && !t.isArchived).map((t) => t.seriesId)
+    );
+    let next = tasks;
+    const added: Task[] = [];
+    for (const seriesId of seriesIds) {
+      if (!seriesId) continue;
+      const fresh = extendSeriesToWeekEnd(seriesId, next);
+      if (fresh.length > 0) {
+        added.push(...fresh);
+        next = [...next, ...fresh];
+      }
+    }
+    if (added.length === 0) return 0;
+    set({ tasks: next });
+    void db.tasks.bulkPut(added);
+    return added.length;
+  },
+
+  setTaskArchived: (taskId, archived) => {
+    const target = get().tasks.find((task) => task.id === taskId);
+    if (!target) return;
+    const archivedAt = archived ? new Date().toISOString() : undefined;
+    const seriesId = archived && target.type === 'HABIT' ? target.seriesId : undefined;
+    const changed: Task[] = [];
+    const tasks = get().tasks.map((task) => {
+      const inScope =
+        task.id === taskId ||
+        (seriesId !== undefined && task.seriesId === seriesId && !task.isArchived);
+      if (!inScope) return task;
+      const next = { ...task, isArchived: archived, archivedAt };
+      changed.push(next);
+      return next;
+    });
+    if (changed.length === 0) return;
+    set({ tasks });
+    void db.tasks.bulkPut(changed);
+    toast.success(
+      useI18nStore.getState().t(archived ? 'toast.taskArchived' : 'toast.taskUnarchived')
+    );
+  },
+
+  archiveAll: (taskIds) => {
+    const ids = new Set(taskIds);
+    if (ids.size === 0) return 0;
+    const archivedAt = new Date().toISOString();
+    const seriesIds = new Set(
+      get()
+        .tasks.filter((task) => ids.has(task.id) && task.type === 'HABIT' && task.seriesId)
+        .map((task) => task.seriesId as string)
+    );
+    const changed: Task[] = [];
+    const tasks = get().tasks.map((task) => {
+      const inScope =
+        (ids.has(task.id) || (task.seriesId !== undefined && seriesIds.has(task.seriesId))) &&
+        !task.isArchived;
+      if (!inScope) return task;
+      const next = { ...task, isArchived: true, archivedAt };
+      changed.push(next);
+      return next;
+    });
+    if (changed.length === 0) return 0;
+    set({ tasks });
+    void db.tasks.bulkPut(changed);
+    return changed.length;
+  },
+
+  // Deletes every completed task (clears the archive/history).
   clearHistory: () => {
     const completed = get().tasks.filter((t) => t.isCompleted);
     if (completed.length === 0) {

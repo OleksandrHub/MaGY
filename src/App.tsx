@@ -86,7 +86,7 @@ const ModuleFallback: React.FC = () => (
 
 function App() {
   const [activeView, setActiveView] = useState<AppView>('tasks');
-  const { offerNewDeviceSync, dismissNewDeviceSync } = useAppBootstrap();
+  const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();
 
   const accentColor = useSettingsStore((state) => state.accentColor);
   const themeMode = useSettingsStore((state) => state.themeMode);
@@ -134,7 +134,9 @@ function App() {
     };
   }, [accentColor, themeMode]);
 
-  if (authStatus === AuthStatus.Loading) {
+  // Only local data gates the UI. Firebase may still be resolving: tasks live
+  // in IndexedDB and must not wait on the network — see docs/dev/startup-gating.md.
+  if (!localReady) {
     return <BootSplash />;
   }
   if (authStatus === AuthStatus.Ready && !authUser) {

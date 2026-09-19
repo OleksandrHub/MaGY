@@ -3,6 +3,7 @@ import { useTaskCommentStore } from '../store/useTaskCommentStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
+import type { TaskComment } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +29,8 @@ interface TaskCommentsProps {
  * Comment thread of a single task with @username mentions.
  * Mentioned users get a one-time toast (see the store subscription).
  */
+const EMPTY_COMMENTS: TaskComment[] = [];
+
 export const TaskComments: React.FC<TaskCommentsProps> = ({
   taskId,
   memberUids,
@@ -37,7 +40,7 @@ export const TaskComments: React.FC<TaskCommentsProps> = ({
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
   const userName = useSettingsStore((state) => state.userName);
-  const comments = useTaskCommentStore((state) => state.byTask[taskId] ?? []);
+  const comments = useTaskCommentStore((state) => state.byTask[taskId]) ?? EMPTY_COMMENTS;
   const ensureTask = useTaskCommentStore((state) => state.ensureTask);
   const releaseTask = useTaskCommentStore((state) => state.releaseTask);
   const addComment = useTaskCommentStore((state) => state.addComment);

@@ -42,6 +42,7 @@ import {
 
 export function useAppBootstrap(): AppBootstrap {
   const [offerNewDeviceSync, setOfferNewDeviceSync] = useState(false);
+  const [localReady, setLocalReady] = useState(false);
 
   const authStatus = useAuthStore((state) => state.status);
   const authUser = useAuthStore((state) => state.user);
@@ -80,9 +81,10 @@ export function useAppBootstrap(): AppBootstrap {
       void (async () => {
         await switchToUserDatabase(restored.user!.uid);
         await hydrate();
+        setLocalReady(true);
       })();
     } else {
-      void hydrate();
+      void hydrate().finally(() => setLocalReady(true));
     }
   }, [initAuth, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
 
@@ -176,6 +178,7 @@ export function useAppBootstrap(): AppBootstrap {
   return {
     offerNewDeviceSync,
     dismissNewDeviceSync: () => setOfferNewDeviceSync(false),
+    localReady,
   };
 }
 

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import type { Task, TaskPriority, TaskStatus } from '../types';
 import { getTaskProjectIds } from '../types';
 import { useTaskDialogStore } from '../store/useTaskDialogStore';
@@ -16,7 +17,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon, CopyIcon, SkipForwardIcon, PinIcon, Share2Icon } from 'lucide-react';
+import { ArrowUpIcon, ArrowDownIcon, PencilIcon, Trash2Icon, XIcon, GripVerticalIcon, PlayIcon, Loader2Icon, CopyIcon, SkipForwardIcon, PinIcon, Share2Icon, ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 
@@ -43,6 +44,7 @@ interface TaskCardProps {
 }
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
+  const setTaskArchived = useTaskStore((state) => state.setTaskArchived);
   const { toggleTask, toggleSubtask, setTaskStatus, postponeTask, skipTask, duplicateTask, moveSubtask, moveSubtaskToIndex, dismissDecomposeHint } = useTaskStore();
   const postponeThreshold = useSettingsStore((state) => state.postponeThreshold);
   const pinnedTaskIds = useDashboardStore((state) => state.pinnedTaskIds);
@@ -83,6 +85,16 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
   const oneTimeStatus: TaskStatus =
     task.type === 'ONE_TIME' ? (task.status ?? (task.isCompleted ? 'COMPLETED' : 'TODO')) : 'TODO';
+
+  const handlePinToggle = () => {
+    if (isPinnedToToday) {
+      unpinTask(task.id);
+      toast.success(t('toast.taskUnpinned'));
+    } else {
+      pinTask(task.id);
+      toast.success(t('toast.taskPinned'));
+    }
+  };
 
   return (
     <Card
@@ -139,12 +151,23 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={() => (isPinnedToToday ? unpinTask(task.id) : pinTask(task.id))}
+              onClick={handlePinToggle}
               aria-label={isPinnedToToday ? t('dashboard.today.unpin') : t('dashboard.today.pin')}
               title={isPinnedToToday ? t('dashboard.today.unpin') : t('dashboard.today.pin')}
+              aria-pressed={isPinnedToToday}
               className={isPinnedToToday ? 'text-magy-lime-text' : 'text-magy-muted hover:text-magy-lime-text'}
             >
-              <PinIcon className="size-4" />
+              <PinIcon className="size-4" fill={isPinnedToToday ? 'currentColor' : 'none'} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setTaskArchived(task.id, !task.isArchived)}
+              aria-label={task.isArchived ? t('task.unarchive.aria') : t('task.archive.aria')}
+              title={task.isArchived ? t('task.unarchive.aria') : t('task.archive.aria')}
+              className="text-magy-muted hover:text-magy-lime-text"
+            >
+              {task.isArchived ? <ArchiveRestoreIcon className="size-4" /> : <ArchiveIcon className="size-4" />}
             </Button>
             <Button
               variant="ghost"

@@ -12,13 +12,6 @@ export type UserLevel = (typeof UserLevel)[keyof typeof UserLevel];
 
 export type WeekdayKey = (typeof WeekdayKey)[keyof typeof WeekdayKey];
 
-export interface DayCapacity {
-  sleepHours: number;
-  routineHours: number;
-}
-
-export type DayCapacityMap = Record<WeekdayKey, DayCapacity>;
-
 export interface LocalSummary {
   counts: SyncCounts;
   total: number;
@@ -65,8 +58,6 @@ export interface SettingsState {
   keepHistory: boolean;
   habitAheadCount: number;
   compactHistoryDays: number;
-  dayCapacity: DayCapacityMap;
-  timeBudgetEnabled: boolean;
   guidedMode: boolean;
   userLevel: UserLevel;
   onboardingDone: boolean;
@@ -78,8 +69,6 @@ export interface SettingsState {
   setKeepHistory: (enabled: boolean) => void;
   setHabitAheadCount: (count: number) => void;
   setCompactHistoryDays: (days: number) => void;
-  setDayCapacity: (day: WeekdayKey, capacity: DayCapacity) => void;
-  setTimeBudgetEnabled: (enabled: boolean) => void;
   setGuidedMode: (enabled: boolean) => void;
   setUserLevel: (level: UserLevel) => void;
   completeOnboarding: () => void;
@@ -151,8 +140,6 @@ export const SETTINGS_STORAGE_VERSION = 2;
 export const LEGACY_DEFAULT_USER_NAME = 'Олександр';
 
 export const SETTINGS_DEFAULTS = {
-  sleepHours: 8,
-  routineHours: 8,
   postponeThreshold: 2,
   habitAheadCount: 7,
   compactHistoryDays: 30,

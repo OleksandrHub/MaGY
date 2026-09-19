@@ -17,20 +17,13 @@ import {
   SETTINGS_STORAGE_VERSION,
   ThemeMode,
   UserLevel,
-  WeekdayKey,
-  WEEKDAY_KEYS,
 } from '../types';
-import type { BackupPayload, DayCapacity, DayCapacityMap, SettingsState } from '../types';
+import type {
+  BackupPayload,
+  SettingsState,
+} from '../types';
 
 // #region Internal helpers
-
-const DEFAULT_DAY: DayCapacity = {
-  sleepHours: SETTINGS_DEFAULTS.sleepHours,
-  routineHours: SETTINGS_DEFAULTS.routineHours,
-};
-
-const makeDefaultCapacity = (): DayCapacityMap =>
-  Object.fromEntries(WEEKDAY_KEYS.map((key) => [key, { ...DEFAULT_DAY }])) as DayCapacityMap;
 
 const makeDefaultUserName = (): string => `User ${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -62,13 +55,6 @@ const restoreLegacyBackup = async (parsed: Record<string, unknown>): Promise<voi
 
 // #endregion
 
-// #region Public API
-
-export const capacityForDate = (capacity: DayCapacityMap, date: Date): DayCapacity =>
-  capacity[WEEKDAY_KEYS[(date.getDay() + 6) % 7]];
-
-// #endregion
-
 // #region Store
 
 export const useSettingsStore = create<SettingsState>()(
@@ -82,8 +68,6 @@ export const useSettingsStore = create<SettingsState>()(
       keepHistory: true,
       habitAheadCount: SETTINGS_DEFAULTS.habitAheadCount,
       compactHistoryDays: SETTINGS_DEFAULTS.compactHistoryDays,
-      dayCapacity: makeDefaultCapacity(),
-      timeBudgetEnabled: true,
       guidedMode: true,
       userLevel: UserLevel.Beginner,
       onboardingDone: false,
@@ -111,9 +95,6 @@ export const useSettingsStore = create<SettingsState>()(
             SETTINGS_LIMITS.compactHistoryMax
           ),
         }),
-      setDayCapacity: (day, capacity) =>
-        set((state) => ({ dayCapacity: { ...state.dayCapacity, [day]: capacity } })),
-      setTimeBudgetEnabled: (timeBudgetEnabled) => set({ timeBudgetEnabled }),
       setGuidedMode: (enabled) => set({ guidedMode: enabled }),
       setUserLevel: (level) =>
         set({ userLevel: level, guidedMode: level === UserLevel.Beginner }),
@@ -167,21 +148,6 @@ export const useSettingsStore = create<SettingsState>()(
         const state = persisted as Partial<SettingsState> | undefined;
         if (state && (!state.userName || state.userName === LEGACY_DEFAULT_USER_NAME)) {
           state.userName = makeDefaultUserName();
-        }
-        if (state && !state.timeBudgetEnabled) state.timeBudgetEnabled = true;
-        const legacy = state?.dayCapacity as
-          | { sleepHours?: number; routineHours?: number }
-          | undefined;
-        if (legacy && !(WeekdayKey.Mon in legacy)) {
-          state!.dayCapacity = Object.fromEntries(
-            WEEKDAY_KEYS.map((key) => [
-              key,
-              {
-                sleepHours: legacy.sleepHours ?? SETTINGS_DEFAULTS.sleepHours,
-                routineHours: legacy.routineHours ?? SETTINGS_DEFAULTS.routineHours,
-              },
-            ])
-          ) as DayCapacityMap;
         }
         return state as Partial<SettingsState>;
       },

@@ -1,24 +1,21 @@
+import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { normalizeTime24 } from '@/lib/formatDateTime';
 import { cn } from '@/lib/utils';
 
 interface TimeInputProps {
-  /** Time slot in "HH:mm" (24h). Empty string / undefined = no time. */
   value?: string;
   onChange?: (value: string | undefined) => void;
   className?: string;
   id?: string;
   disabled?: boolean;
   required?: boolean;
+  placeholder?: string;
   'aria-label'?: string;
 }
 
-/**
- * Single time input for the whole app — always 24-hour ("14:30").
- * Native time pickers follow the browser/OS locale (en-US → AM/PM),
- * so `lang="en-GB"` forces the 24h UI in Chromium-based browsers;
- * the value stays "HH:mm" everywhere regardless of display.
- */
+// #region Component
+
 export const TimeInput: React.FC<TimeInputProps> = ({
   value,
   onChange,
@@ -26,27 +23,65 @@ export const TimeInput: React.FC<TimeInputProps> = ({
   id,
   disabled,
   required,
+  placeholder = '14:30',
   'aria-label': ariaLabel,
-}) => (
-  <Input
-    id={id}
-    type="time"
-    lang="en-GB"
-    step={60}
-    value={value ?? ''}
-    disabled={disabled}
-    required={required}
-    aria-label={ariaLabel}
-    onChange={(e) => onChange?.(normalizeTime24(e.target.value))}
-    onBlur={(e) => {
-      const normalized = normalizeTime24(e.target.value);
-      const current = value ?? '';
-      // Re-clamp manually typed "2:30 pm" → "14:30" on blur.
-      if (normalized !== undefined && normalized !== current) onChange?.(normalized);
-      else if (normalized === undefined && e.target.value.trim() === '' && current !== '') {
-        onChange?.(undefined);
-      }
-    }}
-    className={cn('[color-scheme:dark]', className)}
-  />
-);
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commit = (text: string) => {
+    const parsed = normalizeTime24(text);
+    if (parsed !== undefined) onChange?.(parsed);
+    setDraft(null);
+  };
+
+  return (
+    <Input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      spellCheck={false}
+      maxLength={5}
+      placeholder={placeholder}
+      value={draft ?? value ?? ''}
+      disabled={disabled}
+      required={required}
+      aria-label={ariaLabel}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (raw === '') {
+          onChange?.(undefined);
+          setDraft(null);
+          return;
+        }
+        const parsed = normalizeTime24(raw);
+        if (parsed !== undefined && raw.trim().length >= 4) {
+          onChange?.(parsed);
+          setDraft(null);
+          return;
+        }
+        const digits = raw.replace(/[^\d]/g, '').slice(0, 4);
+        if (digits.length > 0 && digits.length === raw.length && raw.length <= 4) {
+          const shaped = digits.length <= 2 ? digits : `${digits.slice(0, 2)}:${digits.slice(2)}`;
+          if (normalizeTime24(shaped) !== undefined && digits.length === 4) {
+            onChange?.(shaped);
+            setDraft(null);
+            return;
+          }
+          setDraft(shaped);
+          return;
+        }
+        setDraft(raw);
+      }}
+      onBlur={(e) => {
+        if (draft !== null) commit(e.target.value);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+      }}
+      className={cn('[color-scheme:dark] tabular-nums', className)}
+    />
+  );
+};
+
+// #endregion

@@ -1,0 +1,139 @@
+import { todayDateString } from './dateUtils';
+import { PRIORITY_RANK, TaskFilter, TaskSort } from './types';
+import type { Task, TimeBlock } from './types';
+
+// #region Internal helpers
+
+const MINUTES_PER_HOUR = 60;
+
+const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+
+// #region Internal helpers
+
+const compareDueDates = (a: Task, b: Task): number => {
+  if (!a.dueDate && !b.dueDate) return 0;
+  if (!a.dueDate) return 1;
+  if (!b.dueDate) return -1;
+  return a.dueDate.localeCompare(b.dueDate);
+};
+
+// Cyrillic sorts correctly only through the locale collator, never charCode.
+const compareTitles = (a: Task, b: Task): number =>
+  a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });
+
+// #endregion
+
+// #region Public API
+
+export const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
+  // The archive is a separate view: archived tasks appear nowhere else.
+  if (filter === TaskFilter.Archived) return task.isArchived === true;
+  if (task.isArchived) return false;
+  // A skipped habit occurrence can no longer be completed, so it leaves every
+  // active view — see docs/dev/habit-manual-extension.md.
+  if (task.skipped && !task.isCompleted) return false;
+
+  switch (filter) {
+    case TaskFilter.Active:
+      return !task.isCompleted;
+    case TaskFilter.Completed:
+      return task.isCompleted;
+    case TaskFilter.TodayOverdue:
+      return !task.isCompleted && task.dueDate !== undefined && task.dueDate <= todayDateString();
+    case TaskFilter.Unscheduled:
+      return !task.isCompleted && task.dueDate === undefined;
+    case TaskFilter.All:
+    default:
+      return true;
+  }
+};
+
+export const collapseHabitSeries = (tasks: Task[]): Task[] => {
+  const dueById = new Map(tasks.map((task) => [task.id, task.dueDate ?? '']));
+  const currentBySeries = new Map<string, string>();
+  for (const task of tasks) {
+    if (!task.seriesId || task.isCompleted || task.skipped || task.isArchived) continue;
+    const current = currentBySeries.get(task.seriesId);
+    if (!current || (task.dueDate ?? '') < (dueById.get(current) ?? '')) {
+      currentBySeries.set(task.seriesId, task.id);
+    }
+  }
+  return tasks.filter((task) => {
+    if (!task.seriesId) return true;
+    if (task.isCompleted || task.isArchived) return true;
+    return currentBySeries.get(task.seriesId) === task.id;
+  });
+};
+
+// Sorts the task list. Completed tasks always sink to the bottom (in every
+// filter and every sort), so the active work is always at the top; within
+// each group the chosen comparator applies.
+export const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
+  const comparator = (a: Task, b: Task): number => {
+    switch (sort) {
+      case TaskSort.Alphabetical:
+        return compareTitles(a, b);
+      case TaskSort.DueDate:
+        return compareDueDates(a, b);
+      case TaskSort.Priority: {
+        const rankDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+        if (rankDiff !== 0) return rankDiff;
+        const dateDiff = compareDueDates(a, b);
+        if (dateDiff !== 0) return dateDiff;
+        return b.createdAt.localeCompare(a.createdAt);
+      }
+      case TaskSort.Created:
+      default:
+        // Stable sort keeps the insertion order (newest first) within groups.
+        return 0;
+    }
+  };
+  return [...tasks].sort((a, b) => {
+    if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+    return comparator(a, b);
+  });
+};
+
+export const minutesFromClock = (clock: string): number | null => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * MINUTES_PER_HOUR + minutes;
+};
+
+export const clockFromMinutes = (total: number): string => {
+  const clamped = Math.max(0, Math.min(MINUTES_PER_DAY, total));
+  const hours = Math.floor(clamped / MINUTES_PER_HOUR);
+  const minutes = clamped % MINUTES_PER_HOUR;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+};
+
+export const timeBlockEnd = (block: TimeBlock): string =>
+  clockFromMinutes((minutesFromClock(block.start) ?? 0) + Math.max(0, block.minutes));
+
+export const totalBlockMinutes = (blocks: { minutes: number }[]): number =>
+  blocks.reduce((sum, block) => sum + Math.max(0, block.minutes), 0);
+
+export const earliestBlockStart = (blocks: TimeBlock[]): string | undefined => {
+  const starts = blocks
+    .map((block) => minutesFromClock(block.start))
+    .filter((value): value is number => value !== null);
+  if (starts.length === 0) return undefined;
+  return clockFromMinutes(Math.min(...starts));
+};
+
+export const timeBlocksOverlap = (
+  a: { start: string; minutes: number },
+  b: { start: string; minutes: number }
+): boolean => {
+  const aStart = minutesFromClock(a.start);
+  const bStart = minutesFromClock(b.start);
+  if (aStart === null || bStart === null) return false;
+  const aEnd = aStart + Math.max(0, a.minutes);
+  const bEnd = bStart + Math.max(0, b.minutes);
+  return aStart < bEnd && bStart < aEnd;
+};
+
+// #endregion
