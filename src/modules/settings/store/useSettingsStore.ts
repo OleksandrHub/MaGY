@@ -11,6 +11,8 @@ import {
   BACKUP_VERSION,
   LEGACY_DEFAULT_USER_NAME,
   LEGACY_STORAGE_KEYS,
+  RESETTABLE_STORAGE_KEYS,
+  ResetScope,
   SETTINGS_DEFAULTS,
   SETTINGS_LIMITS,
   SETTINGS_STORAGE_NAME,
@@ -22,6 +24,9 @@ import type {
   BackupPayload,
   SettingsState,
 } from '../types';
+import { useTeamStore } from '@/modules/team/store/useTeamStore';
+import { useSyncStore } from '@/store/useSyncStore';
+import { toast } from 'sonner';
 
 // #region Internal helpers
 
@@ -133,11 +138,31 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
 
-      clearAllData: async () => {
-        if (confirm(t('settings.backup.resetConfirm'))) {
-          await clearDatabase();
-          localStorage.clear();
+      resetSelected: async (selection) => {
+        const scopeNames = [
+          selection[ResetScope.LocalData] ? t('settings.reset.scopeLocal') : '',
+          selection[ResetScope.Settings] ? t('settings.reset.scopeSettings') : '',
+          selection[ResetScope.Cloud] ? t('settings.reset.scopeCloud') : '',
+        ].filter(Boolean);
+        if (scopeNames.length === 0) {
+          toast.error(t('settings.reset.pickOne'));
+          return;
+        }
+        if (!confirm(t('settings.reset.confirm', { scopes: scopeNames.join(', ') }))) return;
+        if (selection[ResetScope.LocalData]) await clearDatabase();
+        if (selection[ResetScope.Settings]) {
+          RESETTABLE_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+        }
+        if (selection[ResetScope.Cloud]) {
+          await useTeamStore.getState().deleteOwnedTeamData();
+          await useSyncStore.getState().clearOwnSnapshots();
+        }
+        toast.success(t('settings.reset.done'));
+        if (selection[ResetScope.LocalData] || selection[ResetScope.Settings]) {
           window.location.reload();
+        } else {
+          // Cloud-only reset: drop the stale team cache without reloading.
+          useTeamStore.getState().reset();
         }
       },
     }),

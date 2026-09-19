@@ -151,6 +151,8 @@ interface SyncState {
   merge: (snapshotId: string) => Promise<void>;
   // Deletes a snapshot (metadata + chunks).
   deleteSnapshot: (snapshotId: string) => Promise<void>;
+  // Deletes all of my snapshots (selective reset, cloud scope). Returns the count.
+  clearOwnSnapshots: () => Promise<number>;
 }
 
 // Bytes currently held by this user's snapshots (metadata is negligible).
@@ -406,6 +408,25 @@ export const useSyncStore = create<SyncState>((set, get) => {
         toast.success(t()('toast.syncDeleted'));
       } catch {
         toast.error(t()('sync.error'));
+      }
+    },
+
+    clearOwnSnapshots: async () => {
+      const user = useSyncUidRef.current;
+      const fdb = getFirestoreDb();
+      if (!fdb || !user) return 0;
+      try {
+        const snap = await getDocs(collection(fdb, 'sync', user, 'snapshots'));
+        let deleted = 0;
+        for (const d of snap.docs) {
+          await removeSnapshot(fdb, user, d.id).catch(() => {});
+          deleted += 1;
+        }
+        set({ snapshots: [] });
+        return deleted;
+      } catch {
+        toast.error(t()('sync.error'));
+        return 0;
       }
     },
   };

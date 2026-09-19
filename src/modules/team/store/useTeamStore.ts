@@ -79,6 +79,8 @@ interface TeamState {
   removeMember: (projectId: string, uid: string) => Promise<void>;
   // An owner stops sharing: deletes the teamProjects doc + its tasks/activity.
   unshare: (projectId: string) => Promise<void>;
+  // Deletes every project I own (doc + tasks + chat + activity). Returns the count.
+  deleteOwnedTeamData: () => Promise<number>;
   // Owner pushes the local task list into the team mirror.
   publishTasks: (projectId: string, tasks: Task[]) => Promise<void>;
   // Any editor toggles a mirrored task (writes to the Firestore mirror).
@@ -440,6 +442,37 @@ export const useTeamStore = create<TeamState>((set, get) => {
         toast.success(t()('toast.projectUnshared'));
       } catch {
         toast.error(t()('team.error'));
+      }
+    },
+
+    deleteOwnedTeamData: async () => {
+      const fdb = getFirestoreDb();
+      const myUid = useTeamUidRef.current;
+      if (!fdb || !myUid) return 0;
+      try {
+        const snap = await getDocs(
+          query(collection(fdb, 'teamProjects'), where('memberUids', 'array-contains', myUid))
+        );
+        const owned = snap.docs.filter((d) => (d.data().roles as Record<string, TeamRole> | undefined)?.[myUid] === 'OWNER');
+        for (const projectDoc of owned) {
+          const projectId = projectDoc.id;
+          const [taskSnap, messageSnap, actSnap] = await Promise.all([
+            getDocs(collection(fdb, 'teamProjects', projectId, 'tasks')),
+            getDocs(collection(fdb, 'teamProjects', projectId, 'messages')),
+            getDocs(query(collection(fdb, 'activity'), where('memberUids', 'array-contains', myUid))),
+          ]);
+          const projectAct = actSnap.docs.filter((d) => d.data().projectId === projectId);
+          await Promise.all([
+            ...taskSnap.docs.map((d) => deleteDoc(d.ref)),
+            ...messageSnap.docs.map((d) => deleteDoc(d.ref)),
+            ...projectAct.map((d) => deleteDoc(d.ref)),
+            deleteDoc(projectDoc.ref),
+          ]);
+        }
+        return owned.length;
+      } catch {
+        toast.error(t()('team.error'));
+        return 0;
       }
     },
 

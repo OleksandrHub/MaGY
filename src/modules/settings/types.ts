@@ -1,6 +1,7 @@
 import { Language } from '@/i18n/types';
 import type { ModuleKey } from '@/types/modules';
 import type { SyncCounts } from '@/store/useSyncStore';
+import { AUTH_STORAGE_KEYS } from '@/store/types/auth';
 
 // #region Types
 
@@ -11,6 +12,11 @@ export type ThemeMode = (typeof ThemeMode)[keyof typeof ThemeMode];
 export type UserLevel = (typeof UserLevel)[keyof typeof UserLevel];
 
 export type WeekdayKey = (typeof WeekdayKey)[keyof typeof WeekdayKey];
+
+export type ResetScope = (typeof ResetScope)[keyof typeof ResetScope];
+
+// Which data groups the selective reset wipes.
+export type ResetSelection = Record<ResetScope, boolean>;
 
 export interface LocalSummary {
   counts: SyncCounts;
@@ -74,7 +80,7 @@ export interface SettingsState {
   completeOnboarding: () => void;
   exportData: () => Promise<void> | void;
   importData: (jsonString: string) => Promise<boolean> | boolean;
-  clearAllData: () => Promise<void> | void;
+  resetSelected: (selection: ResetSelection) => Promise<void>;
 }
 
 export interface BackupPayload {
@@ -137,7 +143,28 @@ export const LEGACY_STORAGE_KEYS = {
 export const SETTINGS_STORAGE_NAME = 'magy-settings-storage';
 export const SETTINGS_STORAGE_VERSION = 2;
 
-export const LEGACY_DEFAULT_USER_NAME = 'Олександр';
+export const ResetScope = {
+  LocalData: 'local',
+  Settings: 'settings',
+  Cloud: 'cloud',
+} as const;
+
+// Every localStorage key the app owns: module stores, auth session, legacy.
+// Used by the selective reset (settings scope) instead of localStorage.clear().
+export const RESETTABLE_STORAGE_KEYS: string[] = [
+  SETTINGS_STORAGE_NAME,
+  'magy-modules-storage',
+  'magy-i18n-storage',
+  'magy-dashboard-storage',
+  'magy-pomodoro-storage',
+  'magy-tax-storage',
+  LEGACY_STORAGE_KEYS.Tasks,
+  LEGACY_STORAGE_KEYS.Projects,
+  AUTH_STORAGE_KEYS.KnownAccounts,
+  AUTH_STORAGE_KEYS.LastSession,
+];
+
+export const LEGACY_DEFAULT_USER_NAME = 'User';
 
 export const SETTINGS_DEFAULTS = {
   postponeThreshold: 2,

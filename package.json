@@ -1,7 +1,7 @@
 {
   "name": "magy",
   "private": true,
-  "version": "1.1.7",
+  "version": "1.1.71",
   "type": "module",
   "scripts": {
     "dev": "vite",

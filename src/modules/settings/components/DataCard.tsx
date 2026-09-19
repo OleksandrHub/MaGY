@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
 import { downloadCsv, datedFilename, escapeCsvCell, readFileAsText } from '@/utils/download';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ResetDataDialog } from './ResetDataDialog';
 import { CARD_CLASS, TASK_CSV_COLUMNS, TASK_CSV_STATUS } from '../types';
 
 // #region Component
@@ -12,7 +14,7 @@ export const DataCard: React.FC = () => {
   const t = useT();
   const exportData = useSettingsStore((state) => state.exportData);
   const importData = useSettingsStore((state) => state.importData);
-  const clearAllData = useSettingsStore((state) => state.clearAllData);
+  const [resetOpen, setResetOpen] = useState(false);
 
   const exportTasksCsv = () => {
     const tasks = useTaskStore.getState().tasks;
@@ -39,7 +41,8 @@ export const DataCard: React.FC = () => {
   };
 
   return (
-    <Card className={CARD_CLASS}>
+    <>
+      <Card className={CARD_CLASS}>
       <CardHeader>
         <CardTitle className="text-lg font-heading text-magy-lime-text">
           {t('settings.backup.title')}
@@ -74,7 +77,7 @@ export const DataCard: React.FC = () => {
           </Button>
 
           <Button
-            onClick={clearAllData}
+            onClick={() => setResetOpen(true)}
             variant="destructive"
             className="bg-magy-error! text-magy-dark-bg! hover:bg-red-300! font-bold ml-auto"
           >
@@ -82,7 +85,17 @@ export const DataCard: React.FC = () => {
           </Button>
         </div>
       </CardContent>
-    </Card>
+      </Card>
+
+      {resetOpen && (
+        <ResetDataDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setResetOpen(false);
+          }}
+        />
+      )}
+    </>
   );
 };
 
