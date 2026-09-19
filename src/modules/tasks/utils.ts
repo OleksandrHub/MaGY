@@ -136,4 +136,33 @@ export const timeBlocksOverlap = (
   return aStart < bEnd && bStart < aEnd;
 };
 
+// A calendar drop lands the grabbed block exactly on the drop time: an empty
+// plan gains one block (estimate or one hour), a filled plan shifts as a
+// whole. The shift clamps to the day so blocks never spill past midnight.
+export const moveBlocksToTime = (
+  blocks: TimeBlock[],
+  time: string,
+  fallbackMinutes: number,
+  anchorStart?: string
+): TimeBlock[] => {
+  const target = minutesFromClock(time);
+  if (target === null) return blocks;
+  if (blocks.length === 0) {
+    return [{ id: crypto.randomUUID(), start: time, minutes: Math.max(0, fallbackMinutes) }];
+  }
+  const anchor = minutesFromClock(anchorStart ?? earliestBlockStart(blocks) ?? time) ?? target;
+  let delta = target - anchor;
+  const starts = blocks.map((block) => minutesFromClock(block.start) ?? 0);
+  const ends = blocks.map((block, index) => starts[index] + Math.max(0, block.minutes));
+  const minStart = Math.min(...starts);
+  const maxEnd = Math.max(...ends);
+  if (minStart + delta < 0) delta = -minStart;
+  if (maxEnd + delta > MINUTES_PER_DAY) delta = MINUTES_PER_DAY - maxEnd;
+  return blocks.map((block, index) => {
+    const duration = Math.max(0, block.minutes);
+    const start = Math.min(Math.max(0, starts[index] + delta), Math.max(0, MINUTES_PER_DAY - duration));
+    return { ...block, start: clockFromMinutes(start) };
+  });
+};
+
 // #endregion

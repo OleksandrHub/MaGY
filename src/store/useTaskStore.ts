@@ -5,7 +5,7 @@ import { withTaskProjects, getTaskProjectIds } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { useSettingsStore } from '../modules/settings/store/useSettingsStore';
 import { computeNextDueDate } from '../modules/tasks/habitRule';
-import { earliestBlockStart } from '../modules/tasks/utils';
+import { earliestBlockStart, moveBlocksToTime } from '../modules/tasks/utils';
 import {
   addDays,
   endOfWeekDateString,
@@ -234,7 +234,9 @@ interface TaskState {
   unlinkProject: (projectId: string) => void;
   // Moves a task to a new day/time (calendar drag-and-drop). Silent on purpose:
   // a drag is a continuous gesture and should not spam success toasts.
-  moveTaskDate: (taskId: string, dueDate: string | undefined, scheduledTime?: string) => void;
+  // A timed drop also grows or shifts the task's time blocks, so the plan in
+  // the task form always matches the calendar — see docs/dev/task-time-blocks.md.
+  moveTaskDate: (taskId: string, dueDate: string | undefined, scheduledTime?: string, anchorStart?: string) => void;
   moveSubtask: (taskId: string, subtaskId: string, direction: 'up' | 'down') => void;
   // Moves a subtask to a concrete index (drag-and-drop).
   moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
@@ -741,17 +743,23 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     void db.tasks.bulkPut(tasks);
   },
 
-  moveTaskDate: (taskId, dueDate, scheduledTime) => {
-    const tasks = get().tasks.map((task) =>
-      task.id === taskId
-        ? {
-            ...task,
-            dueDate,
-            // When the time slot is dropped, keep it; otherwise clear stale time.
-            scheduledTime: scheduledTime !== undefined ? scheduledTime : task.scheduledTime,
-          }
-        : task
-    );
+  moveTaskDate: (taskId, dueDate, scheduledTime, anchorStart) => {
+    const tasks = get().tasks.map((task) => {
+      if (task.id !== taskId) return task;
+      if (scheduledTime === undefined) return { ...task, dueDate };
+      const blocks = moveBlocksToTime(
+        task.timeBlocks ?? [],
+        scheduledTime,
+        task.estimatedMinutes ?? 60,
+        anchorStart
+      );
+      return {
+        ...task,
+        dueDate,
+        timeBlocks: blocks,
+        scheduledTime: earliestBlockStart(blocks) ?? scheduledTime,
+      };
+    });
     set({ tasks });
     void db.tasks.bulkPut(tasks);
   },

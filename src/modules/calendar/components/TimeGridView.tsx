@@ -3,32 +3,38 @@ import type { Task } from '@/modules/tasks/types';
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { HOURS, WEEKDAY_KEYS, dayIndexOf, parseTime, allowDrop } from '../calendarUtils';
-import { TaskChipList } from './TaskChip';
+import { TaskChip, TaskChipList, taskColorHex } from './TaskChip';
 import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 
-/** Grid row height in px — one hour of the time grid. */
+// #region Types
+
+// Grid row height in px — one hour of the time grid.
 const HOUR_HEIGHT = 48;
 
 interface TimeGridViewProps {
-  /** The days to render: 7 for week view, 1 for day view. */
+  // The days to render: 7 for week view, 1 for day view.
   days: Date[];
   tasksByDate: Map<string, Task[]>;
   projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>;
   onMinuteDrop: (e: React.DragEvent, date: Date, hour: number) => void;
   onCreate: (date: Date) => void;
-  onDragStart: (e: React.DragEvent, taskId: string) => void;
+  // blockStart is the grabbed block's start, so a multi-block plan shifts
+  // around the block the user holds — see docs/dev/task-time-blocks.md.
+  onDragStart: (e: React.DragEvent, taskId: string, blockStart?: string) => void;
   onEdit: (task: Task) => void;
 }
+
+// #endregion
+
+// #region Component
 
 const gridColumns = (dayCount: number): React.CSSProperties => ({
   gridTemplateColumns: `4rem repeat(${dayCount}, 1fr)`,
 });
 
-/**
- * Week / day views share one hour grid: hour labels on the left, a relative
- * day column per day. Task blocks are absolutely positioned by their exact
- * start time and sized by their estimated duration (60 min → one hour row).
- */
+// Week / day views share one hour grid: hour labels on the left, a relative
+// day column per day. Every time block gets its own positioned chip; a task
+// without blocks falls back to its scheduled time plus estimate.
 export const TimeGridView: React.FC<TimeGridViewProps> = ({
   days,
   tasksByDate,
@@ -91,7 +97,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                 className="relative border-l border-magy-border/60 overflow-hidden"
                 style={{ height: HOURS.length * HOUR_HEIGHT }}
               >
-                {/* Per-hour drop zones; drop minute is derived from pointer Y */}
+                {/* Per-hour drop zones; the drop minute snaps to :00 / :30 */}
                 {HOURS.map((hour) => (
                   <div
                     key={hour}
@@ -101,23 +107,40 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                     style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
                   />
                 ))}
-                {/* Task blocks: start = scheduledTime, height = estimatedMinutes */}
-                {dayTasks.map((task) => {
-                  const start = (parseTime(task.scheduledTime) ?? 0) * HOUR_HEIGHT;
-                  const duration = task.estimatedMinutes ?? 60;
-                  const pxPerMin = HOUR_HEIGHT / 60;
-                  const height = Math.min(Math.max(duration * pxPerMin, 24), HOURS.length * HOUR_HEIGHT - start);
-                  return (
-                    <div key={task.id} className="absolute left-1 right-1" style={{ top: start, height }}>
-                      <TaskChipList
-                        block
-                        tasks={[task]}
-                        projectsById={projectsById}
-                        onDragStart={onDragStart}
-                        onEdit={onEdit}
-                      />
-                    </div>
-                  );
+                {/* Task blocks: one chip per time block, start + duration. */}
+                {dayTasks.flatMap((task) => {
+                  const blocks =
+                    task.timeBlocks && task.timeBlocks.length > 0
+                      ? task.timeBlocks.map((block) => ({
+                          start: block.start,
+                          minutes: block.minutes,
+                        }))
+                      : task.scheduledTime
+                        ? [{ start: task.scheduledTime, minutes: task.estimatedMinutes ?? 60 }]
+                        : [];
+                  return blocks.map((block, index) => {
+                    const start = (parseTime(block.start) ?? 0) * HOUR_HEIGHT;
+                    const pxPerMin = HOUR_HEIGHT / 60;
+                    const height = Math.min(
+                      Math.max(block.minutes * pxPerMin, 24),
+                      HOURS.length * HOUR_HEIGHT - start
+                    );
+                    return (
+                      <div
+                        key={`${task.id}:${index}`}
+                        className="absolute left-1 right-1"
+                        style={{ top: start, height }}
+                      >
+                        <TaskChip
+                          block
+                          task={{ ...task, scheduledTime: block.start, estimatedMinutes: block.minutes }}
+                          colorHex={taskColorHex(task, projectsById)}
+                          onDragStart={(e) => onDragStart(e, task.id, block.start)}
+                          onEdit={onEdit}
+                        />
+                      </div>
+                    );
+                  });
                 })}
               </div>
             );
@@ -146,3 +169,5 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
     </div>
   );
 };
+
+// #endregion

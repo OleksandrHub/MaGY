@@ -38,23 +38,24 @@ export const CalendarModule: React.FC = () => {
   const [view, setView] = useState<CalendarView>('month');
   const [filter, setFilter] = useState<RetroFilter>('all');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
-  /** Task picked in the «By task» view (series base occurrence or a standalone task). */
+  // Task picked in the «By task» view (series base occurrence or a standalone task).
   const [taskViewId, setTaskViewId] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [createDate, setCreateDate] = useState<string | undefined>(undefined);
-  /** Task whose edit modal is open (from a chip click — per-date editing). */
+  // Task whose edit modal is open (from a chip click — per-date editing).
   const [editTask, setEditTask] = useState<Task | null>(null);
-  /** Task id being dragged across the calendar. */
-  const draggedTaskId = React.useRef<string | null>(null);
+  // Task being dragged across the calendar, with the grabbed block's start so
+  // the whole plan shifts around the block the user holds.
+  const draggedTask = React.useRef<{ id: string; anchorStart?: string } | null>(null);
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
-  /**
-   * Tasks grouped by day, then filtered by the retrospective filter.
-   * Completed tasks stay on their due date (history visible where the user
-   * scheduled them); tasks without a due date fall back to the completion
-   * date. Habit series stay visible on every future occurrence.
-   */
+  // #region Derived data
+
+  // Tasks grouped by day, then filtered by the retrospective filter.
+  // Completed tasks stay on their due date (history visible where the user
+  // scheduled them); tasks without a due date fall back to the completion
+  // date. Habit series stay visible on every future occurrence.
   const tasksByDate = useMemo(() => {
     const map = new Map<string, Task[]>();
     for (const task of tasks) {
@@ -69,43 +70,51 @@ export const CalendarModule: React.FC = () => {
     return map;
   }, [tasks, filter]);
 
-  /** Handles dropping a dragged task onto a specific day (and optional hour). */
+  // #region Drag and drop
+
+  // Day-cell drop: whole-day task, or :00 when the month view passes an hour.
   const handleDrop = (e: React.DragEvent, targetDate: Date, hour?: number) => {
     e.preventDefault();
-    const taskId = draggedTaskId.current;
-    draggedTaskId.current = null;
-    if (!taskId) return;
+    const dragged = draggedTask.current;
+    draggedTask.current = null;
+    if (!dragged) return;
     const time = hour !== undefined ? `${String(hour).padStart(2, '0')}:00` : undefined;
-    moveTaskDate(taskId, toDateString(targetDate), time);
+    moveTaskDate(dragged.id, toDateString(targetDate), time, dragged.anchorStart);
   };
 
-  /**
-   * Drops a task onto a specific hour of the week/day grid. The exact minute
-   * is derived from the pointer position inside the hour cell (0–59), so a
-   * task can be placed at e.g. 15:33, not only on the hour.
-   */
+  // Grid drop snaps to the 30-minute lattice (:00 / :30), never to 14:16.
+  // A snap past the last cell clamps to 23:30 instead of rolling into 24:00.
   const handleMinuteDrop = (e: React.DragEvent, targetDate: Date, hour: number) => {
     e.preventDefault();
-    const taskId = draggedTaskId.current;
-    draggedTaskId.current = null;
-    if (!taskId) return;
+    const dragged = draggedTask.current;
+    draggedTask.current = null;
+    if (!dragged) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const minute = Math.min(59, Math.max(0, Math.round(((e.clientY - rect.top) / rect.height) * 60)));
-    const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-    moveTaskDate(taskId, toDateString(targetDate), time);
+    const raw = Math.min(59, Math.max(0, ((e.clientY - rect.top) / rect.height) * 60));
+    const snapped = Math.round(raw / 30) * 30;
+    let dropHour = hour + Math.floor(snapped / 60);
+    let dropMinute = snapped % 60;
+    if (dropHour > 23) {
+      dropHour = 23;
+      dropMinute = 30;
+    }
+    const time = `${String(dropHour).padStart(2, '0')}:${String(dropMinute).padStart(2, '0')}`;
+    moveTaskDate(dragged.id, toDateString(targetDate), time, dragged.anchorStart);
   };
 
-  const onDragStart = (e: React.DragEvent, taskId: string) => {
-    draggedTaskId.current = taskId;
+  const onDragStart = (e: React.DragEvent, taskId: string, blockStart?: string) => {
+    draggedTask.current = { id: taskId, anchorStart: blockStart };
     e.dataTransfer.effectAllowed = 'move';
   };
+
+  // #endregion
 
   const openCreateOn = (date?: Date) => {
     setCreateDate(date ? toDateString(date) : undefined);
     setCreateOpen(true);
   };
 
-  /** Week / day views share the hour grid; day = single column. */
+  // Week / day views share the hour grid; day = single column.
   const days = useMemo(() => (view === 'week' ? weekDays(anchor) : [anchor]), [view, anchor]);
 
   const goPrev = () => {
@@ -117,6 +126,10 @@ export const CalendarModule: React.FC = () => {
     else setAnchor(addDays(anchor, view === 'week' ? 7 : 1));
   };
   const goToday = () => setAnchor(new Date());
+
+  // #endregion
+
+  // #region Render
 
   return (
     <div className="font-body">
@@ -130,7 +143,7 @@ export const CalendarModule: React.FC = () => {
           onChange={setView}
         />
 
-        {/** Period navigation is only meaningful for the grid views. */}
+        {/* Period navigation is only meaningful for the grid views. */}
         {view !== 'task' && (
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon-sm" onClick={goPrev} aria-label={t('calendar.prev')} className="text-magy-muted hover:text-magy-lime-text">
@@ -168,6 +181,7 @@ export const CalendarModule: React.FC = () => {
       {view === 'task' ? (
         <TaskTimelineView
           tasks={tasks}
+          projectsById={projectsById}
           selectedTaskId={taskViewId}
           onSelectTask={setTaskViewId}
           onEdit={setEditTask}
@@ -194,12 +208,14 @@ export const CalendarModule: React.FC = () => {
         />
       )}
 
-      {/** Controlled create modal — preset with the clicked calendar day. */}
+      {/* Controlled create modal — preset with the clicked calendar day. */}
       <CreateTaskModal open={createOpen} onOpenChange={setCreateOpen} initialDueDate={createDate} />
-      {/** Per-date edit modal — each habit occurrence keeps its own subtasks. */}
+      {/* Per-date edit modal — each habit occurrence keeps its own subtasks. */}
       {editTask && (
         <EditTaskModal task={editTask} open onOpenChange={(open) => !open && setEditTask(null)} />
       )}
     </div>
   );
 };
+
+// #endregion

@@ -1,33 +1,55 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { Task } from '@/modules/tasks/types';
+import { getTaskProjectIds } from '@/modules/tasks/types';
+import type { Project } from '@/types';
 import { useT } from '@/i18n/useI18nStore';
 import { formatDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { WEEKDAY_LABELS } from '@/modules/tasks/habitRule';
 import { Button } from '@/components/ui/button';
-import { PencilIcon } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Pagination } from '@/components/ui/pagination';
+import {
+  ArrowDownWideNarrowIcon,
+  ArrowUpNarrowWideIcon,
+  PencilIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TaskPickerRow } from '@/modules/pomodoro/components/TaskPickerRow';
+import type { BindableTask } from '@/modules/pomodoro/types';
+import { dueKindOf } from '@/modules/pomodoro/utils';
+import { matchesQueryFields } from '@/utils/search';
+import { paginate } from '@/utils/paginate';
+import { TimelineSortDirection } from '../types';
+
+// #region Types
 
 interface TaskTimelineViewProps {
-  /** All tasks (the view filters them internally). */
+  // All tasks (the view filters them internally).
   tasks: Task[];
-  /** Currently selected task id (a series selects by its base occurrence id). */
+  projectsById: Map<string, Project>;
+  // Currently selected task id (a series selects by its base occurrence id).
   selectedTaskId: string;
   onSelectTask: (id: string) => void;
-  /** Opens the edit modal for one specific occurrence (per-date subtasks). */
+  // Opens the edit modal for one specific occurrence (per-date subtasks).
   onEdit: (task: Task) => void;
 }
 
 type EntryStatus = 'completed' | 'skipped' | 'overdue' | 'upcoming';
-/** Task carries its own `status` (ONE_TIME lifecycle) — use a distinct field here. */
+// Task carries its own `status` (ONE_TIME lifecycle) — use a distinct field here.
 type TimelineEntry = Task & { entryStatus: EntryStatus };
 
-/**
- * «By task» calendar mode: pick a task (or a habit series) and see its whole
- * timeline — every occurrence with its own subtasks and status — so you can
- * review what you did yesterday or a week ago and plan ahead.
- */
+// #endregion
+
+// #region Component
+
+// «By task» calendar mode: pick a task (or a habit series) and see its whole
+// timeline — every occurrence with its own subtasks and status — so you can
+// review what you did yesterday or a week ago and plan ahead.
 export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
   tasks,
+  projectsById,
   selectedTaskId,
   onSelectTask,
   onEdit,
@@ -35,7 +57,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
   const t = useT();
   const today = todayDateString();
 
-  /** Options in the picker: habit series (by base occurrence) + dated/once tasks. */
+  // Options in the picker: habit series (by base occurrence) + dated/once tasks.
   const options = useMemo(() => {
     const series = new Map<string, Task>();
     for (const task of tasks) {
@@ -49,15 +71,62 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
     return [...series.values(), ...standalone].sort((a, b) => a.title.localeCompare(b.title));
   }, [tasks]);
 
+  // Same rows as the pomodoro picker (search + project + due badge), over the
+  // timeline option set — see docs/dev/pomodoro-task-picker.md.
+  const pickerEntries = useMemo<BindableTask[]>(() => {
+    const seriesCounts = new Map<string, number>();
+    for (const task of tasks) {
+      if (task.seriesId) seriesCounts.set(task.seriesId, (seriesCounts.get(task.seriesId) ?? 0) + 1);
+    }
+    return options.map((option) => {
+      const project = projectsById.get(getTaskProjectIds(option)[0] ?? '');
+      return {
+        task: option,
+        dueKind: dueKindOf(option, today),
+        occurrenceCount:
+          option.type === 'HABIT' && option.seriesId ? (seriesCounts.get(option.seriesId) ?? 1) : 1,
+        projectName: project?.name,
+        projectEmoji: project?.emoji,
+        projectColor: project?.color,
+      };
+    });
+  }, [options, projectsById, tasks, today]);
+
+  const [query, setQuery] = useState('');
+  const [sortDirection, setSortDirection] = useState<TimelineSortDirection>(
+    TimelineSortDirection.Newest
+  );
+  const [entryPage, setEntryPage] = useState(1);
+  const [entryPageSize, setEntryPageSize] = useState(5);
+  const [prevSelectedId, setPrevSelectedId] = useState(selectedTaskId);
+  if (selectedTaskId !== prevSelectedId) {
+    setPrevSelectedId(selectedTaskId);
+    setEntryPage(1);
+  }
+
+  // Search over the picker options (alphabetical, as before).
+  const filtered = useMemo(
+    () =>
+      pickerEntries.filter((entry) =>
+        matchesQueryFields(entry, query, (item) => [item.task.title, item.projectName])
+      ),
+    [pickerEntries, query]
+  );
+
+  const selected = pickerEntries.find((entry) => entry.task.id === selectedTaskId);
+  const newestFirst = sortDirection === TimelineSortDirection.Newest;
+
   const entries = useMemo((): TimelineEntry[] => {
     const selected = options.find((o) => o.id === selectedTaskId);
     if (!selected) return [];
-    /** A series shows every occurrence; a standalone task shows its single record. */
+    // A series shows every occurrence; a standalone task shows its single record.
+    // Order follows the newest/oldest toggle above the list.
+    const order = sortDirection === TimelineSortDirection.Newest ? -1 : 1;
     const list =
       selected.type === 'HABIT' && selected.seriesId
         ? tasks
             .filter((task) => task.seriesId === selected.seriesId)
-            .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
+            .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') * order)
         : [selected];
     return list.map((task) => {
       const entryStatus: EntryStatus = task.isCompleted
@@ -69,7 +138,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
             : 'upcoming';
       return { ...task, entryStatus };
     });
-  }, [options, selectedTaskId, tasks, today]);
+  }, [options, selectedTaskId, sortDirection, tasks, today]);
 
   const weekdayLabel = (date: string) => {
     const weekday = (new Date(`${date}T00:00:00`).getDay() + 6) % 7 + 1; // Monday-first
@@ -97,30 +166,65 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
     }
   };
 
-  /** Series summary: completed occurrences + best streak. */
+  // Series summary: completed occurrences + best streak.
   const summary = useMemo(() => {
     const done = entries.filter((e) => e.entryStatus === 'completed').length;
     const streak = Math.max(0, ...entries.map((e) => e.streak ?? 0));
     return { done, total: entries.length, streak };
   }, [entries]);
 
+  const visibleEntries = paginate(entries, entryPage, entryPageSize);
+
   return (
     <div className="flex flex-col gap-4">
-      <select
-        value={selectedTaskId}
-        onChange={(e) => onSelectTask(e.target.value)}
-        className="w-full sm:w-96 bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-        aria-label={t('calendar.taskView.select')}
-      >
-        <option value="">{t('calendar.taskView.select')}</option>
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.title}
-          </option>
-        ))}
-      </select>
+      <div className="flex flex-col gap-3">
+        {selected && (
+          <div className="flex items-center gap-2 rounded-md border border-magy-lime-primary/50 bg-magy-surface-2 px-3 py-2">
+            <span className="flex-1 min-w-0 truncate text-sm text-magy-text">
+              {selected.task.title}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => onSelectTask('')}
+              aria-label={t('calendar.taskView.clear')}
+              title={t('calendar.taskView.clear')}
+              className="shrink-0 text-magy-muted hover:text-magy-text"
+            >
+              <XIcon className="size-4" />
+            </Button>
+          </div>
+        )}
 
-      {selectedTaskId === '' && <p className="text-magy-muted text-sm">{t('calendar.taskView.empty')}</p>}
+        <div className="relative">
+          <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-magy-muted pointer-events-none" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('calendar.taskView.searchPlaceholder')}
+            aria-label={t('calendar.taskView.searchPlaceholder')}
+            className="pl-8 bg-magy-surface-2 border-magy-border text-magy-text"
+          />
+        </div>
+
+        {filtered.length === 0 ? (
+          <p className="text-sm text-magy-muted">
+            {t(query ? 'calendar.taskView.noMatch' : 'calendar.taskView.none')}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto pr-1">
+            {filtered.map((entry) => (
+              <TaskPickerRow
+                key={entry.task.id}
+                entry={entry}
+                selected={entry.task.id === selectedTaskId}
+                onSelect={onSelectTask}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
       {selectedTaskId !== '' && entries.length === 0 && (
         <p className="text-magy-muted text-sm">{t('calendar.taskView.noTasks')}</p>
@@ -138,8 +242,32 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
             </p>
           )}
 
+          <div className="flex items-center justify-end">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSortDirection(
+                  newestFirst ? TimelineSortDirection.Oldest : TimelineSortDirection.Newest
+                );
+                setEntryPage(1);
+              }}
+              title={t(newestFirst ? 'calendar.taskView.sortOldest' : 'calendar.taskView.sortNewest')}
+              aria-label={t(newestFirst ? 'calendar.taskView.sortOldest' : 'calendar.taskView.sortNewest')}
+              className="shrink-0 border-magy-border text-magy-text hover:bg-magy-surface-hover"
+            >
+              {newestFirst ? (
+                <ArrowDownWideNarrowIcon className="size-4" />
+              ) : (
+                <ArrowUpNarrowWideIcon className="size-4" />
+              )}
+              <span className="hidden sm:inline">
+                {t(newestFirst ? 'calendar.taskView.sortNewest' : 'calendar.taskView.sortOldest')}
+              </span>
+            </Button>
+          </div>
+
           <div className="flex flex-col gap-2">
-            {entries.map((entry) => (
+            {visibleEntries.items.map((entry) => (
               <div
                 key={entry.id}
                 className={cn(
@@ -202,8 +330,23 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
               </div>
             ))}
           </div>
+
+          {entries.length > entryPageSize && (
+            <Pagination
+              total={entries.length}
+              page={visibleEntries.page}
+              pageSize={entryPageSize}
+              onPageChange={setEntryPage}
+              onPageSizeChange={(size) => {
+                setEntryPageSize(size);
+                setEntryPage(1);
+              }}
+            />
+          )}
         </>
       )}
     </div>
   );
 };
+
+// #endregion

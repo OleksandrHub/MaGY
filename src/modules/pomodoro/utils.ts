@@ -12,13 +12,6 @@ import type { BindableTask, PomodoroSettings } from './types';
 
 // #region Internal helpers
 
-const dueKindOf = (task: Task, today: string): TaskDueKind => {
-  if (!task.dueDate) return TaskDueKind.Unscheduled;
-  if (task.dueDate < today) return TaskDueKind.Overdue;
-  if (task.dueDate === today) return TaskDueKind.Today;
-  return TaskDueKind.Upcoming;
-};
-
 // A habit series materializes one row per date, all sharing a seriesId. The
 // picker must offer the series once — see docs/dev/pomodoro-task-picker.md.
 const pickOccurrence = (occurrences: Task[], today: string): Task => {
@@ -38,6 +31,13 @@ const pickOccurrence = (occurrences: Task[], today: string): Task => {
 // #endregion
 
 // #region Public API
+
+export const dueKindOf = (task: Task, today: string): TaskDueKind => {
+  if (!task.dueDate) return TaskDueKind.Unscheduled;
+  if (task.dueDate < today) return TaskDueKind.Overdue;
+  if (task.dueDate === today) return TaskDueKind.Today;
+  return TaskDueKind.Upcoming;
+};
 
 export const modeMinutes = (settings: PomodoroSettings, mode: PomodoroMode): number => {
   if (mode === PomodoroMode.Focus) return settings.focusMinutes;
