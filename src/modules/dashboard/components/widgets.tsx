@@ -4,7 +4,14 @@ import { getTaskProjectIds } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { Note } from '@/types';
 import { useTaskStore } from '@/store/useTaskStore';
-import { usePomodoroStore, type PomodoroMode } from '@/modules/pomodoro/store/usePomodoroStore';
+import { usePomodoroStore } from '@/modules/pomodoro/store/usePomodoroStore';
+import {
+  MODE_BUTTON_CLASS,
+  MODE_LABEL_KEY,
+  POMODORO_MODES,
+  PomodoroMode,
+} from '@/modules/pomodoro/types';
+import { formatClock } from '@/modules/pomodoro/utils';
 import { nextTaxDeadline } from '@/modules/budget/store/useTaxStore';
 import { useTaxStore } from '@/modules/budget/store/useTaxStore';
 import { useBudgetStore, toUAH, formatUAH } from '@/modules/budget/store/useBudgetStore';
@@ -90,31 +97,17 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
 /* Pomodoro mini widget                                                */
 /* ------------------------------------------------------------------ */
 
-const MINI_MODE_KEYS: Record<PomodoroMode, string> = {
-  focus: 'pomodoro.mode.focus',
-  shortBreak: 'pomodoro.mode.short',
-  longBreak: 'pomodoro.mode.long',
-};
-
 /** Quick start/pause timer straight from the dashboard. */
 export const PomodoroWidget: React.FC = () => {
   const t = useT();
   const { mode, running, secondsLeft, start, pause, reset, switchMode } = usePomodoroStore();
 
-  const minutes = Math.floor(secondsLeft / 60);
-  const seconds = secondsLeft % 60;
-
-  const modeBg =
-    mode === 'focus'
-      ? 'bg-magy-lime-primary! text-magy-dark-bg!'
-      : mode === 'shortBreak'
-        ? 'bg-magy-teal-primary! text-magy-dark-bg!'
-        : 'bg-magy-violet-primary! text-magy-dark-bg!';
+  const modeBg = MODE_BUTTON_CLASS[mode];
 
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="flex rounded-lg overflow-hidden border border-magy-border self-center">
-        {(Object.keys(MINI_MODE_KEYS) as PomodoroMode[]).map((m) => (
+        {POMODORO_MODES.map((m) => (
           <button
             key={m}
             type="button"
@@ -124,13 +117,22 @@ export const PomodoroWidget: React.FC = () => {
               mode === m ? modeBg : 'bg-magy-surface text-magy-muted hover:text-magy-text'
             )}
           >
-            {t(MINI_MODE_KEYS[m])}
+            {t(MODE_LABEL_KEY[m])}
           </button>
         ))}
       </div>
 
-      <span className={cn('text-3xl font-heading tabular-nums', mode === 'focus' ? 'text-magy-lime-text' : mode === 'shortBreak' ? 'text-magy-teal-text' : 'text-magy-violet-text')}>
-        {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
+      <span
+        className={cn(
+          'text-3xl font-heading tabular-nums',
+          mode === PomodoroMode.Focus
+            ? 'text-magy-lime-text'
+            : mode === PomodoroMode.ShortBreak
+              ? 'text-magy-teal-text'
+              : 'text-magy-violet-text'
+        )}
+      >
+        {formatClock(secondsLeft)}
       </span>
 
       <div className="flex items-center gap-2">
