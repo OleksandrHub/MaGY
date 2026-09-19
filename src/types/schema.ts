@@ -55,14 +55,23 @@ export interface Note {
 
 export type GoalPeriod = 'YEAR' | 'QUARTER' | 'MONTH';
 
-/** Long-term goal decomposed into projects (progress is derived from them). */
+export interface GoalMilestone {
+  id: string;
+  title: string;
+  isCompleted: boolean;
+  targetDate?: string;
+  completedAt?: string;
+  order: number;
+}
+
 export interface Goal {
   id: string;
   title: string;
   period: GoalPeriod;
-  /** ISO date YYYY-MM-DD — the goal deadline. */
   targetDate?: string;
   projectIds: string[];
+  milestones?: GoalMilestone[];
+  why?: string;
   createdAt: string;
 }
 

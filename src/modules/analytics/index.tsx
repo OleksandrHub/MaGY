@@ -56,8 +56,8 @@ export const AnalyticsModule: React.FC = () => {
   const completion = useMemo(() => completionByWeekday(tasks), [tasks]);
   const focus = useMemo(() => focusSummary(tasks, days, labels), [tasks, days, labels]);
   const spheres = useMemo(
-    () => sphereSummary(tasks, projects, spherePeriod, reps),
-    [tasks, projects, spherePeriod, reps]
+    () => sphereSummary(tasks, projects, spherePeriod),
+    [tasks, projects, spherePeriod]
   );
   const estimate = useMemo(() => estimateSummary(tasks, reps), [tasks, reps]);
   const streaks = useMemo(() => streakSummary(tasks, reps), [tasks, reps]);

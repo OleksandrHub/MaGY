@@ -126,7 +126,7 @@ export const sphereMinutesByProject = (
   tasks: Task[],
   projects: Project[],
   since: string,
-  reps: Map<string, Task>
+  today: string
 ): SphereBreakdown => {
   const byProject = new Map<string, number>();
   const seen = new Set<string>();
@@ -148,7 +148,9 @@ export const sphereMinutesByProject = (
       const key = `${task.seriesId ?? task.id}:${entry.at}:${entry.minutes}`;
       if (seen.has(key)) return;
       seen.add(key);
-      if (since && dayOf(entry.at) < since) return;
+      const day = dayOf(entry.at);
+      if (since && day < since) return;
+      if (day > today) return;
       logged += entry.minutes;
     });
 
@@ -160,11 +162,11 @@ export const sphereMinutesByProject = (
 
     const planned = task.estimatedMinutes ?? 0;
     if (planned <= 0) return;
-    if (!isSeriesRepresentative(task, reps)) return;
 
     const day = taskPlannedDay(task);
-    if (since && (!day || day < since)) return;
-    if (!since && !day) return;
+    if (!day) return;
+    if (since && day < since) return;
+    if (day > today) return;
 
     plannedMinutes += planned;
     add(projectIds, planned);
@@ -180,16 +182,17 @@ export const sphereMinutesByProject = (
 export const sphereSummary = (
   tasks: Task[],
   projects: Project[],
-  period: SpherePeriod,
-  reps: Map<string, Task>
+  period: SpherePeriod
 ): SphereSummary => {
   const spanDays = SPHERE_PERIOD_DAYS[period];
-  const since = spanDays > 0 ? lastDays(spanDays)[0] : '';
+  const window = lastDays(spanDays > 0 ? spanDays : 1);
+  const since = spanDays > 0 ? window[0] : '';
+  const today = window[window.length - 1];
   const { byProject, loggedMinutes, plannedMinutes } = sphereMinutesByProject(
     tasks,
     projects,
     since,
-    reps
+    today
   );
   const totalMinutes = loggedMinutes + plannedMinutes;
 

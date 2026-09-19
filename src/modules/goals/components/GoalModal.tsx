@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
-import type { Goal, GoalPeriod } from '@/types';
-import { GOAL_PERIODS, useGoalStore } from '../store/useGoalStore';
+import type { GoalMilestone, GoalPeriod } from '@/types';
+import { useGoalStore } from '../store/useGoalStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString, formatDateString } from '@/modules/tasks/dateUtils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormError } from '@/components/ui/form-error';
@@ -12,48 +18,53 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, CheckIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { MilestoneEditor } from './MilestoneEditor';
+import { DEFAULT_PERIOD, GOAL_PERIODS, INPUT_CLASS } from '../types';
+import type { GoalModalProps } from '../types';
 
-interface GoalModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** Existing goal for editing; undefined when creating a new one. */
-  goal?: Goal;
-}
+// #region Component
 
 export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }) => {
   const t = useT();
   const addGoal = useGoalStore((state) => state.addGoal);
   const updateGoal = useGoalStore((state) => state.updateGoal);
-  /** Select the stable reference; filter outside the selector to avoid re-render loops. */
   const allProjects = useProjectStore((state) => state.projects);
-  /** Non-archived projects are offered as link targets. */
-  const projects = allProjects.filter((p) => !p.isArchived);
+  const projects = allProjects.filter((project) => !project.isArchived);
 
   const [title, setTitle] = useState(goal?.title ?? '');
-  const [period, setPeriod] = useState<GoalPeriod>(goal?.period ?? 'QUARTER');
+  const [why, setWhy] = useState(goal?.why ?? '');
+  const [period, setPeriod] = useState<GoalPeriod>(goal?.period ?? DEFAULT_PERIOD);
   const [targetDate, setTargetDate] = useState<string | undefined>(goal?.targetDate);
   const [projectIds, setProjectIds] = useState<string[]>(goal?.projectIds ?? []);
+  const [milestones, setMilestones] = useState<GoalMilestone[]>(goal?.milestones ?? []);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [titleError, setTitleError] = useState(false);
 
   const toggleProject = (id: string) => {
     setProjectIds((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id]
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
     if (!title.trim()) {
       setTitleError(true);
       return;
     }
     setTitleError(false);
-    if (goal) {
-      updateGoal(goal.id, { title: title.trim(), period, targetDate, projectIds });
-    } else {
-      addGoal({ title: title.trim(), period, targetDate, projectIds });
-    }
+
+    const draft = {
+      title: title.trim(),
+      why: why.trim() || undefined,
+      period,
+      targetDate,
+      projectIds,
+      milestones,
+    };
+
+    if (goal) updateGoal(goal.id, draft);
+    else addGoal(draft);
     onOpenChange(false);
   };
 
@@ -71,18 +82,28 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
             <label className="text-xs text-magy-muted mb-1 block">{t('goals.titleLabel')}</label>
             <Input
               value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                if (titleError && e.target.value.trim()) setTitleError(false);
+              onChange={(event) => {
+                setTitle(event.target.value);
+                if (titleError && event.target.value.trim()) setTitleError(false);
               }}
               placeholder={t('goals.titlePlaceholder')}
               aria-invalid={titleError}
               className={cn(
-                'bg-magy-surface-2 border-magy-border text-magy-text',
+                INPUT_CLASS,
                 titleError && 'border-magy-error-text/70 focus:border-magy-error-text'
               )}
             />
             <FormError message={titleError ? t('goals.titleRequired') : undefined} />
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('goals.whyLabel')}</label>
+            <Input
+              value={why}
+              onChange={(event) => setWhy(event.target.value)}
+              placeholder={t('goals.whyPlaceholder')}
+              className={INPUT_CLASS}
+            />
           </div>
 
           <div>
@@ -120,15 +141,17 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
                   {targetDate ? formatDateString(targetDate) : t('goals.noTargetDate')}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2">
+              <PopoverContent
+                align="start"
+                className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
+              >
                 <Calendar
                   mode="single"
                   selected={targetDate ? new Date(`${targetDate}T00:00:00`) : undefined}
                   onSelect={(date) => {
-                    if (date) {
-                      setTargetDate(toDateString(date));
-                      setCalendarOpen(false);
-                    }
+                    if (!date) return;
+                    setTargetDate(toDateString(date));
+                    setCalendarOpen(false);
                   }}
                 />
                 {targetDate && (
@@ -145,6 +168,8 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
               </PopoverContent>
             </Popover>
           </div>
+
+          <MilestoneEditor milestones={milestones} onChange={setMilestones} />
 
           <div>
             <label className="text-xs text-magy-muted mb-2 block">{t('goals.projectsLabel')}</label>
@@ -200,3 +225,5 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
     </Dialog>
   );
 };
+
+// #endregion

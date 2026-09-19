@@ -1,25 +1,29 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import type { Goal, GoalPeriod } from '@/types';
+import type { Goal } from '@/types';
 import { db } from '@/lib/db';
-import { useI18nStore } from '@/i18n/useI18nStore';
+import { t } from '@/utils/i18n';
+import { DEFAULT_PERIOD } from '../types';
+import type { GoalUpdates } from '../types';
+import { makeMilestone, reorderMilestones, toggleMilestone } from '../utils';
 
-export type GoalUpdates = Partial<Pick<Goal, 'title' | 'period' | 'targetDate' | 'projectIds'>>;
+// #region Types
 
 interface GoalState {
   goals: Goal[];
-  /** Loads goals from the Dexie `goals` table at startup. */
   init: () => Promise<void>;
   addGoal: (draft: GoalUpdates) => void;
   updateGoal: (id: string, updates: GoalUpdates) => void;
   deleteGoal: (id: string) => void;
+  addMilestone: (goalId: string, title: string) => void;
+  toggleMilestone: (goalId: string, milestoneId: string) => void;
+  removeMilestone: (goalId: string, milestoneId: string) => void;
 }
 
-/**
- * Goals store backed by the Dexie `goals` table (Local-First).
- * Same pattern as tasks/projects/notes: in-memory state for the UI, write-through
- * to IndexedDB on every mutation.
- */
+// #endregion
+
+// #region Store
+
 export const useGoalStore = create<GoalState>((set, get) => ({
   goals: [],
 
@@ -32,37 +36,72 @@ export const useGoalStore = create<GoalState>((set, get) => ({
     const goal: Goal = {
       id: crypto.randomUUID(),
       title: draft.title ?? '',
-      period: draft.period ?? 'QUARTER',
+      period: draft.period ?? DEFAULT_PERIOD,
       targetDate: draft.targetDate,
       projectIds: draft.projectIds ?? [],
+      milestones: draft.milestones ?? [],
+      why: draft.why,
       createdAt: new Date().toISOString(),
     };
     const goals = [goal, ...get().goals];
     set({ goals });
     void db.goals.bulkPut(goals);
-    toast.success(useI18nStore.getState().t('toast.goalCreated'));
+    toast.success(t('toast.goalCreated'));
   },
 
   updateGoal: (id, updates) => {
     const goals = get().goals.map((goal) => (goal.id === id ? { ...goal, ...updates } : goal));
     set({ goals });
     void db.goals.bulkPut(goals);
-    toast.success(useI18nStore.getState().t('toast.goalUpdated'));
+    toast.success(t('toast.goalUpdated'));
   },
 
   deleteGoal: (id) => {
     const goals = get().goals.filter((goal) => goal.id !== id);
     set({ goals });
-    // Remove from IndexedDB too — bulkPut only adds/updates, it never deletes.
     void db.goals.delete(id);
+    toast.success(t('toast.goalDeleted'));
+  },
+
+  addMilestone: (goalId, title) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    const goals = get().goals.map((goal) =>
+      goal.id === goalId
+        ? {
+            ...goal,
+            milestones: [...(goal.milestones ?? []), makeMilestone(trimmed, (goal.milestones ?? []).length)],
+          }
+        : goal
+    );
+    set({ goals });
     void db.goals.bulkPut(goals);
-    toast.success(useI18nStore.getState().t('toast.goalDeleted'));
+  },
+
+  toggleMilestone: (goalId, milestoneId) => {
+    const goals = get().goals.map((goal) =>
+      goal.id === goalId
+        ? { ...goal, milestones: toggleMilestone(goal.milestones ?? [], milestoneId) }
+        : goal
+    );
+    set({ goals });
+    void db.goals.bulkPut(goals);
+  },
+
+  removeMilestone: (goalId, milestoneId) => {
+    const goals = get().goals.map((goal) =>
+      goal.id === goalId
+        ? {
+            ...goal,
+            milestones: reorderMilestones(
+              (goal.milestones ?? []).filter((milestone) => milestone.id !== milestoneId)
+            ),
+          }
+        : goal
+    );
+    set({ goals });
+    void db.goals.bulkPut(goals);
   },
 }));
 
-/** Label helper for the goal period, used by the module and the modal. */
-export const GOAL_PERIODS: { value: GoalPeriod; emoji: string; labelKey: string }[] = [
-  { value: 'YEAR', emoji: '🎯', labelKey: 'goals.period.year' },
-  { value: 'QUARTER', emoji: '🗓️', labelKey: 'goals.period.quarter' },
-  { value: 'MONTH', emoji: '🌙', labelKey: 'goals.period.month' },
-];
+// #endregion
