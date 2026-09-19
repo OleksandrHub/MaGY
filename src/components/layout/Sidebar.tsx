@@ -24,10 +24,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
       <nav>
         <ul style={{ listStyle: 'none', padding: 0 }}>
           {NAV_ITEMS.map((item) => {
-            /** Settings is always available; other modules follow the config. */
+            // Settings is always available; other modules follow the config.
             const enabled = !item.moduleKey || modules[item.moduleKey];
             if (!enabled) return null;
-            /** Admin portal is only shown to admins. */
+            // Admin portal is only shown to admins.
             if (item.adminOnly && !canViewAdmin) return null;
 
             const isActive = item.view === activeView;

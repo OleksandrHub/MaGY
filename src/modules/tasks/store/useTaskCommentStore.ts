@@ -24,7 +24,7 @@ interface MentionCandidate {
 }
 
 interface TaskCommentState {
-  /** Comments grouped by taskId (each key has its own live subscription). */
+  // Comments grouped by taskId (each key has its own live subscription).
   byTask: Record<string, TaskComment[]>;
   ensureTask: (taskId: string) => void;
   releaseTask: (taskId: string) => void;
@@ -39,9 +39,9 @@ interface TaskCommentState {
   deleteComment: (id: string) => Promise<void>;
 }
 
-/** Subscription handles with ref-counting (several threads may watch one task). */
+// Subscription handles with ref-counting (several threads may watch one task).
 const subs = new Map<string, { unsub: Unsubscribe; count: number }>();
-/** Comment ids already seen — drives the «you were mentioned» toast once. */
+// Comment ids already seen — drives the «you were mentioned» toast once.
 const seenMentionIds = new Set<string>();
 
 export const useTaskCommentStore = create<TaskCommentState>((set, get) => ({
@@ -145,5 +145,5 @@ export const useTaskCommentStore = create<TaskCommentState>((set, get) => ({
   },
 }));
 
-/** Holds the current user's uid without importing the auth store (avoids cycles). */
+// Holds the current user's uid without importing the auth store (avoids cycles).
 export const useTaskCommentUidRef = { current: '' };

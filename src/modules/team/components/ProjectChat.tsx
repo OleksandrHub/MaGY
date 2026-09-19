@@ -17,7 +17,7 @@ interface ProjectChatProps {
   memberNames: Map<string, string>;
 }
 
-/** Live chat of a shared project: thread + composer + typing indicators. */
+// Live chat of a shared project: thread + composer + typing indicators.
 export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids, memberNames }) => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
@@ -40,19 +40,19 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
   const [sending, setSending] = useState(false);
   const lastTypingAt = useRef(0);
   const threadRef = useRef<HTMLDivElement>(null);
-  /** Set right before loadMoreProjectChat() fires — lets the scroll effect
-   * tell "older messages prepended" apart from "a new message arrived". */
+  // Set right before loadMoreProjectChat() fires — lets the scroll effect
+  // tell "older messages prepended" apart from "a new message arrived".
   const pendingOlderLoad = useRef(false);
-  /** Snapshot of scrollHeight taken just before an older page is prepended. */
+  // Snapshot of scrollHeight taken just before an older page is prepended.
   const preLoadScrollHeight = useRef(0);
 
   useEffect(() => {
     void markProjectRead(projectId);
   }, [projectId, messages, markProjectRead]);
 
-  /** Pin the thread to the bottom on new messages; when the update instead
-   * prepended an older page, keep the same messages in view by compensating
-   * for the added height instead of jumping to the bottom. */
+  // Pin the thread to the bottom on new messages; when the update instead
+  // prepended an older page, keep the same messages in view by compensating
+  // for the added height instead of jumping to the bottom.
   useEffect(() => {
     const el = threadRef.current;
     if (!el) return;
@@ -73,7 +73,7 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
     void loadMoreProjectChat(projectId);
   };
 
-  /** Fresh typing marks of other members, resolved to names. */
+  // Fresh typing marks of other members, resolved to names.
   const typingNames = useMemo(
     () =>
       typingMarks

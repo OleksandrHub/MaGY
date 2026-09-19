@@ -4,37 +4,33 @@ import type { Project } from '@/modules/projects/types';
 import type { Goal, Note, Transaction, Wallet } from '@/types';
 import type { TaxEntry } from '@/types';
 
-/**
- * MaGY local database (Local-First, offline-first).
- *
- * Entity data lives in real IndexedDB tables with indexes, ready for queries
- * and future cross-device sync (see docs/specs/architecture-local-first.md).
- * App config (settings, enabled modules, language) stays in localStorage —
- * it is tiny and already persisted by Zustand.
- */
-/**
- * Name of the legacy device-wide database (used before per-account split
- * and while signed out). Kept so old installs never lose data — on the
- * first login its content is copied into the account's own database.
- */
+// MaGY local database (Local-First, offline-first).
+//
+// Entity data lives in real IndexedDB tables with indexes, ready for queries
+// and future cross-device sync (see docs/specs/architecture-local-first.md).
+// App config (settings, enabled modules, language) stays in localStorage —
+// it is tiny and already persisted by Zustand.
+// Name of the legacy device-wide database (used before per-account split
+// and while signed out). Kept so old installs never lose data — on the
+// first login its content is copied into the account's own database.
 export const SHARED_DB_NAME = 'magy-db';
 
 export class MaGYDatabase extends Dexie {
-  /** All tasks, indexed by id and by common query fields. */
+  // All tasks, indexed by id and by common query fields.
   tasks!: Table<Task, string>;
-  /** All projects. */
+  // All projects.
   projects!: Table<Project, string>;
-  /** Key-value store for future small entities (goals, wallets...). */
+  // Key-value store for future small entities (goals, wallets...).
   kv!: Table<{ key: string; value: string }, string>;
-  /** Keep-style notes (module 6). */
+  // Keep-style notes (module 6).
   notes!: Table<Note, string>;
-  /** Long-term goals (module 7). */
+  // Long-term goals (module 7).
   goals!: Table<Goal, string>;
-  /** Budget wallets (module 9). */
+  // Budget wallets (module 9).
   wallets!: Table<Wallet, string>;
-  /** Budget transactions (module 9). */
+  // Budget transactions (module 9).
   transactions!: Table<Transaction, string>;
-  /** Tax ledger entries (module 9, tax ledger). */
+  // Tax ledger entries (module 9, tax ledger).
   taxEntries!: Table<TaxEntry, string>;
 
   constructor(name = SHARED_DB_NAME) {
@@ -80,27 +76,25 @@ export class MaGYDatabase extends Dexie {
   }
 }
 
-/** IndexedDB name of an account's private database. */
+// IndexedDB name of an account's private database.
 export const dbNameForUser = (uid: string): string =>
   `magy-db-u-${uid.replace(/[^A-Za-z0-9_-]/g, '_')}`;
 
-/** localStorage marker: legacy data was already copied into this account. */
+// localStorage marker: legacy data was already copied into this account.
 const migrationMarker = (uid: string): string => `magy-db-migrated-${uid}`;
 
-/**
- * The live database handle. Reassigned by openSharedDatabase /
- * switchToUserDatabase — every store reads it at call time (`db.tasks…`),
- * so no store changes are needed when the account switches.
- */
+// The live database handle. Reassigned by openSharedDatabase /
+// switchToUserDatabase — every store reads it at call time (`db.tasks…`),
+// so no store changes are needed when the account switches.
 export let db: MaGYDatabase = new MaGYDatabase(SHARED_DB_NAME);
 
-/** Uid whose database is currently open, or null for the shared one. */
+// Uid whose database is currently open, or null for the shared one.
 let dbOwnerUid: string | null = null;
 
-/** Uid whose database is currently open (null = shared device database). */
+// Uid whose database is currently open (null = shared device database).
 export const getDatabaseOwnerUid = (): string | null => dbOwnerUid;
 
-/** Opens the shared device database (signed-out state). */
+// Opens the shared device database (signed-out state).
 export const openSharedDatabase = async (): Promise<void> => {
   if (dbOwnerUid === null && db.name === SHARED_DB_NAME) return;
   db.close();
@@ -109,25 +103,21 @@ export const openSharedDatabase = async (): Promise<void> => {
   await db.open();
 };
 
-/**
- * Whether the database opened by the last switchToUserDatabase() call was
- * empty (no legacy data copied in either) — i.e. this looks like a device
- * that has never held this account's data before. Used to offer a restore
- * from the cloud snapshot on first login on a new device.
- */
+// Whether the database opened by the last switchToUserDatabase() call was
+// empty (no legacy data copied in either) — i.e. this looks like a device
+// that has never held this account's data before. Used to offer a restore
+// from the cloud snapshot on first login on a new device.
 let lastSwitchWasEmpty = false;
 
-/** Reads the result of the flag above (see switchToUserDatabase). */
+// Reads the result of the flag above (see switchToUserDatabase).
 export const wasNewEmptyDatabase = (): boolean => lastSwitchWasEmpty;
 
-/**
- * Opens the account's private database (creating it on first login) and,
- * once per account, copies the legacy shared data into it. Returns true
- * when a migration copy happened.
- */
+// Opens the account's private database (creating it on first login) and,
+// once per account, copies the legacy shared data into it. Returns true
+// when a migration copy happened.
 export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
   if (dbOwnerUid === uid) return false;
-  /** Snapshot the legacy content while the shared DB is still open. */
+  // Snapshot the legacy content while the shared DB is still open.
   let legacy: Awaited<ReturnType<typeof loadAllData>> | null = null;
   if (localStorage.getItem(migrationMarker(uid)) !== '1' && dbOwnerUid === null) {
     const data = await loadAllData();
@@ -148,7 +138,7 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
   const existing = await db.tasks.count();
   lastSwitchWasEmpty = existing === 0 && !legacy;
   if (legacy) {
-    /** Copy only into an empty database — never merge over existing data. */
+    // Copy only into an empty database — never merge over existing data.
     if (existing === 0) {
       await Promise.all([
         db.tasks.bulkPut(legacy.tasks),
@@ -175,11 +165,9 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
   return false;
 };
 
-/**
- * Permanently deletes an account's private local database (used when the
- * account is removed from the device list). Never touches the shared DB.
- * No-op for the currently open database — switch away first.
- */
+// Permanently deletes an account's private local database (used when the
+// account is removed from the device list). Never touches the shared DB.
+// No-op for the currently open database — switch away first.
 export const deleteDatabaseForUser = async (uid: string): Promise<void> => {
   if (dbOwnerUid === uid) return;
   await Dexie.delete(dbNameForUser(uid));
@@ -190,7 +178,7 @@ export const deleteDatabaseForUser = async (uid: string): Promise<void> => {
   }
 };
 
-/** Loads every entity table into one object (used at app startup). */
+// Loads every entity table into one object (used at app startup).
 export const loadAllData = async (): Promise<{
   tasks: Task[];
   projects: Project[];
@@ -212,7 +200,7 @@ export const loadAllData = async (): Promise<{
   return { tasks, projects, notes, goals, wallets, transactions, taxEntries };
 };
 
-/** Wipes all local data (IndexedDB tables). Config in localStorage is untouched. */
+// Wipes all local data (IndexedDB tables). Config in localStorage is untouched.
 export const clearDatabase = async (): Promise<void> => {
   await Promise.all([
     db.tasks.clear(),
@@ -226,5 +214,5 @@ export const clearDatabase = async (): Promise<void> => {
   ]);
 };
 
-/** List of localStorage keys that belong to MaGY app config (for backup). */
+// List of localStorage keys that belong to MaGY app config (for backup).
 export const APP_CONFIG_KEYS = ['magy-settings-storage', 'magy-modules-storage', 'magy-i18n-storage'];

@@ -21,10 +21,8 @@ interface HabitRuleFieldProps {
 export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onChange }) => {
   const t = useT();
 
-  /**
-   * Live preview of the next occurrence for the currently selected formula.
-   * completionCount = 0 shows the very first repetition after the first completion.
-   */
+  // Live preview of the next occurrence for the currently selected formula.
+  // completionCount = 0 shows the very first repetition after the first completion.
   const nextDate = habitRule ? computeNextDueDate(habitRule, new Date(), 0) : undefined;
 
   const handleFormulaTypeChange = (value: HabitFormulaType) => {

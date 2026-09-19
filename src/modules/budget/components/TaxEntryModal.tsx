@@ -14,15 +14,13 @@ type CustomTaxKind = 'PERCENT' | 'FIXED';
 interface TaxEntryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Existing entry for editing; undefined when creating a new one. */
+  // Existing entry for editing; undefined when creating a new one.
   entry?: TaxEntry;
 }
 
-/**
- * Tax entry with up to THREE taxes on one income, each visible separately:
- * 1) percentage (e.g. single tax 5%), 2) fixed contribution (e.g. ЄСВ),
- * 3) custom tax — toggled between percent and fixed (e.g. military levy 1.5%).
- */
+// Tax entry with up to THREE taxes on one income, each visible separately:
+// 1) percentage (e.g. single tax 5%), 2) fixed contribution (e.g. ЄСВ),
+// 3) custom tax — toggled between percent and fixed (e.g. military levy 1.5%).
 export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange, entry }) => {
   const t = useT();
   const addEntry = useTaxStore((state) => state.addEntry);
@@ -38,10 +36,8 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
   const [date, setDate] = useState(toDateString(new Date()));
   const [errorTax, setErrorTax] = useState(false);
 
-  /**
-   * Prefill every time the modal opens: existing entry values when editing,
-   * otherwise the configured tax system defaults.
-   */
+  // Prefill every time the modal opens: existing entry values when editing,
+  // otherwise the configured tax system defaults.
   useEffect(() => {
     if (!open) return;
     if (entry) {
@@ -64,7 +60,7 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
     setErrorTax(false);
   }, [open, entry, config.defaultPercentage, config.monthlyFixed]);
 
-  /** Draft breakdown, mirroring exactly what gets stored. */
+  // Draft breakdown, mirroring exactly what gets stored.
   const breakdown = taxBreakdown({
     incomeAmount: income,
     taxPercentage: (percentage || 0) > 0 ? percentage : undefined,
@@ -75,7 +71,7 @@ export const TaxEntryModal: React.FC<TaxEntryModalProps> = ({ open, onOpenChange
   const calculated = Math.round(breakdown.reduce((sum, part) => sum + part.amount, 0) * 100) / 100;
   const hasAnyTax = breakdown.length > 0;
 
-  /** Label of a breakdown part: «5%» / «ЄСВ» / «1.5%» / «Додатковий». */
+  // Label of a breakdown part: «5%» / «ЄСВ» / «1.5%» / «Додатковий».
   const partLabel = (part: { kind: 'percent' | 'fixed' | 'custom'; raw: number }) => {
     if (part.kind === 'percent') return `${part.raw}%`;
     if (part.kind === 'fixed') return t('finance.tax.breakdown.fixed');

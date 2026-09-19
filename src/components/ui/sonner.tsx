@@ -1,10 +1,8 @@
 import { Toaster as SonnerToaster, type ToasterProps } from 'sonner';
 
-/**
- * App-wide toast host, styled with the MaGY design tokens.
- * Rendered once at the app root (outside the auth gate) so toasts
- * work on the auth screens as well as inside the app.
- */
+// App-wide toast host, styled with the MaGY design tokens.
+// Rendered once at the app root (outside the auth gate) so toasts
+// work on the auth screens as well as inside the app.
 export const Toaster = (props: ToasterProps) => (
   <SonnerToaster
     theme="dark"

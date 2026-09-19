@@ -33,7 +33,7 @@ import type { CommunityUser } from '@/modules/community/store/useCommunityStore'
 import { db as dexie } from '@/lib/db';
 import { useTaskStore } from '@/store/useTaskStore';
 
-/** Member row stored inside a teamProjects doc (denormalized for the UI). */
+// Member row stored inside a teamProjects doc (denormalized for the UI).
 export interface TeamMember {
   uid: string;
   role: TeamRole;
@@ -44,7 +44,7 @@ export interface TeamMember {
   joinedAt: string;
 }
 
-/** A shared project with its members (joined from the Firestore doc). */
+// A shared project with its members (joined from the Firestore doc).
 export interface SharedProject extends TeamProject {
   members: TeamMember[];
 }
@@ -52,56 +52,56 @@ export interface SharedProject extends TeamProject {
 interface TeamState {
   available: boolean;
   ready: boolean;
-  /** Projects I own or am a member of. */
+  // Projects I own or am a member of.
   sharedProjects: SharedProject[];
-  /** Activity feed of the currently open project (live). */
+  // Activity feed of the currently open project (live).
   activity: ActivityEntry[];
-  /** Mirrored tasks of the currently open shared project (live). */
+  // Mirrored tasks of the currently open shared project (live).
   mirrorTasks: Task[];
-  /** Chat of the currently open shared project, chronological (oldest first). */
+  // Chat of the currently open shared project, chronological (oldest first).
   projectMessages: ProjectMessage[];
-  /** True when the project chat may hold older messages (last page was full). */
+  // True when the project chat may hold older messages (last page was full).
   hasMoreProjectChat: boolean;
   loadingMoreChat: boolean;
   publishing: boolean;
-  /** Newest project chat message from someone else, for the toast layer. */
+  // Newest project chat message from someone else, for the toast layer.
   incomingProjectMessage: ProjectMessage | null;
   init: (user: { uid: string }) => void;
   reset: () => void;
-  /** Owner shares a project: creates/updates the teamProjects doc. */
+  // Owner shares a project: creates/updates the teamProjects doc.
   shareProject: (
     project: Project,
     friends: { user: CommunityUser; role: TeamRole }[]
   ) => Promise<void>;
-  /** An owner changes a member's role (any role, with last-owner guard). */
+  // An owner changes a member's role (any role, with last-owner guard).
   updateMember: (projectId: string, uid: string, role: TeamRole | null) => Promise<void>;
-  /** An owner removes a member (never the last owner). */
+  // An owner removes a member (never the last owner).
   removeMember: (projectId: string, uid: string) => Promise<void>;
-  /** An owner stops sharing: deletes the teamProjects doc + its tasks/activity. */
+  // An owner stops sharing: deletes the teamProjects doc + its tasks/activity.
   unshare: (projectId: string) => Promise<void>;
-  /** Owner pushes the local task list into the team mirror. */
+  // Owner pushes the local task list into the team mirror.
   publishTasks: (projectId: string, tasks: Task[]) => Promise<void>;
-  /** Any editor toggles a mirrored task (writes to the Firestore mirror). */
+  // Any editor toggles a mirrored task (writes to the Firestore mirror).
   toggleMirrorTask: (projectId: string, taskId: string) => Promise<void>;
-  /** Owner merges member-side mirror changes back into local Dexie. */
+  // Owner merges member-side mirror changes back into local Dexie.
   pullMirrorChanges: (projectId: string) => Promise<void>;
-  /** Opens live subscriptions (activity + mirror tasks) for a project. */
+  // Opens live subscriptions (activity + mirror tasks) for a project.
   subscribeProject: (projectId: string) => void;
-  /** Tears down the per-project subscriptions. */
+  // Tears down the per-project subscriptions.
   unsubscribeProject: () => void;
-  /** Sends a chat message into the open shared project. */
+  // Sends a chat message into the open shared project.
   sendProjectMessage: (projectId: string, text: string) => Promise<boolean>;
-  /** Edits my own project chat message (sets `editedAt` → «edited» badge). */
+  // Edits my own project chat message (sets `editedAt` → «edited» badge).
   editProjectMessage: (messageId: string, projectId: string, text: string) => Promise<void>;
-  /** Deletes my own project chat message. */
+  // Deletes my own project chat message.
   deleteProjectMessage: (messageId: string, projectId: string) => Promise<void>;
-  /** Marks the open project's chat as read by me. */
+  // Marks the open project's chat as read by me.
   markProjectRead: (projectId: string) => Promise<void>;
-  /** Loads one more page of older project chat messages. */
+  // Loads one more page of older project chat messages.
   loadMoreProjectChat: (projectId: string) => Promise<void>;
-  /** Clears the pending toast notification once it has been shown/handled. */
+  // Clears the pending toast notification once it has been shown/handled.
   clearIncomingProjectMessage: () => void;
-  /** Appends an activity entry (any member of the project). */
+  // Appends an activity entry (any member of the project).
   logActivity: (
     projectId: string,
     entry: Pick<ActivityEntry, 'action' | 'entityName'>,
@@ -111,11 +111,9 @@ interface TeamState {
 
 const t = () => useI18nStore.getState().t;
 
-/**
- * Firestore rejects `undefined` field values, but most entity fields are
- * optional (dueDate, description, habitRule, ...). Strips undefined keys
- * (recursively) so writes never fail with "Unsupported field value".
- */
+// Firestore rejects `undefined` field values, but most entity fields are
+// optional (dueDate, description, habitRule, ...). Strips undefined keys
+// (recursively) so writes never fail with "Unsupported field value".
 const sanitize = <T,>(value: T): T => {
   if (Array.isArray(value)) {
     return value.map((item) => sanitize(item)) as unknown as T;
@@ -130,7 +128,7 @@ const sanitize = <T,>(value: T): T => {
   return value;
 };
 
-/** Builds a TeamMember row from a friend profile + role. */
+// Builds a TeamMember row from a friend profile + role.
 const toMember = (
   user: CommunityUser,
   role: TeamRole,
@@ -148,10 +146,10 @@ const toMember = (
 export const useTeamStore = create<TeamState>((set, get) => {
   let projectUnsubs: Unsubscribe[] = [];
   let chatUnsub: Unsubscribe | null = null;
-  /** Oldest doc loaded in the open project's chat — the cursor for "load older". */
+  // Oldest doc loaded in the open project's chat — the cursor for "load older".
   let oldestChatDoc: QueryDocumentSnapshot<DocumentData> | null = null;
 
-  /** Live listeners for the currently open shared project. */
+  // Live listeners for the currently open shared project.
   const subscribe = (projectId: string) => {
     get().unsubscribeProject();
     const fdb = getFirestoreDb();
@@ -159,10 +157,10 @@ export const useTeamStore = create<TeamState>((set, get) => {
 
     const myUid = useTeamUidRef.current;
     projectUnsubs.push(
-      /** Rules require the query to match the rule: array-contains on memberUids.
-       * Per-project listeners are best-effort: success recovers the global
-       * flag, but an error here must not stick the banner while the main
-       * teamProjects listener works. */
+      // Rules require the query to match the rule: array-contains on memberUids.
+      // Per-project listeners are best-effort: success recovers the global
+      // flag, but an error here must not stick the banner while the main
+      // teamProjects listener works.
       onSnapshot(
         query(
           collection(fdb, 'activity'),
@@ -195,12 +193,10 @@ export const useTeamStore = create<TeamState>((set, get) => {
     subscribeChat(projectId);
   };
 
-  /**
-   * Project chat listener (separate so paging/fallback never restart
-   * activity+tasks) — always the newest CHAT_PAGE_SIZE messages. Older pages
-   * are loaded separately (once, via getDocs + startAfter) and merged below
-   * the live tail, so paging in history never tears down the live stream.
-   */
+  // Project chat listener (separate so paging/fallback never restart
+  // activity+tasks) — always the newest CHAT_PAGE_SIZE messages. Older pages
+  // are loaded separately (once, via getDocs + startAfter) and merged below
+  // the live tail, so paging in history never tears down the live stream.
   const subscribeChat = (
     projectId: string,
     ordered = true,
@@ -230,8 +226,8 @@ export const useTeamStore = create<TeamState>((set, get) => {
         const older = prevMessages.filter((m) => !tailIds.has(m.id) && m.at < (tail[0]?.at ?? ''));
         const projectMessages = [...older, ...tail];
 
-        /** Surface a toast for a genuinely new incoming message (not my own,
-         * not the initial page load). */
+        // Surface a toast for a genuinely new incoming message (not my own,
+        // not the initial page load).
         const prevIds = new Set(prevMessages.map((m) => m.id));
         const fresh = tail.filter((m) => !prevIds.has(m.id) && m.senderUid !== myUid);
         const newest = fresh[fresh.length - 1];
@@ -247,7 +243,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
         });
       },
       (error) => {
-        /** Index not built yet → same query without orderBy (sorted locally). */
+        // Index not built yet → same query without orderBy (sorted locally).
         if (ordered && isMissingIndex(error)) {
           subscribeChat(projectId, false, db);
           return;
@@ -690,7 +686,7 @@ export const useTeamStore = create<TeamState>((set, get) => {
   };
 });
 
-/** Holds the current user's uid/name without importing the auth store (avoids cycles). */
+// Holds the current user's uid/name without importing the auth store (avoids cycles).
 export const useTeamUidRef = { current: '' };
 export const useTeamEmailRef = { current: '' };
 export const useTeamNameRef = { current: '' };

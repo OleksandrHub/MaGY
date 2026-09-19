@@ -20,15 +20,15 @@ import type { ModuleKey } from '../../types/modules';
 
 export interface NavItem {
   view: AppView;
-  /** Module config key; undefined for Settings, which is always available. */
+  // Module config key; undefined for Settings, which is always available.
   moduleKey?: ModuleKey;
-  /** Only shown to users with admin rights (admin portal). */
+  // Only shown to users with admin rights (admin portal).
   adminOnly?: boolean;
   labelKey: string;
   icon: React.ReactNode;
 }
 
-/** Shared navigation list used by the desktop Sidebar and the mobile BottomNav. */
+// Shared navigation list used by the desktop Sidebar and the mobile BottomNav.
 export const NAV_ITEMS: NavItem[] = [
   { view: 'dashboard', moduleKey: 'dashboard', labelKey: 'modules.dashboard', icon: <LayoutDashboard size={18} /> },
   { view: 'projects', moduleKey: 'projects', labelKey: 'modules.projects', icon: <FolderKanban size={18} /> },

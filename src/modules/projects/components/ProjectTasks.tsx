@@ -23,7 +23,7 @@ import { SearchIcon } from 'lucide-react';
 
 interface ProjectTasksProps {
   projectId: string;
-  /** An archived project holds archived tasks — start on the archive filter. */
+  // An archived project holds archived tasks — start on the archive filter.
   isArchived: boolean;
 }
 

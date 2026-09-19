@@ -19,7 +19,7 @@ const CURRENCIES: { value: Currency; labelKey: string; symbol: string }[] = [
 interface WalletModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Existing wallet for editing; undefined when creating a new one. */
+  // Existing wallet for editing; undefined when creating a new one.
   wallet?: Wallet;
 }
 
@@ -34,10 +34,8 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
   const [isHotMoney, setIsHotMoney] = useState<boolean>(wallet?.isHotMoney ?? true);
   const [nameError, setNameError] = useState(false);
 
-  /**
-   * The dialog stays mounted, so re-sync fields when it opens (editing a
-   * different wallet than the previous time).
-   */
+  // The dialog stays mounted, so re-sync fields when it opens (editing a
+  // different wallet than the previous time).
   useEffect(() => {
     if (open) {
       setName(wallet?.name ?? '');

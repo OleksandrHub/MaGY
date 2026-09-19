@@ -11,14 +11,12 @@ const firebaseConfig = {
 let app: FirebaseApp | undefined;
 let auth: Auth | undefined;
 
-/** Whether the Firebase env vars are present (configures the app at all). */
+// Whether the Firebase env vars are present (configures the app at all).
 export const isFirebaseConfigured = (): boolean =>
   !!(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId);
 
-/**
- * Lazily initializes the Firebase app. Returns undefined until the env vars
- * are set, so the app still runs locally without credentials.
- */
+// Lazily initializes the Firebase app. Returns undefined until the env vars
+// are set, so the app still runs locally without credentials.
 export const getFirebaseApp = (): FirebaseApp | undefined => {
   if (app) return app;
   if (!isFirebaseConfigured()) return undefined;
@@ -26,9 +24,7 @@ export const getFirebaseApp = (): FirebaseApp | undefined => {
   return app;
 };
 
-/**
- * Lazily initializes Firebase Auth. Returns undefined when unconfigured.
- */
+// Lazily initializes Firebase Auth. Returns undefined when unconfigured.
 export const getFirebaseAuth = (): Auth | undefined => {
   if (auth) return auth;
   const firebaseApp = getFirebaseApp();

@@ -25,7 +25,7 @@ import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { Goal, Note, Transaction, Wallet, TaxEntry } from '@/types';
 
-/** Per-table item counts — the cheap comparison used to spot conflicts. */
+// Per-table item counts — the cheap comparison used to spot conflicts.
 export interface SyncCounts {
   tasks: number;
   projects: number;
@@ -36,7 +36,7 @@ export interface SyncCounts {
   taxEntries: number;
 }
 
-/** Metadata of one pushed snapshot (the heavy payload lives in sub-chunks). */
+// Metadata of one pushed snapshot (the heavy payload lives in sub-chunks).
 export interface SyncSnapshotMeta {
   id: string;
   deviceName: string;
@@ -46,7 +46,7 @@ export interface SyncSnapshotMeta {
   totalBytes: number;
 }
 
-/** What a full snapshot contains — every local table + app config. */
+// What a full snapshot contains — every local table + app config.
 export interface SyncPayload {
   app: 'magy-sync';
   version: 2;
@@ -61,23 +61,23 @@ export interface SyncPayload {
   config: Record<string, string>;
 }
 
-/** Chunk ceiling — Firestore documents are limited to ~1 MiB, so a snapshot
- * payload is split into JSON chunks of this many characters. */
+// Chunk ceiling — Firestore documents are limited to ~1 MiB, so a snapshot
+// payload is split into JSON chunks of this many characters.
 const CHUNK_CHARS = 250_000;
 
-/** How many snapshots to keep per user. Every push uploads the whole local
- * database again, so without pruning the Firestore quota grows forever —
- * see docs/dev/firestore-quota.md. */
+// How many snapshots to keep per user. Every push uploads the whole local
+// database again, so without pruning the Firestore quota grows forever —
+// see docs/dev/firestore-quota.md.
 const KEEP_SNAPSHOTS = 5;
 
-/** Spark plan storage ceiling (1 GiB) and the share at which we warn. */
+// Spark plan storage ceiling (1 GiB) and the share at which we warn.
 const QUOTA_BYTES = 1024 * 1024 * 1024;
 const QUOTA_WARN_RATIO = 0.8;
 
-/** localStorage key holding this device's display name (never synced). */
+// localStorage key holding this device's display name (never synced).
 const DEVICE_NAME_KEY = 'magy-device-name';
 
-/** A friendly default device name derived from the user agent. */
+// A friendly default device name derived from the user agent.
 const defaultDeviceName = (): string => {
   const ua = navigator.userAgent;
   if (/Android/i.test(ua)) return 'Android';
@@ -88,18 +88,18 @@ const defaultDeviceName = (): string => {
   return 'Device';
 };
 
-/** Reads the stored device name, falling back to a UA-derived default. */
+// Reads the stored device name, falling back to a UA-derived default.
 export const getDeviceName = (): string => {
   const stored = localStorage.getItem(DEVICE_NAME_KEY);
   return stored || defaultDeviceName();
 };
 
-/** Persists the device name locally (it describes this device only). */
+// Persists the device name locally (it describes this device only).
 export const setDeviceName = (name: string): void => {
   localStorage.setItem(DEVICE_NAME_KEY, name.trim() || defaultDeviceName());
 };
 
-/** Summarizes a payload/table set into per-table counts. */
+// Summarizes a payload/table set into per-table counts.
 const toCounts = (payload: SyncPayload): SyncCounts => ({
   tasks: payload.tasks.length,
   projects: payload.projects.length,
@@ -110,11 +110,11 @@ const toCounts = (payload: SyncPayload): SyncCounts => ({
   taxEntries: payload.taxEntries.length,
 });
 
-/** Counts a SyncCounts object into a total item number. */
+// Counts a SyncCounts object into a total item number.
 export const sumCounts = (counts: SyncCounts): number =>
   counts.tasks + counts.projects + counts.notes + counts.goals + counts.wallets + counts.transactions + counts.taxEntries;
 
-/** Builds the payload of the local device (all tables + config). */
+// Builds the payload of the local device (all tables + config).
 export const buildLocalPayload = async (): Promise<SyncPayload> => {
   const data = await loadAllData();
   const config: Record<string, string> = {};
@@ -132,7 +132,7 @@ export const buildLocalPayload = async (): Promise<SyncPayload> => {
 };
 
 interface SyncState {
-  /** False when Firestore is unreachable/unconfigured — UI shows a hint. */
+  // False when Firestore is unreachable/unconfigured — UI shows a hint.
   available: boolean;
   ready: boolean;
   snapshots: SyncSnapshotMeta[];
@@ -141,25 +141,23 @@ interface SyncState {
   merging: boolean;
   init: (user: { uid: string }) => void;
   reset: () => void;
-  /** Pushes the full local state as a new snapshot. */
+  // Pushes the full local state as a new snapshot.
   push: () => Promise<void>;
-  /** Restores a snapshot: wipes local data, loads the snapshot, reloads. */
+  // Restores a snapshot: wipes local data, loads the snapshot, reloads.
   pull: (snapshotId: string) => Promise<void>;
-  /**
-   * Merges a snapshot into local data: union by id, keeping the newer version
-   * of each item — nothing is deleted. The merged state is pushed back as a
-   * fresh snapshot so other devices can merge it too.
-   */
+  // Merges a snapshot into local data: union by id, keeping the newer version
+  // of each item — nothing is deleted. The merged state is pushed back as a
+  // fresh snapshot so other devices can merge it too.
   merge: (snapshotId: string) => Promise<void>;
-  /** Deletes a snapshot (metadata + chunks). */
+  // Deletes a snapshot (metadata + chunks).
   deleteSnapshot: (snapshotId: string) => Promise<void>;
 }
 
-/** Bytes currently held by this user's snapshots (metadata is negligible). */
+// Bytes currently held by this user's snapshots (metadata is negligible).
 export const usedBytes = (snapshots: SyncSnapshotMeta[]): number =>
   snapshots.reduce((sum, snap) => sum + (snap.totalBytes ?? 0), 0);
 
-/** Share of the Spark storage quota used, 0..1+ — see docs/dev/firestore-quota.md. */
+// Share of the Spark storage quota used, 0..1+ — see docs/dev/firestore-quota.md.
 export const quotaRatio = (snapshots: SyncSnapshotMeta[]): number =>
   usedBytes(snapshots) / QUOTA_BYTES;
 
@@ -170,13 +168,13 @@ export const SNAPSHOT_RETENTION = KEEP_SNAPSHOTS;
 
 const t = () => useI18nStore.getState().t;
 
-/** Best available timestamp of an item — used to prefer the newer version on merge. */
+// Best available timestamp of an item — used to prefer the newer version on merge.
 const itemTime = (item: Record<string, unknown>): string => {
   const value = item.updatedAt ?? item.createdAt ?? item.at ?? item.date;
   return typeof value === 'string' ? value : '';
 };
 
-/** Unions two lists by id, keeping the newer version of each item. */
+// Unions two lists by id, keeping the newer version of each item.
 const mergeById = <T extends { id: string }>(local: T[], remote: T[]): T[] => {
   const merged = new Map<string, T>();
   local.forEach((item) => merged.set(item.id, item));
@@ -193,7 +191,7 @@ const mergeById = <T extends { id: string }>(local: T[], remote: T[]): T[] => {
   return Array.from(merged.values());
 };
 
-/** Reads all chunk docs of a snapshot in index order and joins them. */
+// Reads all chunk docs of a snapshot in index order and joins them.
 const readChunks = async (db: Firestore, uid: string, snapshotId: string): Promise<string> => {
   const chunkSnap = await getDocs(collection(db, 'sync', uid, 'snapshots', snapshotId, 'chunks'));
   const chunks = chunkSnap.docs
@@ -203,7 +201,7 @@ const readChunks = async (db: Firestore, uid: string, snapshotId: string): Promi
   return chunks.join('');
 };
 
-/** Writes a payload as metadata + chunk docs in one atomic batch. */
+// Writes a payload as metadata + chunk docs in one atomic batch.
 const writeSnapshot = async (db: Firestore, uid: string, payload: SyncPayload): Promise<string> => {
   const json = JSON.stringify(payload);
   const chunks: string[] = [];
@@ -228,7 +226,7 @@ const writeSnapshot = async (db: Firestore, uid: string, payload: SyncPayload): 
   return metaRef.id;
 };
 
-/** Deletes a snapshot's chunks and its metadata doc in one batch. */
+// Deletes a snapshot's chunks and its metadata doc in one batch.
 const removeSnapshot = async (db: Firestore, uid: string, snapshotId: string): Promise<void> => {
   const chunkSnap = await getDocs(collection(db, 'sync', uid, 'snapshots', snapshotId, 'chunks'));
   const batch = writeBatch(db);
@@ -237,7 +235,7 @@ const removeSnapshot = async (db: Firestore, uid: string, snapshotId: string): P
   await batch.commit();
 };
 
-/** Keeps only the newest KEEP_SNAPSHOTS snapshots — see docs/dev/firestore-quota.md. */
+// Keeps only the newest KEEP_SNAPSHOTS snapshots — see docs/dev/firestore-quota.md.
 const pruneSnapshots = async (db: Firestore, uid: string): Promise<void> => {
   const snap = await getDocs(
     query(collection(db, 'sync', uid, 'snapshots'), orderBy('pushedAt', 'desc'))
@@ -335,7 +333,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         const json = await readChunks(fdb, user, snapshotId);
         const payload = JSON.parse(json) as SyncPayload;
 
-        /** Union local + snapshot by id — items only on one side are kept. */
+        // Union local + snapshot by id — items only on one side are kept.
         const local = await loadAllData();
         const tasks = mergeById(local.tasks, payload.tasks ?? []);
         const projects = mergeById(local.projects, payload.projects ?? []);
@@ -353,7 +351,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         await db.transactions.bulkPut(transactions);
         await db.taxEntries.bulkPut(taxEntries);
 
-        /** Publish the merged state as a new snapshot so other devices can merge it too. */
+        // Publish the merged state as a new snapshot so other devices can merge it too.
         await writeSnapshot(fdb, user, await buildLocalPayload());
 
         toast.success(t()('toast.syncMerged'));
@@ -377,7 +375,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         const json = await readChunks(fdb, user, snapshotId);
         const payload = JSON.parse(json) as SyncPayload;
 
-        /** Replace everything: wipe tables, write the snapshot's data. */
+        // Replace everything: wipe tables, write the snapshot's data.
         await clearDatabase();
         await db.tasks.bulkPut(payload.tasks ?? []);
         await db.projects.bulkPut(payload.projects ?? []);
@@ -413,5 +411,5 @@ export const useSyncStore = create<SyncState>((set, get) => {
   };
 });
 
-/** Holds the current user's uid without importing the auth store (avoids cycles). */
+// Holds the current user's uid without importing the auth store (avoids cycles).
 export const useSyncUidRef = { current: '' };

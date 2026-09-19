@@ -13,11 +13,11 @@ import { cn } from '@/lib/utils';
 
 interface TodayWidgetProps {
   tasks: Task[];
-  /** Task ids pinned to Today by the user (My Day). */
+  // Task ids pinned to Today by the user (My Day).
   pinnedTaskIds: string[];
   onPin: (taskId: string) => void;
   onUnpin: (taskId: string) => void;
-  /** Called when the user taps «go to tasks». */
+  // Called when the user taps «go to tasks».
   onNavigateTasks?: () => void;
 }
 

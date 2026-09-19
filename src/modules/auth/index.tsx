@@ -23,14 +23,14 @@ type Mode = 'signin' | 'signup';
 export const AuthModule: React.FC = () => {
   const t = useT();
   const [mode, setMode] = useState<Mode>('signin');
-  /** Prefilled after «switch account» from Settings (password still required). */
+  // Prefilled after «switch account» from Settings (password still required).
   const [email, setEmail] = useState(() => useAuthStore.getState().pendingEmail ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  /** Shown when arriving from Settings → «switch account». */
+  // Shown when arriving from Settings → «switch account».
   const switchEmail = useAuthStore((state) => state.pendingEmail);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -62,7 +62,7 @@ export const AuthModule: React.FC = () => {
     if (auth) await signOut(auth);
   };
 
-  /** Sends a password-reset email to the address typed above (signin mode). */
+  // Sends a password-reset email to the address typed above (signin mode).
   const handleResetPassword = async () => {
     const auth = getFirebaseAuth();
     setError(null);
@@ -191,7 +191,7 @@ export const AuthModule: React.FC = () => {
   );
 };
 
-/** Verification prompt shown while the account email is not confirmed yet. */
+// Verification prompt shown while the account email is not confirmed yet.
 export const VerifyEmailScreen: React.FC = () => {
   const t = useT();
   const auth = getFirebaseAuth();
@@ -229,11 +229,9 @@ export const VerifyEmailScreen: React.FC = () => {
   );
 };
 
-/**
- * First-run onboarding: asks whether the user is a beginner (guided tips)
- * or a pro (clean UI). Shown once after the first sign-in; the choice can
- * be changed later in Settings.
- */
+// First-run onboarding: asks whether the user is a beginner (guided tips)
+// or a pro (clean UI). Shown once after the first sign-in; the choice can
+// be changed later in Settings.
 export const OnboardingScreen: React.FC = () => {
   const t = useT();
   const setUserLevel = useSettingsStore((state) => state.setUserLevel);

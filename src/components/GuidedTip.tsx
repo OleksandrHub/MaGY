@@ -3,18 +3,16 @@ import { useT } from '@/i18n/useI18nStore';
 import { ArrowRightIcon, XIcon } from 'lucide-react';
 
 interface GuidedTipProps {
-  /** i18n key of the tip text. */
+  // i18n key of the tip text.
   messageKey: string;
-  /** Called when the user rotates to the next tip. */
+  // Called when the user rotates to the next tip.
   onNext?: () => void;
-  /** Called when the user dismisses the banner. */
+  // Called when the user dismisses the banner.
   onDismiss: () => void;
 }
 
-/**
- * The guided-mode hint banner shown at the top of modules when the user is in
- * Beginner mode. Shared by Tasks and Projects so the styling stays identical.
- */
+// The guided-mode hint banner shown at the top of modules when the user is in
+// Beginner mode. Shared by Tasks and Projects so the styling stays identical.
 export const GuidedTip: React.FC<GuidedTipProps> = ({ messageKey, onNext, onDismiss }) => {
   const t = useT();
   return (

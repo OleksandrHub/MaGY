@@ -17,18 +17,16 @@ interface MentionCandidate {
 
 interface TaskCommentsProps {
   taskId: string;
-  /** Who may read the thread (me alone, or the project members for shared tasks). */
+  // Who may read the thread (me alone, or the project members for shared tasks).
   memberUids: string[];
-  /** Directory used to resolve @username mentions. */
+  // Directory used to resolve @username mentions.
   candidates: MentionCandidate[];
-  /** Collapsed into a toggle button with a count badge (used in dense lists). */
+  // Collapsed into a toggle button with a count badge (used in dense lists).
   collapsible?: boolean;
 }
 
-/**
- * Comment thread of a single task with @username mentions.
- * Mentioned users get a one-time toast (see the store subscription).
- */
+// Comment thread of a single task with @username mentions.
+// Mentioned users get a one-time toast (see the store subscription).
 const EMPTY_COMMENTS: TaskComment[] = [];
 
 export const TaskComments: React.FC<TaskCommentsProps> = ({
@@ -70,7 +68,7 @@ export const TaskComments: React.FC<TaskCommentsProps> = ({
     });
   };
 
-  /** @username hint built from the directory (up to 5 names). */
+  // @username hint built from the directory (up to 5 names).
   const hintNames = useMemo(
     () =>
       candidates

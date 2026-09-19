@@ -13,12 +13,12 @@ import { useProjectStore } from '../store/useProjectStore';
 interface ShareDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Firestore id of the project being shared (same as the local project id). */
+  // Firestore id of the project being shared (same as the local project id).
   entityId: string;
   entityName: string;
 }
 
-/** Describes a role for the picker + badge (translated in the UI). */
+// Describes a role for the picker + badge (translated in the UI).
 const ROLE_OPTIONS: { value: TeamRole; icon: React.ReactNode; labelKey: string; hintKey: string }[] = [
   { value: 'OWNER', icon: <CrownIcon className="size-3.5" />, labelKey: 'team.role.owner', hintKey: 'team.role.ownerHint' },
   { value: 'MEMBER', icon: <ShieldIcon className="size-3.5" />, labelKey: 'team.role.member', hintKey: 'team.role.memberHint' },

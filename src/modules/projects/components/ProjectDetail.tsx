@@ -36,9 +36,9 @@ import { cn } from '@/lib/utils';
 interface ProjectDetailProps {
   projectId: string;
   onBack: () => void;
-  /** Opens the share dialog for this project. */
+  // Opens the share dialog for this project.
   onShare: () => void;
-  /** Opens the project edit dialog. */
+  // Opens the project edit dialog.
   onEdit: () => void;
 }
 

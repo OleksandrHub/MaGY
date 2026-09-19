@@ -11,11 +11,9 @@ interface BottomNavProps {
   onNavigate: (view: AppView) => void;
 }
 
-/**
- * Telegram-style bottom navigation, visible on screens below `md`.
- * Shows every enabled module; scrolls horizontally when too many are on.
- * `main` gets bottom padding so content is not hidden behind this bar.
- */
+// Telegram-style bottom navigation, visible on screens below `md`.
+// Shows every enabled module; scrolls horizontally when too many are on.
+// `main` gets bottom padding so content is not hidden behind this bar.
 export const BottomNav: React.FC<BottomNavProps> = ({ activeView, onNavigate }) => {
   const modules = useModuleStore((state) => state.modules);
   const canViewAdmin = useAdminAccessStore((state) => state.canView);

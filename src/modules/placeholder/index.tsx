@@ -5,7 +5,7 @@ import { Masonry } from '@/components/Masonry';
 import { Card, CardContent } from '@/components/ui/card';
 
 interface PlaceholderModuleProps {
-  /** Module config key whose name will be shown in the heading. */
+  // Module config key whose name will be shown in the heading.
   moduleKey: string;
 }
 
@@ -20,11 +20,9 @@ const MODULE_EMOJI: Record<string, string> = {
   blog: '📖',
 };
 
-/**
- * Placeholder for enabled-but-unimplemented modules. Fills the full width so
- * wide screens do not show a large empty area: a status hero card plus a
- * masonry grid of the planned features (from docs/specs).
- */
+// Placeholder for enabled-but-unimplemented modules. Fills the full width so
+// wide screens do not show a large empty area: a status hero card plus a
+// masonry grid of the planned features (from docs/specs).
 export const PlaceholderModule: React.FC<PlaceholderModuleProps> = ({ moduleKey }) => {
   const t = useT();
   const navItem = NAV_ITEMS.find((item) => item.view === moduleKey);

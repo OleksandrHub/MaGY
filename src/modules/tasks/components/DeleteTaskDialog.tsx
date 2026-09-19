@@ -35,7 +35,7 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
     close();
   };
 
-  /** A habit occurrence belongs to a series — deleting it can target one date or the whole habit. */
+  // A habit occurrence belongs to a series — deleting it can target one date or the whole habit.
   const seriesId = task.type === 'HABIT' ? task.seriesId : undefined;
 
   const handleDeleteSeries = () => {

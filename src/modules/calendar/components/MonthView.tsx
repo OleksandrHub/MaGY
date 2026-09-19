@@ -16,7 +16,7 @@ interface MonthViewProps {
   onEdit: (task: Task) => void;
 }
 
-/** Month grid: 6 rows × 7 columns, Monday-first, with per-day DnD + quick-add. */
+// Month grid: 6 rows × 7 columns, Monday-first, with per-day DnD + quick-add.
 export const MonthView: React.FC<MonthViewProps> = ({
   anchor,
   tasksByDate,

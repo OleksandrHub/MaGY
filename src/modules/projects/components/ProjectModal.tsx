@@ -17,7 +17,7 @@ const COLOR_OPTIONS: ProjectColor[] = ['lime', 'violet', 'teal', 'warning', 'err
 interface ProjectModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Existing project for editing; undefined when creating a new one. */
+  // Existing project for editing; undefined when creating a new one.
   project?: Project;
 }
 

@@ -8,32 +8,32 @@ export type MoveDirection = (typeof MoveDirection)[keyof typeof MoveDirection];
 
 export type DashboardColumns = (typeof DashboardColumns)[keyof typeof DashboardColumns];
 
-/** Full-width flags per widget (true = the widget spans its own row). */
+// Full-width flags per widget (true = the widget spans its own row).
 export type WidgetWidths = Record<WidgetKey, boolean>;
 
 export interface WidgetMeta {
   labelKey: string;
-  /** Feature module that must be enabled for the widget to show. */
+  // Feature module that must be enabled for the widget to show.
   moduleKey?: ModuleKey;
 }
 
 export interface DashboardState {
-  /** Enabled widgets in display order. */
+  // Enabled widgets in display order.
   widgets: WidgetKey[];
-  /** Full-width flags per widget. */
+  // Full-width flags per widget.
   widths: WidgetWidths;
-  /** Max grid columns (1–4); the viewport can only narrow it further. */
+  // Max grid columns (1–4); the viewport can only narrow it further.
   columns: DashboardColumns;
-  /** Tasks pinned to «Today» (manual focus / My Day). */
+  // Tasks pinned to «Today» (manual focus / My Day).
   pinnedTaskIds: string[];
-  /** Edit mode: rearrange, resize, add/remove widgets. */
+  // Edit mode: rearrange, resize, add/remove widgets.
   editMode: boolean;
   setEditMode: (enabled: boolean) => void;
   toggleWidget: (key: WidgetKey) => void;
   toggleWidth: (key: WidgetKey) => void;
-  /** Moves a widget one step in the given direction (reorder). */
+  // Moves a widget one step in the given direction (reorder).
   moveWidget: (key: WidgetKey, direction: MoveDirection) => void;
-  /** Reorders a widget to a concrete index (drag-and-drop). */
+  // Reorders a widget to a concrete index (drag-and-drop).
   moveWidgetToIndex: (key: WidgetKey, targetIndex: number) => void;
   setColumns: (columns: DashboardColumns) => void;
   pinTask: (taskId: string) => void;
@@ -79,7 +79,7 @@ export const COLUMN_OPTIONS: DashboardColumns[] = [
   DashboardColumns.Four,
 ];
 
-/** Default widget lineup shown on the first run. */
+// Default widget lineup shown on the first run.
 export const DEFAULT_WIDGETS: WidgetKey[] = [
   WidgetKey.Today,
   WidgetKey.Projects,
@@ -110,7 +110,7 @@ export const DEFAULT_WIDTHS: WidgetWidths = {
 
 export const DEFAULT_COLUMNS: DashboardColumns = DashboardColumns.Three;
 
-/** Widget metadata: i18n label key + optional module dependency. */
+// Widget metadata: i18n label key + optional module dependency.
 export const WIDGET_META: Record<WidgetKey, WidgetMeta> = {
   [WidgetKey.Today]: { labelKey: 'dashboard.widget.today' },
   [WidgetKey.Projects]: { labelKey: 'dashboard.widget.projects', moduleKey: 'projects' },

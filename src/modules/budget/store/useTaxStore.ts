@@ -8,10 +8,10 @@ import { parseDateString, toDateString } from '@/modules/tasks/dateUtils';
 
 export type { QuarterStatus, TaxPartKind, TaxPeriod };
 
-/** Quarter of a date: 1 = Jan–Mar … 4 = Oct–Dec. */
+// Quarter of a date: 1 = Jan–Mar … 4 = Oct–Dec.
 export const quarterOf = (date: Date): 1 | 2 | 3 | 4 => Math.floor(date.getMonth() / 3) + 1 as 1 | 2 | 3 | 4;
 
-/** Payment deadline: the `dueDay` of the month following the quarter end. */
+// Payment deadline: the `dueDay` of the month following the quarter end.
 export const quarterDueDate = (quarter: 1 | 2 | 3 | 4, year: number, dueDay = 20): string => {
   const monthAfterQuarter = quarter * 3; // 3, 6, 9, 12
   const dueMonth = monthAfterQuarter % 12; // after Dec → Jan
@@ -21,7 +21,7 @@ export const quarterDueDate = (quarter: 1 | 2 | 3 | 4, year: number, dueDay = 20
   return `${dueYear}-${String(month).padStart(2, '0')}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`;
 };
 
-/** Monthly deadline: the `dueDay` of the following month. */
+// Monthly deadline: the `dueDay` of the following month.
 export const monthlyDueDate = (year: number, month: number, dueDay: number): string => {
   const due = new Date(year, month, 1); // month here is 0-based
   due.setMonth(due.getMonth() + 1);
@@ -32,37 +32,35 @@ export const monthlyDueDate = (year: number, month: number, dueDay: number): str
 
 export interface TaxDraft {
   incomeAmount: number;
-  /** Percentage tax (e.g. 5 for single tax) — calculated automatically. */
+  // Percentage tax (e.g. 5 for single tax) — calculated automatically.
   taxPercentage?: number;
-  /** Fixed amount (e.g. monthly ЄСВ). */
+  // Fixed amount (e.g. monthly ЄСВ).
   fixedTaxAmount?: number;
-  /** Extra tax on the same income (e.g. military levy). */
+  // Extra tax on the same income (e.g. military levy).
   customTaxAmount?: number;
-  /** How the custom tax is calculated: percent of income or flat amount. */
+  // How the custom tax is calculated: percent of income or flat amount.
   customTaxType?: 'PERCENT' | 'FIXED';
   note?: string;
   date?: string;
-  /** Payment period of this entry. */
+  // Payment period of this entry.
   period?: TaxPeriod;
 }
 
-/**
- * Tax system configuration — NOT every user is a sole proprietor (ФОП).
- * Regular people can turn the ledger off entirely; businesses can set their
- * own percentage, monthly contribution and payment period/day.
- */
+// Tax system configuration — NOT every user is a sole proprietor (ФОП).
+// Regular people can turn the ledger off entirely; businesses can set their
+// own percentage, monthly contribution and payment period/day.
 export interface TaxConfig {
-  /** Master switch: hides the tax ledger and stops the reserve calculation. */
+  // Master switch: hides the tax ledger and stops the reserve calculation.
   enabled: boolean;
-  /** Default percentage rate (e.g. 5) prefilled in the entry modal. */
+  // Default percentage rate (e.g. 5) prefilled in the entry modal.
   defaultPercentage: number;
-  /** Default monthly fixed contribution (e.g. ЄСВ) prefilled in the modal. */
+  // Default monthly fixed contribution (e.g. ЄСВ) prefilled in the modal.
   monthlyFixed: number;
-  /** How often tax is paid: monthly or quarterly. */
+  // How often tax is paid: monthly or quarterly.
   period: TaxPeriod;
-  /** Day of the month the payment is due (used for monthly and quarterly periods). */
+  // Day of the month the payment is due (used for monthly and quarterly periods).
   dueDay: number;
-  /** Which money pool the tax reserve is kept in and deducted from. */
+  // Which money pool the tax reserve is kept in and deducted from.
   reserveSource: 'HOT' | 'COLD';
 }
 
@@ -81,25 +79,23 @@ interface TaxState {
   init: () => Promise<void>;
   setConfig: (config: TaxConfig) => void;
   addEntry: (draft: TaxDraft) => void;
-  /** Replaces an existing entry (recalculating quarter/year from its date). */
+  // Replaces an existing entry (recalculating quarter/year from its date).
   updateEntry: (id: string, draft: TaxDraft) => void;
   deleteEntry: (id: string) => void;
-  /** Marks the whole period (or one tax part of it) as paid. */
+  // Marks the whole period (or one tax part of it) as paid.
   markQuarterPaid: (quarter: 1 | 2 | 3 | 4, year: number, part?: TaxPartKind) => void;
-  /** Marks a monthly period (or one tax part of it) as paid. */
+  // Marks a monthly period (or one tax part of it) as paid.
   markMonthPaid: (year: number, month: number, part?: TaxPartKind) => void;
-  /** Reopens a paid period (or one tax part of it) — undo. */
+  // Reopens a paid period (or one tax part of it) — undo.
   reopenQuarter: (quarter: 1 | 2 | 3 | 4, year: number, part?: TaxPartKind) => void;
-  /** Reopens a paid monthly period (or one tax part of it) — undo. */
+  // Reopens a paid monthly period (or one tax part of it) — undo.
   reopenMonth: (year: number, month: number, part?: TaxPartKind) => void;
 }
 
-/**
- * Tax ledger (module 9, tax ledger): every income entry calculates its tax,
- * reports accumulate per period (quarterly or monthly) with a lifecycle
- * ACCUMULATING → DUE → PAID. The tax reserve for the active period feeds the
- * budget module.
- */
+// Tax ledger (module 9, tax ledger): every income entry calculates its tax,
+// reports accumulate per period (quarterly or monthly) with a lifecycle
+// ACCUMULATING → DUE → PAID. The tax reserve for the active period feeds the
+// budget module.
 export const useTaxStore = create<TaxState>()(
   persist(
     (set, get) => ({
@@ -108,7 +104,7 @@ export const useTaxStore = create<TaxState>()(
 
       init: async () => {
         const entries = await db.taxEntries.toArray();
-        /** Migrate older entries (pre-period) to QUARTERLY. */
+        // Migrate older entries (pre-period) to QUARTERLY.
         const normalized = entries.map((entry) =>
           (entry as TaxEntry & { period?: TaxPeriod }).period ? entry : { ...entry, period: 'QUARTERLY' as TaxPeriod }
         );
@@ -284,17 +280,17 @@ export const useTaxStore = create<TaxState>()(
   )
 );
 
-/** Timestamp when a given tax part (ЄП/ЄСВ/ВС) of an entry was paid; undefined = unpaid. */
+// Timestamp when a given tax part (ЄП/ЄСВ/ВС) of an entry was paid; undefined = unpaid.
 export const entryPartPaidAt = (entry: TaxEntry, kind: TaxPartKind): string | undefined =>
   kind === 'percent' ? entry.paidPercentAt : kind === 'fixed' ? entry.paidFixedAt : entry.paidCustomAt;
 
-/** True when every tax part present on the entry is paid (or none present). */
+// True when every tax part present on the entry is paid (or none present).
 export const entryFullyPaid = (entry: TaxEntry): boolean => {
   if (entry.paidAt) return true;
   return taxBreakdown(entry).every((part) => !!entryPartPaidAt(entry, part.kind));
 };
 
-/** Amount of tax on this entry that is still unpaid (unpaid parts only). */
+// Amount of tax on this entry that is still unpaid (unpaid parts only).
 export const entryUnpaidTax = (entry: TaxEntry): number => {
   if (entry.paidAt) return 0;
   return taxBreakdown(entry)
@@ -302,7 +298,7 @@ export const entryUnpaidTax = (entry: TaxEntry): number => {
     .reduce((sum, part) => sum + part.amount, 0);
 };
 
-/** Marks one tax part of an entry as paid; returns a new entry. */
+// Marks one tax part of an entry as paid; returns a new entry.
 const markPartPaid = (entry: TaxEntry, kind: TaxPartKind, at: string): TaxEntry => {
   const updated = { ...entry };
   if (kind === 'percent') updated.paidPercentAt = updated.paidPercentAt ?? at;
@@ -312,7 +308,7 @@ const markPartPaid = (entry: TaxEntry, kind: TaxPartKind, at: string): TaxEntry 
   return updated;
 };
 
-/** Clears the paid flag of one tax part; returns a new entry. */
+// Clears the paid flag of one tax part; returns a new entry.
 const clearPartPaid = (entry: TaxEntry, kind: TaxPartKind): TaxEntry => {
   const updated = { ...entry };
   if (kind === 'percent') delete updated.paidPercentAt;
@@ -322,22 +318,20 @@ const clearPartPaid = (entry: TaxEntry, kind: TaxPartKind): TaxEntry => {
   return updated;
 };
 
-/** One named part of a tax entry's total (percent, fixed contribution, custom). */
+// One named part of a tax entry's total (percent, fixed contribution, custom).
 export interface TaxPart {
   kind: 'percent' | 'fixed' | 'custom';
-  /** Raw value the user entered: percent number (percent kind) or flat amount. */
+  // Raw value the user entered: percent number (percent kind) or flat amount.
   raw: number;
-  /** Calculated tax amount for this part (percent converted to money). */
+  // Calculated tax amount for this part (percent converted to money).
   amount: number;
-  /** True when this part is a percentage of income (for percent & custom kinds). */
+  // True when this part is a percentage of income (for percent & custom kinds).
   isPercent: boolean;
 }
 
-/**
- * Splits a tax entry into its named parts so the UI can show every tax
- * separately («5% = 90 · ЄСВ = 100 · 1.5% = 27»). Parts with zero/absent
- * values are omitted.
- */
+// Splits a tax entry into its named parts so the UI can show every tax
+// separately («5% = 90 · ЄСВ = 100 · 1.5% = 27»). Parts with zero/absent
+// values are omitted.
 export const taxBreakdown = (entry: {
   incomeAmount: number;
   taxPercentage?: number;
@@ -368,16 +362,16 @@ export const taxBreakdown = (entry: {
   return parts;
 };
 
-/** One tax kind (ЄП/ЄСВ/ВС) aggregated over a period's entries. */
+// One tax kind (ЄП/ЄСВ/ВС) aggregated over a period's entries.
 export interface PeriodKind {
   kind: TaxPartKind;
-  /** Sum of this kind's tax amount over the period's entries. */
+  // Sum of this kind's tax amount over the period's entries.
   total: number;
-  /** True when every entry's part of this kind is paid. */
+  // True when every entry's part of this kind is paid.
   paid: boolean;
 }
 
-/** Aggregates per-kind totals and paid state over a set of entries. */
+// Aggregates per-kind totals and paid state over a set of entries.
 const aggregateKinds = (entries: TaxEntry[]): PeriodKind[] => {
   const totals: Record<TaxPartKind, number> = { percent: 0, fixed: 0, custom: 0 };
   const present: Record<TaxPartKind, boolean> = { percent: false, fixed: false, custom: false };
@@ -395,34 +389,32 @@ const aggregateKinds = (entries: TaxEntry[]): PeriodKind[] => {
     .map((kind) => ({ kind, total: Math.round(totals[kind] * 100) / 100, paid: paid[kind] }));
 };
 
-/** Aggregated report for one period, derived from its tax entries. */
+// Aggregated report for one period, derived from its tax entries.
 export interface PeriodReport {
   key: string;
   period: TaxPeriod;
-  /** Quarter number (quarterly) or month 1–12 (monthly). */
+  // Quarter number (quarterly) or month 1–12 (monthly).
   periodNumber: number;
   year: number;
   totalIncome: number;
   totalTaxDue: number;
-  /** Tax amount still unpaid in this period (unpaid parts only). */
+  // Tax amount still unpaid in this period (unpaid parts only).
   totalUnpaid: number;
   dueDate: string;
-  /** A period is paid when ALL its tax parts are paid. */
+  // A period is paid when ALL its tax parts are paid.
   status: QuarterStatus;
-  /** True when only some of the period's tax parts are paid. */
+  // True when only some of the period's tax parts are paid.
   partiallyPaid: boolean;
   paidAt?: string;
-  /** Per-kind totals and paid state (ЄП / ЄСВ / ВС). */
+  // Per-kind totals and paid state (ЄП / ЄСВ / ВС).
   kinds: PeriodKind[];
 }
 
 const todayKey = (): string => toDateString(new Date());
 
-/**
- * Builds the period reports for the given year from raw entries — quarterly
- * reports (Q1–Q4) and monthly reports side by side, depending on the period
- * each entry belongs to.
- */
+// Builds the period reports for the given year from raw entries — quarterly
+// reports (Q1–Q4) and monthly reports side by side, depending on the period
+// each entry belongs to.
 export const buildPeriodReports = (entries: TaxEntry[], year: number, dueDay: number): PeriodReport[] => {
   const reports: PeriodReport[] = [];
 
@@ -491,15 +483,13 @@ export const buildPeriodReports = (entries: TaxEntry[], year: number, dueDay: nu
   return reports;
 };
 
-/** Backwards-compatible alias used by callers that only care about quarters. */
+// Backwards-compatible alias used by callers that only care about quarters.
 export const buildQuarterReports = (entries: TaxEntry[], year: number, dueDay = 20): PeriodReport[] =>
   buildPeriodReports(entries, year, dueDay).filter((r) => r.period === 'QUARTERLY');
 
-/**
- * Tax reserve for the active period: the accumulated unpaid tax that should be
- * kept aside from «hot» money. Quarterly entries are reserved per quarter,
- * monthly entries per current month.
- */
+// Tax reserve for the active period: the accumulated unpaid tax that should be
+// kept aside from «hot» money. Quarterly entries are reserved per quarter,
+// monthly entries per current month.
 export const currentTaxReserve = (entries: TaxEntry[], now = new Date()): number => {
   const quarter = quarterOf(now);
   const year = now.getFullYear();
@@ -513,10 +503,8 @@ export const currentTaxReserve = (entries: TaxEntry[], now = new Date()): number
     .reduce((sum, entry) => sum + entryUnpaidTax(entry), 0);
 };
 
-/**
- * Upcoming tax deadline: the nearest unpaid period whose due date has not
- * passed yet (used by the calendar/dashboard reminders).
- */
+// Upcoming tax deadline: the nearest unpaid period whose due date has not
+// passed yet (used by the calendar/dashboard reminders).
 export const nextTaxDeadline = (
   entries: TaxEntry[],
   dueDay = 20

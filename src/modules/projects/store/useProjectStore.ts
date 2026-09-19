@@ -8,7 +8,7 @@ import { db } from '@/lib/db';
 
 interface ProjectState {
   projects: Project[];
-  /** Loads projects from IndexedDB (migrating legacy localStorage on first run). */
+  // Loads projects from IndexedDB (migrating legacy localStorage on first run).
   init: () => Promise<void>;
   addProject: (name: string, emoji: string, color: ProjectColor, deadline?: string) => void;
   updateProject: (id: string, updates: Partial<Pick<Project, 'name' | 'emoji' | 'color' | 'deadline'>>) => void;
@@ -16,7 +16,7 @@ interface ProjectState {
   toggleArchive: (id: string) => void;
 }
 
-/** Hex per palette key — used for card accents and progress bars. */
+// Hex per palette key — used for card accents and progress bars.
 export const PROJECT_COLOR_HEX: Record<ProjectColor, string> = {
   violet: '#BF7CE8',
   lime: '#C7EA46',
@@ -25,7 +25,7 @@ export const PROJECT_COLOR_HEX: Record<ProjectColor, string> = {
   error: '#FFCACA',
 };
 
-/** The five life-area categories created on first run. */
+// The five life-area categories created on first run.
 const seedDefaults = (): Project[] => {
   const t = useI18nStore.getState().t;
   const now = new Date().toISOString();
@@ -38,7 +38,7 @@ const seedDefaults = (): Project[] => {
   ];
 };
 
-/** Reads the pre-Dexie projects from localStorage (one-time migration). */
+// Reads the pre-Dexie projects from localStorage (one-time migration).
 const readLegacyProjects = (): Project[] => {
   const raw = localStorage.getItem('magy-projects-storage');
   if (!raw) return [];
@@ -51,7 +51,7 @@ const readLegacyProjects = (): Project[] => {
   }
 };
 
-/** Project store backed by the Dexie `projects` table (see useTaskStore). */
+// Project store backed by the Dexie `projects` table (see useTaskStore).
 export const useProjectStore = create<ProjectState>((set, get) => ({
   projects: seedDefaults(),
 
@@ -67,7 +67,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       await db.projects.bulkPut(legacy);
       set({ projects: legacy });
     } else {
-      /** First run: persist the seed defaults. */
+      // First run: persist the seed defaults.
       await db.projects.bulkPut(get().projects);
     }
     localStorage.removeItem('magy-projects-storage');
@@ -106,7 +106,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     // Remove from IndexedDB too — bulkPut only adds/updates, it never deletes.
     void db.projects.delete(id);
     void db.projects.bulkPut(projects);
-    /** Detach the project's tasks so they are not left orphaned. */
+    // Detach the project's tasks so they are not left orphaned.
     useTaskStore.getState().unlinkProject(id);
     toast.success(useI18nStore.getState().t('toast.projectDeleted'));
   },

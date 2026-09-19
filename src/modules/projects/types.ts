@@ -5,7 +5,7 @@ export interface Project {
   name: string;
   emoji: string;
   color: ProjectColor;
-  /** ISO date string YYYY-MM-DD. Absent = unlimited project. */
+  // ISO date string YYYY-MM-DD. Absent = unlimited project.
   deadline?: string;
   isArchived: boolean;
   createdAt: string;

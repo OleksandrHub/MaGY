@@ -11,7 +11,7 @@ import { CrownIcon, ShieldIcon, EyeIcon, LockIcon, PlusIcon, XIcon } from 'lucid
 
 interface ProjectMembersProps {
   projectId: string;
-  /** Opens the share dialog (adding members), owned by the projects module. */
+  // Opens the share dialog (adding members), owned by the projects module.
   onAddMembers: () => void;
 }
 

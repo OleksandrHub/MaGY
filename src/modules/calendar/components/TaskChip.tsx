@@ -5,20 +5,16 @@ import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import { PencilIcon } from 'lucide-react';
 
-/**
- * Color of a task block: the bound project's palette color, or the violet
- * accent when the task has no project. Uses the first (primary) project.
- */
+// Color of a task block: the bound project's palette color, or the violet
+// accent when the task has no project. Uses the first (primary) project.
 export const taskColorHex = (task: Task, projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>): string => {
   const project = projectsById.get(getTaskProjectIds(task)[0]);
   return project ? PROJECT_COLOR_HEX[project.color] : '#BF7CE8';
 };
 
-/**
- * A compact colored task chip used in month cells and week/day strips.
- * Clicking a chip opens the edit modal for that exact occurrence, so each
- * date of a habit series keeps its own subtasks.
- */
+// A compact colored task chip used in month cells and week/day strips.
+// Clicking a chip opens the edit modal for that exact occurrence, so each
+// date of a habit series keeps its own subtasks.
 export const TaskChip: React.FC<{
   task: Task;
   colorHex: string;
@@ -60,10 +56,8 @@ interface TaskChipListProps {
   block?: boolean;
 }
 
-/**
- * Renders a list of TaskChips with the shared color/drag/edit wiring, so the
- * month grid, the hour-grid blocks and the no-time strip stay one-liners.
- */
+// Renders a list of TaskChips with the shared color/drag/edit wiring, so the
+// month grid, the hour-grid blocks and the no-time strip stay one-liners.
 export const TaskChipList: React.FC<TaskChipListProps> = ({
   tasks,
   projectsById,

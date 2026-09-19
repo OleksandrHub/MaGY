@@ -4,19 +4,19 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
 
 interface PaginationProps {
-  /** Total number of items across all pages. */
+  // Total number of items across all pages.
   total: number;
-  /** Current page (1-based); clamped to the valid range. */
+  // Current page (1-based); clamped to the valid range.
   page: number;
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
-  /** Selectable page sizes, e.g. [5, 10, 15]. */
+  // Selectable page sizes, e.g. [5, 10, 15].
   pageSizes?: number[];
   className?: string;
 }
 
-/** Compact pagination: page-size selector (5/10/15) + prev/next + counter. */
+// Compact pagination: page-size selector (5/10/15) + prev/next + counter.
 export const Pagination: React.FC<PaginationProps> = ({
   total,
   page,

@@ -2,33 +2,29 @@ import React, { Children, useCallback, useEffect, useLayoutEffect, useRef, useSt
 
 interface MasonryProps {
   children: React.ReactNode;
-  /** Cap on the number of columns used on wide screens (3 by default). */
+  // Cap on the number of columns used on wide screens (3 by default).
   maxColumns?: 1 | 2 | 3 | 4;
-  /** Viewport width from which 2 columns are used. */
+  // Viewport width from which 2 columns are used.
   twoColBreakpoint?: number;
-  /** Viewport width from which 3 columns are used. */
+  // Viewport width from which 3 columns are used.
   threeColBreakpoint?: number;
-  /** Viewport width from which 4 columns are used. */
+  // Viewport width from which 4 columns are used.
   fourColBreakpoint?: number;
-  /**
-   * Parallel to children: `true` makes that item span the full width as its
-   * own row (like a banner). Everything else packs into the shortest column.
-   */
+  // Parallel to children: `true` makes that item span the full width as its
+  // own row (like a banner). Everything else packs into the shortest column.
   wide?: boolean[];
   className?: string;
 }
 
-/**
- * Pinterest-style masonry grid. Every card goes into the column that is
- * currently the shortest, so cards of different heights pack without gaps.
- * Items marked `wide` break the columns and take a full-width row instead.
- *
- * Column count follows the viewport (1 → 2 → 3 → 4 columns). Heights are
- * measured with `useLayoutEffect` (before paint, so there is no flicker)
- * and re-measured on any container resize.
- *
- * Use in any module: `<Masonry wide={[...]}>...</Masonry>`.
- */
+// Pinterest-style masonry grid. Every card goes into the column that is
+// currently the shortest, so cards of different heights pack without gaps.
+// Items marked `wide` break the columns and take a full-width row instead.
+//
+// Column count follows the viewport (1 → 2 → 3 → 4 columns). Heights are
+// measured with `useLayoutEffect` (before paint, so there is no flicker)
+// and re-measured on any container resize.
+//
+// Use in any module: `<Masonry wide={[...]}>...</Masonry>`.
 export const Masonry: React.FC<MasonryProps> = ({
   children,
   maxColumns = 3,
@@ -41,11 +37,9 @@ export const Masonry: React.FC<MasonryProps> = ({
   const items = Children.toArray(children).filter(Boolean) as React.ReactElement[];
   const isWide = useCallback((index: number) => wide?.[index] === true, [wide]);
   const [columnCount, setColumnCount] = useState(1);
-  /**
-   * Effective column count: never leave empty columns on the right when there
-   * are fewer cards than the viewport allows (e.g. a form + 1 suggestion on a
-   * 3-column screen would otherwise waste a third of the width).
-   */
+  // Effective column count: never leave empty columns on the right when there
+  // are fewer cards than the viewport allows (e.g. a form + 1 suggestion on a
+  // 3-column screen would otherwise waste a third of the width).
   const nonWideCount = items.filter((_, i) => !isWide(i)).length;
   const effectiveColumnCount = Math.max(1, Math.min(columnCount, nonWideCount));
   const [layout, setLayout] = useState<number[]>([]);
@@ -67,20 +61,16 @@ export const Masonry: React.FC<MasonryProps> = ({
     return () => window.removeEventListener('resize', compute);
   }, [maxColumns, twoColBreakpoint, threeColBreakpoint, fourColBreakpoint]);
 
-  /**
-   * Assigns each normal item to the shortest column, per segment. A segment is
-   * a run of normal items between wide items — wide items restart the columns,
-   * since they occupy their own row visually.
-   */
+  // Assigns each normal item to the shortest column, per segment. A segment is
+  // a run of normal items between wide items — wide items restart the columns,
+  // since they occupy their own row visually.
   const applyMasonry = useCallback(() => {
     const el = containerRef.current;
     if (!el || items.length === 0) return;
     const cards = Array.from(el.querySelectorAll<HTMLElement>('[data-masonry-item]'));
     if (cards.length !== items.length) return;
-    /**
-     * Cards appear in DOM order, so map each measured height back to its item
-     * via the stable data-masonry-index attribute.
-     */
+    // Cards appear in DOM order, so map each measured height back to its item
+    // via the stable data-masonry-index attribute.
     const heights: number[] = [];
     cards.forEach((card) => {
       heights[Number(card.dataset.masonryIndex)] = card.offsetHeight;
@@ -113,7 +103,7 @@ export const Masonry: React.FC<MasonryProps> = ({
     applyMasonry();
   }, [applyMasonry, items]);
 
-  /** Re-pack whenever any card's height changes (subtasks, toggles, …). */
+  // Re-pack whenever any card's height changes (subtasks, toggles, …).
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -122,12 +112,10 @@ export const Masonry: React.FC<MasonryProps> = ({
     return () => observer.disconnect();
   }, [applyMasonry]);
 
-  /**
-   * Before the first measurement (or after a column-count/width change),
-   * distribute round-robin so every card exists in the DOM for measuring.
-   * The stored layout must also match the CURRENT wide marks — a stale `-1`
-   * (item used to be wide) would otherwise send a normal item to column -1.
-   */
+  // Before the first measurement (or after a column-count/width change),
+  // distribute round-robin so every card exists in the DOM for measuring.
+  // The stored layout must also match the CURRENT wide marks — a stale `-1`
+  // (item used to be wide) would otherwise send a normal item to column -1.
   const layoutValid =
     layout.length === items.length &&
     layout.every((col, index) =>
@@ -137,7 +125,7 @@ export const Masonry: React.FC<MasonryProps> = ({
     ? layout
     : items.map((_, i) => (isWide(i) ? -1 : i % effectiveColumnCount));
 
-  /** Slices children into rows: normal runs split by wide items. */
+  // Slices children into rows: normal runs split by wide items.
   const rows: React.ReactNode[] = [];
   let buffer: { item: React.ReactElement; index: number; col: number }[] = [];
   const flush = (keyBase: string) => {

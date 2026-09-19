@@ -8,7 +8,7 @@ import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 
 export interface FilterOption<T extends string> {
   value: T;
-  /** Already-localized label rendered inside the menu. */
+  // Already-localized label rendered inside the menu.
   label: React.ReactNode;
 }
 
