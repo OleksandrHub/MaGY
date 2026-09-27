@@ -6,7 +6,7 @@ import type { ReportNoteListProps } from '../types';
 
 // #region Component
 
-export const ReportNoteList: React.FC<ReportNoteListProps> = ({ title, rows }) => {
+export const ReportNoteList: React.FC<ReportNoteListProps> = ({ title, rows, showDate }) => {
   const pages = usePagination(rows, REPORT_PAGE_SIZE);
   if (rows.length === 0) return null;
 
@@ -22,7 +22,7 @@ export const ReportNoteList: React.FC<ReportNoteListProps> = ({ title, rows }) =
             className="flex items-center justify-between gap-2 rounded-lg border border-magy-border bg-magy-surface-2 px-3 py-2 text-sm min-w-0"
           >
             <span className="text-magy-text truncate">{row.title}</span>
-            <span className="text-[11px] text-magy-muted shrink-0">{formatDateString(row.date)}</span>
+            {showDate && <span className="text-[11px] text-magy-muted shrink-0">{formatDateString(row.date)}</span>}
           </li>
         ))}
       </ul>

@@ -1,19 +1,9 @@
 import { renderMarkdown } from '@/lib/markdown';
-import { downloadCsv, downloadJson, downloadTextFile, escapeCsvCell } from '@/utils/download';
-import { formatDuration } from '@/utils/duration';
-import { formatDateString } from '@/modules/tasks/dateUtils';
-import { REPORT_FILE_PREFIX, ReportField, ReportFormat, ReportSection } from './types';
+import { downloadJson, downloadTextFile, escapeCsvCell } from '@/utils/download';
+import { REPORT_FILE_PREFIX, REPORT_SECTION_LABEL_KEY, ReportFormat } from './types';
 import type { ReportData, ReportOptions } from './types';
 import { rangeLabel, reportFileName } from './utils';
-import {
-  fieldLabel,
-  reportForExport,
-  reportToMarkdown,
-  showSection,
-  taskCell,
-  taskColumns,
-  type Translate,
-} from './format';
+import { reportForExport, reportTables, reportToMarkdown, type Translate } from './format';
 
 // #region Constants
 
@@ -41,60 +31,17 @@ const PRINT_STYLES = `
 
 const fileBase = (report: ReportData): string => `${REPORT_FILE_PREFIX}-${reportFileName(report.range)}`;
 
-const csvTable = (report: ReportData, options: ReportOptions, t: Translate): { headers: string[]; rows: string[][] } => {
-  const columns = taskColumns(options);
-  const headers = [t('reports.csv.section'), t('reports.csv.item'), ...columns.map((field) => fieldLabel(field, t)), t('reports.csv.value')];
-  const rows: string[][] = [];
-  const blank = columns.map(() => '');
-  const push = (section: string, item: string, value: string | number, taskCells: string[] = blank) =>
-    rows.push([section, item, ...taskCells, String(value)].map(escapeCsvCell));
-  const { tasks, habits, goals, budget, taxes, notes } = report;
-
-  if (tasks && showSection(options, ReportSection.Tasks)) {
-    const section = t('reports.tasks.title');
-    [...tasks.completed, ...tasks.overdue, ...tasks.open].forEach((row) => {
-      push(section, row.title, '', columns.map((field) => taskCell(row, field, t)));
-      if (!options.fields[ReportField.Subtasks]) return;
-      row.subtasks.forEach((subtask) => {
-        push(fieldLabel(ReportField.Subtasks, t), `${row.title} › ${subtask.title}`, subtask.isCompleted ? '✓' : '○');
-      });
-    });
-  }
-  if (tasks && showSection(options, ReportSection.Time)) {
-    tasks.timeByProject.forEach(({ name, minutes }) => push(t('reports.time.title'), name, formatDuration(minutes)));
-  }
-  if (habits && showSection(options, ReportSection.Habits)) {
-    habits.forEach((habit) =>
-      push(
-        t('reports.habits.title'),
-        habit.title,
-        `${habit.rate}% (${t('reports.habits.counts', { done: habit.done, missed: habit.missed, skipped: habit.skipped })})`
-      )
-    );
-  }
-  if (goals && showSection(options, ReportSection.Goals)) {
-    goals.forEach((goal) => push(t('reports.goals.title'), goal.title, `${goal.progress}%`));
-  }
-  if (budget && showSection(options, ReportSection.Budget)) {
-    const section = t('reports.budget.title');
-    push(section, t('reports.budget.income'), budget.income.toFixed(2));
-    push(section, t('reports.budget.expenses'), budget.expenses.toFixed(2));
-    budget.byCategory.forEach(({ category, total }) => push(section, t(category), total.toFixed(2)));
-  }
-  if (taxes && showSection(options, ReportSection.Taxes)) {
-    const section = t('reports.taxes.title');
-    push(section, t('reports.taxes.income'), taxes.income.toFixed(2));
-    push(section, t('reports.taxes.tax'), taxes.tax.toFixed(2));
-    push(section, t('reports.taxes.paid'), taxes.paid.toFixed(2));
-    push(section, t('reports.taxes.unpaid'), taxes.unpaid.toFixed(2));
-  }
-  if (notes && showSection(options, ReportSection.Notes)) {
-    const section = t('reports.notes.title');
-    notes.created.forEach((note) => push(section, note.title, formatDateString(note.date)));
-    notes.updated.forEach((note) => push(section, note.title, formatDateString(note.date)));
-  }
-
-  return { headers: headers.map(escapeCsvCell), rows };
+const csvText = (report: ReportData, options: ReportOptions, t: Translate): string => {
+  const lines: string[] = [];
+  const line = (cells: string[]) => lines.push(cells.map(escapeCsvCell).join(','));
+  reportTables(report, options, t).forEach((table) => {
+    const heading = [t(REPORT_SECTION_LABEL_KEY[table.section]), table.title].filter(Boolean).join(' — ');
+    line([heading]);
+    line(table.headers);
+    table.rows.forEach(line);
+    lines.push('');
+  });
+  return `\uFEFF${lines.join('\n')}`;
 };
 
 const printReport = (report: ReportData, options: ReportOptions, t: Translate): void => {
@@ -134,11 +81,9 @@ export const exportReport = (report: ReportData, options: ReportOptions, format:
     case ReportFormat.Json:
       downloadJson(`${base}.json`, reportForExport(report, options));
       return;
-    case ReportFormat.Csv: {
-      const { headers, rows } = csvTable(report, options, t);
-      downloadCsv(`${base}.csv`, headers, rows);
+    case ReportFormat.Csv:
+      downloadTextFile(`${base}.csv`, csvText(report, options, t), 'text/csv;charset=utf-8');
       return;
-    }
     default:
       printReport(report, options, t);
   }

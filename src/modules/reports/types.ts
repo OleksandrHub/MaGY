@@ -14,19 +14,31 @@ export type ReportFormat = (typeof ReportFormat)[keyof typeof ReportFormat];
 
 export type ReportSection = (typeof ReportSection)[keyof typeof ReportSection];
 
-export type ReportField = (typeof ReportField)[keyof typeof ReportField];
+export type ReportColumn = (typeof ReportColumn)[keyof typeof ReportColumn];
 
 export type ReportLayout = (typeof ReportLayout)[keyof typeof ReportLayout];
 
 export interface ReportOptions {
   sections: Record<ReportSection, boolean>;
-  fields: Record<ReportField, boolean>;
+  columns: Record<ReportColumn, boolean>;
   layout: ReportLayout;
+}
+
+export interface ReportTable {
+  section: ReportSection;
+  title: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface ReportTableCardProps {
+  tables: ReportTable[];
+  title: string;
 }
 
 export interface ReportOptionsState extends ReportOptions {
   toggleSection: (section: ReportSection) => void;
-  toggleField: (field: ReportField) => void;
+  toggleColumn: (column: ReportColumn) => void;
   setLayout: (layout: ReportLayout) => void;
   resetOptions: () => void;
 }
@@ -34,7 +46,7 @@ export interface ReportOptionsState extends ReportOptions {
 export interface ReportOptionsPanelProps {
   options: ReportOptions;
   onToggleSection: (section: ReportSection) => void;
-  onToggleField: (field: ReportField) => void;
+  onToggleColumn: (column: ReportColumn) => void;
   onLayoutChange: (layout: ReportLayout) => void;
   onReset: () => void;
 }
@@ -140,11 +152,11 @@ export interface ReportExport {
     overdue: Partial<ReportTaskRow>[];
   };
   timeByProject?: ReportProjectTime[];
-  habits?: ReportHabitRow[];
-  goals?: ReportGoalRow[];
-  budget?: ReportBudget;
-  taxes?: ReportTaxes;
-  notes?: ReportNotes;
+  habits?: Partial<ReportHabitRow>[];
+  goals?: Partial<ReportGoalRow>[];
+  budget?: Partial<Omit<ReportBudget, 'count'>> & { net?: number };
+  taxes?: Partial<Omit<ReportTaxes, 'count'>>;
+  notes?: Partial<ReportNotes>;
 }
 
 export interface ReportSelection {
@@ -169,19 +181,23 @@ export interface ReportControlsProps {
 
 export interface ReportHabitsSectionProps {
   habits: ReportHabitRow[];
+  options: ReportOptions;
 }
 
 export interface ReportNotesSectionProps {
   notes: ReportNotes;
+  options: ReportOptions;
 }
 
 export interface ReportTaxesSectionProps {
   taxes: ReportTaxes;
+  options: ReportOptions;
 }
 
 export interface ReportNoteListProps {
   title: string;
   rows: ReportNoteRow[];
+  showDate: boolean;
 }
 
 export interface ReportTasksSectionProps {
@@ -202,6 +218,7 @@ export interface ReportGoalsSectionProps {
 
 export interface ReportBudgetSectionProps {
   budget: ReportBudget;
+  options: ReportOptions;
 }
 
 export interface ReportSummaryTile {
@@ -326,36 +343,88 @@ export const REPORT_SECTION_LABEL_KEY: Record<ReportSection, string> = {
   [ReportSection.Notes]: 'reports.notes.title',
 };
 
-export const ReportField = {
-  Status: 'status',
-  Project: 'project',
-  Date: 'date',
-  Steps: 'steps',
-  Subtasks: 'subtasks',
-  Time: 'time',
-  Estimate: 'estimate',
+export const ReportColumn = {
+  SummaryCompleted: 'summary.completed',
+  SummaryOpen: 'summary.open',
+  SummaryOverdue: 'summary.overdue',
+  SummarySteps: 'summary.steps',
+  SummaryTime: 'summary.time',
+  SummaryHabits: 'summary.habits',
+  SummaryNotes: 'summary.notes',
+  SummaryTaxes: 'summary.taxes',
+  SummaryNet: 'summary.net',
+  TaskStatus: 'tasks.status',
+  TaskProject: 'tasks.project',
+  TaskDate: 'tasks.date',
+  TaskSteps: 'tasks.steps',
+  TaskSubtasks: 'tasks.subtasks',
+  TaskTime: 'tasks.time',
+  TaskEstimate: 'tasks.estimate',
+  TimeShare: 'time.share',
+  HabitRate: 'habits.rate',
+  HabitDone: 'habits.done',
+  HabitMissed: 'habits.missed',
+  HabitSkipped: 'habits.skipped',
+  HabitPending: 'habits.pending',
+  HabitStreak: 'habits.streak',
+  GoalProgress: 'goals.progress',
+  GoalDeadline: 'goals.deadline',
+  GoalMilestones: 'goals.milestones',
+  BudgetIncome: 'budget.income',
+  BudgetExpenses: 'budget.expenses',
+  BudgetNet: 'budget.net',
+  BudgetCategories: 'budget.categories',
+  TaxIncome: 'taxes.income',
+  TaxTax: 'taxes.tax',
+  TaxPaid: 'taxes.paid',
+  TaxUnpaid: 'taxes.unpaid',
+  NoteDate: 'notes.date',
+  NoteCreated: 'notes.created',
+  NoteUpdated: 'notes.updated',
 } as const;
 
-export const REPORT_FIELDS: ReportField[] = Object.values(ReportField);
+export const REPORT_COLUMNS: ReportColumn[] = Object.values(ReportColumn);
 
-export const REPORT_FIELD_LABEL_KEY: Record<ReportField, string> = {
-  [ReportField.Status]: 'reports.field.status',
-  [ReportField.Project]: 'reports.field.project',
-  [ReportField.Date]: 'reports.field.date',
-  [ReportField.Steps]: 'reports.field.steps',
-  [ReportField.Subtasks]: 'reports.field.subtasks',
-  [ReportField.Time]: 'reports.field.time',
-  [ReportField.Estimate]: 'reports.field.estimate',
+export const SECTION_COLUMNS: Record<ReportSection, ReportColumn[]> = {
+  [ReportSection.Summary]: REPORT_COLUMNS.filter((column) => column.startsWith('summary.')),
+  [ReportSection.Tasks]: REPORT_COLUMNS.filter((column) => column.startsWith('tasks.')),
+  [ReportSection.Time]: REPORT_COLUMNS.filter((column) => column.startsWith('time.')),
+  [ReportSection.Habits]: REPORT_COLUMNS.filter((column) => column.startsWith('habits.')),
+  [ReportSection.Goals]: REPORT_COLUMNS.filter((column) => column.startsWith('goals.')),
+  [ReportSection.Budget]: REPORT_COLUMNS.filter((column) => column.startsWith('budget.')),
+  [ReportSection.Taxes]: REPORT_COLUMNS.filter((column) => column.startsWith('taxes.')),
+  [ReportSection.Notes]: REPORT_COLUMNS.filter((column) => column.startsWith('notes.')),
 };
 
-export const TASK_COLUMN_FIELDS: ReportField[] = [
-  ReportField.Status,
-  ReportField.Project,
-  ReportField.Date,
-  ReportField.Steps,
-  ReportField.Time,
-  ReportField.Estimate,
+export const TASK_TABLE_COLUMNS: ReportColumn[] = [
+  ReportColumn.TaskStatus,
+  ReportColumn.TaskProject,
+  ReportColumn.TaskDate,
+  ReportColumn.TaskSteps,
+  ReportColumn.TaskTime,
+  ReportColumn.TaskEstimate,
 ];
+
+export const HABIT_TABLE_COLUMNS: ReportColumn[] = [
+  ReportColumn.HabitRate,
+  ReportColumn.HabitDone,
+  ReportColumn.HabitMissed,
+  ReportColumn.HabitSkipped,
+  ReportColumn.HabitPending,
+  ReportColumn.HabitStreak,
+];
+
+export const columnLabelKey = (column: ReportColumn): string => `reports.column.${column}`;
+
+export const LEGACY_FIELD_COLUMN: Record<string, ReportColumn> = {
+  status: ReportColumn.TaskStatus,
+  project: ReportColumn.TaskProject,
+  date: ReportColumn.TaskDate,
+  steps: ReportColumn.TaskSteps,
+  subtasks: ReportColumn.TaskSubtasks,
+  time: ReportColumn.TaskTime,
+  estimate: ReportColumn.TaskEstimate,
+};
 
 export const ReportLayout = {
   List: 'list',
@@ -371,14 +440,10 @@ export const REPORT_LAYOUT_LABEL_KEY: Record<ReportLayout, string> = {
 
 export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
   sections: Object.fromEntries(REPORT_SECTIONS.map((section) => [section, true])) as Record<ReportSection, boolean>,
-  fields: {
-    [ReportField.Status]: true,
-    [ReportField.Project]: true,
-    [ReportField.Date]: true,
-    [ReportField.Steps]: true,
-    [ReportField.Subtasks]: true,
-    [ReportField.Time]: true,
-    [ReportField.Estimate]: false,
+  columns: {
+    ...(Object.fromEntries(REPORT_COLUMNS.map((column) => [column, true])) as Record<ReportColumn, boolean>),
+    [ReportColumn.TaskEstimate]: false,
+    [ReportColumn.HabitPending]: false,
   },
   layout: ReportLayout.List,
 };

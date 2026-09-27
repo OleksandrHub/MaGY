@@ -2,13 +2,16 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { categoryEmoji, moneyUAH } from '@/modules/budget/utils';
 import { WalletIcon } from 'lucide-react';
-import { CARD_CLASS, CARD_TITLE_CLASS } from '../types';
+import { CARD_CLASS, CARD_TITLE_CLASS, ReportColumn } from '../types';
 import type { ReportBudgetSectionProps } from '../types';
+import { budgetRows, isOn } from '../format';
 
 // #region Component
 
-export const ReportBudgetSection: React.FC<ReportBudgetSectionProps> = ({ budget }) => {
+export const ReportBudgetSection: React.FC<ReportBudgetSectionProps> = ({ budget, options }) => {
   const t = useT();
+  const totals = budgetRows(budget, options, t);
+  const withCategories = isOn(options, ReportColumn.BudgetCategories) && budget.byCategory.length > 0;
 
   return (
     <Card className={CARD_CLASS}>
@@ -23,21 +26,17 @@ export const ReportBudgetSection: React.FC<ReportBudgetSectionProps> = ({ budget
           <p className="text-sm text-magy-muted">{t('reports.budget.empty')}</p>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              <div className="min-w-0">
-                <p className="text-magy-muted">{t('reports.budget.income')}</p>
-                <p className="text-sm font-bold text-magy-lime-text truncate">{moneyUAH(budget.income)}</p>
+            {totals.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                {totals.map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <p className="text-magy-muted">{label}</p>
+                    <p className="text-sm font-bold text-magy-text truncate">{value}</p>
+                  </div>
+                ))}
               </div>
-              <div className="min-w-0">
-                <p className="text-magy-muted">{t('reports.budget.expenses')}</p>
-                <p className="text-sm font-bold text-magy-error-text truncate">{moneyUAH(budget.expenses)}</p>
-              </div>
-              <div className="min-w-0">
-                <p className="text-magy-muted">{t('reports.budget.net')}</p>
-                <p className="text-sm font-bold text-magy-text truncate">{moneyUAH(budget.income - budget.expenses)}</p>
-              </div>
-            </div>
-            {budget.byCategory.length > 0 && (
+            )}
+            {withCategories && (
               <div className="flex flex-col gap-1.5">
                 <h4 className="text-xs font-bold text-magy-muted uppercase tracking-wide">
                   {t('reports.budget.categories')}

@@ -2,9 +2,9 @@ import { useT } from '@/i18n/useI18nStore';
 import { Pagination } from '@/components/ui/pagination';
 import { usePagination } from '@/hooks/usePagination';
 import { AlertCircleIcon, CheckCircle2Icon, CircleIcon } from 'lucide-react';
-import { REPORT_PAGE_SIZE, ReportField, ReportLayout, ReportTaskState } from '../types';
+import { REPORT_PAGE_SIZE, ReportColumn, ReportLayout, ReportTaskState } from '../types';
 import type { ReportTaskListProps, ReportTaskRow } from '../types';
-import { fieldLabel, taskCell, taskColumns } from '../format';
+import { columnLabel, isOn, taskCell, taskColumns } from '../format';
 
 // #region Internal helpers
 
@@ -41,8 +41,8 @@ export const ReportTaskList: React.FC<ReportTaskListProps> = ({ title, rows, opt
   if (rows.length === 0) return null;
 
   const columns = taskColumns(options);
-  const withStatus = options.fields[ReportField.Status];
-  const withSubtasks = options.fields[ReportField.Subtasks];
+  const withStatus = isOn(options, ReportColumn.TaskStatus);
+  const withSubtasks = isOn(options, ReportColumn.TaskSubtasks);
 
   return (
     <div className="flex flex-col gap-2">
@@ -58,11 +58,11 @@ export const ReportTaskList: React.FC<ReportTaskListProps> = ({ title, rows, opt
                 <th className="text-left font-bold px-3 py-2">{t('reports.field.task')}</th>
                 {columns.map((field) => (
                   <th key={field} className="text-left font-bold px-3 py-2 whitespace-nowrap">
-                    {fieldLabel(field, t)}
+                    {columnLabel(field, t)}
                   </th>
                 ))}
                 {withSubtasks && (
-                  <th className="text-left font-bold px-3 py-2">{fieldLabel(ReportField.Subtasks, t)}</th>
+                  <th className="text-left font-bold px-3 py-2">{columnLabel(ReportColumn.TaskSubtasks, t)}</th>
                 )}
               </tr>
             </thead>
@@ -89,7 +89,7 @@ export const ReportTaskList: React.FC<ReportTaskListProps> = ({ title, rows, opt
         <ul className="flex flex-col gap-1.5">
           {pages.items.map((row) => {
             const meta = columns
-              .filter((field) => field !== ReportField.Status)
+              .filter((field) => field !== ReportColumn.TaskStatus)
               .map((field) => taskCell(row, field, t))
               .filter(Boolean);
             return (

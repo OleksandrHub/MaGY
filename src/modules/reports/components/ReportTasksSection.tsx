@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDuration } from '@/utils/duration';
 import { ClockIcon, ListChecksIcon } from 'lucide-react';
 import { ReportTaskList } from './ReportTaskList';
-import { CARD_CLASS, CARD_TITLE_CLASS, ReportLayout, ReportSection } from '../types';
+import { CARD_CLASS, CARD_TITLE_CLASS, ReportColumn, ReportLayout, ReportSection } from '../types';
+import { isOn, timeShare } from '../format';
 import type { ReportTasksSectionProps } from '../types';
 
 // #region Component
@@ -50,7 +51,10 @@ export const ReportTasksSection: React.FC<ReportTasksSectionProps> = ({ tasks, o
               <div key={name} className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="text-magy-text truncate">{name}</span>
-                  <span className="text-magy-muted shrink-0">{formatDuration(minutes)}</span>
+                  <span className="text-magy-muted shrink-0">
+                    {formatDuration(minutes)}
+                    {isOn(options, ReportColumn.TimeShare) && ` · ${timeShare(minutes, tasks.loggedMinutes)}`}
+                  </span>
                 </div>
                 <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
                   <div

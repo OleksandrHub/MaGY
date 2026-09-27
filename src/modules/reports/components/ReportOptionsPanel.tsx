@@ -5,12 +5,12 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Button } from '@/components/ui/button';
 import {
   CARD_CLASS,
-  REPORT_FIELDS,
-  REPORT_FIELD_LABEL_KEY,
   REPORT_LAYOUTS,
   REPORT_LAYOUT_LABEL_KEY,
   REPORT_SECTIONS,
   REPORT_SECTION_LABEL_KEY,
+  SECTION_COLUMNS,
+  columnLabelKey,
 } from '../types';
 import type { ReportLayout, ReportOptionsPanelProps } from '../types';
 
@@ -29,7 +29,7 @@ const CHECKBOX_CLASS = 'border-magy-border data-checked:bg-magy-lime-primary! da
 export const ReportOptionsPanel: React.FC<ReportOptionsPanelProps> = ({
   options,
   onToggleSection,
-  onToggleField,
+  onToggleColumn,
   onLayoutChange,
   onReset,
 }) => {
@@ -37,46 +37,14 @@ export const ReportOptionsPanel: React.FC<ReportOptionsPanelProps> = ({
 
   return (
     <Card className={CARD_CLASS}>
-      <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-5 py-4">
-        <div>
-          <p className={GROUP_TITLE_CLASS}>{t('reports.options.sections')}</p>
-          <div className="flex flex-col gap-2">
-            {REPORT_SECTIONS.map((section) => (
-              <label key={section} className={OPTION_CLASS}>
-                <Checkbox
-                  checked={options.sections[section]}
-                  onCheckedChange={() => onToggleSection(section)}
-                  className={CHECKBOX_CLASS}
-                />
-                {t(REPORT_SECTION_LABEL_KEY[section])}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <p className={GROUP_TITLE_CLASS}>{t('reports.options.fields')}</p>
-          <div className="flex flex-col gap-2">
-            {REPORT_FIELDS.map((field) => (
-              <label key={field} className={OPTION_CLASS}>
-                <Checkbox
-                  checked={options.fields[field]}
-                  onCheckedChange={() => onToggleField(field)}
-                  className={CHECKBOX_CLASS}
-                />
-                {t(REPORT_FIELD_LABEL_KEY[field])}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <div>
-            <p className={GROUP_TITLE_CLASS}>{t('reports.options.layout')}</p>
+      <CardContent className="flex flex-col gap-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className={`${GROUP_TITLE_CLASS} mb-0`}>{t('reports.options.layout')}</span>
             <RadioGroup
               value={options.layout}
               onValueChange={(value) => onLayoutChange(value as ReportLayout)}
-              className="flex flex-col gap-2"
+              className="flex items-center gap-4"
             >
               {REPORT_LAYOUTS.map((layout) => (
                 <label key={layout} htmlFor={`report-layout-${layout}`} className={OPTION_CLASS}>
@@ -89,17 +57,49 @@ export const ReportOptionsPanel: React.FC<ReportOptionsPanelProps> = ({
                 </label>
               ))}
             </RadioGroup>
-            <p className="text-[11px] text-magy-muted mt-2">{t('reports.options.layoutHint')}</p>
           </div>
           <Button
             size="sm"
             variant="ghost"
             onClick={onReset}
-            className="self-start text-magy-teal-text hover:text-magy-teal-text"
+            className="text-magy-teal-text hover:text-magy-teal-text"
           >
             {t('reports.options.reset')}
           </Button>
         </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {REPORT_SECTIONS.map((section) => {
+            const enabled = options.sections[section];
+            return (
+              <div key={section} className="rounded-lg border border-magy-border bg-magy-surface-2 px-3 py-2.5">
+                <label className={`${OPTION_CLASS} font-bold`}>
+                  <Checkbox
+                    checked={enabled}
+                    onCheckedChange={() => onToggleSection(section)}
+                    className={CHECKBOX_CLASS}
+                  />
+                  {t(REPORT_SECTION_LABEL_KEY[section])}
+                </label>
+                <div className={`mt-2 ml-6 flex flex-col gap-1.5 ${enabled ? '' : 'opacity-50'}`}>
+                  {SECTION_COLUMNS[section].map((column) => (
+                    <label key={column} className={`${OPTION_CLASS} text-xs`}>
+                      <Checkbox
+                        checked={options.columns[column]}
+                        disabled={!enabled}
+                        onCheckedChange={() => onToggleColumn(column)}
+                        className={CHECKBOX_CLASS}
+                      />
+                      {t(columnLabelKey(column))}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="text-[11px] text-magy-muted">{t('reports.options.layoutHint')}</p>
       </CardContent>
     </Card>
   );

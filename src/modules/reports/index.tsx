@@ -27,14 +27,17 @@ import { ReportBudgetSection } from './components/ReportBudgetSection';
 import { ReportTaxesSection } from './components/ReportTaxesSection';
 import { ReportNotesSection } from './components/ReportNotesSection';
 import { ReportOptionsPanel } from './components/ReportOptionsPanel';
+import { ReportTableCard } from './components/ReportTableCard';
 import { useReportOptionsStore } from './store/useReportOptionsStore';
 import { buildReport, hasReportContent, rangeLabel } from './utils';
-import { reportToMarkdown, showSection } from './format';
+import { reportTables, reportToMarkdown, showSection } from './format';
 import { exportReport } from './export';
 import {
   REPORT_FORMATS,
   REPORT_FORMAT_LABEL_KEY,
   ReportPeriod,
+  REPORT_SECTION_LABEL_KEY,
+  ReportLayout,
   ReportScope,
   ReportSection,
   SCOPES_WITH_TARGET,
@@ -69,13 +72,13 @@ export const ReportsModule: React.FC = () => {
   const [selection, setSelection] = useState<ReportSelection>(INITIAL_SELECTION);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const sections = useReportOptionsStore((state) => state.sections);
-  const fields = useReportOptionsStore((state) => state.fields);
+  const columns = useReportOptionsStore((state) => state.columns);
   const layout = useReportOptionsStore((state) => state.layout);
   const toggleSection = useReportOptionsStore((state) => state.toggleSection);
-  const toggleField = useReportOptionsStore((state) => state.toggleField);
+  const toggleColumn = useReportOptionsStore((state) => state.toggleColumn);
   const setLayout = useReportOptionsStore((state) => state.setLayout);
   const resetOptions = useReportOptionsStore((state) => state.resetOptions);
-  const options = useMemo<ReportOptions>(() => ({ sections, fields, layout }), [sections, fields, layout]);
+  const options = useMemo<ReportOptions>(() => ({ sections, columns, layout }), [sections, columns, layout]);
 
   const scopes = useMemo(() => {
     const list: ReportScope[] = [ReportScope.All];
@@ -162,6 +165,19 @@ export const ReportsModule: React.FC = () => {
     }
   };
 
+  const tables = useMemo(
+    () => (report && layout === ReportLayout.Table ? reportTables(report, options, t) : []),
+    [report, layout, options, t]
+  );
+  const tableCard = (section: ReportSection) => (
+    <ReportTableCard
+      key={section}
+      title={t(REPORT_SECTION_LABEL_KEY[section])}
+      tables={tables.filter((table) => table.section === section)}
+    />
+  );
+  const asTables = layout === ReportLayout.Table;
+
   const sectionsKey = report
     ? `${report.scope}:${selection.targetId}:${report.range.from}:${report.range.to}`
     : '';
@@ -229,7 +245,7 @@ export const ReportsModule: React.FC = () => {
         <ReportOptionsPanel
           options={options}
           onToggleSection={toggleSection}
-          onToggleField={toggleField}
+          onToggleColumn={toggleColumn}
           onLayoutChange={setLayout}
           onReset={resetOptions}
         />
@@ -256,20 +272,28 @@ export const ReportsModule: React.FC = () => {
           )}
           <div key={sectionsKey} className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
             {report.tasks && <ReportTasksSection tasks={report.tasks} options={options} />}
-            {report.habits && showSection(options, ReportSection.Habits) && (
-              <ReportHabitsSection habits={report.habits} />
-            )}
-            {report.goals && showSection(options, ReportSection.Goals) && (
-              <ReportGoalsSection goals={report.goals} options={options} />
-            )}
-            {report.budget && showSection(options, ReportSection.Budget) && (
-              <ReportBudgetSection budget={report.budget} />
-            )}
-            {report.taxes && showSection(options, ReportSection.Taxes) && (
-              <ReportTaxesSection taxes={report.taxes} />
-            )}
-            {report.notes && showSection(options, ReportSection.Notes) && (
-              <ReportNotesSection notes={report.notes} />
+            {asTables ? (
+              [ReportSection.Habits, ReportSection.Goals, ReportSection.Budget, ReportSection.Taxes, ReportSection.Notes].map(
+                tableCard
+              )
+            ) : (
+              <>
+                {report.habits && showSection(options, ReportSection.Habits) && (
+                  <ReportHabitsSection habits={report.habits} options={options} />
+                )}
+                {report.goals && showSection(options, ReportSection.Goals) && (
+                  <ReportGoalsSection goals={report.goals} options={options} />
+                )}
+                {report.budget && showSection(options, ReportSection.Budget) && (
+                  <ReportBudgetSection budget={report.budget} options={options} />
+                )}
+                {report.taxes && showSection(options, ReportSection.Taxes) && (
+                  <ReportTaxesSection taxes={report.taxes} options={options} />
+                )}
+                {report.notes && showSection(options, ReportSection.Notes) && (
+                  <ReportNotesSection notes={report.notes} options={options} />
+                )}
+              </>
             )}
           </div>
         </>

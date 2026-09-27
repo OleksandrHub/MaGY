@@ -2,15 +2,17 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDateString } from '@/modules/tasks/dateUtils';
 import { CheckCircle2Icon, CircleIcon, TargetIcon } from 'lucide-react';
-import { CARD_CLASS, CARD_TITLE_CLASS, ReportField } from '../types';
+import { CARD_CLASS, CARD_TITLE_CLASS, ReportColumn } from '../types';
+import { isOn } from '../format';
 import type { ReportGoalsSectionProps } from '../types';
 
 // #region Component
 
 export const ReportGoalsSection: React.FC<ReportGoalsSectionProps> = ({ goals, options }) => {
   const t = useT();
-  const withDate = options.fields[ReportField.Date];
-  const withMilestones = options.fields[ReportField.Subtasks];
+  const withProgress = isOn(options, ReportColumn.GoalProgress);
+  const withDate = isOn(options, ReportColumn.GoalDeadline);
+  const withMilestones = isOn(options, ReportColumn.GoalMilestones);
 
   return (
     <Card className={CARD_CLASS}>
@@ -28,11 +30,13 @@ export const ReportGoalsSection: React.FC<ReportGoalsSectionProps> = ({ goals, o
             <div key={goal.id} className="flex flex-col gap-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2 text-sm">
                 <span className="text-magy-text truncate">{goal.title}</span>
-                <span className="text-magy-violet-text font-bold shrink-0">{goal.progress}%</span>
+                {withProgress && <span className="text-magy-violet-text font-bold shrink-0">{goal.progress}%</span>}
               </div>
-              <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
-                <div className="h-full rounded-full bg-magy-violet-primary" style={{ width: `${goal.progress}%` }} />
-              </div>
+              {withProgress && (
+                <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
+                  <div className="h-full rounded-full bg-magy-violet-primary" style={{ width: `${goal.progress}%` }} />
+                </div>
+              )}
               {withDate && goal.targetDate && (
                 <p className="text-[11px] text-magy-muted">
                   {t('reports.goals.deadline', { date: formatDateString(goal.targetDate) })}

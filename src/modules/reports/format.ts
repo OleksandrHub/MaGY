@@ -2,15 +2,27 @@ import { formatDuration } from '@/utils/duration';
 import { formatDateString } from '@/modules/tasks/dateUtils';
 import { moneyUAH } from '@/modules/budget/utils';
 import {
-  REPORT_FIELD_LABEL_KEY,
+  HABIT_TABLE_COLUMNS,
   REPORT_SCOPE_LABEL_KEY,
-  ReportField,
+  REPORT_SECTION_LABEL_KEY,
+  ReportColumn,
   ReportLayout,
   ReportSection,
   ReportTaskState,
-  TASK_COLUMN_FIELDS,
+  TASK_TABLE_COLUMNS,
+  columnLabelKey,
 } from './types';
-import type { ReportData, ReportExport, ReportOptions, ReportSummaryTile, ReportTaskRow } from './types';
+import type {
+  ReportBudget,
+  ReportData,
+  ReportExport,
+  ReportHabitRow,
+  ReportOptions,
+  ReportSummaryTile,
+  ReportTable,
+  ReportTaskRow,
+  ReportTaxes,
+} from './types';
 import { rangeLabel } from './utils';
 
 // #region Types
@@ -42,6 +54,12 @@ const mdTable = (headers: string[], rows: string[][]): string[] => [
 const subtaskText = (row: ReportTaskRow): string =>
   row.subtasks.map((subtask) => `${subtask.isCompleted ? '✓' : '○'} ${subtask.title}`).join('; ');
 
+const milestoneText = (done: string[], due: string[]): string =>
+  [...done.map((title) => `✓ ${title}`), ...due.map((title) => `○ ${title}`)].join('; ');
+
+const pickColumns = (options: ReportOptions, columns: ReportColumn[]): ReportColumn[] =>
+  columns.filter((column) => options.columns[column]);
+
 // #endregion
 
 // #region Public API
@@ -49,59 +67,89 @@ const subtaskText = (row: ReportTaskRow): string =>
 export const showSection = (options: ReportOptions, section: ReportSection): boolean =>
   options.sections[section];
 
-export const taskColumns = (options: ReportOptions): ReportField[] =>
-  TASK_COLUMN_FIELDS.filter((field) => options.fields[field]);
+export const isOn = (options: ReportOptions, column: ReportColumn): boolean => options.columns[column];
 
-export const taskCell = (row: ReportTaskRow, field: ReportField, t: Translate): string => {
-  switch (field) {
-    case ReportField.Status:
+export const columnLabel = (column: ReportColumn, t: Translate): string => t(columnLabelKey(column));
+
+export const taskColumns = (options: ReportOptions): ReportColumn[] => pickColumns(options, TASK_TABLE_COLUMNS);
+
+export const habitColumns = (options: ReportOptions): ReportColumn[] => pickColumns(options, HABIT_TABLE_COLUMNS);
+
+export const taskCell = (row: ReportTaskRow, column: ReportColumn, t: Translate): string => {
+  switch (column) {
+    case ReportColumn.TaskStatus:
       return t(TASK_STATUS_KEY[row.state]);
-    case ReportField.Project:
+    case ReportColumn.TaskProject:
       return row.projectNames.join(', ');
-    case ReportField.Date: {
+    case ReportColumn.TaskDate: {
       const date = row.state === ReportTaskState.Completed ? row.completedAt : row.dueDate;
       return date ? formatDateString(date) : '';
     }
-    case ReportField.Steps:
+    case ReportColumn.TaskSteps:
       return row.subtasks.length > 0 ? `${row.subtasksDone}/${row.subtasks.length}` : '';
-    case ReportField.Time:
+    case ReportColumn.TaskTime:
       return row.loggedMinutes > 0 ? formatDuration(row.loggedMinutes) : '';
-    case ReportField.Estimate:
+    case ReportColumn.TaskEstimate:
       return row.estimatedMinutes > 0 ? formatDuration(row.estimatedMinutes) : '';
     default:
       return '';
   }
 };
 
-export const fieldLabel = (field: ReportField, t: Translate): string => t(REPORT_FIELD_LABEL_KEY[field]);
+export const habitCell = (habit: ReportHabitRow, column: ReportColumn): string => {
+  switch (column) {
+    case ReportColumn.HabitRate:
+      return `${habit.rate}%`;
+    case ReportColumn.HabitDone:
+      return String(habit.done);
+    case ReportColumn.HabitMissed:
+      return String(habit.missed);
+    case ReportColumn.HabitSkipped:
+      return String(habit.skipped);
+    case ReportColumn.HabitPending:
+      return String(habit.pending);
+    case ReportColumn.HabitStreak:
+      return habit.streak > 0 ? `🔥 ${habit.streak}` : '';
+    default:
+      return '';
+  }
+};
+
+export const timeShare = (minutes: number, total: number): string =>
+  total > 0 ? `${Math.round((minutes / total) * 100)}%` : '';
 
 export const summaryTiles = (report: ReportData, options: ReportOptions, t: Translate): ReportSummaryTile[] => {
   const tiles: ReportSummaryTile[] = [];
+  const on = (column: ReportColumn) => isOn(options, column);
   const { tasks, budget, habits, notes, taxes } = report;
-  if (tasks && showSection(options, ReportSection.Tasks)) {
-    tiles.push(
-      { key: 'completed', label: t('reports.summary.completed'), value: String(tasks.completed.length), tone: 'text-magy-lime-text' },
-      { key: 'open', label: t('reports.summary.open'), value: String(tasks.open.length), tone: 'text-magy-teal-text' },
-      { key: 'overdue', label: t('reports.summary.overdue'), value: String(tasks.overdue.length), tone: 'text-magy-error-text' }
-    );
-    if (options.fields[ReportField.Steps]) {
+  if (tasks) {
+    if (on(ReportColumn.SummaryCompleted)) {
+      tiles.push({ key: 'completed', label: t('reports.summary.completed'), value: String(tasks.completed.length), tone: 'text-magy-lime-text' });
+    }
+    if (on(ReportColumn.SummaryOpen)) {
+      tiles.push({ key: 'open', label: t('reports.summary.open'), value: String(tasks.open.length), tone: 'text-magy-teal-text' });
+    }
+    if (on(ReportColumn.SummaryOverdue)) {
+      tiles.push({ key: 'overdue', label: t('reports.summary.overdue'), value: String(tasks.overdue.length), tone: 'text-magy-error-text' });
+    }
+    if (on(ReportColumn.SummarySteps)) {
       tiles.push({ key: 'subtasks', label: t('reports.summary.subtasks'), value: `${tasks.subtasksDone}/${tasks.subtasksTotal}`, tone: 'text-magy-violet-text' });
     }
-    if (options.fields[ReportField.Time]) {
+    if (on(ReportColumn.SummaryTime)) {
       tiles.push({ key: 'time', label: t('reports.summary.time'), value: formatDuration(tasks.loggedMinutes), tone: 'text-magy-text' });
     }
   }
-  if (habits && habits.length > 0 && showSection(options, ReportSection.Habits)) {
+  if (habits && habits.length > 0 && on(ReportColumn.SummaryHabits)) {
     const rate = Math.round(habits.reduce((sum, habit) => sum + habit.rate, 0) / habits.length);
     tiles.push({ key: 'habits', label: t('reports.summary.habits'), value: `${rate}%`, tone: 'text-magy-teal-text' });
   }
-  if (notes && showSection(options, ReportSection.Notes)) {
+  if (notes && on(ReportColumn.SummaryNotes)) {
     tiles.push({ key: 'notes', label: t('reports.summary.notes'), value: String(notes.created.length + notes.updated.length), tone: 'text-magy-text' });
   }
-  if (taxes && showSection(options, ReportSection.Taxes)) {
+  if (taxes && on(ReportColumn.SummaryTaxes)) {
     tiles.push({ key: 'taxes', label: t('reports.taxes.unpaid'), value: moneyUAH(taxes.unpaid), tone: 'text-magy-error-text' });
   }
-  if (budget && showSection(options, ReportSection.Budget)) {
+  if (budget && on(ReportColumn.SummaryNet)) {
     tiles.push({
       key: 'net',
       label: t('reports.budget.net'),
@@ -112,55 +160,176 @@ export const summaryTiles = (report: ReportData, options: ReportOptions, t: Tran
   return tiles;
 };
 
-export const reportToMarkdown = (report: ReportData, options: ReportOptions, t: Translate): string => {
-  const asTable = options.layout === ReportLayout.Table;
-  const lines: string[] = [];
-  const block = (title: string, level = 2) => lines.push('', `${'#'.repeat(level)} ${title}`, '');
-  const pairs = (rows: [string, string][]) => {
-    if (asTable) lines.push(...mdTable([t('reports.csv.item'), t('reports.csv.value')], rows));
-    else rows.forEach(([label, value]) => lines.push(`- ${label}: ${value}`));
-  };
+export const budgetRows = (budget: ReportBudget | undefined, options: ReportOptions, t: Translate): [string, string][] => {
+  if (!budget) return [];
+  const rows: [string, string][] = [];
+  if (isOn(options, ReportColumn.BudgetIncome)) rows.push([t('reports.budget.income'), moneyUAH(budget.income)]);
+  if (isOn(options, ReportColumn.BudgetExpenses)) rows.push([t('reports.budget.expenses'), moneyUAH(budget.expenses)]);
+  if (isOn(options, ReportColumn.BudgetNet)) rows.push([t('reports.budget.net'), moneyUAH(budget.income - budget.expenses)]);
+  return rows;
+};
 
-  lines.push(`# ${t('reports.title')}: ${report.subject || t(REPORT_SCOPE_LABEL_KEY[report.scope])}`);
-  lines.push('', `**${t('reports.periodLabel')}:** ${rangeLabel(report.range)}`);
+export const taxRows = (taxes: ReportTaxes | undefined, options: ReportOptions, t: Translate): [string, string][] => {
+  if (!taxes) return [];
+  const rows: [string, string][] = [];
+  if (isOn(options, ReportColumn.TaxIncome)) rows.push([t('reports.taxes.income'), moneyUAH(taxes.income)]);
+  if (isOn(options, ReportColumn.TaxTax)) rows.push([t('reports.taxes.tax'), moneyUAH(taxes.tax)]);
+  if (isOn(options, ReportColumn.TaxPaid)) rows.push([t('reports.taxes.paid'), moneyUAH(taxes.paid)]);
+  if (isOn(options, ReportColumn.TaxUnpaid)) rows.push([t('reports.taxes.unpaid'), moneyUAH(taxes.unpaid)]);
+  return rows;
+};
+
+export const reportTables = (report: ReportData, options: ReportOptions, t: Translate): ReportTable[] => {
+  const tables: ReportTable[] = [];
+  const add = (section: ReportSection, title: string, headers: string[], rows: string[][]) => {
+    if (rows.length > 0 && headers.length > 0) tables.push({ section, title, headers, rows });
+  };
+  const pairHeaders = [t('reports.csv.item'), t('reports.csv.value')];
+  const { tasks, habits, goals, budget, notes } = report;
+
+  if (showSection(options, ReportSection.Summary)) {
+    add(
+      ReportSection.Summary,
+      '',
+      pairHeaders,
+      summaryTiles(report, options, t).map((tile) => [tile.label, tile.value])
+    );
+  }
+
+  if (tasks && showSection(options, ReportSection.Tasks)) {
+    const columns = taskColumns(options);
+    const withSubtasks = isOn(options, ReportColumn.TaskSubtasks);
+    const headers = [
+      t('reports.field.task'),
+      ...columns.map((column) => columnLabel(column, t)),
+      ...(withSubtasks ? [columnLabel(ReportColumn.TaskSubtasks, t)] : []),
+    ];
+    const group = (title: string, rows: ReportTaskRow[]) =>
+      add(
+        ReportSection.Tasks,
+        `${title} (${rows.length})`,
+        headers,
+        rows.map((row) => [
+          row.title,
+          ...columns.map((column) => taskCell(row, column, t)),
+          ...(withSubtasks ? [subtaskText(row)] : []),
+        ])
+      );
+    group(t('reports.tasks.completed'), tasks.completed);
+    group(t('reports.tasks.overdue'), tasks.overdue);
+    group(t('reports.tasks.open'), tasks.open);
+  }
+
+  if (tasks && showSection(options, ReportSection.Time)) {
+    const withShare = isOn(options, ReportColumn.TimeShare);
+    add(
+      ReportSection.Time,
+      '',
+      [t('reports.field.project'), t('reports.field.time'), ...(withShare ? [columnLabel(ReportColumn.TimeShare, t)] : [])],
+      tasks.timeByProject.map(({ name, minutes }) => [
+        name,
+        formatDuration(minutes),
+        ...(withShare ? [timeShare(minutes, tasks.loggedMinutes)] : []),
+      ])
+    );
+  }
+
+  if (habits && showSection(options, ReportSection.Habits)) {
+    const columns = habitColumns(options);
+    add(
+      ReportSection.Habits,
+      '',
+      [t('reports.habits.habit'), ...columns.map((column) => columnLabel(column, t))],
+      habits.map((habit) => [habit.title, ...columns.map((column) => habitCell(habit, column))])
+    );
+  }
+
+  if (goals && showSection(options, ReportSection.Goals)) {
+    const withProgress = isOn(options, ReportColumn.GoalProgress);
+    const withDeadline = isOn(options, ReportColumn.GoalDeadline);
+    const withMilestones = isOn(options, ReportColumn.GoalMilestones);
+    add(
+      ReportSection.Goals,
+      '',
+      [
+        t('reports.goals.goal'),
+        ...(withProgress ? [columnLabel(ReportColumn.GoalProgress, t)] : []),
+        ...(withDeadline ? [columnLabel(ReportColumn.GoalDeadline, t)] : []),
+        ...(withMilestones ? [columnLabel(ReportColumn.GoalMilestones, t)] : []),
+      ],
+      goals.map((goal) => [
+        goal.title,
+        ...(withProgress ? [`${goal.progress}%`] : []),
+        ...(withDeadline ? [goal.targetDate ? formatDateString(goal.targetDate) : ''] : []),
+        ...(withMilestones ? [milestoneText(goal.milestonesDone, goal.milestonesDue)] : []),
+      ])
+    );
+  }
+
+  if (budget && showSection(options, ReportSection.Budget)) {
+    add(ReportSection.Budget, '', pairHeaders, budgetRows(budget, options, t));
+    if (isOn(options, ReportColumn.BudgetCategories)) {
+      add(
+        ReportSection.Budget,
+        t('reports.budget.categories'),
+        [t('reports.budget.category'), t('reports.budget.amount')],
+        budget.byCategory.map(({ category, total }) => [t(category), moneyUAH(total)])
+      );
+    }
+  }
+
+  if (showSection(options, ReportSection.Taxes)) {
+    add(ReportSection.Taxes, '', pairHeaders, taxRows(report.taxes, options, t));
+  }
+
+  if (notes && showSection(options, ReportSection.Notes)) {
+    const withDate = isOn(options, ReportColumn.NoteDate);
+    const withCreated = isOn(options, ReportColumn.NoteCreated);
+    const withUpdated = isOn(options, ReportColumn.NoteUpdated);
+    const withKind = withCreated && withUpdated;
+    const toRow = (kind: string) => (note: { title: string; date: string }) => [
+      note.title,
+      ...(withDate ? [formatDateString(note.date)] : []),
+      ...(withKind ? [kind] : []),
+    ];
+    add(
+      ReportSection.Notes,
+      '',
+      [t('reports.notes.note'), ...(withDate ? [t('reports.field.date')] : []), ...(withKind ? [t('reports.field.status')] : [])],
+      [
+        ...(withCreated ? notes.created.map(toRow(t('reports.notes.created'))) : []),
+        ...(withUpdated ? notes.updated.map(toRow(t('reports.notes.updated'))) : []),
+      ]
+    );
+  }
+
+  return tables;
+};
+
+const listMarkdown = (report: ReportData, options: ReportOptions, t: Translate, lines: string[]) => {
+  const block = (title: string, level = 2) => lines.push('', `${'#'.repeat(level)} ${title}`, '');
+  const pairs = (rows: [string, string][]) => rows.forEach(([label, value]) => lines.push(`- ${label}: ${value}`));
+  const section = (key: ReportSection) => t(REPORT_SECTION_LABEL_KEY[key]);
+  const { tasks, habits, goals, budget, notes } = report;
 
   if (showSection(options, ReportSection.Summary)) {
     const tiles = summaryTiles(report, options, t);
     if (tiles.length > 0) {
-      block(t('reports.summary.title'));
+      block(section(ReportSection.Summary));
       pairs(tiles.map((tile) => [tile.label, tile.value]));
     }
   }
 
-  const { tasks, habits, goals, budget, taxes, notes } = report;
   if (tasks && showSection(options, ReportSection.Tasks)) {
-    const columns = taskColumns(options);
-    const withSubtasks = options.fields[ReportField.Subtasks];
+    const columns = taskColumns(options).filter((column) => column !== ReportColumn.TaskStatus);
+    const withStatus = isOn(options, ReportColumn.TaskStatus);
+    const withSubtasks = isOn(options, ReportColumn.TaskSubtasks);
     const group = (title: string, rows: ReportTaskRow[]) => {
       if (rows.length === 0) return;
       block(`${title} (${rows.length})`);
-      if (asTable) {
-        const headers = [t('reports.field.task'), ...columns.map((field) => fieldLabel(field, t))];
-        if (withSubtasks) headers.push(fieldLabel(ReportField.Subtasks, t));
-        lines.push(
-          ...mdTable(
-            headers,
-            rows.map((row) => {
-              const cells = [row.title, ...columns.map((field) => taskCell(row, field, t))];
-              if (withSubtasks) cells.push(subtaskText(row));
-              return cells;
-            })
-          )
-        );
-        return;
-      }
       rows.forEach((row) => {
-        const done = row.state === ReportTaskState.Completed;
-        const meta = columns
-          .filter((field) => field !== ReportField.Status)
-          .map((field) => taskCell(row, field, t))
-          .filter(Boolean);
-        const status = options.fields[ReportField.Status] ? `[${done ? 'x' : ' '}] ` : '';
+        const meta = columns.map((column) => taskCell(row, column, t)).filter(Boolean);
+        const status = withStatus ? `[${row.state === ReportTaskState.Completed ? 'x' : ' '}] ` : '';
         lines.push(`- ${status}${row.title}${meta.length > 0 ? ` — ${meta.join(' · ')}` : ''}`);
         if (withSubtasks) {
           row.subtasks.forEach((subtask) => lines.push(`  - [${subtask.isCompleted ? 'x' : ' '}] ${subtask.title}`));
@@ -173,135 +342,177 @@ export const reportToMarkdown = (report: ReportData, options: ReportOptions, t: 
   }
 
   if (tasks && tasks.timeByProject.length > 0 && showSection(options, ReportSection.Time)) {
-    block(t('reports.time.title'));
-    const rows = tasks.timeByProject.map(({ name, minutes }): [string, string] => [name, formatDuration(minutes)]);
-    if (asTable) lines.push(...mdTable([t('reports.field.project'), t('reports.field.time')], rows));
-    else pairs(rows);
+    block(section(ReportSection.Time));
+    const withShare = isOn(options, ReportColumn.TimeShare);
+    tasks.timeByProject.forEach(({ name, minutes }) => {
+      const share = withShare ? ` (${timeShare(minutes, tasks.loggedMinutes)})` : '';
+      lines.push(`- ${name}: ${formatDuration(minutes)}${share}`);
+    });
   }
 
   if (habits && habits.length > 0 && showSection(options, ReportSection.Habits)) {
-    block(t('reports.habits.title'));
-    if (asTable) {
-      lines.push(
-        ...mdTable(
-          [t('reports.habits.habit'), '%', t('reports.habits.done'), t('reports.habits.missed'), t('reports.habits.skipped')],
-          habits.map((habit) => [habit.title, `${habit.rate}%`, String(habit.done), String(habit.missed), String(habit.skipped)])
-        )
-      );
-    } else {
-      habits.forEach((habit) => {
-        lines.push(
-          `- **${habit.title}** — ${habit.rate}% · ${t('reports.habits.counts', { done: habit.done, missed: habit.missed, skipped: habit.skipped })}`
-        );
-      });
-    }
+    block(section(ReportSection.Habits));
+    const columns = habitColumns(options);
+    habits.forEach((habit) => {
+      const meta = columns
+        .map((column) => {
+          const value = habitCell(habit, column);
+          if (!value) return '';
+          return column === ReportColumn.HabitRate || column === ReportColumn.HabitStreak
+            ? value
+            : `${columnLabel(column, t)}: ${value}`;
+        })
+        .filter(Boolean);
+      lines.push(`- **${habit.title}**${meta.length > 0 ? ` — ${meta.join(' · ')}` : ''}`);
+    });
   }
 
   if (goals && goals.length > 0 && showSection(options, ReportSection.Goals)) {
-    block(t('reports.goals.title'));
-    const withDate = options.fields[ReportField.Date];
-    const withMilestones = options.fields[ReportField.Subtasks];
-    if (asTable) {
-      const headers = [t('reports.goals.goal'), t('reports.goals.progress')];
-      if (withDate) headers.push(t('reports.goals.deadlineLabel'));
-      if (withMilestones) headers.push(t('reports.goals.milestones'));
-      lines.push(
-        ...mdTable(
-          headers,
-          goals.map((goal) => {
-            const cells = [goal.title, `${goal.progress}%`];
-            if (withDate) cells.push(goal.targetDate ? formatDateString(goal.targetDate) : '');
-            if (withMilestones) {
-              cells.push([...goal.milestonesDone.map((m) => `✓ ${m}`), ...goal.milestonesDue.map((m) => `○ ${m}`)].join('; '));
-            }
-            return cells;
-          })
-        )
-      );
-    } else {
-      goals.forEach((goal) => {
-        const deadline = withDate && goal.targetDate ? ` · ${formatDateString(goal.targetDate)}` : '';
-        lines.push(`- **${goal.title}** — ${goal.progress}%${deadline}`);
-        if (withMilestones) {
-          goal.milestonesDone.forEach((title) => lines.push(`  - [x] ${title}`));
-          goal.milestonesDue.forEach((title) => lines.push(`  - [ ] ${title}`));
-        }
-      });
-    }
+    block(section(ReportSection.Goals));
+    goals.forEach((goal) => {
+      const meta = [
+        isOn(options, ReportColumn.GoalProgress) ? `${goal.progress}%` : '',
+        isOn(options, ReportColumn.GoalDeadline) && goal.targetDate ? formatDateString(goal.targetDate) : '',
+      ].filter(Boolean);
+      lines.push(`- **${goal.title}**${meta.length > 0 ? ` — ${meta.join(' · ')}` : ''}`);
+      if (isOn(options, ReportColumn.GoalMilestones)) {
+        goal.milestonesDone.forEach((title) => lines.push(`  - [x] ${title}`));
+        goal.milestonesDue.forEach((title) => lines.push(`  - [ ] ${title}`));
+      }
+    });
   }
 
   if (budget && showSection(options, ReportSection.Budget)) {
-    block(t('reports.budget.title'));
-    pairs([
-      [t('reports.budget.income'), moneyUAH(budget.income)],
-      [t('reports.budget.expenses'), moneyUAH(budget.expenses)],
-      [t('reports.budget.net'), moneyUAH(budget.income - budget.expenses)],
-    ]);
-    if (budget.byCategory.length > 0) {
+    block(section(ReportSection.Budget));
+    pairs(budgetRows(budget, options, t));
+    if (isOn(options, ReportColumn.BudgetCategories) && budget.byCategory.length > 0) {
       block(t('reports.budget.categories'), 3);
       pairs(budget.byCategory.map(({ category, total }): [string, string] => [t(category), moneyUAH(total)]));
     }
   }
 
-  if (taxes && showSection(options, ReportSection.Taxes)) {
-    block(t('reports.taxes.title'));
-    pairs([
-      [t('reports.taxes.income'), moneyUAH(taxes.income)],
-      [t('reports.taxes.tax'), moneyUAH(taxes.tax)],
-      [t('reports.taxes.paid'), moneyUAH(taxes.paid)],
-      [t('reports.taxes.unpaid'), moneyUAH(taxes.unpaid)],
-    ]);
+  const taxes = taxRows(report.taxes, options, t);
+  if (taxes.length > 0 && showSection(options, ReportSection.Taxes)) {
+    block(section(ReportSection.Taxes));
+    pairs(taxes);
   }
 
-  if (notes && notes.created.length + notes.updated.length > 0 && showSection(options, ReportSection.Notes)) {
-    block(t('reports.notes.title'));
-    const rows = [
-      ...notes.created.map((note) => [note.title, formatDateString(note.date), t('reports.notes.created')]),
-      ...notes.updated.map((note) => [note.title, formatDateString(note.date), t('reports.notes.updated')]),
-    ];
-    if (asTable) {
-      lines.push(...mdTable([t('reports.notes.note'), t('reports.field.date'), t('reports.field.status')], rows));
-    } else {
-      rows.forEach(([title, date, kind]) => lines.push(`- ${title} — ${date} · ${kind}`));
+  if (notes && showSection(options, ReportSection.Notes)) {
+    const withDate = isOn(options, ReportColumn.NoteDate);
+    const noteList = (title: string, rows: { title: string; date: string }[]) => {
+      if (rows.length === 0) return;
+      block(title, 3);
+      rows.forEach((row) => lines.push(`- ${row.title}${withDate ? ` — ${formatDateString(row.date)}` : ''}`));
+    };
+    const created = isOn(options, ReportColumn.NoteCreated) ? notes.created : [];
+    const updated = isOn(options, ReportColumn.NoteUpdated) ? notes.updated : [];
+    if (created.length + updated.length > 0) {
+      block(section(ReportSection.Notes));
+      noteList(t('reports.notes.created'), created);
+      noteList(t('reports.notes.updated'), updated);
     }
+  }
+};
+
+export const reportToMarkdown = (report: ReportData, options: ReportOptions, t: Translate): string => {
+  const lines: string[] = [];
+  lines.push(`# ${t('reports.title')}: ${report.subject || t(REPORT_SCOPE_LABEL_KEY[report.scope])}`);
+  lines.push('', `**${t('reports.periodLabel')}:** ${rangeLabel(report.range)}`);
+
+  if (options.layout === ReportLayout.Table) {
+    let currentSection: ReportSection | null = null;
+    reportTables(report, options, t).forEach((table) => {
+      if (table.section !== currentSection) {
+        currentSection = table.section;
+        lines.push('', `## ${t(REPORT_SECTION_LABEL_KEY[table.section])}`);
+      }
+      if (table.title) lines.push('', `### ${table.title}`);
+      lines.push('', ...mdTable(table.headers, table.rows));
+    });
+  } else {
+    listMarkdown(report, options, t, lines);
   }
 
   return `${lines.join('\n')}\n`;
 };
 
 export const reportForExport = (report: ReportData, options: ReportOptions): ReportExport => {
-  const { fields } = options;
+  const on = (column: ReportColumn) => isOn(options, column);
   const stripRow = (row: ReportTaskRow): Partial<ReportTaskRow> => ({
     id: row.id,
     title: row.title,
-    ...(fields[ReportField.Status] && { state: row.state }),
-    ...(fields[ReportField.Project] && { projectNames: row.projectNames }),
-    ...(fields[ReportField.Date] && { dueDate: row.dueDate, completedAt: row.completedAt }),
-    ...(fields[ReportField.Steps] && { subtasksDone: row.subtasksDone }),
-    ...(fields[ReportField.Subtasks] && { subtasks: row.subtasks }),
-    ...(fields[ReportField.Time] && { loggedMinutes: row.loggedMinutes }),
-    ...(fields[ReportField.Estimate] && { estimatedMinutes: row.estimatedMinutes }),
+    ...(on(ReportColumn.TaskStatus) && { state: row.state }),
+    ...(on(ReportColumn.TaskProject) && { projectNames: row.projectNames }),
+    ...(on(ReportColumn.TaskDate) && { dueDate: row.dueDate, completedAt: row.completedAt }),
+    ...(on(ReportColumn.TaskSteps) && { subtasksDone: row.subtasksDone }),
+    ...(on(ReportColumn.TaskSubtasks) && { subtasks: row.subtasks }),
+    ...(on(ReportColumn.TaskTime) && { loggedMinutes: row.loggedMinutes }),
+    ...(on(ReportColumn.TaskEstimate) && { estimatedMinutes: row.estimatedMinutes }),
   });
-  const { tasks } = report;
-  const tasksOut =
-    tasks && showSection(options, ReportSection.Tasks)
-      ? {
-          completed: tasks.completed.map(stripRow),
-          open: tasks.open.map(stripRow),
-          overdue: tasks.overdue.map(stripRow),
-        }
-      : undefined;
+  const stripHabit = (habit: ReportHabitRow): Partial<ReportHabitRow> => ({
+    id: habit.id,
+    title: habit.title,
+    ...(on(ReportColumn.HabitRate) && { rate: habit.rate }),
+    ...(on(ReportColumn.HabitDone) && { done: habit.done }),
+    ...(on(ReportColumn.HabitMissed) && { missed: habit.missed }),
+    ...(on(ReportColumn.HabitSkipped) && { skipped: habit.skipped }),
+    ...(on(ReportColumn.HabitPending) && { pending: habit.pending }),
+    ...(on(ReportColumn.HabitStreak) && { streak: habit.streak }),
+  });
+  const { tasks, habits, goals, budget, taxes, notes } = report;
+
   return {
     range: report.range,
     scope: report.scope,
     subject: report.subject,
-    ...(tasksOut && { tasks: tasksOut }),
+    ...(tasks &&
+      showSection(options, ReportSection.Tasks) && {
+        tasks: {
+          completed: tasks.completed.map(stripRow),
+          open: tasks.open.map(stripRow),
+          overdue: tasks.overdue.map(stripRow),
+        },
+      }),
     ...(tasks && showSection(options, ReportSection.Time) && { timeByProject: tasks.timeByProject }),
-    ...(showSection(options, ReportSection.Habits) && report.habits && { habits: report.habits }),
-    ...(showSection(options, ReportSection.Goals) && report.goals && { goals: report.goals }),
-    ...(showSection(options, ReportSection.Budget) && report.budget && { budget: report.budget }),
-    ...(showSection(options, ReportSection.Taxes) && report.taxes && { taxes: report.taxes }),
-    ...(showSection(options, ReportSection.Notes) && report.notes && { notes: report.notes }),
+    ...(habits && showSection(options, ReportSection.Habits) && { habits: habits.map(stripHabit) }),
+    ...(goals &&
+      showSection(options, ReportSection.Goals) && {
+        goals: goals.map((goal) => ({
+          id: goal.id,
+          title: goal.title,
+          ...(on(ReportColumn.GoalProgress) && { progress: goal.progress }),
+          ...(on(ReportColumn.GoalDeadline) && { targetDate: goal.targetDate }),
+          ...(on(ReportColumn.GoalMilestones) && {
+            milestonesDone: goal.milestonesDone,
+            milestonesDue: goal.milestonesDue,
+          }),
+        })),
+      }),
+    ...(budget &&
+      showSection(options, ReportSection.Budget) && {
+        budget: {
+          ...(on(ReportColumn.BudgetIncome) && { income: budget.income }),
+          ...(on(ReportColumn.BudgetExpenses) && { expenses: budget.expenses }),
+          ...(on(ReportColumn.BudgetNet) && { net: budget.income - budget.expenses }),
+          ...(on(ReportColumn.BudgetCategories) && { byCategory: budget.byCategory }),
+        },
+      }),
+    ...(taxes &&
+      showSection(options, ReportSection.Taxes) && {
+        taxes: {
+          ...(on(ReportColumn.TaxIncome) && { income: taxes.income }),
+          ...(on(ReportColumn.TaxTax) && { tax: taxes.tax }),
+          ...(on(ReportColumn.TaxPaid) && { paid: taxes.paid }),
+          ...(on(ReportColumn.TaxUnpaid) && { unpaid: taxes.unpaid }),
+        },
+      }),
+    ...(notes &&
+      showSection(options, ReportSection.Notes) && {
+        notes: {
+          ...(on(ReportColumn.NoteCreated) && { created: notes.created }),
+          ...(on(ReportColumn.NoteUpdated) && { updated: notes.updated }),
+        },
+      }),
   };
 };
 
