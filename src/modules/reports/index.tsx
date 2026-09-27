@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { EMPTY_DATE_RANGE } from '@/utils/dateRange';
 import { bindableTasks } from '@/utils/taskPicker';
-import { ChevronDownIcon, CopyIcon, DownloadIcon, FileTextIcon } from 'lucide-react';
+import { ChevronDownIcon, CopyIcon, DownloadIcon, FileTextIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { ReportControls } from './components/ReportControls';
 import { ReportSummary } from './components/ReportSummary';
 import { ReportTasksSection } from './components/ReportTasksSection';
@@ -26,16 +26,20 @@ import { ReportGoalsSection } from './components/ReportGoalsSection';
 import { ReportBudgetSection } from './components/ReportBudgetSection';
 import { ReportTaxesSection } from './components/ReportTaxesSection';
 import { ReportNotesSection } from './components/ReportNotesSection';
-import { buildReport, hasReportContent, rangeLabel, reportToMarkdown } from './utils';
+import { ReportOptionsPanel } from './components/ReportOptionsPanel';
+import { useReportOptionsStore } from './store/useReportOptionsStore';
+import { buildReport, hasReportContent, rangeLabel } from './utils';
+import { reportToMarkdown, showSection } from './format';
 import { exportReport } from './export';
 import {
   REPORT_FORMATS,
   REPORT_FORMAT_LABEL_KEY,
   ReportPeriod,
   ReportScope,
+  ReportSection,
   SCOPES_WITH_TARGET,
 } from './types';
-import type { ReportSelection, ReportTargetOption } from './types';
+import type { ReportOptions, ReportSelection, ReportTargetOption } from './types';
 
 // #region Constants
 
@@ -63,6 +67,15 @@ export const ReportsModule: React.FC = () => {
   const modules = useModuleStore((state) => state.modules);
 
   const [selection, setSelection] = useState<ReportSelection>(INITIAL_SELECTION);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const sections = useReportOptionsStore((state) => state.sections);
+  const fields = useReportOptionsStore((state) => state.fields);
+  const layout = useReportOptionsStore((state) => state.layout);
+  const toggleSection = useReportOptionsStore((state) => state.toggleSection);
+  const toggleField = useReportOptionsStore((state) => state.toggleField);
+  const setLayout = useReportOptionsStore((state) => state.setLayout);
+  const resetOptions = useReportOptionsStore((state) => state.resetOptions);
+  const options = useMemo<ReportOptions>(() => ({ sections, fields, layout }), [sections, fields, layout]);
 
   const scopes = useMemo(() => {
     const list: ReportScope[] = [ReportScope.All];
@@ -142,7 +155,7 @@ export const ReportsModule: React.FC = () => {
   const handleCopy = async () => {
     if (!report) return;
     try {
-      await navigator.clipboard.writeText(reportToMarkdown(report, t));
+      await navigator.clipboard.writeText(reportToMarkdown(report, options, t));
       toast.success(t('reports.copied'));
     } catch {
       toast.error(t('reports.copyFailed'));
@@ -162,7 +175,17 @@ export const ReportsModule: React.FC = () => {
             {report ? rangeLabel(report.range) : t('reports.subtitle')}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            aria-pressed={optionsOpen}
+            onClick={() => setOptionsOpen((open) => !open)}
+            className="bg-magy-surface border-magy-border text-magy-text"
+          >
+            <SlidersHorizontalIcon className="size-3.5" />
+            {t('reports.options.title')}
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -191,7 +214,7 @@ export const ReportsModule: React.FC = () => {
               {REPORT_FORMATS.map((format) => (
                 <DropdownMenuItem
                   key={format}
-                  onClick={() => report && exportReport(report, format, t)}
+                  onClick={() => report && exportReport(report, options, format, t)}
                   className="cursor-pointer"
                 >
                   {t(REPORT_FORMAT_LABEL_KEY[format])}
@@ -201,6 +224,16 @@ export const ReportsModule: React.FC = () => {
           </DropdownMenu>
         </div>
       </div>
+
+      {optionsOpen && (
+        <ReportOptionsPanel
+          options={options}
+          onToggleSection={toggleSection}
+          onToggleField={toggleField}
+          onLayoutChange={setLayout}
+          onReset={resetOptions}
+        />
+      )}
 
       <ReportControls
         selection={selection}
@@ -217,17 +250,27 @@ export const ReportsModule: React.FC = () => {
         </div>
       ) : (
         <>
-          <ReportSummary report={report} />
+          {showSection(options, ReportSection.Summary) && <ReportSummary report={report} options={options} />}
           {!hasReportContent(report) && (
             <p className="text-sm text-magy-muted">{t('reports.empty')}</p>
           )}
           <div key={sectionsKey} className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            {report.tasks && <ReportTasksSection tasks={report.tasks} />}
-            {report.habits && <ReportHabitsSection habits={report.habits} />}
-            {report.goals && <ReportGoalsSection goals={report.goals} />}
-            {report.budget && <ReportBudgetSection budget={report.budget} />}
-            {report.taxes && <ReportTaxesSection taxes={report.taxes} />}
-            {report.notes && <ReportNotesSection notes={report.notes} />}
+            {report.tasks && <ReportTasksSection tasks={report.tasks} options={options} />}
+            {report.habits && showSection(options, ReportSection.Habits) && (
+              <ReportHabitsSection habits={report.habits} />
+            )}
+            {report.goals && showSection(options, ReportSection.Goals) && (
+              <ReportGoalsSection goals={report.goals} options={options} />
+            )}
+            {report.budget && showSection(options, ReportSection.Budget) && (
+              <ReportBudgetSection budget={report.budget} />
+            )}
+            {report.taxes && showSection(options, ReportSection.Taxes) && (
+              <ReportTaxesSection taxes={report.taxes} />
+            )}
+            {report.notes && showSection(options, ReportSection.Notes) && (
+              <ReportNotesSection notes={report.notes} />
+            )}
           </div>
         </>
       )}

@@ -3,38 +3,41 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDuration } from '@/utils/duration';
 import { ClockIcon, ListChecksIcon } from 'lucide-react';
 import { ReportTaskList } from './ReportTaskList';
-import { CARD_CLASS, CARD_TITLE_CLASS } from '../types';
+import { CARD_CLASS, CARD_TITLE_CLASS, ReportLayout, ReportSection } from '../types';
 import type { ReportTasksSectionProps } from '../types';
 
 // #region Component
 
-export const ReportTasksSection: React.FC<ReportTasksSectionProps> = ({ tasks }) => {
+export const ReportTasksSection: React.FC<ReportTasksSectionProps> = ({ tasks, options }) => {
   const t = useT();
   const empty = tasks.completed.length + tasks.open.length + tasks.overdue.length === 0;
+  const wide = options.layout === ReportLayout.Table ? 'lg:col-span-2' : '';
 
   return (
     <>
-      <Card className={CARD_CLASS}>
-        <CardHeader>
-          <CardTitle className={CARD_TITLE_CLASS}>
-            <ListChecksIcon className="size-4 text-magy-lime-text" />
-            {t('reports.tasks.title')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {empty ? (
-            <p className="text-sm text-magy-muted">{t('reports.tasks.empty')}</p>
-          ) : (
-            <>
-              <ReportTaskList title={t('reports.tasks.completed')} rows={tasks.completed} />
-              <ReportTaskList title={t('reports.tasks.overdue')} rows={tasks.overdue} />
-              <ReportTaskList title={t('reports.tasks.open')} rows={tasks.open} />
-            </>
-          )}
-        </CardContent>
-      </Card>
+      {options.sections[ReportSection.Tasks] && (
+        <Card className={`${CARD_CLASS} ${wide}`}>
+          <CardHeader>
+            <CardTitle className={CARD_TITLE_CLASS}>
+              <ListChecksIcon className="size-4 text-magy-lime-text" />
+              {t('reports.tasks.title')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {empty ? (
+              <p className="text-sm text-magy-muted">{t('reports.tasks.empty')}</p>
+            ) : (
+              <>
+                <ReportTaskList title={t('reports.tasks.completed')} rows={tasks.completed} options={options} />
+                <ReportTaskList title={t('reports.tasks.overdue')} rows={tasks.overdue} options={options} />
+                <ReportTaskList title={t('reports.tasks.open')} rows={tasks.open} options={options} />
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
-      {tasks.timeByProject.length > 0 && (
+      {options.sections[ReportSection.Time] && tasks.timeByProject.length > 0 && (
         <Card className={CARD_CLASS}>
           <CardHeader>
             <CardTitle className={CARD_TITLE_CLASS}>

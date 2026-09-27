@@ -3,8 +3,7 @@ import type { Project } from '@/modules/projects/types';
 import { getTaskProjectIds, type Task } from '@/modules/tasks/types';
 import { addDays, formatDateString, startOfWeek, toDateString } from '@/modules/tasks/dateUtils';
 import { goalProgress } from '@/lib/progress';
-import { formatDuration } from '@/utils/duration';
-import { inUAH, isTransfer, moneyUAH } from '@/modules/budget/utils';
+import { inUAH, isTransfer } from '@/modules/budget/utils';
 import type { ExchangeRates } from '@/modules/budget/store/useBudgetStore';
 import type { DateRange } from '@/utils/dateRange';
 import {
@@ -14,7 +13,6 @@ import {
   ReportPeriod,
   ReportScope,
   ReportTaskState,
-  REPORT_SCOPE_LABEL_KEY,
 } from './types';
 import type {
   ReportBudget,
@@ -30,8 +28,6 @@ import type {
 } from './types';
 
 // #region Types
-
-type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 export interface ReportSources {
   tasks: Task[];
@@ -370,107 +366,5 @@ export const rangeLabel = (range: DateRange): string =>
   `${formatDateString(range.from)} — ${formatDateString(range.to)}`;
 
 export const reportFileName = (range: DateRange): string => `${range.from}_${range.to}`;
-
-export const reportToMarkdown = (report: ReportData, t: Translate): string => {
-  const lines: string[] = [];
-  const scopeLabel = t(REPORT_SCOPE_LABEL_KEY[report.scope]);
-  lines.push(`# ${t('reports.title')}: ${report.subject || scopeLabel}`);
-  lines.push('', `**${t('reports.periodLabel')}:** ${rangeLabel(report.range)}`);
-
-  const { tasks, goals, budget } = report;
-  if (tasks) {
-    lines.push('', `## ${t('reports.summary.title')}`, '');
-    lines.push(`- ${t('reports.summary.completed')}: ${tasks.completed.length}`);
-    lines.push(`- ${t('reports.summary.open')}: ${tasks.open.length}`);
-    lines.push(`- ${t('reports.summary.overdue')}: ${tasks.overdue.length}`);
-    lines.push(`- ${t('reports.summary.subtasks')}: ${tasks.subtasksDone}/${tasks.subtasksTotal}`);
-    lines.push(`- ${t('reports.summary.time')}: ${formatDuration(tasks.loggedMinutes)}`);
-
-    const taskList = (title: string, rows: ReportTaskRow[]) => {
-      if (rows.length === 0) return;
-      lines.push('', `## ${title}`, '');
-      rows.forEach((row) => {
-        const done = row.state === ReportTaskState.Completed;
-        const meta: string[] = [];
-        if (row.projectNames.length > 0) meta.push(row.projectNames.join(', '));
-        const date = done ? row.completedAt : row.dueDate;
-        if (date) meta.push(formatDateString(date));
-        if (row.subtasks.length > 0) meta.push(`${row.subtasksDone}/${row.subtasks.length}`);
-        if (row.loggedMinutes > 0) meta.push(formatDuration(row.loggedMinutes));
-        lines.push(`- [${done ? 'x' : ' '}] ${row.title}${meta.length > 0 ? ` — ${meta.join(' · ')}` : ''}`);
-        row.subtasks.forEach((subtask) => {
-          lines.push(`  - [${subtask.isCompleted ? 'x' : ' '}] ${subtask.title}`);
-        });
-      });
-    };
-    taskList(t('reports.tasks.completed'), tasks.completed);
-    taskList(t('reports.tasks.overdue'), tasks.overdue);
-    taskList(t('reports.tasks.open'), tasks.open);
-
-    if (tasks.timeByProject.length > 0) {
-      lines.push('', `## ${t('reports.time.title')}`, '');
-      tasks.timeByProject.forEach(({ name, minutes }) => {
-        lines.push(`- ${name}: ${formatDuration(minutes)}`);
-      });
-    }
-  }
-
-  const { habits, notes, taxes } = report;
-  if (habits && habits.length > 0) {
-    lines.push('', `## ${t('reports.habits.title')}`, '');
-    habits.forEach((habit) => {
-      lines.push(
-        `- **${habit.title}** — ${habit.rate}% · ${t('reports.habits.counts', {
-          done: habit.done,
-          missed: habit.missed,
-          skipped: habit.skipped,
-        })}`
-      );
-    });
-  }
-
-  if (goals && goals.length > 0) {
-    lines.push('', `## ${t('reports.goals.title')}`, '');
-    goals.forEach((goal) => {
-      lines.push(`- **${goal.title}** — ${goal.progress}%`);
-      goal.milestonesDone.forEach((title) => lines.push(`  - [x] ${title}`));
-      goal.milestonesDue.forEach((title) => lines.push(`  - [ ] ${title}`));
-    });
-  }
-
-  if (budget) {
-    lines.push('', `## ${t('reports.budget.title')}`, '');
-    lines.push(`- ${t('reports.budget.income')}: ${moneyUAH(budget.income)}`);
-    lines.push(`- ${t('reports.budget.expenses')}: ${moneyUAH(budget.expenses)}`);
-    lines.push(`- ${t('reports.budget.net')}: ${moneyUAH(budget.income - budget.expenses)}`);
-    if (budget.byCategory.length > 0) {
-      lines.push('', `### ${t('reports.budget.categories')}`, '');
-      budget.byCategory.forEach(({ category, total }) => {
-        lines.push(`- ${t(category)}: ${moneyUAH(total)}`);
-      });
-    }
-  }
-
-  if (taxes) {
-    lines.push('', `## ${t('reports.taxes.title')}`, '');
-    lines.push(`- ${t('reports.taxes.income')}: ${moneyUAH(taxes.income)}`);
-    lines.push(`- ${t('reports.taxes.tax')}: ${moneyUAH(taxes.tax)}`);
-    lines.push(`- ${t('reports.taxes.paid')}: ${moneyUAH(taxes.paid)}`);
-    lines.push(`- ${t('reports.taxes.unpaid')}: ${moneyUAH(taxes.unpaid)}`);
-  }
-
-  if (notes) {
-    const noteList = (title: string, rows: ReportNoteRow[]) => {
-      if (rows.length === 0) return;
-      lines.push('', `### ${title}`, '');
-      rows.forEach((row) => lines.push(`- ${row.title} — ${formatDateString(row.date)}`));
-    };
-    lines.push('', `## ${t('reports.notes.title')}`);
-    noteList(t('reports.notes.created'), notes.created);
-    noteList(t('reports.notes.updated'), notes.updated);
-  }
-
-  return `${lines.join('\n')}\n`;
-};
 
 // #endregion

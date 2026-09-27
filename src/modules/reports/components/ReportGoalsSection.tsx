@@ -2,13 +2,15 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDateString } from '@/modules/tasks/dateUtils';
 import { CheckCircle2Icon, CircleIcon, TargetIcon } from 'lucide-react';
-import { CARD_CLASS, CARD_TITLE_CLASS } from '../types';
+import { CARD_CLASS, CARD_TITLE_CLASS, ReportField } from '../types';
 import type { ReportGoalsSectionProps } from '../types';
 
 // #region Component
 
-export const ReportGoalsSection: React.FC<ReportGoalsSectionProps> = ({ goals }) => {
+export const ReportGoalsSection: React.FC<ReportGoalsSectionProps> = ({ goals, options }) => {
   const t = useT();
+  const withDate = options.fields[ReportField.Date];
+  const withMilestones = options.fields[ReportField.Subtasks];
 
   return (
     <Card className={CARD_CLASS}>
@@ -31,12 +33,12 @@ export const ReportGoalsSection: React.FC<ReportGoalsSectionProps> = ({ goals })
               <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
                 <div className="h-full rounded-full bg-magy-violet-primary" style={{ width: `${goal.progress}%` }} />
               </div>
-              {goal.targetDate && (
+              {withDate && goal.targetDate && (
                 <p className="text-[11px] text-magy-muted">
                   {t('reports.goals.deadline', { date: formatDateString(goal.targetDate) })}
                 </p>
               )}
-              {[...goal.milestonesDone.map((title) => ({ title, done: true })), ...goal.milestonesDue.map((title) => ({ title, done: false }))].map(
+              {withMilestones && [...goal.milestonesDone.map((title) => ({ title, done: true })), ...goal.milestonesDue.map((title) => ({ title, done: false }))].map(
                 ({ title, done }) => (
                   <div key={`${done}-${title}`} className="flex items-center gap-1.5 text-xs min-w-0">
                     {done ? (

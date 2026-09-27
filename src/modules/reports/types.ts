@@ -12,6 +12,33 @@ export type ReportTaskState = (typeof ReportTaskState)[keyof typeof ReportTaskSt
 
 export type ReportFormat = (typeof ReportFormat)[keyof typeof ReportFormat];
 
+export type ReportSection = (typeof ReportSection)[keyof typeof ReportSection];
+
+export type ReportField = (typeof ReportField)[keyof typeof ReportField];
+
+export type ReportLayout = (typeof ReportLayout)[keyof typeof ReportLayout];
+
+export interface ReportOptions {
+  sections: Record<ReportSection, boolean>;
+  fields: Record<ReportField, boolean>;
+  layout: ReportLayout;
+}
+
+export interface ReportOptionsState extends ReportOptions {
+  toggleSection: (section: ReportSection) => void;
+  toggleField: (field: ReportField) => void;
+  setLayout: (layout: ReportLayout) => void;
+  resetOptions: () => void;
+}
+
+export interface ReportOptionsPanelProps {
+  options: ReportOptions;
+  onToggleSection: (section: ReportSection) => void;
+  onToggleField: (field: ReportField) => void;
+  onLayoutChange: (layout: ReportLayout) => void;
+  onReset: () => void;
+}
+
 export interface ReportTaskRow {
   id: string;
   title: string;
@@ -103,6 +130,23 @@ export interface ReportData {
   notes?: ReportNotes;
 }
 
+export interface ReportExport {
+  range: DateRange;
+  scope: ReportScope;
+  subject: string;
+  tasks?: {
+    completed: Partial<ReportTaskRow>[];
+    open: Partial<ReportTaskRow>[];
+    overdue: Partial<ReportTaskRow>[];
+  };
+  timeByProject?: ReportProjectTime[];
+  habits?: ReportHabitRow[];
+  goals?: ReportGoalRow[];
+  budget?: ReportBudget;
+  taxes?: ReportTaxes;
+  notes?: ReportNotes;
+}
+
 export interface ReportSelection {
   scope: ReportScope;
   targetId: string;
@@ -142,15 +186,18 @@ export interface ReportNoteListProps {
 
 export interface ReportTasksSectionProps {
   tasks: ReportTasks;
+  options: ReportOptions;
 }
 
 export interface ReportTaskListProps {
   title: string;
   rows: ReportTaskRow[];
+  options: ReportOptions;
 }
 
 export interface ReportGoalsSectionProps {
   goals: ReportGoalRow[];
+  options: ReportOptions;
 }
 
 export interface ReportBudgetSectionProps {
@@ -166,6 +213,7 @@ export interface ReportSummaryTile {
 
 export interface ReportSummaryProps {
   report: ReportData;
+  options: ReportOptions;
 }
 
 // #endregion
@@ -253,6 +301,89 @@ export const REPORT_FORMAT_LABEL_KEY: Record<ReportFormat, string> = {
   [ReportFormat.Csv]: 'reports.format.csv',
   [ReportFormat.Json]: 'reports.format.json',
 };
+
+export const ReportSection = {
+  Summary: 'summary',
+  Tasks: 'tasks',
+  Time: 'time',
+  Habits: 'habits',
+  Goals: 'goals',
+  Budget: 'budget',
+  Taxes: 'taxes',
+  Notes: 'notes',
+} as const;
+
+export const REPORT_SECTIONS: ReportSection[] = Object.values(ReportSection);
+
+export const REPORT_SECTION_LABEL_KEY: Record<ReportSection, string> = {
+  [ReportSection.Summary]: 'reports.summary.title',
+  [ReportSection.Tasks]: 'reports.tasks.title',
+  [ReportSection.Time]: 'reports.time.title',
+  [ReportSection.Habits]: 'reports.habits.title',
+  [ReportSection.Goals]: 'reports.goals.title',
+  [ReportSection.Budget]: 'reports.budget.title',
+  [ReportSection.Taxes]: 'reports.taxes.title',
+  [ReportSection.Notes]: 'reports.notes.title',
+};
+
+export const ReportField = {
+  Status: 'status',
+  Project: 'project',
+  Date: 'date',
+  Steps: 'steps',
+  Subtasks: 'subtasks',
+  Time: 'time',
+  Estimate: 'estimate',
+} as const;
+
+export const REPORT_FIELDS: ReportField[] = Object.values(ReportField);
+
+export const REPORT_FIELD_LABEL_KEY: Record<ReportField, string> = {
+  [ReportField.Status]: 'reports.field.status',
+  [ReportField.Project]: 'reports.field.project',
+  [ReportField.Date]: 'reports.field.date',
+  [ReportField.Steps]: 'reports.field.steps',
+  [ReportField.Subtasks]: 'reports.field.subtasks',
+  [ReportField.Time]: 'reports.field.time',
+  [ReportField.Estimate]: 'reports.field.estimate',
+};
+
+export const TASK_COLUMN_FIELDS: ReportField[] = [
+  ReportField.Status,
+  ReportField.Project,
+  ReportField.Date,
+  ReportField.Steps,
+  ReportField.Time,
+  ReportField.Estimate,
+];
+
+export const ReportLayout = {
+  List: 'list',
+  Table: 'table',
+} as const;
+
+export const REPORT_LAYOUTS: ReportLayout[] = [ReportLayout.List, ReportLayout.Table];
+
+export const REPORT_LAYOUT_LABEL_KEY: Record<ReportLayout, string> = {
+  [ReportLayout.List]: 'reports.layout.list',
+  [ReportLayout.Table]: 'reports.layout.table',
+};
+
+export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
+  sections: Object.fromEntries(REPORT_SECTIONS.map((section) => [section, true])) as Record<ReportSection, boolean>,
+  fields: {
+    [ReportField.Status]: true,
+    [ReportField.Project]: true,
+    [ReportField.Date]: true,
+    [ReportField.Steps]: true,
+    [ReportField.Subtasks]: true,
+    [ReportField.Time]: true,
+    [ReportField.Estimate]: false,
+  },
+  layout: ReportLayout.List,
+};
+
+export const REPORT_OPTIONS_STORAGE_NAME = 'magy-report-options';
 
 export const REPORT_PAGE_SIZE = 5;
 
