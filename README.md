@@ -42,7 +42,7 @@ git clone [https://github.com/your-username/magy-app.git](https://github.com/you
 cd magy-app
 
 # Встановити залежності
-npm install
+pnpm install
 
 # Запустити локальний сервер розробки
-npm run dev
+pnpm dev

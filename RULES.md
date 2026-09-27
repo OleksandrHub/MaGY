@@ -131,7 +131,7 @@ otherwise they belong in the module's `types.ts` (rule 1).
 
 ## 9. Verify before claiming
 
-`npx tsc -b` and `npx eslint <files>` must be clean before work is reported as
+`pnpm exec tsc -b` and `pnpm exec eslint <files>` must be clean before work is reported as
 done. Measure bundle claims against a real `vite build`, and say plainly what
 was not verified — in particular anything that needs a browser.
 

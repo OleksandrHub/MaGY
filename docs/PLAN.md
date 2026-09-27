@@ -34,7 +34,7 @@
 
 | # | Крок | Деталі | Статус |
 |---|---|---|---|
-| 0.1 | 🚀 **Деплой на Firebase Hosting** | `npx firebase-tools login` → `npm run build && npx firebase-tools deploy --only hosting`. PWA на https://magy-4d522.web.app | ✅ зроблено |
+| 0.1 | 🚀 **Деплой на Firebase Hosting** | `pnpm dlx firebase-tools login` → `pnpm build && pnpm dlx firebase-tools deploy --only hosting`. PWA на https://magy-4d522.web.app | ✅ зроблено |
 | 0.2 | 🔤 **Шрифти офлайн** | Unbounded/Comfortaa завантажені у `public/fonts/` (11 woff2, повна кирилиця), `fonts.css` локально, precache SW | ✅ зроблено |
 | 0.3 | 📡 **Офлайн-банер** | Компонент `OfflineBanner`: слухає `online`/`offline`, показує банер «Ви офлайн — зміни зберігаються локально» | ✅ зроблено |
 | 0.4 | ⚙️ **Менеджер модулів** | Тогли в Налаштуваннях ховають модулі з навігації; Задачі — завжди увімкнені; кнопка «Увімкнути всі»; надійний fallback в App | ✅ зроблено |
@@ -94,7 +94,7 @@
 
 ## ✅ Definition of Done (кожного кроку)
 
-- Збірка `npm run build` проходить без помилок.
+- Збірка `pnpm build` проходить без помилок.
 - Нових лінт-помилок немає.
 - Перевірено в браузері (Playwright): флоу працює, **0 помилок консолі**.
 - Переклади uk/en додані (якщо є новий UI-текст).
