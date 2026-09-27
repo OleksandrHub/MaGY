@@ -1,5 +1,6 @@
 import type { DateRange } from '@/utils/dateRange';
 import type { Subtask } from '@/modules/tasks/types';
+import type { BindableTask } from '@/types/taskPicker';
 
 // #region Types
 
@@ -58,13 +59,46 @@ export interface ReportBudget {
   byCategory: ReportCategoryTotal[];
 }
 
+export interface ReportHabitRow {
+  id: string;
+  title: string;
+  done: number;
+  skipped: number;
+  missed: number;
+  pending: number;
+  rate: number;
+  streak: number;
+}
+
+export interface ReportNoteRow {
+  id: string;
+  title: string;
+  date: string;
+}
+
+export interface ReportNotes {
+  created: ReportNoteRow[];
+  updated: ReportNoteRow[];
+}
+
+export interface ReportTaxes {
+  count: number;
+  income: number;
+  tax: number;
+  paid: number;
+  unpaid: number;
+}
+
 export interface ReportData {
   range: DateRange;
   scope: ReportScope;
   subject: string;
   tasks?: ReportTasks;
+  habits?: ReportHabitRow[];
   goals?: ReportGoalRow[];
   budget?: ReportBudget;
+  taxes?: ReportTaxes;
+  notes?: ReportNotes;
 }
 
 export interface ReportSelection {
@@ -82,8 +116,26 @@ export interface ReportTargetOption {
 export interface ReportControlsProps {
   selection: ReportSelection;
   targets: ReportTargetOption[];
+  taskOptions: BindableTask[];
   scopes: ReportScope[];
   onChange: (selection: ReportSelection) => void;
+}
+
+export interface ReportHabitsSectionProps {
+  habits: ReportHabitRow[];
+}
+
+export interface ReportNotesSectionProps {
+  notes: ReportNotes;
+}
+
+export interface ReportTaxesSectionProps {
+  taxes: ReportTaxes;
+}
+
+export interface ReportNoteListProps {
+  title: string;
+  rows: ReportNoteRow[];
 }
 
 export interface ReportTasksSectionProps {
@@ -123,7 +175,10 @@ export const ReportScope = {
   Project: 'project',
   Goal: 'goal',
   Task: 'task',
+  Habits: 'habits',
+  Notes: 'notes',
   Budget: 'budget',
+  Taxes: 'taxes',
 } as const;
 
 export const ReportPeriod = {
@@ -146,7 +201,10 @@ export const REPORT_SCOPE_LABEL_KEY: Record<ReportScope, string> = {
   [ReportScope.Project]: 'reports.scope.project',
   [ReportScope.Goal]: 'reports.scope.goal',
   [ReportScope.Task]: 'reports.scope.task',
+  [ReportScope.Habits]: 'reports.scope.habits',
+  [ReportScope.Notes]: 'reports.scope.notes',
   [ReportScope.Budget]: 'reports.scope.budget',
+  [ReportScope.Taxes]: 'reports.scope.taxes',
 };
 
 export const REPORT_PERIODS: ReportPeriod[] = [
@@ -172,6 +230,12 @@ export const SCOPES_WITH_TARGET: ReportScope[] = [
   ReportScope.Goal,
   ReportScope.Task,
 ];
+
+export const REPORT_PAGE_SIZE = 5;
+
+export const HABIT_TYPE = 'HABIT';
+
+export const NOTE_TITLE_MAX = 60;
 
 export const REPORT_FILE_PREFIX = 'magy-report';
 

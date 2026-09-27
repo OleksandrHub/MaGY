@@ -3,8 +3,14 @@ import { formatShortDateString } from '@/modules/tasks/dateUtils';
 import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { CheckIcon, RepeatIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DUE_KIND_CLASS, DUE_KIND_LABEL_KEY, TaskDueKind } from '../types';
-import type { TaskPickerRowProps } from '../types';
+import { DUE_KIND_CLASS, DUE_KIND_LABEL_KEY, TaskDueKind } from '@/types/taskPicker';
+import type { BindableTask } from '@/types/taskPicker';
+
+interface TaskPickerRowProps {
+  entry: BindableTask;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}
 
 // #region Component
 
@@ -52,7 +58,7 @@ export const TaskPickerRow: React.FC<TaskPickerRowProps> = ({ entry, selected, o
         {occurrenceCount > 1 && (
           <span className="inline-flex items-center gap-1 text-magy-muted">
             <RepeatIcon className="size-3" />
-            {t('pomodoro.task.series', { count: occurrenceCount })}
+            {t('taskPicker.series', { count: occurrenceCount })}
           </span>
         )}
         {task.estimatedMinutes ? (

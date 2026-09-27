@@ -1,4 +1,4 @@
-import type { Goal, Transaction, Wallet } from '@/types';
+import type { Goal, Note, TaxEntry, Transaction, Wallet } from '@/types';
 import type { Project } from '@/modules/projects/types';
 import { getTaskProjectIds, type Task } from '@/modules/tasks/types';
 import { addDays, formatDateString, startOfWeek, toDateString } from '@/modules/tasks/dateUtils';
@@ -8,7 +8,9 @@ import { inUAH, isTransfer, moneyUAH } from '@/modules/budget/utils';
 import type { ExchangeRates } from '@/modules/budget/store/useBudgetStore';
 import type { DateRange } from '@/utils/dateRange';
 import {
+  HABIT_TYPE,
   LAST_30_DAYS_OFFSET,
+  NOTE_TITLE_MAX,
   ReportPeriod,
   ReportScope,
   ReportTaskState,
@@ -18,9 +20,13 @@ import type {
   ReportBudget,
   ReportData,
   ReportGoalRow,
+  ReportHabitRow,
+  ReportNoteRow,
+  ReportNotes,
   ReportSelection,
   ReportTaskRow,
   ReportTasks,
+  ReportTaxes,
 } from './types';
 
 // #region Types
@@ -34,9 +40,13 @@ export interface ReportSources {
   transactions: Transaction[];
   wallets: Wallet[];
   rates: ExchangeRates;
+  notes: Note[];
+  taxEntries: TaxEntry[];
   includeGoals: boolean;
   includeBudget: boolean;
+  includeNotes: boolean;
   noProjectLabel: string;
+  untitledNoteLabel: string;
 }
 
 // #endregion
@@ -75,7 +85,8 @@ const buildTasks = (
   range: DateRange,
   today: string,
   projects: Project[],
-  noProjectLabel: string
+  noProjectLabel: string,
+  habitRows: boolean
 ): ReportTasks => {
   const projectName = new Map(projects.map((project) => [project.id, project.name]));
   const seenLogs = new Set<string>();
@@ -115,6 +126,7 @@ const buildTasks = (
     }
 
     if (!completed && !active) return;
+    if (!habitRows && task.type === HABIT_TYPE) return;
     const state = completed
       ? ReportTaskState.Completed
       : task.dueDate && task.dueDate < today
@@ -197,6 +209,79 @@ const buildBudget = (
   return budget;
 };
 
+const buildHabits = (tasks: Task[], range: DateRange, today: string): ReportHabitRow[] => {
+  const series = new Map<string, Task[]>();
+  tasks.forEach((task) => {
+    if (task.type !== HABIT_TYPE || !inRange(task.dueDate, range)) return;
+    const key = task.seriesId ?? task.id;
+    const group = series.get(key);
+    if (group) group.push(task);
+    else series.set(key, [task]);
+  });
+
+  return [...series.entries()]
+    .map(([id, occurrences]) => {
+      let done = 0;
+      let skipped = 0;
+      let missed = 0;
+      let pending = 0;
+      occurrences.forEach((task) => {
+        if (task.isCompleted) done += 1;
+        else if (task.skipped) skipped += 1;
+        else if ((task.dueDate ?? '') < today) missed += 1;
+        else pending += 1;
+      });
+      const counted = done + missed;
+      return {
+        id,
+        title: occurrences[0].title,
+        done,
+        skipped,
+        missed,
+        pending,
+        rate: counted === 0 ? 0 : Math.round((done / counted) * 100),
+        streak: Math.max(0, ...occurrences.map((task) => task.streak ?? 0)),
+      };
+    })
+    .sort((a, b) => b.rate - a.rate || a.title.localeCompare(b.title));
+};
+
+const noteTitle = (note: Note, fallback: string): string => {
+  const source = note.title?.trim() || note.contentMd.split('\n').find((line) => line.trim()) || '';
+  const plain = source.replace(/[#>*_`~[\]]/g, '').trim();
+  if (!plain) return fallback;
+  return plain.length > NOTE_TITLE_MAX ? `${plain.slice(0, NOTE_TITLE_MAX)}…` : plain;
+};
+
+const buildNotes = (notes: Note[], range: DateRange, fallback: string): ReportNotes => {
+  const created: ReportNoteRow[] = [];
+  const updated: ReportNoteRow[] = [];
+  notes.forEach((note) => {
+    const createdDay = dayOf(note.createdAt);
+    const updatedDay = dayOf(note.updatedAt);
+    if (inRange(createdDay, range)) {
+      created.push({ id: note.id, title: noteTitle(note, fallback), date: createdDay });
+    } else if (inRange(updatedDay, range)) {
+      updated.push({ id: note.id, title: noteTitle(note, fallback), date: updatedDay });
+    }
+  });
+  const newest = (a: ReportNoteRow, b: ReportNoteRow) => b.date.localeCompare(a.date);
+  return { created: created.sort(newest), updated: updated.sort(newest) };
+};
+
+const buildTaxes = (entries: TaxEntry[], range: DateRange): ReportTaxes => {
+  const taxes: ReportTaxes = { count: 0, income: 0, tax: 0, paid: 0, unpaid: 0 };
+  entries.forEach((entry) => {
+    if (!inRange(dayOf(entry.date), range)) return;
+    taxes.count += 1;
+    taxes.income += entry.incomeAmount;
+    taxes.tax += entry.calculatedTax;
+    if (entry.paidAt) taxes.paid += entry.calculatedTax;
+    else taxes.unpaid += entry.calculatedTax;
+  });
+  return taxes;
+};
+
 // #endregion
 
 // #region Public API
@@ -237,9 +322,23 @@ export const buildReport = (
   const { scope, targetId } = selection;
   const report: ReportData = { range, scope, subject };
 
-  if (scope !== ReportScope.Budget) {
+  const isAll = scope === ReportScope.All;
+  const taskScopes: ReportScope[] = [ReportScope.All, ReportScope.Project, ReportScope.Goal, ReportScope.Task];
+  if (taskScopes.includes(scope)) {
     const scoped = tasksInScope(sources.tasks, selection, sources.goals);
-    report.tasks = buildTasks(scoped, range, today, sources.projects, sources.noProjectLabel);
+    report.tasks = buildTasks(scoped, range, today, sources.projects, sources.noProjectLabel, !isAll);
+  }
+  if (isAll || scope === ReportScope.Habits) {
+    const habits = buildHabits(sources.tasks, range, today);
+    if (!isAll || habits.length > 0) report.habits = habits;
+  }
+  if (sources.includeNotes && (isAll || scope === ReportScope.Notes)) {
+    const notes = buildNotes(sources.notes, range, sources.untitledNoteLabel);
+    if (!isAll || notes.created.length + notes.updated.length > 0) report.notes = notes;
+  }
+  if (sources.includeBudget && (isAll || scope === ReportScope.Budget || scope === ReportScope.Taxes)) {
+    const taxes = buildTaxes(sources.taxEntries, range);
+    if (scope === ReportScope.Taxes || taxes.count > 0) report.taxes = taxes;
   }
   if (sources.includeGoals && (scope === ReportScope.All || scope === ReportScope.Goal)) {
     const goals =
@@ -253,9 +352,18 @@ export const buildReport = (
 };
 
 export const hasReportContent = (report: ReportData): boolean => {
-  const { tasks, goals, budget } = report;
+  const { tasks, goals, budget, habits, notes, taxes } = report;
   const taskRows = tasks ? tasks.completed.length + tasks.open.length + tasks.overdue.length : 0;
-  return taskRows > 0 || (tasks?.loggedMinutes ?? 0) > 0 || (goals?.length ?? 0) > 0 || (budget?.count ?? 0) > 0;
+  const noteRows = notes ? notes.created.length + notes.updated.length : 0;
+  return (
+    taskRows > 0 ||
+    (tasks?.loggedMinutes ?? 0) > 0 ||
+    (habits?.length ?? 0) > 0 ||
+    (goals?.length ?? 0) > 0 ||
+    (budget?.count ?? 0) > 0 ||
+    (taxes?.count ?? 0) > 0 ||
+    noteRows > 0
+  );
 };
 
 export const rangeLabel = (range: DateRange): string =>
@@ -307,6 +415,20 @@ export const reportToMarkdown = (report: ReportData, t: Translate): string => {
     }
   }
 
+  const { habits, notes, taxes } = report;
+  if (habits && habits.length > 0) {
+    lines.push('', `## ${t('reports.habits.title')}`, '');
+    habits.forEach((habit) => {
+      lines.push(
+        `- **${habit.title}** — ${habit.rate}% · ${t('reports.habits.counts', {
+          done: habit.done,
+          missed: habit.missed,
+          skipped: habit.skipped,
+        })}`
+      );
+    });
+  }
+
   if (goals && goals.length > 0) {
     lines.push('', `## ${t('reports.goals.title')}`, '');
     goals.forEach((goal) => {
@@ -327,6 +449,25 @@ export const reportToMarkdown = (report: ReportData, t: Translate): string => {
         lines.push(`- ${t(category)}: ${moneyUAH(total)}`);
       });
     }
+  }
+
+  if (taxes) {
+    lines.push('', `## ${t('reports.taxes.title')}`, '');
+    lines.push(`- ${t('reports.taxes.income')}: ${moneyUAH(taxes.income)}`);
+    lines.push(`- ${t('reports.taxes.tax')}: ${moneyUAH(taxes.tax)}`);
+    lines.push(`- ${t('reports.taxes.paid')}: ${moneyUAH(taxes.paid)}`);
+    lines.push(`- ${t('reports.taxes.unpaid')}: ${moneyUAH(taxes.unpaid)}`);
+  }
+
+  if (notes) {
+    const noteList = (title: string, rows: ReportNoteRow[]) => {
+      if (rows.length === 0) return;
+      lines.push('', `### ${title}`, '');
+      rows.forEach((row) => lines.push(`- ${row.title} — ${formatDateString(row.date)}`));
+    };
+    lines.push('', `## ${t('reports.notes.title')}`);
+    noteList(t('reports.notes.created'), notes.created);
+    noteList(t('reports.notes.updated'), notes.updated);
   }
 
   return `${lines.join('\n')}\n`;

@@ -1,20 +1,6 @@
-import type { Task } from '@/types';
-import type { ProjectColor } from '@/modules/projects/types';
-
 // #region Types
 
 export type PomodoroMode = (typeof PomodoroMode)[keyof typeof PomodoroMode];
-
-export type TaskDueKind = (typeof TaskDueKind)[keyof typeof TaskDueKind];
-
-export interface BindableTask {
-  task: Task;
-  dueKind: TaskDueKind;
-  occurrenceCount: number;
-  projectName?: string;
-  projectEmoji?: string;
-  projectColor?: ProjectColor;
-}
 
 export interface PomodoroSettings {
   focusMinutes: number;
@@ -60,34 +46,6 @@ export const MODE_BUTTON_CLASS: Record<PomodoroMode, string> = {
   [PomodoroMode.LongBreak]: 'bg-magy-violet-primary! text-magy-dark-bg!',
 };
 
-export const TaskDueKind = {
-  Overdue: 'overdue',
-  Today: 'today',
-  Upcoming: 'upcoming',
-  Unscheduled: 'unscheduled',
-} as const;
-
-export const DUE_KIND_ORDER: Record<TaskDueKind, number> = {
-  [TaskDueKind.Overdue]: 0,
-  [TaskDueKind.Today]: 1,
-  [TaskDueKind.Upcoming]: 2,
-  [TaskDueKind.Unscheduled]: 3,
-};
-
-export const DUE_KIND_LABEL_KEY: Record<TaskDueKind, string> = {
-  [TaskDueKind.Overdue]: 'pomodoro.task.overdue',
-  [TaskDueKind.Today]: 'pomodoro.task.today',
-  [TaskDueKind.Upcoming]: 'pomodoro.task.upcoming',
-  [TaskDueKind.Unscheduled]: 'pomodoro.task.unscheduled',
-};
-
-export const DUE_KIND_CLASS: Record<TaskDueKind, string> = {
-  [TaskDueKind.Overdue]: 'text-magy-error-text',
-  [TaskDueKind.Today]: 'text-magy-lime-text',
-  [TaskDueKind.Upcoming]: 'text-magy-muted',
-  [TaskDueKind.Unscheduled]: 'text-magy-muted',
-};
-
 export const DEFAULT_SETTINGS: PomodoroSettings = {
   focusMinutes: 25,
   shortBreakMinutes: 5,
@@ -101,8 +59,6 @@ export const DEFAULT_SETTINGS: PomodoroSettings = {
 export const MIN_MINUTES = 1;
 
 export const MAX_MINUTES = 180;
-
-export const MAX_BINDABLE_TASKS = 50;
 
 export const SECONDS_PER_MINUTE = 60;
 
@@ -140,19 +96,6 @@ export interface TimerControlsProps {
   onStart: () => void;
   onPause: () => void;
   onReset: () => void;
-}
-
-export interface TaskPickerProps {
-  tasks: BindableTask[];
-  selectedId: string;
-  onSelect: (id: string) => void;
-  running: boolean;
-}
-
-export interface TaskPickerRowProps {
-  entry: BindableTask;
-  selected: boolean;
-  onSelect: (id: string) => void;
 }
 
 export interface SettingsCardProps {

@@ -16,9 +16,9 @@ import {
   XIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { TaskPickerRow } from '@/modules/pomodoro/components/TaskPickerRow';
-import type { BindableTask } from '@/modules/pomodoro/types';
-import { dueKindOf } from '@/modules/pomodoro/utils';
+import { TaskPickerRow } from '@/components/TaskPickerRow';
+import type { BindableTask } from '@/types/taskPicker';
+import { dueKindOf } from '@/utils/taskPicker';
 import { matchesQueryFields } from '@/utils/search';
 import { paginate } from '@/utils/paginate';
 import { TimelineSortDirection } from '../types';

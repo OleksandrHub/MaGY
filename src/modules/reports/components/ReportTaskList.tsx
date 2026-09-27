@@ -1,8 +1,10 @@
 import { useT } from '@/i18n/useI18nStore';
 import { formatDuration } from '@/utils/duration';
 import { formatDateString } from '@/modules/tasks/dateUtils';
+import { Pagination } from '@/components/ui/pagination';
+import { usePagination } from '@/hooks/usePagination';
 import { AlertCircleIcon, CheckCircle2Icon, CircleIcon } from 'lucide-react';
-import { ReportTaskState } from '../types';
+import { REPORT_PAGE_SIZE, ReportTaskState } from '../types';
 import type { ReportTaskListProps, ReportTaskRow } from '../types';
 
 // #region Internal helpers
@@ -19,6 +21,7 @@ const StateIcon: React.FC<{ state: ReportTaskRow['state'] }> = ({ state }) => {
 
 export const ReportTaskList: React.FC<ReportTaskListProps> = ({ title, rows }) => {
   const t = useT();
+  const pages = usePagination(rows, REPORT_PAGE_SIZE);
   if (rows.length === 0) return null;
 
   return (
@@ -27,7 +30,7 @@ export const ReportTaskList: React.FC<ReportTaskListProps> = ({ title, rows }) =
         {title} · {rows.length}
       </h4>
       <ul className="flex flex-col gap-1.5">
-        {rows.map((row) => {
+        {pages.items.map((row) => {
           const date = row.state === ReportTaskState.Completed ? row.completedAt : row.dueDate;
           const meta = [
             row.projectNames.join(', '),
@@ -65,6 +68,7 @@ export const ReportTaskList: React.FC<ReportTaskListProps> = ({ title, rows }) =
           );
         })}
       </ul>
+      {pages.hasPages && <Pagination {...pages.props} />}
     </div>
   );
 };

@@ -8,10 +8,11 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { ModeTabs } from './components/ModeTabs';
 import { TimerRing } from './components/TimerRing';
 import { TimerControls } from './components/TimerControls';
-import { TaskPicker } from './components/TaskPicker';
+import { TaskPicker } from '@/components/TaskPicker';
+import { bindableTasks } from '@/utils/taskPicker';
 import { SessionStats } from './components/SessionStats';
 import { SettingsCard } from './components/SettingsCard';
-import { bindableTasks, modeSeconds } from './utils';
+import { modeSeconds } from './utils';
 import type { PomodoroSettings } from './types';
 
 // #region Component
@@ -93,7 +94,10 @@ export const PomodoroModule: React.FC = () => {
                   tasks={pickable}
                   selectedId={taskId}
                   onSelect={setTaskId}
-                  running={running}
+                  hint={t('pomodoro.task.pickHint')}
+                  emptyText={t('pomodoro.task.none')}
+                  clearLabel={t('pomodoro.task.clear')}
+                  note={running ? t('pomodoro.task.lockedHint') : undefined}
                 />
                 {taskId && <SessionStats taskId={taskId} focusMinutes={focusMinutes} />}
               </CardContent>
