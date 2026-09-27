@@ -19,6 +19,9 @@ export const GoalsModule = lazy(() => import('./goals').then((m) => ({ default: 
 export const AnalyticsModule = lazy(() =>
   import('./analytics').then((m) => ({ default: m.AnalyticsModule }))
 );
+export const ReportsModule = lazy(() =>
+  import('./reports').then((m) => ({ default: m.ReportsModule }))
+);
 export const BudgetModule = lazy(() =>
   import('./budget').then((m) => ({ default: m.BudgetModule }))
 );

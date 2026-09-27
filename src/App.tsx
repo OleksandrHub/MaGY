@@ -13,6 +13,7 @@ import {
   PomodoroModule,
   GoalsModule,
   AnalyticsModule,
+  ReportsModule,
   BudgetModule,
   CommunityModule,
   BlogModule,
@@ -196,6 +197,8 @@ function App() {
           <GoalsModule />
         ) : activeView === 'analytics' ? (
           <AnalyticsModule />
+        ) : activeView === 'reports' ? (
+          <ReportsModule />
         ) : activeView === 'budget' ? (
           <BudgetModule />
         ) : activeView === 'blog' ? (

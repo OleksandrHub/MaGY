@@ -17,6 +17,7 @@ const MODULE_EMOJI: Record<string, string> = {
   goals: '🎯',
   budget: '💰',
   analytics: '📈',
+  reports: '📑',
   blog: '📖',
 };
 

@@ -278,6 +278,7 @@ export const MODULES: ModuleOption[] = [
   { key: 'goals', labelKey: 'settings.modules.goals' },
   { key: 'budget', labelKey: 'settings.modules.budget' },
   { key: 'analytics', labelKey: 'settings.modules.analytics' },
+  { key: 'reports', labelKey: 'settings.modules.reports' },
   { key: 'blog', labelKey: 'settings.modules.blog' },
   { key: 'community', labelKey: 'settings.modules.community' },
   { key: 'support', labelKey: 'settings.modules.support' },

@@ -18,6 +18,7 @@ const defaultModules: ModuleConfig = {
   goals: false,
   budget: false,
   analytics: false,
+  reports: true,
   blog: true,
   community: false,
   support: true,
@@ -43,6 +44,10 @@ export const useModuleStore = create<ModuleState>()(
     }),
     {
       name: 'magy-modules-storage',
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<ModuleState> | undefined;
+        return { ...current, ...saved, modules: { ...current.modules, ...saved?.modules } };
+      },
     }
   )
 );

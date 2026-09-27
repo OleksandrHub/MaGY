@@ -8,6 +8,7 @@ export interface ModuleConfig {
   goals: boolean;       // Goals
   budget: boolean;      // Budget & taxes
   analytics: boolean;   // Analytics
+  reports: boolean;     // Reports
   blog: boolean;        // Blog & guides
   community: boolean;   // Community & friends
   support: boolean;     // Support & feedback
