@@ -22,7 +22,7 @@ work habit, the single most useful thing to run a timer against, could not be
 selected at all. It also still showed duplicates for legacy habits, which have
 no `seriesId` until the backfill in `useTaskStore` runs.
 
-**Fix:** `bindableTasks` in `utils.ts` groups by `seriesId` and offers each
+**Fix:** `bindableTasks` in `src/utils/taskPicker.ts` groups by `seriesId` and offers each
 series **once**, choosing the occurrence that matters now: today's, else the
 most recent overdue one, else the next upcoming one. The picker shows how many
 dates the series has so the collapse is visible rather than silent.
@@ -39,9 +39,8 @@ was which.
 a plain `<option>` rendered only `task.title`. Two rows read identically even
 though they were different tasks with different dates and projects.
 
-**Fix:** the picker is a list of rows, not a `<select>`, so each entry can
-carry its project and due date. `needsDisambiguation` finds titles that occur
-more than once and those rows always show their distinguishing context.
+**Fix:** the picker is a list of rows, not a `<select>`, so every entry
+carries its project and due date and same-titled tasks can be told apart.
 
 ## Time is logged to a specific occurrence
 
@@ -50,3 +49,11 @@ one **dated occurrence**, which is what Analytics needs: only `timeLog`
 entries carry real timestamps, so only they can be attributed to a day
 (see the sphere-balance notes). Binding a whole series would make the logged
 time undatable.
+
+## Shared picker
+
+`TaskPicker` / `TaskPickerRow` live in `src/components/` and are used by
+Pomodoro, the calendar timeline and Reports. Search runs over the whole list
+before pagination, so a match is found even when it is not among the first
+rows. Reports pass `includeCompleted` to `bindableTasks`; completed entries
+get the `Completed` due kind instead of reading as overdue.

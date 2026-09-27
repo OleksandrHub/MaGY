@@ -1,14 +1,16 @@
 import { useT } from '@/i18n/useI18nStore';
 import { FilterDropdown } from '@/components/FilterDropdown';
 import { DateField } from '@/components/DateField';
+import { TaskPicker } from '@/components/TaskPicker';
 import {
   REPORT_PERIODS,
   REPORT_PERIOD_LABEL_KEY,
   REPORT_SCOPE_LABEL_KEY,
   ReportPeriod,
+  ReportScope,
   SCOPES_WITH_TARGET,
 } from '../types';
-import type { ReportControlsProps, ReportScope } from '../types';
+import type { ReportControlsProps } from '../types';
 
 // #region Constants
 
@@ -23,11 +25,13 @@ const MENU_CLASS = 'max-h-80 overflow-y-auto';
 export const ReportControls: React.FC<ReportControlsProps> = ({
   selection,
   targets,
+  taskOptions,
   scopes,
   onChange,
 }) => {
   const t = useT();
-  const needsTarget = SCOPES_WITH_TARGET.includes(selection.scope);
+  const isTask = selection.scope === ReportScope.Task;
+  const needsTarget = SCOPES_WITH_TARGET.includes(selection.scope) && !isTask;
   const target = targets.find((option) => option.id === selection.targetId);
 
   return (
@@ -85,6 +89,19 @@ export const ReportControls: React.FC<ReportControlsProps> = ({
             min={selection.custom.from || undefined}
             clearable={false}
             onChange={(to) => onChange({ ...selection, custom: { ...selection.custom, to } })}
+          />
+        </div>
+      )}
+
+      {isTask && (
+        <div className="sm:col-span-2 lg:col-span-4">
+          <TaskPicker
+            tasks={taskOptions}
+            selectedId={selection.targetId}
+            onSelect={(targetId) => onChange({ ...selection, targetId })}
+            hint={t('reports.taskHint')}
+            emptyText={t('reports.noTasks')}
+            clearLabel={t('reports.clearTask')}
           />
         </div>
       )}

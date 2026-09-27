@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useT } from '@/i18n/useI18nStore';
-import { renderMarkdown } from '../markdown';
+import { renderMarkdown } from '@/lib/markdown';
 import { Button } from '@/components/ui/button';
 import { PinIcon, PinOffIcon, PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils';

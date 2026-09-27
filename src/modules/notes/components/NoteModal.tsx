@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { NoteColor } from '@/types';
 import { useNoteStore } from '../store/useNoteStore';
 import { useT } from '@/i18n/useI18nStore';
-import { renderMarkdown } from '../markdown';
+import { renderMarkdown } from '@/lib/markdown';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PinIcon, CheckIcon, XIcon, PencilIcon, EyeIcon } from 'lucide-react';

@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeftIcon, PencilIcon, Trash2Icon } from 'lucide-react';
-import { renderMarkdown } from '@/modules/notes/markdown';
+import { renderMarkdown } from '@/lib/markdown';
 import { localeFor } from '@/lib/formatDateTime';
 import { localizedArticle, isStoreArticle, tagColor } from '../utils';
 import { CARD_CLASS } from '../types';

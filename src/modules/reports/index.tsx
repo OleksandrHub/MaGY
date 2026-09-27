@@ -5,18 +5,36 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useGoalStore } from '@/modules/goals/store/useGoalStore';
 import { useBudgetStore } from '@/modules/budget/store/useBudgetStore';
+import { useTaxStore } from '@/modules/budget/store/useTaxStore';
+import { useNoteStore } from '@/modules/notes/store/useNoteStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { Button } from '@/components/ui/button';
-import { downloadTextFile } from '@/utils/download';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { EMPTY_DATE_RANGE } from '@/utils/dateRange';
-import { CopyIcon, DownloadIcon, FileTextIcon } from 'lucide-react';
+import { bindableTasks } from '@/utils/taskPicker';
+import { ChevronDownIcon, CopyIcon, DownloadIcon, FileTextIcon } from 'lucide-react';
 import { ReportControls } from './components/ReportControls';
 import { ReportSummary } from './components/ReportSummary';
 import { ReportTasksSection } from './components/ReportTasksSection';
+import { ReportHabitsSection } from './components/ReportHabitsSection';
 import { ReportGoalsSection } from './components/ReportGoalsSection';
 import { ReportBudgetSection } from './components/ReportBudgetSection';
-import { buildReport, hasReportContent, rangeLabel, reportFileName, reportToMarkdown } from './utils';
-import { REPORT_FILE_PREFIX, ReportPeriod, ReportScope, SCOPES_WITH_TARGET } from './types';
+import { ReportTaxesSection } from './components/ReportTaxesSection';
+import { ReportNotesSection } from './components/ReportNotesSection';
+import { buildReport, hasReportContent, rangeLabel, reportToMarkdown } from './utils';
+import { exportReport } from './export';
+import {
+  REPORT_FORMATS,
+  REPORT_FORMAT_LABEL_KEY,
+  ReportPeriod,
+  ReportScope,
+  SCOPES_WITH_TARGET,
+} from './types';
 import type { ReportSelection, ReportTargetOption } from './types';
 
 // #region Constants
@@ -37,24 +55,24 @@ export const ReportsModule: React.FC = () => {
   const tasks = useTaskStore((state) => state.tasks);
   const projects = useProjectStore((state) => state.projects);
   const goals = useGoalStore((state) => state.goals);
+  const notes = useNoteStore((state) => state.notes);
   const transactions = useBudgetStore((state) => state.transactions);
   const wallets = useBudgetStore((state) => state.wallets);
   const rates = useBudgetStore((state) => state.rates);
+  const taxEntries = useTaxStore((state) => state.entries);
   const modules = useModuleStore((state) => state.modules);
 
   const [selection, setSelection] = useState<ReportSelection>(INITIAL_SELECTION);
 
-  const scopes = useMemo(
-    () =>
-      [
-        ReportScope.All,
-        modules.projects && ReportScope.Project,
-        modules.goals && ReportScope.Goal,
-        ReportScope.Task,
-        modules.budget && ReportScope.Budget,
-      ].filter((scope): scope is ReportScope => !!scope),
-    [modules.projects, modules.goals, modules.budget]
-  );
+  const scopes = useMemo(() => {
+    const list: ReportScope[] = [ReportScope.All];
+    if (modules.projects) list.push(ReportScope.Project);
+    if (modules.goals) list.push(ReportScope.Goal);
+    list.push(ReportScope.Task, ReportScope.Habits);
+    if (modules.notes) list.push(ReportScope.Notes);
+    if (modules.budget) list.push(ReportScope.Budget, ReportScope.Taxes);
+    return list;
+  }, [modules.projects, modules.goals, modules.notes, modules.budget]);
 
   const targets = useMemo<ReportTargetOption[]>(() => {
     if (selection.scope === ReportScope.Project) {
@@ -65,48 +83,61 @@ export const ReportsModule: React.FC = () => {
     if (selection.scope === ReportScope.Goal) {
       return goals.map((goal) => ({ id: goal.id, label: goal.title }));
     }
-    if (selection.scope === ReportScope.Task) {
-      const seenSeries = new Set<string>();
-      return tasks
-        .filter((task) => {
-          if (task.isArchived) return false;
-          if (!task.seriesId) return true;
-          if (seenSeries.has(task.seriesId)) return false;
-          seenSeries.add(task.seriesId);
-          return true;
-        })
-        .map((task) => ({ id: task.id, label: task.title }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-    }
     return [];
-  }, [selection.scope, projects, goals, tasks]);
+  }, [selection.scope, projects, goals]);
+
+  const taskOptions = useMemo(
+    () =>
+      selection.scope === ReportScope.Task
+        ? bindableTasks(tasks.filter((task) => !task.isArchived), projects, { includeCompleted: true })
+        : [],
+    [selection.scope, tasks, projects]
+  );
 
   const needsTarget = SCOPES_WITH_TARGET.includes(selection.scope);
-  const subject = targets.find((option) => option.id === selection.targetId)?.label ?? '';
+  const subject =
+    selection.scope === ReportScope.Task
+      ? (tasks.find((task) => task.id === selection.targetId)?.title ?? '')
+      : (targets.find((option) => option.id === selection.targetId)?.label ?? '');
 
   const report = useMemo(() => {
     if (needsTarget && !subject) return null;
-    return buildReport(selection, {
-      tasks,
-      projects,
-      goals,
-      transactions,
-      wallets,
-      rates,
-      includeGoals: modules.goals,
-      includeBudget: modules.budget,
-      noProjectLabel: t('reports.time.noProject'),
-    }, subject);
-  }, [needsTarget, subject, selection, tasks, projects, goals, transactions, wallets, rates, modules.goals, modules.budget, t]);
-
-  const handleDownload = () => {
-    if (!report) return;
-    downloadTextFile(
-      `${REPORT_FILE_PREFIX}-${reportFileName(report.range)}.md`,
-      reportToMarkdown(report, t),
-      'text/markdown;charset=utf-8'
+    return buildReport(
+      selection,
+      {
+        tasks,
+        projects,
+        goals,
+        transactions,
+        wallets,
+        rates,
+        notes,
+        taxEntries,
+        includeGoals: modules.goals,
+        includeBudget: modules.budget,
+        includeNotes: modules.notes,
+        noProjectLabel: t('reports.time.noProject'),
+        untitledNoteLabel: t('reports.notes.untitled'),
+      },
+      subject
     );
-  };
+  }, [
+    needsTarget,
+    subject,
+    selection,
+    tasks,
+    projects,
+    goals,
+    transactions,
+    wallets,
+    rates,
+    notes,
+    taxEntries,
+    modules.goals,
+    modules.budget,
+    modules.notes,
+    t,
+  ]);
 
   const handleCopy = async () => {
     if (!report) return;
@@ -117,6 +148,10 @@ export const ReportsModule: React.FC = () => {
       toast.error(t('reports.copyFailed'));
     }
   };
+
+  const sectionsKey = report
+    ? `${report.scope}:${selection.targetId}:${report.range.from}:${report.range.to}`
+    : '';
 
   return (
     <div className="font-body flex flex-col gap-4">
@@ -138,19 +173,42 @@ export const ReportsModule: React.FC = () => {
             <CopyIcon className="size-3.5" />
             {t('reports.copy')}
           </Button>
-          <Button
-            size="sm"
-            disabled={!report}
-            onClick={handleDownload}
-            className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
-          >
-            <DownloadIcon className="size-3.5" />
-            {t('reports.download')}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              disabled={!report}
+              render={
+                <Button
+                  size="sm"
+                  className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+                >
+                  <DownloadIcon className="size-3.5" />
+                  {t('reports.download')}
+                  <ChevronDownIcon className="size-3.5" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent className="bg-magy-surface border border-magy-border text-magy-text">
+              {REPORT_FORMATS.map((format) => (
+                <DropdownMenuItem
+                  key={format}
+                  onClick={() => report && exportReport(report, format, t)}
+                  className="cursor-pointer"
+                >
+                  {t(REPORT_FORMAT_LABEL_KEY[format])}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      <ReportControls selection={selection} targets={targets} scopes={scopes} onChange={setSelection} />
+      <ReportControls
+        selection={selection}
+        targets={targets}
+        taskOptions={taskOptions}
+        scopes={scopes}
+        onChange={setSelection}
+      />
 
       {!report ? (
         <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
@@ -163,10 +221,13 @@ export const ReportsModule: React.FC = () => {
           {!hasReportContent(report) && (
             <p className="text-sm text-magy-muted">{t('reports.empty')}</p>
           )}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          <div key={sectionsKey} className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
             {report.tasks && <ReportTasksSection tasks={report.tasks} />}
+            {report.habits && <ReportHabitsSection habits={report.habits} />}
             {report.goals && <ReportGoalsSection goals={report.goals} />}
             {report.budget && <ReportBudgetSection budget={report.budget} />}
+            {report.taxes && <ReportTaxesSection taxes={report.taxes} />}
+            {report.notes && <ReportNotesSection notes={report.notes} />}
           </div>
         </>
       )}

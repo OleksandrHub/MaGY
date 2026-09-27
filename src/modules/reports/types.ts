@@ -10,6 +10,8 @@ export type ReportPeriod = (typeof ReportPeriod)[keyof typeof ReportPeriod];
 
 export type ReportTaskState = (typeof ReportTaskState)[keyof typeof ReportTaskState];
 
+export type ReportFormat = (typeof ReportFormat)[keyof typeof ReportFormat];
+
 export interface ReportTaskRow {
   id: string;
   title: string;
@@ -230,6 +232,27 @@ export const SCOPES_WITH_TARGET: ReportScope[] = [
   ReportScope.Goal,
   ReportScope.Task,
 ];
+
+export const ReportFormat = {
+  Pdf: 'pdf',
+  Markdown: 'md',
+  Csv: 'csv',
+  Json: 'json',
+} as const;
+
+export const REPORT_FORMATS: ReportFormat[] = [
+  ReportFormat.Pdf,
+  ReportFormat.Markdown,
+  ReportFormat.Csv,
+  ReportFormat.Json,
+];
+
+export const REPORT_FORMAT_LABEL_KEY: Record<ReportFormat, string> = {
+  [ReportFormat.Pdf]: 'reports.format.pdf',
+  [ReportFormat.Markdown]: 'reports.format.md',
+  [ReportFormat.Csv]: 'reports.format.csv',
+  [ReportFormat.Json]: 'reports.format.json',
+};
 
 export const REPORT_PAGE_SIZE = 5;
 
