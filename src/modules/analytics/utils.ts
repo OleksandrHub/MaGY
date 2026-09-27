@@ -30,6 +30,7 @@ import type {
   PrioritySummary,
   SphereBreakdown,
   SpherePeriod,
+  SphereSleep,
   SphereSlice,
   SphereSummary,
   StreakSummary,
@@ -182,7 +183,8 @@ export const sphereMinutesByProject = (
 export const sphereSummary = (
   tasks: Task[],
   projects: Project[],
-  period: SpherePeriod
+  period: SpherePeriod,
+  sleep: SphereSleep
 ): SphereSummary => {
   const spanDays = SPHERE_PERIOD_DAYS[period];
   const window = lastDays(spanDays > 0 ? spanDays : 1);
@@ -198,7 +200,8 @@ export const sphereSummary = (
 
   const isDaily = spanDays > 0;
   const days = spanDays > 0 ? spanDays : 1;
-  const perDayMinutes = isDaily ? totalMinutes / days : totalMinutes;
+  const sleepMinutes = isDaily ? sleep.minutes : 0;
+  const perDayMinutes = isDaily ? totalMinutes / days + sleepMinutes : totalMinutes;
   const scale = isDaily ? MINUTES_PER_DAY : totalMinutes || 1;
 
   const slices: SphereSlice[] = projects
@@ -216,6 +219,16 @@ export const sphereSummary = (
     })
     .sort((a, b) => b.value - a.value);
 
+  if (sleepMinutes > 0) {
+    slices.unshift({
+      label: sleep.label,
+      value: sleepMinutes,
+      hours: round1(sleepMinutes / MINUTES_PER_HOUR),
+      share: Math.round((sleepMinutes / MINUTES_PER_DAY) * 100),
+      color: CHART_COLOR.Sleep,
+    });
+  }
+
   const restProject = projects.find((project) => project.emoji === REST_PROJECT_EMOJI);
   const restMinutes = restProject ? (byProject.get(restProject.id) ?? 0) : -1;
 
@@ -224,6 +237,7 @@ export const sphereSummary = (
     totals: {
       loggedMinutes,
       plannedMinutes,
+      sleepMinutes,
       totalMinutes,
       perDayMinutes,
       freeMinutes: Math.max(0, MINUTES_PER_DAY - perDayMinutes),
@@ -231,7 +245,7 @@ export const sphereSummary = (
     },
     period,
     isDaily,
-    hasData: totalMinutes > 0,
+    hasData: totalMinutes > 0 || sleepMinutes > 0,
     restIsEmpty: restMinutes === 0,
   };
 };

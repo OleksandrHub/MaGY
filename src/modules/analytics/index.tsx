@@ -6,6 +6,7 @@ import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useGoalStore } from '@/modules/goals/store/useGoalStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useBudgetStore } from '@/modules/budget/store/useBudgetStore';
+import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { goalProgress } from '@/lib/progress';
 import { BarChart3Icon } from 'lucide-react';
 import { PRIORITY_LABEL_KEY, SpherePeriod } from './types';
@@ -46,6 +47,8 @@ export const AnalyticsModule: React.FC = () => {
   const transactions = useBudgetStore((state) => state.transactions);
   const wallets = useBudgetStore((state) => state.wallets);
   const rates = useBudgetStore((state) => state.rates);
+  const sleepMinutes = useSettingsStore((state) => state.sleepMinutes);
+  const setSleepMinutes = useSettingsStore((state) => state.setSleepMinutes);
 
   const [spherePeriod, setSpherePeriod] = useState<SpherePeriod>(SpherePeriod.Week);
 
@@ -56,8 +59,12 @@ export const AnalyticsModule: React.FC = () => {
   const completion = useMemo(() => completionByWeekday(tasks), [tasks]);
   const focus = useMemo(() => focusSummary(tasks, days, labels), [tasks, days, labels]);
   const spheres = useMemo(
-    () => sphereSummary(tasks, projects, spherePeriod),
-    [tasks, projects, spherePeriod]
+    () =>
+      sphereSummary(tasks, projects, spherePeriod, {
+        minutes: sleepMinutes,
+        label: t('analytics.wheel.sleep'),
+      }),
+    [tasks, projects, spherePeriod, sleepMinutes, t]
   );
   const estimate = useMemo(() => estimateSummary(tasks, reps), [tasks, reps]);
   const streaks = useMemo(() => streakSummary(tasks, reps), [tasks, reps]);
@@ -121,6 +128,8 @@ export const AnalyticsModule: React.FC = () => {
               summary={spheres}
               period={spherePeriod}
               onPeriodChange={setSpherePeriod}
+              sleepMinutes={sleepMinutes}
+              onSleepChange={setSleepMinutes}
             />
           )}
           <CompletionSection byWeekday={completion} />

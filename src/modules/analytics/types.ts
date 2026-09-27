@@ -35,6 +35,7 @@ export interface SphereSlice extends DonutSlice {
 export interface SphereTotals {
   loggedMinutes: number;
   plannedMinutes: number;
+  sleepMinutes: number;
   totalMinutes: number;
   perDayMinutes: number;
   freeMinutes: number;
@@ -166,6 +167,18 @@ export interface SphereSectionProps {
   summary: SphereSummary;
   period: SpherePeriod;
   onPeriodChange: (period: SpherePeriod) => void;
+  sleepMinutes: number;
+  onSleepChange: (minutes: number) => void;
+}
+
+export interface SleepInputProps {
+  minutes: number;
+  onChange: (minutes: number) => void;
+}
+
+export interface SphereSleep {
+  minutes: number;
+  label: string;
 }
 
 export interface PeriodSwitchProps {
@@ -260,6 +273,7 @@ export const CHART_COLOR = {
   Expenses: 'var(--color-magy-error, #FFCACA)',
   Goal: 'var(--color-magy-lime-primary, #C7EA46)',
   Free: 'var(--color-magy-surface-2, #3A3A3A)',
+  Sleep: '#6C7BD9',
 } as const;
 
 export const PRIORITY_COLOR = {

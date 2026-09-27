@@ -11,6 +11,7 @@ interface DraftNumberInputProps {
   step?: number;
   className?: string;
   placeholder?: string;
+  'aria-label'?: string;
 }
 
 // Numeric input that lets the user clear the field while typing instead of
@@ -28,6 +29,7 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
   step,
   className,
   placeholder,
+  'aria-label': ariaLabel,
 }) => {
   const [draft, setDraft] = useState(String(value));
   const [prevValue, setPrevValue] = useState(value);
@@ -69,6 +71,7 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
         }
       }}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       className={className}
     />
   );

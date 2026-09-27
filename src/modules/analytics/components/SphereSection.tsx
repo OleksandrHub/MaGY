@@ -3,6 +3,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { CircleGaugeIcon } from 'lucide-react';
 import { DonutWithLegend } from './Legend';
 import { PeriodSwitch } from './PeriodSwitch';
+import { SleepInput } from './SleepInput';
 import { CARD_CLASS, CARD_TITLE_CLASS, HOURS_PER_DAY } from '../types';
 import type { SphereSectionProps } from '../types';
 import {
@@ -23,6 +24,8 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
   summary,
   period,
   onPeriodChange,
+  sleepMinutes,
+  onSleepChange,
 }) => {
   const t = useT();
 
@@ -36,6 +39,12 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
         <PeriodSwitch value={period} onChange={onPeriodChange} />
       </CardHeader>
       <CardContent>
+        <div className="mb-4 rounded-lg border border-magy-border bg-magy-surface-2/50 px-3 py-2">
+          <SleepInput minutes={sleepMinutes} onChange={onSleepChange} />
+          {!summary.isDaily && sleepMinutes > 0 && (
+            <p className="text-[11px] text-magy-muted mt-1.5">{t('analytics.wheel.sleepAllHint')}</p>
+          )}
+        </div>
         {!summary.hasData ? (
           <p className="text-sm text-magy-muted">{t('analytics.wheel.empty')}</p>
         ) : (

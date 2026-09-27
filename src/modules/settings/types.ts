@@ -72,6 +72,7 @@ export interface SettingsState {
   guidedMode: boolean;
   userLevel: UserLevel;
   onboardingDone: boolean;
+  sleepMinutes: number;
   setUserName: (name: string) => void;
   setAccentColor: (color: AccentColor) => void;
   setThemeMode: (mode: ThemeMode) => void;
@@ -82,6 +83,7 @@ export interface SettingsState {
   setGuidedMode: (enabled: boolean) => void;
   setUserLevel: (level: UserLevel) => void;
   completeOnboarding: () => void;
+  setSleepMinutes: (minutes: number) => void;
   exportData: () => Promise<void> | void;
   importData: (jsonString: string) => Promise<boolean> | boolean;
   resetSelected: (selection: ResetSelection) => Promise<void>;
@@ -205,6 +207,7 @@ export const LEGACY_DEFAULT_USER_NAME = 'User';
 export const SETTINGS_DEFAULTS = {
   postponeThreshold: 2,
   compactHistoryDays: 30,
+  sleepMinutes: 0,
 } as const;
 
 export const SETTINGS_LIMITS = {
@@ -214,6 +217,7 @@ export const SETTINGS_LIMITS = {
   postponeMax: 10,
   dayHoursMin: 0,
   dayHoursMax: 16,
+  sleepMinutesMax: 24 * 60,
 } as const;
 
 export const TASK_CSV_COLUMNS = [

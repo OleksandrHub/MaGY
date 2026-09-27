@@ -78,6 +78,7 @@ export const useSettingsStore = create<SettingsState>()(
       guidedMode: true,
       userLevel: UserLevel.Beginner,
       onboardingDone: false,
+      sleepMinutes: SETTINGS_DEFAULTS.sleepMinutes,
 
       setUserName: (name) => set({ userName: name }),
       setAccentColor: (color) => set({ accentColor: color }),
@@ -98,6 +99,8 @@ export const useSettingsStore = create<SettingsState>()(
       setUserLevel: (level) =>
         set({ userLevel: level, guidedMode: level === UserLevel.Beginner }),
       completeOnboarding: () => set({ onboardingDone: true }),
+      setSleepMinutes: (minutes) =>
+        set({ sleepMinutes: clamp(Math.round(minutes), 0, SETTINGS_LIMITS.sleepMinutesMax) }),
 
       exportData: async () => {
         const [tasks, projects] = await Promise.all([db.tasks.toArray(), db.projects.toArray()]);
