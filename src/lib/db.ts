@@ -3,6 +3,7 @@ import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { Goal, Note, Transaction, Wallet } from '@/types';
 import type { TaxEntry } from '@/types';
+import { markLocalChange } from './syncMarkers';
 
 // MaGY local database (Local-First, offline-first).
 //
@@ -73,6 +74,16 @@ export class MaGYDatabase extends Dexie {
       transactions: 'id, walletId, at, category',
       taxEntries: 'id, year, quarter, date',
     });
+
+    // Sync markers — see docs/dev/sync-reminder.md.
+    const onWrite = () => markLocalChange(this.name);
+    for (const table of [this.tasks, this.projects, this.notes, this.goals, this.wallets, this.transactions, this.taxEntries]) {
+      table.hook('creating', onWrite);
+      table.hook('updating', () => {
+        onWrite();
+      });
+      table.hook('deleting', onWrite);
+    }
   }
 }
 

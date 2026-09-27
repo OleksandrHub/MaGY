@@ -686,6 +686,13 @@ export const uk: Dictionary = {
   'sync.newDeviceText': 'На пристрої «{device}» є збережені дані ({count} елементів). Завантажити їх сюди?',
   'sync.newDeviceRestore': 'Завантажити',
   'sync.newDeviceSkip': 'Пропустити',
+  'sync.banner.unsent': '☁️ Є зміни, які ще не відправлені в синхронізацію',
+  'sync.banner.outdated': '🔄 Ця версія не актуальна — на пристрої «{device}» є новіші зміни. Стягніть їх',
+  'sync.banner.diverged': '⚠️ Зміни є і тут, і на пристрої «{device}» — об\'єднайте їх, щоб нічого не втратити',
+  'sync.banner.push': '📤 Відправити',
+  'sync.banner.pull': '📥 Стягнути',
+  'sync.banner.merge': '🔀 Об\'єднати',
+  'sync.banner.later': 'Пізніше',
 
   // Finance (module 9: budget & taxes)
   'finance.title': 'Бюджет та Фінанси',

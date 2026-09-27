@@ -21,6 +21,8 @@ import {
   clearDatabase,
   APP_CONFIG_KEYS,
 } from '@/lib/db';
+import { getSyncMarkers, markSynced } from '@/lib/syncMarkers';
+import { SyncReminder, type SyncMarkers } from '@/store/types/sync';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { Goal, Note, Transaction, Wallet, TaxEntry } from '@/types';
@@ -170,6 +172,25 @@ export const SNAPSHOT_RETENTION = KEEP_SNAPSHOTS;
 
 const t = () => useI18nStore.getState().t;
 
+// Compares this device with the newest cloud snapshot — see docs/dev/sync-reminder.md.
+export const getSyncReminder = (markers: SyncMarkers, snapshots: SyncSnapshotMeta[]): SyncReminder => {
+  const unsent = markers.localChangeAt > markers.syncedAt;
+  const latest = snapshots[0];
+  const outdated =
+    !!latest && latest.id !== markers.snapshotId && Date.parse(latest.pushedAt) > markers.syncedAt;
+  if (outdated && (unsent || markers.syncedAt === 0)) return SyncReminder.Diverged;
+  if (outdated) return SyncReminder.Outdated;
+  if (unsent) return SyncReminder.Unsent;
+  return SyncReminder.None;
+};
+
+const adoptLegacyBaseline = (snapshots: SyncSnapshotMeta[]) => {
+  const latest = snapshots[0];
+  if (!latest || getSyncMarkers(db.name).syncedAt > 0) return;
+  if (latest.deviceName !== getDeviceName()) return;
+  markSynced(db.name, latest.id, Date.parse(latest.pushedAt) || Date.now());
+};
+
 // Best available timestamp of an item — used to prefer the newer version on merge.
 const itemTime = (item: Record<string, unknown>): string => {
   const value = item.updatedAt ?? item.createdAt ?? item.at ?? item.date;
@@ -269,6 +290,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
             chunkCount: (d.data().chunkCount as number) ?? 0,
             totalBytes: (d.data().totalBytes as number) ?? 0,
           }));
+          adoptLegacyBaseline(snapshots);
           set({ snapshots, available: true, ready: true });
         },
         () => set({ available: false, ready: true })
@@ -313,7 +335,8 @@ export const useSyncStore = create<SyncState>((set, get) => {
       set({ pushing: true });
       try {
         const payload = await buildLocalPayload();
-        await writeSnapshot(fdb, user, payload);
+        const snapshotId = await writeSnapshot(fdb, user, payload);
+        markSynced(db.name, snapshotId);
         await pruneSnapshots(fdb, user).catch(() => {});
         toast.success(t()('toast.syncPushed'));
       } catch {
@@ -354,7 +377,8 @@ export const useSyncStore = create<SyncState>((set, get) => {
         await db.taxEntries.bulkPut(taxEntries);
 
         // Publish the merged state as a new snapshot so other devices can merge it too.
-        await writeSnapshot(fdb, user, await buildLocalPayload());
+        const mergedId = await writeSnapshot(fdb, user, await buildLocalPayload());
+        markSynced(db.name, mergedId);
 
         toast.success(t()('toast.syncMerged'));
         window.location.reload();
@@ -389,6 +413,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         for (const [key, value] of Object.entries(payload.config ?? {})) {
           localStorage.setItem(key, value as string);
         }
+        markSynced(db.name, snapshotId);
 
         toast.success(t()('toast.syncPulled'));
         window.location.reload();

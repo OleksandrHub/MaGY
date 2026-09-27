@@ -31,6 +31,7 @@ import { useModuleStore } from './store/useModulesStore';
 import { useI18nStore } from './i18n/useI18nStore';
 import { NAV_ITEMS } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
+import { SyncBanner } from './components/SyncBanner';
 import { Toaster } from '@/components/ui/sonner';
 import type { ModuleKey } from './types/modules';
 
@@ -168,6 +169,7 @@ function App() {
     <div className="flex flex-col h-screen overflow-hidden bg-magy-bg font-body">
       {/* Offline banner first: a full-width row that pushes all content down */}
       <OfflineBanner />
+      <SyncBanner />
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Sidebar is desktop-only; it does not scroll with the content */}
         <div className="hidden md:block shrink-0">

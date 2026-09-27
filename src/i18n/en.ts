@@ -684,6 +684,13 @@ export const en: Dictionary = {
   'sync.newDeviceText': 'Device «{device}» has saved data ({count} items). Load it here?',
   'sync.newDeviceRestore': 'Load it',
   'sync.newDeviceSkip': 'Skip',
+  'sync.banner.unsent': '☁️ You have changes that are not synced yet',
+  'sync.banner.outdated': '🔄 This version is out of date — “{device}” has newer changes. Pull them',
+  'sync.banner.diverged': '⚠️ Both this device and “{device}” have changes — merge them to keep everything',
+  'sync.banner.push': '📤 Push',
+  'sync.banner.pull': '📥 Pull',
+  'sync.banner.merge': '🔀 Merge',
+  'sync.banner.later': 'Later',
 
   // Finance (module 9: budget & taxes)
   'finance.title': 'Budget & Finance',
