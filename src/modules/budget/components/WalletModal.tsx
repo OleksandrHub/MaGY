@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Currency, Wallet } from '@/types';
-import { useBudgetStore } from '../store/useBudgetStore';
+import { useBudgetStore, formatMoney } from '../store/useBudgetStore';
+import { BALANCE_EPSILON } from '../types';
 import { useT } from '@/i18n/useI18nStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
   const t = useT();
   const addWallet = useBudgetStore((state) => state.addWallet);
   const updateWallet = useBudgetStore((state) => state.updateWallet);
+  const reconcileWallet = useBudgetStore((state) => state.reconcileWallet);
+  const rates = useBudgetStore((state) => state.rates);
+  const changeWalletCurrency = useBudgetStore((state) => state.changeWalletCurrency);
 
   const [name, setName] = useState(wallet?.name ?? '');
   const [currency, setCurrency] = useState<Currency>(wallet?.currency ?? 'UAH');
@@ -45,6 +49,28 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
     }
   }, [open, wallet]);
 
+  // Switching currency converts the amount by the current rate — the money in
+  // the wallet does not change, only the unit it is written in.
+  const changeCurrency = (next: Currency) => {
+    if (next === currency) return;
+    const inUAH = balance * (currency === 'UAH' ? 1 : (rates[currency] ?? 1));
+    setBalance(Math.round((inUAH / (next === 'UAH' ? 1 : (rates[next] ?? 1))) * 100) / 100);
+    setCurrency(next);
+  };
+
+  // The wallet balance to compare against, expressed in the currently picked
+  // currency — so switching currency alone never looks like a correction.
+  const walletBalanceHere = wallet
+    ? Math.round(
+        wallet.currentBalance *
+          ((wallet.currency === 'UAH' ? 1 : (rates[wallet.currency] ?? 1)) /
+            (currency === 'UAH' ? 1 : (rates[currency] ?? 1))) *
+          100
+      ) / 100
+    : 0;
+
+  const pendingDelta = wallet ? Math.round((balance - walletBalanceHere) * 100) / 100 : 0;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -53,7 +79,13 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
     }
     setNameError(false);
     if (wallet) {
-      updateWallet(wallet.id, { name: name.trim(), currency, currentBalance: balance, isHotMoney });
+      // The balance is only ever moved by a transaction, so editing it here
+      // books a visible correction instead of silently rewriting the total.
+      // Currency first: it converts past amounts, so the reconciliation below
+      // compares like with like.
+      if (currency !== wallet.currency) changeWalletCurrency(wallet.id, currency);
+      updateWallet(wallet.id, { name: name.trim(), isHotMoney });
+      reconcileWallet(wallet.id, balance);
     } else {
       addWallet(name.trim(), currency, balance, isHotMoney);
     }
@@ -95,7 +127,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
                 <button
                   key={option.value}
                   type="button"
-                  onClick={() => setCurrency(option.value)}
+                  onClick={() => changeCurrency(option.value)}
                   className={`px-3 py-1.5 rounded-md border text-sm cursor-pointer transition-colors ${
                     currency === option.value
                       ? 'border-magy-lime-primary bg-magy-surface-2 text-magy-lime-text'
@@ -116,6 +148,16 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
               onChange={setBalance}
               className="bg-magy-surface-2 border-magy-border text-magy-text"
             />
+            {wallet && Math.abs(pendingDelta) >= BALANCE_EPSILON && (
+              <p className="mt-1 text-[11px] text-magy-muted">
+                {t('finance.wallet.balanceAdjustHint', {
+                  amount: `${pendingDelta > 0 ? '+' : '−'}${formatMoney(
+                    Math.abs(pendingDelta),
+                    currency
+                  )}`,
+                })}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center justify-between">

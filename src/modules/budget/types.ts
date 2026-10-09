@@ -14,6 +14,12 @@ export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export type BudgetCategory = IncomeCategory | ExpenseCategory;
 
+// Categories the app books itself (transfer, reconciliation) — valid on a
+// transaction, but never offered in the category picker.
+export type SystemCategory = typeof TRANSFER_CATEGORY | typeof ADJUSTMENT_CATEGORY;
+
+export type AnyCategory = BudgetCategory | SystemCategory;
+
 export interface WalletUpdates {
   name?: string;
   currency?: Currency;
@@ -190,11 +196,16 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   'finance.income.refund': '🔄',
   'finance.income.other': '📦',
   'finance.transfer': '🔁',
+  'finance.adjustment': '⚖️',
 };
 
 export const FALLBACK_EMOJI = '📦';
 
 export const TRANSFER_CATEGORY = 'finance.transfer';
+
+// Balance correction produced by reconciling a wallet against the bank.
+// Unlike a transfer it is real income/expense, so reports still count it.
+export const ADJUSTMENT_CATEGORY = 'finance.adjustment';
 
 export const QUARTER_LABELS: Record<1 | 2 | 3 | 4, string> = {
   1: 'Q1',

@@ -5,9 +5,11 @@ import type { Currency, Transaction, Wallet } from '@/types';
 import { db } from '@/lib/db';
 import { t } from '@/utils/i18n';
 import {
+  ADJUSTMENT_CATEGORY,
+  BALANCE_EPSILON,
   DEFAULT_EXPENSE_CATEGORY,
   TRANSFER_CATEGORY,
-  type BudgetCategory,
+  type AnyCategory,
   type TransactionUpdates,
   type WalletUpdates,
 } from '../types';
@@ -27,17 +29,25 @@ interface BudgetState {
   init: () => Promise<void>;
   addWallet: (name: string, currency: Currency, balance: number, isHotMoney: boolean) => void;
   updateWallet: (id: string, updates: WalletUpdates) => void;
+  // Rewrites a wallet's currency, converting its balance and every past
+  // transaction by the current rate (amounts are stored in wallet currency).
+  changeWalletCurrency: (id: string, currency: Currency) => void;
   deleteWallet: (id: string) => void;
   addTransaction: (
     walletId: string,
     amount: number,
-    category: BudgetCategory,
+    category: AnyCategory,
     note?: string,
     at?: string
   ) => void;
   updateTransaction: (id: string, updates: TransactionUpdates) => void;
   deleteTransaction: (id: string) => void;
   transfer: (fromWalletId: string, toWalletId: string, amount: number, note?: string) => void;
+  // Sets a wallet to the balance the bank shows, booking the difference as a
+  // visible adjustment transaction. Returns the delta (0 = nothing to do).
+  reconcileWallet: (walletId: string, finalBalance: number, note?: string) => number;
+  // Same for several wallets at once; returns how many were corrected.
+  reconcileWallets: (targets: { walletId: string; finalBalance: number }[], note?: string) => number;
   setRates: (rates: ExchangeRates) => void;
 }
 
@@ -116,6 +126,40 @@ export const useBudgetStore = create<BudgetState>()(
         set({ wallets });
         void db.wallets.bulkPut(wallets);
         toast.success(t('toast.walletUpdated'));
+      },
+
+      changeWalletCurrency: (id, currency) => {
+        const { wallets: current, transactions: all, rates } = get();
+        const wallet = current.find((item) => item.id === id);
+        if (!wallet || wallet.currency === currency) return;
+
+        const factor =
+          (wallet.currency === 'UAH' ? 1 : (rates[wallet.currency] ?? 1)) /
+          (currency === 'UAH' ? 1 : (rates[currency] ?? 1));
+        const convert = (amount: number) => Math.round(amount * factor * 100) / 100;
+
+        const wallets = current.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                currency,
+                currentBalance: convert(item.currentBalance),
+                startOfMonthBalance:
+                  item.startOfMonthBalance === undefined
+                    ? item.startOfMonthBalance
+                    : convert(item.startOfMonthBalance),
+              }
+            : item
+        );
+        const transactions = all.map((transaction) =>
+          transaction.walletId === id
+            ? { ...transaction, amount: convert(transaction.amount) }
+            : transaction
+        );
+
+        set({ wallets, transactions });
+        void db.wallets.bulkPut(wallets);
+        void db.transactions.bulkPut(transactions);
       },
 
       deleteWallet: (id) => {
@@ -239,6 +283,50 @@ export const useBudgetStore = create<BudgetState>()(
         void db.wallets.bulkPut(wallets);
         void db.transactions.bulkPut(transactions);
         toast.success(t('toast.transferDone'));
+      },
+
+      reconcileWallet: (walletId, finalBalance, note) => {
+        const wallet = get().wallets.find((item) => item.id === walletId);
+        if (!wallet) return 0;
+        const delta = Math.round((finalBalance - wallet.currentBalance) * 100) / 100;
+        if (Math.abs(delta) < BALANCE_EPSILON) return 0;
+
+        get().addTransaction(walletId, delta, ADJUSTMENT_CATEGORY, note);
+        return delta;
+      },
+
+      reconcileWallets: (targets, note) => {
+        const current = get();
+        const pending = targets
+          .map(({ walletId, finalBalance }) => {
+            const wallet = current.wallets.find((item) => item.id === walletId);
+            if (!wallet) return undefined;
+            const delta = Math.round((finalBalance - wallet.currentBalance) * 100) / 100;
+            return Math.abs(delta) < BALANCE_EPSILON ? undefined : { walletId, delta };
+          })
+          .filter((item): item is { walletId: string; delta: number } => item !== undefined);
+        if (pending.length === 0) return 0;
+
+        const at = new Date().toISOString();
+        const created: Transaction[] = pending.map(({ walletId, delta }) => ({
+          id: crypto.randomUUID(),
+          walletId,
+          amount: delta,
+          category: ADJUSTMENT_CATEGORY,
+          note,
+          at,
+        }));
+        const wallets = pending.reduce(
+          (acc, { walletId, delta }) => applyBalance(acc, walletId, delta),
+          current.wallets
+        );
+        const transactions = [...created, ...current.transactions];
+
+        set({ wallets, transactions });
+        void db.wallets.bulkPut(wallets);
+        void db.transactions.bulkPut(transactions);
+        toast.success(t('toast.walletsReconciled', { count: pending.length }));
+        return pending.length;
       },
 
       setRates: (rates) => set({ rates }),
