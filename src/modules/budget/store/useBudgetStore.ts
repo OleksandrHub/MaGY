@@ -291,7 +291,35 @@ export const useBudgetStore = create<BudgetState>()(
         const delta = Math.round((finalBalance - wallet.currentBalance) * 100) / 100;
         if (Math.abs(delta) < BALANCE_EPSILON) return 0;
 
-        get().addTransaction(walletId, delta, ADJUSTMENT_CATEGORY, note);
+        // Builds the transaction here rather than through addTransaction so
+        // the caller gets one «corrected» toast, not a generic «added» one.
+        const transaction: Transaction = {
+          id: crypto.randomUUID(),
+          walletId,
+          amount: delta,
+          category: ADJUSTMENT_CATEGORY,
+          note,
+          at: new Date().toISOString(),
+        };
+        const wallets = applyBalance(get().wallets, walletId, delta);
+        const transactions = [transaction, ...get().transactions];
+
+        set({ wallets, transactions });
+        void db.wallets.bulkPut(wallets);
+        void db.transactions.bulkPut(transactions);
+        undoToast(
+          t('toast.walletReconciled', {
+            amount: `${delta > 0 ? '+' : '−'}${formatMoney(Math.abs(delta), wallet.currency)}`,
+          }),
+          () => {
+            if (!get().transactions.some((item) => item.id === transaction.id)) return;
+            const kept = get().transactions.filter((item) => item.id !== transaction.id);
+            const rolledBack = applyBalance(get().wallets, walletId, -delta);
+            set({ transactions: kept, wallets: rolledBack });
+            void db.transactions.delete(transaction.id);
+            void db.wallets.bulkPut(rolledBack);
+          }
+        );
         return delta;
       },
 
@@ -325,7 +353,20 @@ export const useBudgetStore = create<BudgetState>()(
         set({ wallets, transactions });
         void db.wallets.bulkPut(wallets);
         void db.transactions.bulkPut(transactions);
-        toast.success(t('toast.walletsReconciled', { count: pending.length }));
+
+        const createdIds = new Set(created.map((transaction) => transaction.id));
+        undoToast(t('toast.walletsReconciled', { count: pending.length }), () => {
+          const rolledBack = pending.reduce(
+            (acc, { walletId, delta }) => applyBalance(acc, walletId, -delta),
+            get().wallets
+          );
+          const kept = get().transactions.filter(
+            (transaction) => !createdIds.has(transaction.id)
+          );
+          set({ wallets: rolledBack, transactions: kept });
+          void db.wallets.bulkPut(rolledBack);
+          void db.transactions.bulkDelete([...createdIds]);
+        });
         return pending.length;
       },
 

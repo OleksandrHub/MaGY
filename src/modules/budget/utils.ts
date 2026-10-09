@@ -1,14 +1,16 @@
 import type { Transaction, Wallet } from '@/types';
 import { toUAH, formatUAH, type ExchangeRates } from './store/useBudgetStore';
-import { toDateString } from '@/modules/tasks/dateUtils';
+import { toDateString, addDays } from '@/modules/tasks/dateUtils';
 import {
+  ADJUSTMENT_CATEGORY,
   CATEGORY_EMOJI,
   EXPENSE_CATEGORIES,
   FALLBACK_EMOJI,
   INCOME_CATEGORIES,
   TRANSFER_CATEGORY,
 } from './types';
-import type { BudgetCategory, CategoryTotal, DayGroup } from './types';
+import { HistoryPeriod } from './types';
+import type { AnyCategory, BudgetCategory, CategoryTotal, DayGroup, HistoryPeriod as HistoryPeriodValue } from './types';
 
 // #region Internal helpers
 
@@ -35,9 +37,13 @@ export const isTransfer = (transaction: Transaction): boolean =>
 export const categoriesFor = (income: boolean): readonly BudgetCategory[] =>
   income ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
-export const allCategories = (): readonly BudgetCategory[] => [
+// Everything the history filter can select, system categories included —
+// transfers and corrections are visible there, so they must be filterable.
+export const allCategories = (): readonly AnyCategory[] => [
   ...INCOME_CATEGORIES,
   ...EXPENSE_CATEGORIES,
+  TRANSFER_CATEGORY,
+  ADJUSTMENT_CATEGORY,
 ];
 
 export const inUAH = (
@@ -58,6 +64,10 @@ export const mondayKey = (today: Date = new Date()): string => {
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
   return toDateString(monday);
 };
+
+// First day of the current calendar month.
+export const monthKey = (today: Date = new Date()): string =>
+  toDateString(new Date(today.getFullYear(), today.getMonth(), 1));
 
 export const weekTransactions = (transactions: Transaction[], from: string): Transaction[] =>
   transactions
@@ -109,6 +119,38 @@ export const groupByDay = (
       rates
     ),
   }));
+};
+
+// Earliest day a history period still includes ('' = everything).
+export const periodStart = (
+  period: HistoryPeriodValue,
+  today: Date = new Date()
+): string | undefined => {
+  if (period === HistoryPeriod.All) return undefined;
+  const days =
+    period === HistoryPeriod.Week
+      ? 7
+      : period === HistoryPeriod.Month
+        ? 30
+        : period === HistoryPeriod.Quarter
+          ? 91
+          : 365;
+  return toDateString(addDays(today, -days));
+};
+
+// Case-insensitive match over the note and the translated category label.
+export const matchesQuery = (
+  transaction: Transaction,
+  query: string,
+  label: (category: string) => string
+): boolean => {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return (
+    (transaction.note ?? '').toLowerCase().includes(needle) ||
+    label(transaction.category).toLowerCase().includes(needle) ||
+    String(Math.abs(transaction.amount)).includes(needle)
+  );
 };
 
 export const sortByAtDesc = (transactions: Transaction[]): Transaction[] =>

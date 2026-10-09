@@ -5,7 +5,8 @@ import { parseDateString, addDays, toDateString } from '@/modules/tasks/dateUtil
 import { localeFor } from '@/lib/formatDateTime';
 import { paginate } from '@/utils/paginate';
 import { formatUAH } from '../store/useBudgetStore';
-import { groupByDay, sortByAtDesc } from '../utils';
+import { groupByDay, matchesQuery, periodStart, sortByAtDesc } from '../utils';
+import { Button } from '@/components/ui/button';
 import { TransactionRow } from './TransactionRow';
 import { ALL_FILTER, HISTORY_PAGE_SIZE } from '../types';
 import type { HistoryListProps } from '../types';
@@ -18,24 +19,30 @@ export const HistoryList: React.FC<HistoryListProps> = ({
   rates,
   walletFilter,
   categoryFilter,
+  periodFilter,
+  query,
   onEdit,
   onDelete,
+  onResetFilters,
 }) => {
   const t = useT();
   const language = useI18nStore((state) => state.language);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(HISTORY_PAGE_SIZE);
 
+  const from = periodStart(periodFilter);
   const filtered = useMemo(
     () =>
       sortByAtDesc(
         transactions.filter(
           (transaction) =>
             (walletFilter === ALL_FILTER || transaction.walletId === walletFilter) &&
-            (categoryFilter === ALL_FILTER || transaction.category === categoryFilter)
+            (categoryFilter === ALL_FILTER || transaction.category === categoryFilter) &&
+            (from === undefined || transaction.at.slice(0, 10) >= from) &&
+            matchesQuery(transaction, query, t)
         )
       ),
-    [transactions, walletFilter, categoryFilter]
+    [transactions, walletFilter, categoryFilter, from, query, t]
   );
 
   const visible = paginate(filtered, page, pageSize);
@@ -56,7 +63,20 @@ export const HistoryList: React.FC<HistoryListProps> = ({
   };
 
   if (filtered.length === 0) {
-    return <p className="text-sm text-magy-muted">{t('finance.history.noMatch')}</p>;
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p className="text-sm text-magy-muted">{t('finance.history.noMatch')}</p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onResetFilters}
+          className="h-7 px-2 text-xs border-magy-border text-magy-muted hover:text-magy-text"
+        >
+          {t('finance.history.resetFilters')}
+        </Button>
+      </div>
+    );
   }
 
   return (

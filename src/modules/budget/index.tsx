@@ -16,10 +16,11 @@ import { Badge } from '@/components/ui/badge';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Pagination } from '@/components/ui/pagination';
 import { paginate } from '@/utils/paginate';
-import { PlusIcon, ArrowLeftRightIcon } from 'lucide-react';
+import { PlusIcon, ArrowLeftRightIcon, ScaleIcon } from 'lucide-react';
 import { WalletModal } from './components/WalletModal';
 import { TransactionModal } from './components/TransactionModal';
 import { TransferModal } from './components/TransferModal';
+import { ReconcileModal } from './components/ReconcileModal';
 import { TaxEntryModal } from './components/TaxEntryModal';
 import { DeleteWalletDialog } from './components/DeleteWalletDialog';
 import { TotalsRow } from './components/TotalsRow';
@@ -33,6 +34,7 @@ import { TaxLedgerCard } from './components/TaxLedgerCard';
 import {
   categoryTotals,
   mondayKey,
+  monthKey,
   moneyUAH,
   sumUAH,
   weekTransactions as weekOf,
@@ -40,6 +42,8 @@ import {
 import {
   ALL_FILTER,
   CARD_CLASS,
+  HistoryPeriod,
+  RecapScope,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   INPUT_CLASS,
@@ -47,6 +51,7 @@ import {
   WALLET_PAGE_SIZE,
   WEEK_PREVIEW_COUNT,
 } from './types';
+import type { HistoryPeriod as HistoryPeriodValue, RecapScope as RecapScopeValue } from './types';
 
 // #region Component
 
@@ -76,10 +81,14 @@ export const BudgetModule: React.FC = () => {
   const [txIncome, setTxIncome] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | undefined>(undefined);
   const [transferModal, setTransferModal] = useState(false);
+  const [reconcileModal, setReconcileModal] = useState(false);
   const [taxModal, setTaxModal] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TaxEntry | undefined>(undefined);
   const [historyWalletId, setHistoryWalletId] = useState(ALL_FILTER);
   const [historyCategory, setHistoryCategory] = useState(ALL_FILTER);
+  const [historyPeriod, setHistoryPeriod] = useState<HistoryPeriodValue>(HistoryPeriod.All);
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [recapScope, setRecapScope] = useState<RecapScopeValue>(RecapScope.Week);
   const [walletPage, setWalletPage] = useState(1);
   const [walletPageSize, setWalletPageSize] = useState(WALLET_PAGE_SIZE);
 
@@ -109,7 +118,8 @@ export const BudgetModule: React.FC = () => {
 
   const visibleWallets = paginate(wallets, walletPage, walletPageSize);
 
-  const week = useMemo(() => weekOf(transactions, mondayKey()), [transactions]);
+  const recapFrom = recapScope === RecapScope.Week ? mondayKey() : monthKey();
+  const week = useMemo(() => weekOf(transactions, recapFrom), [transactions, recapFrom]);
   const weekExpenses = useMemo(() => week.filter((tx) => tx.amount < 0), [week]);
   const weekIncome = useMemo(() => week.filter((tx) => tx.amount >= 0), [week]);
 
@@ -129,6 +139,13 @@ export const BudgetModule: React.FC = () => {
   );
 
   const walletById = (id: string) => wallets.find((wallet) => wallet.id === id);
+
+  const resetHistoryFilters = () => {
+    setHistoryWalletId(ALL_FILTER);
+    setHistoryCategory(ALL_FILTER);
+    setHistoryPeriod(HistoryPeriod.All);
+    setHistoryQuery('');
+  };
 
   const openTransaction = (walletId: string | undefined, income: boolean) => {
     setEditingTx(undefined);
@@ -186,6 +203,16 @@ export const BudgetModule: React.FC = () => {
             <PlusIcon className="size-4" />
             {t('finance.transaction.income')}
           </Button>
+          {wallets.length > 0 && (
+            <Button
+              onClick={() => setReconcileModal(true)}
+              variant="outline"
+              className="border-magy-border text-magy-text font-body font-bold"
+            >
+              <ScaleIcon className="size-4" />
+              {t('finance.reconcile.open')}
+            </Button>
+          )}
           {wallets.length > 1 && (
             <Button
               onClick={() => setTransferModal(true)}
@@ -273,19 +300,49 @@ export const BudgetModule: React.FC = () => {
         </Card>
 
         <Card className={CARD_CLASS}>
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle className="text-lg font-heading text-magy-teal-text">
-              {t('finance.week.title')}
+              {t(
+                recapScope === RecapScope.Week ? 'finance.week.title' : 'finance.month.title'
+              )}
             </CardTitle>
-            <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
-              {t('finance.week.spent', {
-                amount: moneyUAH(sumUAH(weekExpenses, wallets, rates)),
-              })}
-            </Badge>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex gap-0.5 bg-magy-surface-2 rounded-md p-0.5">
+                {Object.values(RecapScope).map((scope) => (
+                  <button
+                    key={scope}
+                    type="button"
+                    onClick={() => setRecapScope(scope)}
+                    className={`px-2 py-1 text-[11px] rounded cursor-pointer transition-colors ${
+                      recapScope === scope
+                        ? 'bg-magy-teal-primary text-magy-dark-bg font-bold'
+                        : 'text-magy-muted hover:text-magy-text'
+                    }`}
+                  >
+                    {t(
+                      scope === RecapScope.Week
+                        ? 'finance.history.periodWeek'
+                        : 'finance.history.periodMonth'
+                    )}
+                  </button>
+                ))}
+              </div>
+              <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
+                {t('finance.week.spent', {
+                  amount: moneyUAH(sumUAH(weekExpenses, wallets, rates)),
+                })}
+              </Badge>
+            </div>
           </CardHeader>
           <CardContent>
             {week.length === 0 ? (
-              <p className="text-sm text-magy-muted">{t('finance.week.empty')}</p>
+              <p className="text-sm text-magy-muted">
+                {t(
+                  recapScope === RecapScope.Week
+                    ? 'finance.week.empty'
+                    : 'finance.month.empty'
+                )}
+              </p>
             ) : (
               <div className="flex flex-col gap-2">
                 {week.slice(0, WEEK_PREVIEW_COUNT).map((transaction) => (
@@ -311,8 +368,12 @@ export const BudgetModule: React.FC = () => {
               wallets={wallets}
               walletFilter={historyWalletId}
               categoryFilter={historyCategory}
+              periodFilter={historyPeriod}
+              query={historyQuery}
               onWalletChange={setHistoryWalletId}
               onCategoryChange={setHistoryCategory}
+              onPeriodChange={setHistoryPeriod}
+              onQueryChange={setHistoryQuery}
             />
           </CardHeader>
           <CardContent>
@@ -320,14 +381,17 @@ export const BudgetModule: React.FC = () => {
               <p className="text-sm text-magy-muted">{t('finance.history.empty')}</p>
             ) : (
               <HistoryList
-                key={`${historyWalletId}:${historyCategory}`}
+                key={`${historyWalletId}:${historyCategory}:${historyPeriod}:${historyQuery}`}
                 transactions={transactions}
                 wallets={wallets}
                 rates={rates}
                 walletFilter={historyWalletId}
                 categoryFilter={historyCategory}
+                periodFilter={historyPeriod}
+                query={historyQuery}
                 onEdit={openEditTransaction}
                 onDelete={deleteTransaction}
+                onResetFilters={resetHistoryFilters}
               />
             )}
           </CardContent>
@@ -356,7 +420,11 @@ export const BudgetModule: React.FC = () => {
         <Card className={CARD_CLASS}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-lime-text">
-              {t('finance.week.byCategory')}
+              {t(
+                recapScope === RecapScope.Week
+                  ? 'finance.week.byCategory'
+                  : 'finance.month.byCategory'
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -367,7 +435,11 @@ export const BudgetModule: React.FC = () => {
         <Card className={CARD_CLASS}>
           <CardHeader>
             <CardTitle className="text-lg font-heading text-magy-teal-text">
-              {t('finance.week.incomeByCategory')}
+              {t(
+                recapScope === RecapScope.Week
+                  ? 'finance.week.incomeByCategory'
+                  : 'finance.month.incomeByCategory'
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -393,6 +465,11 @@ export const BudgetModule: React.FC = () => {
         key={transferModal ? 'transfer-open' : 'transfer-closed'}
         open={transferModal}
         onOpenChange={setTransferModal}
+      />
+      <ReconcileModal
+        key={reconcileModal ? 'reconcile-open' : 'reconcile-closed'}
+        open={reconcileModal}
+        onOpenChange={setReconcileModal}
       />
       <TaxEntryModal open={taxModal} onOpenChange={setTaxModal} entry={editingEntry} />
       <DeleteWalletDialog

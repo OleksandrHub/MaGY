@@ -8,6 +8,10 @@ export type TransactionKind = (typeof TransactionKind)[keyof typeof TransactionK
 
 export type AmountMode = (typeof AmountMode)[keyof typeof AmountMode];
 
+export type HistoryPeriod = (typeof HistoryPeriod)[keyof typeof HistoryPeriod];
+
+export type RecapScope = (typeof RecapScope)[keyof typeof RecapScope];
+
 export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
@@ -64,6 +68,11 @@ export interface TransferModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+export interface ReconcileModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 export interface WalletCardProps {
   wallet: Wallet;
   transactions: Transaction[];
@@ -91,16 +100,23 @@ export interface HistoryListProps {
   rates: ExchangeRates;
   walletFilter: string;
   categoryFilter: string;
+  periodFilter: HistoryPeriod;
+  query: string;
   onEdit: (transaction: Transaction) => void;
   onDelete: (id: string) => void;
+  onResetFilters: () => void;
 }
 
 export interface HistoryFiltersProps {
   wallets: Wallet[];
   walletFilter: string;
   categoryFilter: string;
+  periodFilter: HistoryPeriod;
+  query: string;
   onWalletChange: (walletId: string) => void;
   onCategoryChange: (category: string) => void;
+  onPeriodChange: (period: HistoryPeriod) => void;
+  onQueryChange: (query: string) => void;
 }
 
 export interface PeriodEntriesProps {
@@ -155,6 +171,29 @@ export const AmountMode = {
 } as const;
 
 export const BALANCE_EPSILON = 0.005;
+
+// Range the «this week» summary cards cover.
+export const RecapScope = {
+  Week: 'week',
+  Month: 'month',
+} as const;
+
+// History date ranges, relative to today ('' = no limit).
+export const HistoryPeriod = {
+  All: '',
+  Week: 'week',
+  Month: 'month',
+  Quarter: 'quarter',
+  Year: 'year',
+} as const;
+
+export const HISTORY_PERIOD_KEYS: Record<HistoryPeriod, string> = {
+  '': 'finance.history.periodAll',
+  week: 'finance.history.periodWeek',
+  month: 'finance.history.periodMonth',
+  quarter: 'finance.history.periodQuarter',
+  year: 'finance.history.periodYear',
+};
 
 export const INCOME_CATEGORIES = [
   'finance.income.salary',
