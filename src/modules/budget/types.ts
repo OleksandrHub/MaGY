@@ -6,6 +6,8 @@ import type { PeriodReport, TaxConfig, TaxPartKind } from './store/useTaxStore';
 
 export type TransactionKind = (typeof TransactionKind)[keyof typeof TransactionKind];
 
+export type AmountMode = (typeof AmountMode)[keyof typeof AmountMode];
+
 export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
@@ -140,6 +142,13 @@ export const TransactionKind = {
   Income: 'income',
   Expense: 'expense',
 } as const;
+
+export const AmountMode = {
+  Amount: 'amount',
+  Balance: 'balance',
+} as const;
+
+export const BALANCE_EPSILON = 0.005;
 
 export const INCOME_CATEGORIES = [
   'finance.income.salary',

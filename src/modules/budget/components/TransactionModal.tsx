@@ -13,13 +13,16 @@ import { Input } from '@/components/ui/input';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { FormError } from '@/components/ui/form-error';
 import { categoriesFor, categoryEmoji, isIncomeCategory } from '../utils';
+import { formatMoney } from '../store/useBudgetStore';
 import {
+  AmountMode,
+  BALANCE_EPSILON,
   DEFAULT_EXPENSE_CATEGORY,
   DEFAULT_INCOME_CATEGORY,
   INPUT_CLASS,
   SELECT_CLASS,
 } from '../types';
-import type { BudgetCategory, TransactionModalProps } from '../types';
+import type { AmountMode as AmountModeValue, BudgetCategory, TransactionModalProps } from '../types';
 
 // #region Component
 
@@ -46,8 +49,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       (initialIncome ? DEFAULT_INCOME_CATEGORY : DEFAULT_EXPENSE_CATEGORY)
   );
   const [note, setNote] = useState(transaction?.note ?? '');
+  const [mode, setMode] = useState<AmountModeValue>(AmountMode.Amount);
   const [errorWallet, setErrorWallet] = useState(false);
   const [errorAmount, setErrorAmount] = useState(false);
+
+  const wallet = wallets.find((item) => item.id === walletId);
+  // The wallet balance already includes the transaction being edited, so the
+  // baseline the typed final balance is compared against has to exclude it.
+  const baseBalance = (wallet?.currentBalance ?? 0) - (transaction?.amount ?? 0);
+  const [balance, setBalance] = useState(wallet?.currentBalance ?? 0);
+  const delta = Math.round((balance - baseBalance) * 100) / 100;
+  const balanceMode = mode === AmountMode.Balance;
+  const effectiveAmount = balanceMode ? Math.abs(delta) : amount;
+  const effectiveIncome = balanceMode ? delta > 0 : income;
 
   const switchKind = (asIncome: boolean) => {
     setIncome(asIncome);
@@ -56,19 +70,48 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     }
   };
 
+  const switchMode = (next: AmountModeValue) => {
+    setMode(next);
+    if (next === AmountMode.Balance) {
+      setBalance(baseBalance + (income ? amount : -amount));
+    } else if (Math.abs(delta) >= BALANCE_EPSILON) {
+      setAmount(Math.abs(delta));
+      switchKind(delta > 0);
+    }
+    setErrorAmount(false);
+  };
+
+  const selectWallet = (nextWalletId: string) => {
+    setWalletId(nextWalletId);
+    const next = wallets.find((item) => item.id === nextWalletId);
+    setBalance(next?.currentBalance ?? 0);
+    if (errorWallet && nextWalletId) setErrorWallet(false);
+    setErrorAmount(false);
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const walletMissing = !walletId;
-    const amountInvalid = amount <= 0;
+    const amountInvalid = balanceMode ? Math.abs(delta) < BALANCE_EPSILON : amount <= 0;
     setErrorWallet(walletMissing);
     setErrorAmount(amountInvalid);
     if (walletMissing || amountInvalid) return;
 
-    const signed = income ? amount : -amount;
+    const resolvedCategory =
+      balanceMode && isIncomeCategory(category) !== effectiveIncome
+        ? effectiveIncome
+          ? DEFAULT_INCOME_CATEGORY
+          : DEFAULT_EXPENSE_CATEGORY
+        : category;
+    const signed = effectiveIncome ? effectiveAmount : -effectiveAmount;
     if (transaction) {
-      updateTransaction(transaction.id, { amount: signed, category, note: note.trim() || undefined });
+      updateTransaction(transaction.id, {
+        amount: signed,
+        category: resolvedCategory,
+        note: note.trim() || undefined,
+      });
     } else {
-      addTransaction(walletId, signed, category, note.trim() || undefined);
+      addTransaction(walletId, signed, resolvedCategory, note.trim() || undefined);
     }
     onOpenChange(false);
   };
@@ -89,10 +132,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </label>
             <select
               value={walletId}
-              onChange={(event) => {
-                setWalletId(event.target.value);
-                if (errorWallet && event.target.value) setErrorWallet(false);
-              }}
+              onChange={(event) => selectWallet(event.target.value)}
               disabled={isEditing}
               aria-invalid={errorWallet}
               className={`${SELECT_CLASS} ${errorWallet ? 'border-magy-error-text/70' : ''} ${
@@ -112,6 +152,31 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </div>
 
           <div className="flex gap-1 bg-magy-surface-2 rounded-md p-1">
+            {[AmountMode.Amount, AmountMode.Balance].map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => switchMode(value)}
+                className={`flex-1 py-1.5 text-xs rounded-md cursor-pointer transition-colors ${
+                  mode === value
+                    ? 'bg-magy-lime-primary text-magy-dark-bg font-bold'
+                    : 'text-magy-muted hover:text-magy-text'
+                }`}
+              >
+                {t(
+                  value === AmountMode.Amount
+                    ? 'finance.transaction.modeAmount'
+                    : 'finance.transaction.modeBalance'
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className={`flex gap-1 bg-magy-surface-2 rounded-md p-1 ${
+              balanceMode ? 'hidden' : ''
+            }`}
+          >
             {[false, true].map((isIncome) => (
               <button
                 key={String(isIncome)}
@@ -132,22 +197,57 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
-              {t('finance.transaction.amount')}
+              {t(balanceMode ? 'finance.transaction.finalBalance' : 'finance.transaction.amount')}
             </label>
             <DraftNumberInput
-              value={amount}
+              value={balanceMode ? balance : amount}
               step={0.01}
-              min={0}
+              min={balanceMode ? undefined : 0}
               onChange={(value) => {
-                setAmount(value);
-                if (errorAmount && value > 0) setErrorAmount(false);
+                if (balanceMode) setBalance(value);
+                else setAmount(value);
+                if (errorAmount) setErrorAmount(false);
               }}
               className={`bg-magy-surface-2 text-magy-text ${
                 errorAmount ? 'border-magy-error-text/70' : 'border-magy-border'
               }`}
             />
+            {balanceMode && wallet && (
+              <p className="mt-1 text-[11px] text-magy-muted">
+                {t('finance.transaction.currentBalance', {
+                  amount: formatMoney(baseBalance, wallet.currency),
+                })}
+                {Math.abs(delta) >= BALANCE_EPSILON && (
+                  <span
+                    className={`ml-2 font-bold ${
+                      effectiveIncome ? 'text-magy-teal-text' : 'text-magy-error-text'
+                    }`}
+                  >
+                    {t(
+                      effectiveIncome
+                        ? 'finance.transaction.computedIncome'
+                        : 'finance.transaction.computedExpense',
+                      { amount: formatMoney(Math.abs(delta), wallet.currency) }
+                    )}
+                  </span>
+                )}
+              </p>
+            )}
+            {balanceMode && !wallet && (
+              <p className="mt-1 text-[11px] text-magy-muted">
+                {t('finance.transaction.finalBalanceHint')}
+              </p>
+            )}
             <FormError
-              message={errorAmount ? t('finance.transaction.amountRequired') : undefined}
+              message={
+                errorAmount
+                  ? t(
+                      balanceMode
+                        ? 'finance.transaction.balanceUnchanged'
+                        : 'finance.transaction.amountRequired'
+                    )
+                  : undefined
+              }
             />
           </div>
 
@@ -156,11 +256,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               {t('finance.transaction.category')}
             </label>
             <select
-              value={category}
+              value={
+                isIncomeCategory(category) === effectiveIncome
+                  ? category
+                  : effectiveIncome
+                    ? DEFAULT_INCOME_CATEGORY
+                    : DEFAULT_EXPENSE_CATEGORY
+              }
               onChange={(event) => setCategory(event.target.value as BudgetCategory)}
               className={SELECT_CLASS}
             >
-              {categoriesFor(income).map((key) => (
+              {categoriesFor(effectiveIncome).map((key) => (
                 <option key={key} value={key}>
                   {categoryEmoji(key)} {t(key)}
                 </option>
