@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { toast } from 'sonner';
 import type { Currency, Transaction, Wallet } from '@/types';
 import { db } from '@/lib/db';
@@ -72,144 +73,154 @@ const formatAmount = (amount: number): string =>
 
 // #region Store
 
-export const useBudgetStore = create<BudgetState>((set, get) => ({
-  wallets: [],
-  transactions: [],
-  rates: DEFAULT_RATES,
+export const useBudgetStore = create<BudgetState>()(
+  persist(
+    (set, get) => ({
+      wallets: [],
+      transactions: [],
+      rates: DEFAULT_RATES,
 
-  init: async () => {
-    const [wallets, transactions] = await Promise.all([
-      db.wallets.toArray(),
-      db.transactions.toArray(),
-    ]);
-    set({ wallets, transactions });
-  },
+      init: async () => {
+        const [wallets, transactions] = await Promise.all([
+          db.wallets.toArray(),
+          db.transactions.toArray(),
+        ]);
+        set({ wallets, transactions });
+      },
 
-  addWallet: (name, currency, balance, isHotMoney) => {
-    const wallet: Wallet = {
-      id: crypto.randomUUID(),
-      name,
-      currency,
-      startOfMonthBalance: balance,
-      currentBalance: balance,
-      isHotMoney,
-    };
-    const wallets = [...get().wallets, wallet];
-    set({ wallets });
-    void db.wallets.bulkPut(wallets);
-    toast.success(t('toast.walletCreated'));
-  },
+      addWallet: (name, currency, balance, isHotMoney) => {
+        const wallet: Wallet = {
+          id: crypto.randomUUID(),
+          name,
+          currency,
+          startOfMonthBalance: balance,
+          currentBalance: balance,
+          isHotMoney,
+        };
+        const wallets = [...get().wallets, wallet];
+        set({ wallets });
+        void db.wallets.bulkPut(wallets);
+        toast.success(t('toast.walletCreated'));
+      },
 
-  updateWallet: (id, updates) => {
-    const wallets = get().wallets.map((wallet) =>
-      wallet.id === id ? { ...wallet, ...updates } : wallet
-    );
-    set({ wallets });
-    void db.wallets.bulkPut(wallets);
-    toast.success(t('toast.walletUpdated'));
-  },
+      updateWallet: (id, updates) => {
+        const wallets = get().wallets.map((wallet) =>
+          wallet.id === id ? { ...wallet, ...updates } : wallet
+        );
+        set({ wallets });
+        void db.wallets.bulkPut(wallets);
+        toast.success(t('toast.walletUpdated'));
+      },
 
-  deleteWallet: (id) => {
-    const orphaned = get().transactions.filter((transaction) => transaction.walletId === id);
-    const transactions = get().transactions.filter((transaction) => transaction.walletId !== id);
-    const wallets = get().wallets.filter((wallet) => wallet.id !== id);
+      deleteWallet: (id) => {
+        const orphaned = get().transactions.filter((transaction) => transaction.walletId === id);
+        const transactions = get().transactions.filter((transaction) => transaction.walletId !== id);
+        const wallets = get().wallets.filter((wallet) => wallet.id !== id);
 
-    set({ wallets, transactions });
-    void db.wallets.delete(id);
-    void db.transactions.bulkDelete(orphaned.map((transaction) => transaction.id));
-    toast.success(t('toast.walletDeleted'));
-  },
+        set({ wallets, transactions });
+        void db.wallets.delete(id);
+        void db.transactions.bulkDelete(orphaned.map((transaction) => transaction.id));
+        toast.success(t('toast.walletDeleted'));
+      },
 
-  addTransaction: (walletId, amount, category, note, at) => {
-    const transaction: Transaction = {
-      id: crypto.randomUUID(),
-      walletId,
-      amount,
-      category,
-      note,
-      at: at ?? new Date().toISOString(),
-    };
-    const wallets = applyBalance(get().wallets, walletId, amount);
-    const transactions = [transaction, ...get().transactions];
+      addTransaction: (walletId, amount, category, note, at) => {
+        const transaction: Transaction = {
+          id: crypto.randomUUID(),
+          walletId,
+          amount,
+          category,
+          note,
+          at: at ?? new Date().toISOString(),
+        };
+        const wallets = applyBalance(get().wallets, walletId, amount);
+        const transactions = [transaction, ...get().transactions];
 
-    set({ wallets, transactions });
-    void db.wallets.bulkPut(wallets);
-    void db.transactions.bulkPut(transactions);
-    toast.success(t('toast.transactionAdded'));
-  },
+        set({ wallets, transactions });
+        void db.wallets.bulkPut(wallets);
+        void db.transactions.bulkPut(transactions);
+        toast.success(t('toast.transactionAdded'));
+      },
 
-  updateTransaction: (id, updates) => {
-    const current = get().transactions.find((transaction) => transaction.id === id);
-    if (!current) return;
+      updateTransaction: (id, updates) => {
+        const current = get().transactions.find((transaction) => transaction.id === id);
+        if (!current) return;
 
-    const next: Transaction = {
-      ...current,
-      ...updates,
-      note: 'note' in updates ? updates.note : current.note,
-    };
+        const next: Transaction = {
+          ...current,
+          ...updates,
+          note: 'note' in updates ? updates.note : current.note,
+        };
 
-    const wallets = applyBalance(get().wallets, current.walletId, next.amount - current.amount);
-    const transactions = get().transactions.map((transaction) =>
-      transaction.id === id ? next : transaction
-    );
+        const wallets = applyBalance(get().wallets, current.walletId, next.amount - current.amount);
+        const transactions = get().transactions.map((transaction) =>
+          transaction.id === id ? next : transaction
+        );
 
-    set({ wallets, transactions });
-    void db.wallets.bulkPut(wallets);
-    void db.transactions.bulkPut(transactions);
-    toast.success(t('toast.transactionUpdated'));
-  },
+        set({ wallets, transactions });
+        void db.wallets.bulkPut(wallets);
+        void db.transactions.bulkPut(transactions);
+        toast.success(t('toast.transactionUpdated'));
+      },
 
-  deleteTransaction: (id) => {
-    const transaction = get().transactions.find((item) => item.id === id);
-    if (!transaction) return;
+      deleteTransaction: (id) => {
+        const transaction = get().transactions.find((item) => item.id === id);
+        if (!transaction) return;
 
-    const transactions = get().transactions.filter((item) => item.id !== id);
-    const wallets = applyBalance(get().wallets, transaction.walletId, -transaction.amount);
+        const transactions = get().transactions.filter((item) => item.id !== id);
+        const wallets = applyBalance(get().wallets, transaction.walletId, -transaction.amount);
 
-    set({ transactions, wallets });
-    void db.transactions.delete(id);
-    void db.wallets.bulkPut(wallets);
-    toast.success(t('toast.transactionDeleted'));
-  },
+        set({ transactions, wallets });
+        void db.transactions.delete(id);
+        void db.wallets.bulkPut(wallets);
+        toast.success(t('toast.transactionDeleted'));
+      },
 
-  transfer: (fromWalletId, toWalletId, amount, note) => {
-    if (fromWalletId === toWalletId || amount <= 0) return;
-    const { wallets: current, rates } = get();
-    const from = current.find((wallet) => wallet.id === fromWalletId);
-    const to = current.find((wallet) => wallet.id === toWalletId);
-    if (!from || !to) return;
+      transfer: (fromWalletId, toWalletId, amount, note) => {
+        if (fromWalletId === toWalletId || amount <= 0) return;
+        const { wallets: current, rates } = get();
+        const from = current.find((wallet) => wallet.id === fromWalletId);
+        const to = current.find((wallet) => wallet.id === toWalletId);
+        if (!from || !to) return;
 
-    const at = new Date().toISOString();
-    const received = toUAH(amount, from.currency, rates) / (to.currency === 'UAH' ? 1 : rates[to.currency]);
+        const at = new Date().toISOString();
+        const received = toUAH(amount, from.currency, rates) / (to.currency === 'UAH' ? 1 : rates[to.currency]);
 
-    const out: Transaction = {
-      id: crypto.randomUUID(),
-      walletId: fromWalletId,
-      amount: -amount,
-      category: TRANSFER_CATEGORY,
-      note,
-      at,
-    };
-    const income: Transaction = {
-      id: crypto.randomUUID(),
-      walletId: toWalletId,
-      amount: received,
-      category: TRANSFER_CATEGORY,
-      note,
-      at,
-    };
+        const out: Transaction = {
+          id: crypto.randomUUID(),
+          walletId: fromWalletId,
+          amount: -amount,
+          category: TRANSFER_CATEGORY,
+          note,
+          at,
+        };
+        const income: Transaction = {
+          id: crypto.randomUUID(),
+          walletId: toWalletId,
+          amount: received,
+          category: TRANSFER_CATEGORY,
+          note,
+          at,
+        };
 
-    const wallets = applyBalance(applyBalance(current, fromWalletId, -amount), toWalletId, received);
-    const transactions = [income, out, ...get().transactions];
+        const wallets = applyBalance(applyBalance(current, fromWalletId, -amount), toWalletId, received);
+        const transactions = [income, out, ...get().transactions];
 
-    set({ wallets, transactions });
-    void db.wallets.bulkPut(wallets);
-    void db.transactions.bulkPut(transactions);
-    toast.success(t('toast.transferDone'));
-  },
+        set({ wallets, transactions });
+        void db.wallets.bulkPut(wallets);
+        void db.transactions.bulkPut(transactions);
+        toast.success(t('toast.transferDone'));
+      },
 
-  setRates: (rates) => set({ rates }),
-}));
+      setRates: (rates) => set({ rates }),
+    }),
+    {
+      name: 'magy-budget-storage',
+      // Exchange rates are user config, not entity data — the wallets and
+      // transactions themselves live in IndexedDB and reload via init().
+      partialize: (state) => ({ rates: state.rates }),
+    }
+  )
+);
 
 // #endregion
 

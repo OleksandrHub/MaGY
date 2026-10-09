@@ -244,4 +244,10 @@ export const clearDatabase = async (): Promise<void> => {
 };
 
 // List of localStorage keys that belong to MaGY app config (for backup).
-export const APP_CONFIG_KEYS = ['magy-settings-storage', 'magy-modules-storage', 'magy-i18n-storage'];
+export const APP_CONFIG_KEYS = [
+  'magy-settings-storage',
+  'magy-modules-storage',
+  'magy-i18n-storage',
+  'magy-budget-storage',
+  'magy-tax-storage',
+];
