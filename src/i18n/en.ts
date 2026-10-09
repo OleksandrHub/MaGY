@@ -918,6 +918,7 @@ export const en: Dictionary = {
   'finance.transaction.note': 'Note',
   'finance.transaction.notePlaceholder': 'What is this payment for?',
   'finance.transaction.add': 'Add',
+  'finance.transaction.date': 'Date',
   'finance.transaction.modeAmount': 'Amount',
   'finance.transaction.modeBalance': 'Final balance',
   'finance.transaction.finalBalance': 'Final balance',

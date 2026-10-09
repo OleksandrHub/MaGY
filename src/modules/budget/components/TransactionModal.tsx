@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { FormError } from '@/components/ui/form-error';
+import { DateField } from '@/components/DateField';
+import { toDateString } from '@/modules/tasks/dateUtils';
 import { categoriesFor, categoryEmoji, isIncomeCategory } from '../utils';
 import { formatMoney } from '../store/useBudgetStore';
 import {
@@ -49,6 +51,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       (initialIncome ? DEFAULT_INCOME_CATEGORY : DEFAULT_EXPENSE_CATEGORY)
   );
   const [note, setNote] = useState(transaction?.note ?? '');
+  const [date, setDate] = useState(
+    transaction ? transaction.at.slice(0, 10) : toDateString(new Date())
+  );
   const [mode, setMode] = useState<AmountModeValue>(AmountMode.Amount);
   const [errorWallet, setErrorWallet] = useState(false);
   const [errorAmount, setErrorAmount] = useState(false);
@@ -104,14 +109,28 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           : DEFAULT_EXPENSE_CATEGORY
         : category;
     const signed = effectiveIncome ? effectiveAmount : -effectiveAmount;
+    const at = transaction
+      ? date === transaction.at.slice(0, 10)
+        ? transaction.at
+        : `${date}T12:00:00`
+      : date === toDateString(new Date())
+        ? new Date().toISOString()
+        : `${date}T12:00:00`;
     if (transaction) {
       updateTransaction(transaction.id, {
         amount: signed,
         category: resolvedCategory,
         note: note.trim() || undefined,
+        at,
       });
     } else {
-      addTransaction(walletId, signed, resolvedCategory, note.trim() || undefined);
+      addTransaction(
+        walletId,
+        signed,
+        resolvedCategory,
+        note.trim() || undefined,
+        at,
+      );
     }
     onOpenChange(false);
   };
@@ -121,22 +140,26 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
-            {t(isEditing ? 'finance.transaction.editTitle' : 'finance.transaction.newTitle')}
+            {t(
+              isEditing
+                ? "finance.transaction.editTitle"
+                : "finance.transaction.newTitle",
+            )}
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
-              {t('finance.transaction.wallet')}
+              {t("finance.transaction.wallet")}
             </label>
             <select
               value={walletId}
               onChange={(event) => selectWallet(event.target.value)}
               disabled={isEditing}
               aria-invalid={errorWallet}
-              className={`${SELECT_CLASS} ${errorWallet ? 'border-magy-error-text/70' : ''} ${
-                isEditing ? 'opacity-60' : ''
+              className={`${SELECT_CLASS} ${errorWallet ? "border-magy-error-text/70" : ""} ${
+                isEditing ? "opacity-60" : ""
               }`}
             >
               <option value="">—</option>
@@ -147,7 +170,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               ))}
             </select>
             <FormError
-              message={errorWallet ? t('finance.transaction.walletRequired') : undefined}
+              message={
+                errorWallet
+                  ? t("finance.transaction.walletRequired")
+                  : undefined
+              }
             />
           </div>
 
@@ -159,14 +186,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 onClick={() => switchMode(value)}
                 className={`flex-1 py-1.5 text-xs rounded-md cursor-pointer transition-colors ${
                   mode === value
-                    ? 'bg-magy-lime-primary text-magy-dark-bg font-bold'
-                    : 'text-magy-muted hover:text-magy-text'
+                    ? "bg-magy-lime-primary text-magy-dark-bg font-bold"
+                    : "text-magy-muted hover:text-magy-text"
                 }`}
               >
                 {t(
                   value === AmountMode.Amount
-                    ? 'finance.transaction.modeAmount'
-                    : 'finance.transaction.modeBalance'
+                    ? "finance.transaction.modeAmount"
+                    : "finance.transaction.modeBalance",
                 )}
               </button>
             ))}
@@ -174,7 +201,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           <div
             className={`flex gap-1 bg-magy-surface-2 rounded-md p-1 ${
-              balanceMode ? 'hidden' : ''
+              balanceMode ? "hidden" : ""
             }`}
           >
             {[false, true].map((isIncome) => (
@@ -185,19 +212,27 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 className={`flex-1 py-2 text-sm rounded-md cursor-pointer transition-colors ${
                   income === isIncome
                     ? isIncome
-                      ? 'bg-magy-teal-primary text-magy-dark-bg font-bold'
-                      : 'bg-magy-error text-magy-dark-bg font-bold'
-                    : 'text-magy-muted hover:text-magy-text'
+                      ? "bg-magy-teal-primary text-magy-dark-bg font-bold"
+                      : "bg-magy-error text-magy-dark-bg font-bold"
+                    : "text-magy-muted hover:text-magy-text"
                 }`}
               >
-                {t(isIncome ? 'finance.transaction.income' : 'finance.transaction.expense')}
+                {t(
+                  isIncome
+                    ? "finance.transaction.income"
+                    : "finance.transaction.expense",
+                )}
               </button>
             ))}
           </div>
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
-              {t(balanceMode ? 'finance.transaction.finalBalance' : 'finance.transaction.amount')}
+              {t(
+                balanceMode
+                  ? "finance.transaction.finalBalance"
+                  : "finance.transaction.amount",
+              )}
             </label>
             <DraftNumberInput
               value={balanceMode ? balance : amount}
@@ -209,25 +244,27 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 if (errorAmount) setErrorAmount(false);
               }}
               className={`bg-magy-surface-2 text-magy-text ${
-                errorAmount ? 'border-magy-error-text/70' : 'border-magy-border'
+                errorAmount ? "border-magy-error-text/70" : "border-magy-border"
               }`}
             />
             {balanceMode && wallet && (
               <p className="mt-1 text-[11px] text-magy-muted">
-                {t('finance.transaction.currentBalance', {
+                {t("finance.transaction.currentBalance", {
                   amount: formatMoney(baseBalance, wallet.currency),
                 })}
                 {Math.abs(delta) >= BALANCE_EPSILON && (
                   <span
                     className={`ml-2 font-bold ${
-                      effectiveIncome ? 'text-magy-teal-text' : 'text-magy-error-text'
+                      effectiveIncome
+                        ? "text-magy-teal-text"
+                        : "text-magy-error-text"
                     }`}
                   >
                     {t(
                       effectiveIncome
-                        ? 'finance.transaction.computedIncome'
-                        : 'finance.transaction.computedExpense',
-                      { amount: formatMoney(Math.abs(delta), wallet.currency) }
+                        ? "finance.transaction.computedIncome"
+                        : "finance.transaction.computedExpense",
+                      { amount: formatMoney(Math.abs(delta), wallet.currency) },
                     )}
                   </span>
                 )}
@@ -235,7 +272,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             )}
             {balanceMode && !wallet && (
               <p className="mt-1 text-[11px] text-magy-muted">
-                {t('finance.transaction.finalBalanceHint')}
+                {t("finance.transaction.finalBalanceHint")}
               </p>
             )}
             <FormError
@@ -243,8 +280,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 errorAmount
                   ? t(
                       balanceMode
-                        ? 'finance.transaction.balanceUnchanged'
-                        : 'finance.transaction.amountRequired'
+                        ? "finance.transaction.balanceUnchanged"
+                        : "finance.transaction.amountRequired",
                     )
                   : undefined
               }
@@ -253,7 +290,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
-              {t('finance.transaction.category')}
+              {t("finance.transaction.category")}
             </label>
             <select
               value={
@@ -263,7 +300,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     ? DEFAULT_INCOME_CATEGORY
                     : DEFAULT_EXPENSE_CATEGORY
               }
-              onChange={(event) => setCategory(event.target.value as BudgetCategory)}
+              onChange={(event) =>
+                setCategory(event.target.value as BudgetCategory)
+              }
               className={SELECT_CLASS}
             >
               {categoriesFor(effectiveIncome).map((key) => (
@@ -274,14 +313,24 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </select>
           </div>
 
+          {/* The app's own picker, not the OS one — see TaxEntryModal. */}
+          <DateField
+            label={t("finance.transaction.date")}
+            value={date}
+            placeholder={t("finance.transaction.date")}
+            max={toDateString(new Date())}
+            clearable={false}
+            onChange={setDate}
+          />
+
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
-              {t('finance.transaction.note')}
+              {t("finance.transaction.note")}
             </label>
             <Input
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder={t('finance.transaction.notePlaceholder')}
+              placeholder={t("finance.transaction.notePlaceholder")}
               className={INPUT_CLASS}
             />
           </div>
@@ -293,13 +342,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               onClick={() => onOpenChange(false)}
               className="text-magy-muted hover:text-magy-text"
             >
-              {t('delete.cancel')}
+              {t("delete.cancel")}
             </Button>
             <Button
               type="submit"
               className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
             >
-              {t(isEditing ? 'finance.transaction.save' : 'finance.transaction.add')}
+              {t(
+                isEditing
+                  ? "finance.transaction.save"
+                  : "finance.transaction.add",
+              )}
             </Button>
           </DialogFooter>
         </form>

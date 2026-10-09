@@ -920,6 +920,7 @@ export const uk: Dictionary = {
   'finance.transaction.note': 'Нотатка',
   'finance.transaction.notePlaceholder': 'За що платіж?',
   'finance.transaction.add': 'Додати',
+  'finance.transaction.date': 'Дата',
   'finance.transaction.modeAmount': 'Сума',
   'finance.transaction.modeBalance': 'Кінцева сума',
   'finance.transaction.finalBalance': 'Кінцева сума',
