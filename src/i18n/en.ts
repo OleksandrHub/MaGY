@@ -1346,6 +1346,7 @@ export const en: Dictionary = {
   'toast.walletCreated': 'Wallet created ✅',
   'toast.walletUpdated': 'Wallet updated ✅',
   'toast.walletDeleted': 'Wallet deleted 🗑️',
+  'toast.undo': 'Undo',
   'toast.transactionAdded': 'Transaction added ✅',
   'toast.transactionDeleted': 'Transaction deleted 🗑️',
   'toast.transactionUpdated': 'Transaction updated ✅',

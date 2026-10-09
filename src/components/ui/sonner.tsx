@@ -15,6 +15,7 @@ export const Toaster = (props: ToasterProps) => (
         title: 'text-sm',
         description: 'text-xs text-magy-muted',
         closeButton: '!bg-magy-surface-2 !text-magy-muted',
+        actionButton: '!bg-magy-lime-primary !text-magy-dark-bg !font-bold',
       },
     }}
     {...props}

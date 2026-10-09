@@ -69,6 +69,12 @@ const applyBalance = (wallets: Wallet[], walletId: string, delta: number): Walle
 const formatAmount = (amount: number): string =>
   amount.toLocaleString(MONEY_LOCALE, { maximumFractionDigits: MAX_FRACTION_DIGITS });
 
+// Toast with an «undo» action — deleting money records is easy to misclick
+// and, without this, unrecoverable.
+const undoToast = (message: string, onUndo: () => void): void => {
+  toast.success(message, { action: { label: t('toast.undo'), onClick: onUndo } });
+};
+
 // #endregion
 
 // #region Store
@@ -113,14 +119,24 @@ export const useBudgetStore = create<BudgetState>()(
       },
 
       deleteWallet: (id) => {
+        const wallet = get().wallets.find((item) => item.id === id);
+        if (!wallet) return;
         const orphaned = get().transactions.filter((transaction) => transaction.walletId === id);
         const transactions = get().transactions.filter((transaction) => transaction.walletId !== id);
-        const wallets = get().wallets.filter((wallet) => wallet.id !== id);
+        const wallets = get().wallets.filter((item) => item.id !== id);
 
         set({ wallets, transactions });
         void db.wallets.delete(id);
         void db.transactions.bulkDelete(orphaned.map((transaction) => transaction.id));
-        toast.success(t('toast.walletDeleted'));
+
+        undoToast(t('toast.walletDeleted'), () => {
+          if (get().wallets.some((item) => item.id === id)) return;
+          const restoredWallets = [...get().wallets, wallet];
+          const restoredTransactions = [...orphaned, ...get().transactions];
+          set({ wallets: restoredWallets, transactions: restoredTransactions });
+          void db.wallets.bulkPut(restoredWallets);
+          void db.transactions.bulkPut(restoredTransactions);
+        });
       },
 
       addTransaction: (walletId, amount, category, note, at) => {
@@ -172,7 +188,21 @@ export const useBudgetStore = create<BudgetState>()(
         set({ transactions, wallets });
         void db.transactions.delete(id);
         void db.wallets.bulkPut(wallets);
-        toast.success(t('toast.transactionDeleted'));
+
+        undoToast(t('toast.transactionDeleted'), () => {
+          // The wallet may be gone by now (deleted after this transaction) —
+          // restoring an orphaned transaction would corrupt the totals.
+          if (!get().wallets.some((wallet) => wallet.id === transaction.walletId)) return;
+          const restored = [transaction, ...get().transactions];
+          const rebalanced = applyBalance(
+            get().wallets,
+            transaction.walletId,
+            transaction.amount
+          );
+          set({ transactions: restored, wallets: rebalanced });
+          void db.transactions.bulkPut(restored);
+          void db.wallets.bulkPut(rebalanced);
+        });
       },
 
       transfer: (fromWalletId, toWalletId, amount, note) => {

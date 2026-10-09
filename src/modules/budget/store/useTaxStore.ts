@@ -182,11 +182,24 @@ export const useTaxStore = create<TaxState>()(
       },
 
       deleteEntry: (id) => {
+        const removed = get().entries.find((entry) => entry.id === id);
+        if (!removed) return;
         const entries = get().entries.filter((entry) => entry.id !== id);
         set({ entries });
         void db.taxEntries.delete(id);
-        void db.taxEntries.bulkPut(entries);
-        toast.success(useI18nStore.getState().t('toast.taxEntryDeleted'));
+
+        const t = useI18nStore.getState().t;
+        toast.success(t('toast.taxEntryDeleted'), {
+          action: {
+            label: t('toast.undo'),
+            onClick: () => {
+              if (get().entries.some((entry) => entry.id === id)) return;
+              const restored = [removed, ...get().entries];
+              set({ entries: restored });
+              void db.taxEntries.bulkPut(restored);
+            },
+          },
+        });
       },
 
       markQuarterPaid: (quarter, year, part) => {

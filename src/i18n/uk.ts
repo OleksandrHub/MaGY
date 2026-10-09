@@ -1350,6 +1350,7 @@ export const uk: Dictionary = {
   'toast.walletCreated': 'Гаманець створено ✅',
   'toast.walletUpdated': 'Гаманець оновлено ✅',
   'toast.walletDeleted': 'Гаманець видалено 🗑️',
+  'toast.undo': 'Скасувати',
   'toast.transactionAdded': 'Транзакцію додано ✅',
   'toast.transactionDeleted': 'Транзакцію видалено 🗑️',
   'toast.transactionUpdated': 'Транзакцію оновлено ✅',
