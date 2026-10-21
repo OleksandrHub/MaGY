@@ -12,7 +12,9 @@ import { Pagination } from '@/components/ui/pagination';
 import {
   ArrowDownWideNarrowIcon,
   ArrowUpNarrowWideIcon,
+  CheckIcon,
   PencilIcon,
+  RotateCcwIcon,
   SearchIcon,
   XIcon,
 } from 'lucide-react';
@@ -36,7 +38,9 @@ interface TaskTimelineViewProps {
   // Opens the edit modal for one specific occurrence (per-date subtasks).
   onEdit: (task: Task) => void;
   // Marks one subtask of a specific occurrence done/undone.
-  onToggleSubtask: (taskId: string, subtaskId: string) => void;
+  onToggleSubtask: (taskId: string, subtaskId: string, completedOn?: string) => void;
+  // Marks a whole occurrence done/undone.
+  onToggleTask: (taskId: string, completedOn?: string) => void;
 }
 
 type EntryStatus = 'completed' | 'skipped' | 'overdue' | 'upcoming';
@@ -57,6 +61,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
   onSelectTask,
   onEdit,
   onToggleSubtask,
+  onToggleTask,
 }) => {
   const t = useT();
   const today = todayDateString();
@@ -143,6 +148,10 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
       return { ...task, entryStatus };
     });
   }, [options, selectedTaskId, sortDirection, tasks, today]);
+
+  // Past dates are back-dated to their own day so a retrospective fill-in is not «late».
+  const completedOnFor = (entry: Task): string | undefined =>
+    entry.dueDate && entry.dueDate < today ? entry.dueDate : undefined;
 
   const weekdayLabel = (date: string) => {
     const weekday = (new Date(`${date}T00:00:00`).getDay() + 6) % 7 + 1; // Monday-first
@@ -294,12 +303,27 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
                   {entry.scheduledTime && (
                     <span className="text-[11px] text-magy-muted">⏰ {entry.scheduledTime}</span>
                   )}
+                  {entry.type !== 'EVENT_TRIGGERED' && entry.entryStatus !== 'skipped' && (
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => onToggleTask(entry.id, completedOnFor(entry))}
+                      aria-label={t(entry.isCompleted ? 'calendar.taskView.reopen' : 'calendar.taskView.complete')}
+                      title={t(entry.isCompleted ? 'calendar.taskView.reopen' : 'calendar.taskView.complete')}
+                      className="ml-auto text-magy-muted hover:text-magy-lime-text"
+                    >
+                      {entry.isCompleted ? <RotateCcwIcon className="size-3.5" /> : <CheckIcon className="size-3.5" />}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon-xs"
                     onClick={() => onEdit(entry)}
                     aria-label={t('calendar.taskView.edit')}
-                    className="ml-auto text-magy-muted hover:text-magy-lime-text"
+                    className={cn(
+                      'text-magy-muted hover:text-magy-lime-text',
+                      (entry.type === 'EVENT_TRIGGERED' || entry.entryStatus === 'skipped') && 'ml-auto'
+                    )}
                   >
                     <PencilIcon className="size-3.5" />
                   </Button>
@@ -324,7 +348,9 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
                               <Checkbox
                                 checked={st.isCompleted}
                                 disabled={isLocked}
-                                onCheckedChange={() => onToggleSubtask(entry.id, st.id)}
+                                onCheckedChange={() =>
+                                  onToggleSubtask(entry.id, st.id, completedOnFor(entry))
+                                }
                                 className="size-3.5 border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary!"
                               />
                               <span

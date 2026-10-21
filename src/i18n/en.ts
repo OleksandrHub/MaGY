@@ -182,6 +182,8 @@ export const en: Dictionary = {
   'calendar.taskView.noSubtasks': 'No subtasks',
   'calendar.taskView.seriesSummary': '{done} of {total} done · streak {streak}',
   'calendar.taskView.edit': 'Edit this date',
+  'calendar.taskView.complete': 'Mark as done',
+  'calendar.taskView.reopen': 'Reopen',
 
   // Tasks module
   'tasks.title': 'Tasks & Subtasks',

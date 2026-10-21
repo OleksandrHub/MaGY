@@ -184,6 +184,8 @@ export const uk: Dictionary = {
   'calendar.taskView.noSubtasks': 'Немає підзадач',
   'calendar.taskView.seriesSummary': '{done} з {total} виконано · стрік {streak}',
   'calendar.taskView.edit': 'Редагувати цю дату',
+  'calendar.taskView.complete': 'Позначити виконаним',
+  'calendar.taskView.reopen': 'Повернути в роботу',
 
   // Tasks module
   'tasks.title': 'Задачі та Підзадачі',

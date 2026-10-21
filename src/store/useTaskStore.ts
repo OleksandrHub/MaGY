@@ -178,8 +178,9 @@ interface TaskState {
     estimatedMinutes?: number,
     timeBlocks?: TimeBlock[]
   ) => void;
-  toggleTask: (taskId: string) => void;
-  toggleSubtask: (taskId: string, subtaskId: string) => void;
+  // `completedOn` back-dates the completion (calendar retrospective of a past day).
+  toggleTask: (taskId: string, completedOn?: string) => void;
+  toggleSubtask: (taskId: string, subtaskId: string, completedOn?: string) => void;
   // Moves a ONE_TIME task through TODO → IN_PROGRESS → COMPLETED.
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
   postponeTask: (taskId: string, newDueDate?: string) => void;
@@ -350,7 +351,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     toast.success(useI18nStore.getState().t('toast.taskCreated'));
   },
 
-  toggleTask: (taskId) => {
+  toggleTask: (taskId, completedOn) => {
     const target = get().tasks.find((task) => task.id === taskId);
     if (!target) return;
 
@@ -359,8 +360,8 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     // series is only topped up; the completed occurrence stays in the archive
     // unless the user disabled history.
     if (target.type === 'HABIT' && target.habitRule && !target.isCompleted) {
-      const today = todayDateString();
-      const yesterday = toDateString(addDays(new Date(), -1));
+      const today = completedOn ?? todayDateString();
+      const yesterday = toDateString(addDays(parseDateString(today), -1));
       const seriesId = target.seriesId ?? crypto.randomUUID();
       // Streak continues when the last completed occurrence was yesterday.
       const completedInSeries = get().tasks
@@ -410,7 +411,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       const status: TaskStatus | undefined =
         task.type === 'ONE_TIME' ? (isCompleted ? 'COMPLETED' : 'TODO') : task.status;
       // Record when the task was completed (calendar retrospective).
-      const completedAt = isCompleted ? todayDateString() : undefined;
+      const completedAt = isCompleted ? (completedOn ?? todayDateString()) : undefined;
       return { ...task, isCompleted, status, completedAt };
     });
     // Celebrate finishing faster than estimated; keep history rules.
@@ -426,7 +427,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     void db.tasks.bulkPut(tasks);
   },
 
-  toggleSubtask: (taskId, subtaskId) => {
+  toggleSubtask: (taskId, subtaskId, completedOn) => {
     let completedTaskId: string | null = null;
     let tasks = get().tasks.map((task) => {
       if (task.id !== taskId) return task;
@@ -446,17 +447,20 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       );
 
       const allDone = updatedSubtasks.every((st) => st.isCompleted);
+      // A task completed by hand with unfinished subtasks stays completed.
+      const completedByHand = task.isCompleted && !task.subtasks.every((st) => st.isCompleted);
+      const isCompleted = allDone || completedByHand;
 
       // Completing the last subtask also completes a ONE_TIME task.
-      if (task.type === 'ONE_TIME' && allDone) completedTaskId = task.id;
+      if (task.type === 'ONE_TIME' && isCompleted && !task.isCompleted) completedTaskId = task.id;
 
       return {
         ...task,
         subtasks: updatedSubtasks,
-        isCompleted: allDone,
-        status: task.type === 'ONE_TIME' && allDone ? 'COMPLETED' : task.status,
+        isCompleted,
+        status: task.type === 'ONE_TIME' && isCompleted ? 'COMPLETED' : task.status,
         // Record completion for the calendar retrospective.
-        completedAt: allDone ? todayDateString() : undefined,
+        completedAt: isCompleted ? (task.isCompleted ? task.completedAt : (completedOn ?? todayDateString())) : undefined,
       };
     });
     // History disabled → the just-completed task is deleted, not archived.
