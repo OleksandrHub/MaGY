@@ -34,6 +34,7 @@ export const CalendarModule: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
   const moveTaskDate = useTaskStore((state) => state.moveTaskDate);
+  const toggleSubtask = useTaskStore((state) => state.toggleSubtask);
   const projects = useProjectStore((state) => state.projects);
   const [view, setView] = useState<CalendarView>('month');
   const [filter, setFilter] = useState<RetroFilter>('all');
@@ -185,6 +186,7 @@ export const CalendarModule: React.FC = () => {
           selectedTaskId={taskViewId}
           onSelectTask={setTaskViewId}
           onEdit={setEditTask}
+          onToggleSubtask={toggleSubtask}
         />
       ) : view === 'month' ? (
         <MonthView

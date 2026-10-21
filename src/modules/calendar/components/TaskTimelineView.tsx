@@ -7,6 +7,7 @@ import { formatDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { WEEKDAY_LABELS } from '@/modules/tasks/habitRule';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Pagination } from '@/components/ui/pagination';
 import {
   ArrowDownWideNarrowIcon,
@@ -34,6 +35,8 @@ interface TaskTimelineViewProps {
   onSelectTask: (id: string) => void;
   // Opens the edit modal for one specific occurrence (per-date subtasks).
   onEdit: (task: Task) => void;
+  // Marks one subtask of a specific occurrence done/undone.
+  onToggleSubtask: (taskId: string, subtaskId: string) => void;
 }
 
 type EntryStatus = 'completed' | 'skipped' | 'overdue' | 'upcoming';
@@ -53,6 +56,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
   selectedTaskId,
   onSelectTask,
   onEdit,
+  onToggleSubtask,
 }) => {
   const t = useT();
   const today = todayDateString();
@@ -307,23 +311,37 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
                     <p className="text-[11px] text-magy-muted/70">{t('calendar.taskView.noSubtasks')}</p>
                   ) : (
                     <ul className="flex flex-col gap-1">
-                      {entry.subtasks.map((st) => (
-                        <li key={st.id} className="flex items-center gap-1.5 text-xs">
-                          <span
-                            className={cn(
-                              'size-3.5 rounded-sm border flex items-center justify-center text-[9px] shrink-0',
-                              st.isCompleted
-                                ? 'bg-magy-teal-primary border-magy-teal-primary text-magy-dark-bg'
-                                : 'border-magy-border'
-                            )}
-                          >
-                            {st.isCompleted ? '✓' : ''}
-                          </span>
-                          <span className={st.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'}>
-                            {t('task.step', { n: st.order })}: {st.title}
-                          </span>
-                        </li>
-                      ))}
+                      {entry.subtasks.map((st, index) => {
+                        const isLocked = index > 0 && !entry.subtasks[index - 1].isCompleted && !st.isCompleted;
+                        return (
+                          <li key={st.id}>
+                            <label
+                              className={cn(
+                                'flex items-center gap-1.5 text-xs rounded-md px-1 -mx-1 py-0.5',
+                                isLocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-magy-surface-hover/40'
+                              )}
+                            >
+                              <Checkbox
+                                checked={st.isCompleted}
+                                disabled={isLocked}
+                                onCheckedChange={() => onToggleSubtask(entry.id, st.id)}
+                                className="size-3.5 border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary!"
+                              />
+                              <span
+                                className={
+                                  st.isCompleted
+                                    ? 'line-through text-magy-muted'
+                                    : isLocked
+                                      ? 'text-magy-muted'
+                                      : 'text-magy-text'
+                                }
+                              >
+                                {t('task.step', { n: st.order })}: {st.title} {isLocked && t('task.locked')}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>
