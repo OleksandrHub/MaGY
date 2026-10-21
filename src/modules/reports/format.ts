@@ -1,5 +1,5 @@
 import { formatDuration } from '@/utils/duration';
-import { formatDateString } from '@/modules/tasks/dateUtils';
+import { currentLocale, formatDateString } from '@/modules/tasks/dateUtils';
 import { moneyUAH } from '@/modules/budget/utils';
 import {
   HABIT_TABLE_COLUMNS,
@@ -22,6 +22,9 @@ import type {
   ReportTable,
   ReportTaskRow,
   ReportTaxes,
+  ReportWorkDay,
+  ReportWorkEntry,
+  ReportWorkLog,
 } from './types';
 import { rangeLabel } from './utils';
 
@@ -82,9 +85,13 @@ export const taskCell = (row: ReportTaskRow, column: ReportColumn, t: Translate)
     case ReportColumn.TaskProject:
       return row.projectNames.join(', ');
     case ReportColumn.TaskDate: {
-      const date = row.state === ReportTaskState.Completed ? row.completedAt : row.dueDate;
+      const date = row.dueDate ?? row.completedAt;
       return date ? formatDateString(date) : '';
     }
+    case ReportColumn.TaskCompletedOn:
+      return row.completedAt && row.completedAt !== row.dueDate
+        ? t('reports.tasks.completedOn', { date: formatDateString(row.completedAt) })
+        : '';
     case ReportColumn.TaskSteps:
       return row.subtasks.length > 0 ? `${row.subtasksDone}/${row.subtasks.length}` : '';
     case ReportColumn.TaskTime:
@@ -115,13 +122,27 @@ export const habitCell = (habit: ReportHabitRow, column: ReportColumn): string =
   }
 };
 
+export const workEntryText = (entry: ReportWorkEntry): string =>
+  entry.minutes > 0 ? `${entry.title} — ${formatDuration(entry.minutes)}` : entry.title;
+
+export const workDayLabel = (date: string): string => {
+  const weekday = new Date(`${date}T00:00:00`).toLocaleDateString(currentLocale(), { weekday: 'short' });
+  return `${formatDateString(date)}, ${weekday}`;
+};
+
+export const workDayEntries = (day: ReportWorkDay, options: ReportOptions): ReportWorkEntry[] =>
+  isOn(options, ReportColumn.WorkUntimed) ? day.entries : day.entries.filter((entry) => entry.minutes > 0);
+
+export const showWorkTaskTitle = (work: ReportWorkLog): boolean =>
+  new Set(work.days.map((day) => day.title)).size > 1;
+
 export const timeShare = (minutes: number, total: number): string =>
   total > 0 ? `${Math.round((minutes / total) * 100)}%` : '';
 
 export const summaryTiles = (report: ReportData, options: ReportOptions, t: Translate): ReportSummaryTile[] => {
   const tiles: ReportSummaryTile[] = [];
   const on = (column: ReportColumn) => isOn(options, column);
-  const { tasks, budget, habits, notes, taxes } = report;
+  const { tasks, work, budget, habits, notes, taxes } = report;
   if (tasks) {
     if (on(ReportColumn.SummaryCompleted)) {
       tiles.push({ key: 'completed', label: t('reports.summary.completed'), value: String(tasks.completed.length), tone: 'text-magy-lime-text' });
@@ -132,12 +153,19 @@ export const summaryTiles = (report: ReportData, options: ReportOptions, t: Tran
     if (on(ReportColumn.SummaryOverdue)) {
       tiles.push({ key: 'overdue', label: t('reports.summary.overdue'), value: String(tasks.overdue.length), tone: 'text-magy-error-text' });
     }
+    if (on(ReportColumn.SummaryOnTime) && tasks.onTime + tasks.late > 0) {
+      const rate = Math.round((tasks.onTime / (tasks.onTime + tasks.late)) * 100);
+      tiles.push({ key: 'onTime', label: t('reports.summary.onTime'), value: `${rate}%`, tone: 'text-magy-teal-text' });
+    }
     if (on(ReportColumn.SummarySteps)) {
       tiles.push({ key: 'subtasks', label: t('reports.summary.subtasks'), value: `${tasks.subtasksDone}/${tasks.subtasksTotal}`, tone: 'text-magy-violet-text' });
     }
-    if (on(ReportColumn.SummaryTime)) {
+    if (on(ReportColumn.SummaryTime) && tasks.loggedMinutes > 0) {
       tiles.push({ key: 'time', label: t('reports.summary.time'), value: formatDuration(tasks.loggedMinutes), tone: 'text-magy-text' });
     }
+  }
+  if (work && work.minutes > 0 && on(ReportColumn.SummaryWork)) {
+    tiles.push({ key: 'work', label: t('reports.summary.work'), value: formatDuration(work.minutes), tone: 'text-magy-lime-text' });
   }
   if (habits && habits.length > 0 && on(ReportColumn.SummaryHabits)) {
     const rate = Math.round(habits.reduce((sum, habit) => sum + habit.rate, 0) / habits.length);
@@ -185,7 +213,7 @@ export const reportTables = (report: ReportData, options: ReportOptions, t: Tran
     if (rows.length > 0 && headers.length > 0) tables.push({ section, title, headers, rows });
   };
   const pairHeaders = [t('reports.csv.item'), t('reports.csv.value')];
-  const { tasks, habits, goals, budget, notes } = report;
+  const { tasks, work, habits, goals, budget, notes } = report;
 
   if (showSection(options, ReportSection.Summary)) {
     add(
@@ -218,6 +246,42 @@ export const reportTables = (report: ReportData, options: ReportOptions, t: Tran
     group(t('reports.tasks.completed'), tasks.completed);
     group(t('reports.tasks.overdue'), tasks.overdue);
     group(t('reports.tasks.open'), tasks.open);
+  }
+
+  if (work && showSection(options, ReportSection.Work)) {
+    const withTask = showWorkTaskTitle(work);
+    if (isOn(options, ReportColumn.WorkDays)) {
+      add(
+        ReportSection.Work,
+        t('reports.work.byDay'),
+        [
+          t('reports.field.date'),
+          ...(withTask ? [t('reports.field.task')] : []),
+          t('reports.work.done'),
+          t('reports.field.time'),
+        ],
+        work.days.map((day) => [
+          workDayLabel(day.date),
+          ...(withTask ? [day.title] : []),
+          workDayEntries(day, options).map(workEntryText).join('; '),
+          formatDuration(day.minutes),
+        ])
+      );
+    }
+    if (isOn(options, ReportColumn.WorkItems)) {
+      add(
+        ReportSection.Work,
+        t('reports.work.byItem'),
+        [t('reports.field.task'), t('reports.field.time'), t('reports.work.daysCount'), columnLabel(ReportColumn.TimeShare, t)],
+        work.items.map((item) => [
+          item.title,
+          formatDuration(item.minutes),
+          String(item.days),
+          timeShare(item.minutes, work.minutes),
+        ])
+      );
+    }
+    add(ReportSection.Work, '', pairHeaders, [[t('reports.work.total'), formatDuration(work.minutes)]]);
   }
 
   if (tasks && showSection(options, ReportSection.Time)) {
@@ -310,7 +374,7 @@ const listMarkdown = (report: ReportData, options: ReportOptions, t: Translate, 
   const block = (title: string, level = 2) => lines.push('', `${'#'.repeat(level)} ${title}`, '');
   const pairs = (rows: [string, string][]) => rows.forEach(([label, value]) => lines.push(`- ${label}: ${value}`));
   const section = (key: ReportSection) => t(REPORT_SECTION_LABEL_KEY[key]);
-  const { tasks, habits, goals, budget, notes } = report;
+  const { tasks, work, habits, goals, budget, notes } = report;
 
   if (showSection(options, ReportSection.Summary)) {
     const tiles = summaryTiles(report, options, t);
@@ -339,6 +403,26 @@ const listMarkdown = (report: ReportData, options: ReportOptions, t: Translate, 
     group(t('reports.tasks.completed'), tasks.completed);
     group(t('reports.tasks.overdue'), tasks.overdue);
     group(t('reports.tasks.open'), tasks.open);
+  }
+
+  if (work && work.days.length > 0 && showSection(options, ReportSection.Work)) {
+    block(`${section(ReportSection.Work)} — ${formatDuration(work.minutes)}`);
+    const withTask = showWorkTaskTitle(work);
+    if (isOn(options, ReportColumn.WorkDays)) {
+      work.days.forEach((day) => {
+        lines.push(`**${workDayLabel(day.date)}**${withTask ? ` · ${day.title}` : ''} — ${formatDuration(day.minutes)}`, '');
+        workDayEntries(day, options).forEach((entry) => lines.push(`- ${workEntryText(entry)}`));
+        lines.push('');
+      });
+    }
+    if (isOn(options, ReportColumn.WorkItems) && work.items.length > 0) {
+      block(t('reports.work.byItem'), 3);
+      work.items.forEach((item) =>
+        lines.push(
+          `- ${item.title}: ${formatDuration(item.minutes)} (${t('reports.work.daysCount')}: ${item.days}, ${timeShare(item.minutes, work.minutes)})`
+        )
+      );
+    }
   }
 
   if (tasks && tasks.timeByProject.length > 0 && showSection(options, ReportSection.Time)) {
@@ -443,7 +527,8 @@ export const reportForExport = (report: ReportData, options: ReportOptions): Rep
     title: row.title,
     ...(on(ReportColumn.TaskStatus) && { state: row.state }),
     ...(on(ReportColumn.TaskProject) && { projectNames: row.projectNames }),
-    ...(on(ReportColumn.TaskDate) && { dueDate: row.dueDate, completedAt: row.completedAt }),
+    ...(on(ReportColumn.TaskDate) && { dueDate: row.dueDate }),
+    ...(on(ReportColumn.TaskCompletedOn) && { completedAt: row.completedAt }),
     ...(on(ReportColumn.TaskSteps) && { subtasksDone: row.subtasksDone }),
     ...(on(ReportColumn.TaskSubtasks) && { subtasks: row.subtasks }),
     ...(on(ReportColumn.TaskTime) && { loggedMinutes: row.loggedMinutes }),
@@ -459,7 +544,7 @@ export const reportForExport = (report: ReportData, options: ReportOptions): Rep
     ...(on(ReportColumn.HabitPending) && { pending: habit.pending }),
     ...(on(ReportColumn.HabitStreak) && { streak: habit.streak }),
   });
-  const { tasks, habits, goals, budget, taxes, notes } = report;
+  const { tasks, work, habits, goals, budget, taxes, notes } = report;
 
   return {
     range: report.range,
@@ -471,6 +556,16 @@ export const reportForExport = (report: ReportData, options: ReportOptions): Rep
           completed: tasks.completed.map(stripRow),
           open: tasks.open.map(stripRow),
           overdue: tasks.overdue.map(stripRow),
+        },
+      }),
+    ...(work &&
+      showSection(options, ReportSection.Work) && {
+        work: {
+          minutes: work.minutes,
+          ...(on(ReportColumn.WorkDays) && {
+            days: work.days.map((day) => ({ ...day, entries: workDayEntries(day, options) })),
+          }),
+          ...(on(ReportColumn.WorkItems) && { items: work.items }),
         },
       }),
     ...(tasks && showSection(options, ReportSection.Time) && { timeByProject: tasks.timeByProject }),

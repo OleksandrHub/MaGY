@@ -76,7 +76,34 @@ export interface ReportTasks {
   subtasksDone: number;
   subtasksTotal: number;
   loggedMinutes: number;
+  onTime: number;
+  late: number;
   timeByProject: ReportProjectTime[];
+}
+
+export interface ReportWorkEntry {
+  title: string;
+  minutes: number;
+}
+
+export interface ReportWorkDay {
+  id: string;
+  date: string;
+  title: string;
+  entries: ReportWorkEntry[];
+  minutes: number;
+}
+
+export interface ReportWorkItem {
+  title: string;
+  minutes: number;
+  days: number;
+}
+
+export interface ReportWorkLog {
+  days: ReportWorkDay[];
+  items: ReportWorkItem[];
+  minutes: number;
 }
 
 export interface ReportGoalRow {
@@ -135,6 +162,7 @@ export interface ReportData {
   scope: ReportScope;
   subject: string;
   tasks?: ReportTasks;
+  work?: ReportWorkLog;
   habits?: ReportHabitRow[];
   goals?: ReportGoalRow[];
   budget?: ReportBudget;
@@ -152,6 +180,7 @@ export interface ReportExport {
     overdue: Partial<ReportTaskRow>[];
   };
   timeByProject?: ReportProjectTime[];
+  work?: Partial<ReportWorkLog>;
   habits?: Partial<ReportHabitRow>[];
   goals?: Partial<ReportGoalRow>[];
   budget?: Partial<Omit<ReportBudget, 'count'>> & { net?: number };
@@ -208,6 +237,11 @@ export interface ReportTasksSectionProps {
 export interface ReportTaskListProps {
   title: string;
   rows: ReportTaskRow[];
+  options: ReportOptions;
+}
+
+export interface ReportWorkSectionProps {
+  work: ReportWorkLog;
   options: ReportOptions;
 }
 
@@ -322,6 +356,7 @@ export const REPORT_FORMAT_LABEL_KEY: Record<ReportFormat, string> = {
 export const ReportSection = {
   Summary: 'summary',
   Tasks: 'tasks',
+  Work: 'work',
   Time: 'time',
   Habits: 'habits',
   Goals: 'goals',
@@ -335,6 +370,7 @@ export const REPORT_SECTIONS: ReportSection[] = Object.values(ReportSection);
 export const REPORT_SECTION_LABEL_KEY: Record<ReportSection, string> = {
   [ReportSection.Summary]: 'reports.summary.title',
   [ReportSection.Tasks]: 'reports.tasks.title',
+  [ReportSection.Work]: 'reports.work.title',
   [ReportSection.Time]: 'reports.time.title',
   [ReportSection.Habits]: 'reports.habits.title',
   [ReportSection.Goals]: 'reports.goals.title',
@@ -347,8 +383,10 @@ export const ReportColumn = {
   SummaryCompleted: 'summary.completed',
   SummaryOpen: 'summary.open',
   SummaryOverdue: 'summary.overdue',
+  SummaryOnTime: 'summary.onTime',
   SummarySteps: 'summary.steps',
   SummaryTime: 'summary.time',
+  SummaryWork: 'summary.work',
   SummaryHabits: 'summary.habits',
   SummaryNotes: 'summary.notes',
   SummaryTaxes: 'summary.taxes',
@@ -356,10 +394,14 @@ export const ReportColumn = {
   TaskStatus: 'tasks.status',
   TaskProject: 'tasks.project',
   TaskDate: 'tasks.date',
+  TaskCompletedOn: 'tasks.completedOn',
   TaskSteps: 'tasks.steps',
   TaskSubtasks: 'tasks.subtasks',
   TaskTime: 'tasks.time',
   TaskEstimate: 'tasks.estimate',
+  WorkDays: 'work.days',
+  WorkItems: 'work.items',
+  WorkUntimed: 'work.untimed',
   TimeShare: 'time.share',
   HabitRate: 'habits.rate',
   HabitDone: 'habits.done',
@@ -388,6 +430,7 @@ export const REPORT_COLUMNS: ReportColumn[] = Object.values(ReportColumn);
 export const SECTION_COLUMNS: Record<ReportSection, ReportColumn[]> = {
   [ReportSection.Summary]: REPORT_COLUMNS.filter((column) => column.startsWith('summary.')),
   [ReportSection.Tasks]: REPORT_COLUMNS.filter((column) => column.startsWith('tasks.')),
+  [ReportSection.Work]: REPORT_COLUMNS.filter((column) => column.startsWith('work.')),
   [ReportSection.Time]: REPORT_COLUMNS.filter((column) => column.startsWith('time.')),
   [ReportSection.Habits]: REPORT_COLUMNS.filter((column) => column.startsWith('habits.')),
   [ReportSection.Goals]: REPORT_COLUMNS.filter((column) => column.startsWith('goals.')),
@@ -400,6 +443,7 @@ export const TASK_TABLE_COLUMNS: ReportColumn[] = [
   ReportColumn.TaskStatus,
   ReportColumn.TaskProject,
   ReportColumn.TaskDate,
+  ReportColumn.TaskCompletedOn,
   ReportColumn.TaskSteps,
   ReportColumn.TaskTime,
   ReportColumn.TaskEstimate,
@@ -455,6 +499,13 @@ export const REPORT_PAGE_SIZE = 5;
 export const HABIT_TYPE = 'HABIT';
 
 export const NOTE_TITLE_MAX = 60;
+
+export const WORK_TIME_PATTERN =
+  /\s*\(\s*(\d+(?:[.,]\d+)?)\s*(hours?|hrs?|h|годин[аи]?|год|г|minutes?|mins?|m|хвилин[аи]?|хв)\.?\s*\)\s*$/iu;
+
+export const WORK_MINUTE_UNIT = /^(m|х)/i;
+
+export const MINUTES_PER_HOUR = 60;
 
 export const REPORT_FILE_PREFIX = 'magy-report';
 

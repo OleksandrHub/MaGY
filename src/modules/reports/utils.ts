@@ -9,10 +9,13 @@ import type { DateRange } from '@/utils/dateRange';
 import {
   HABIT_TYPE,
   LAST_30_DAYS_OFFSET,
+  MINUTES_PER_HOUR,
   NOTE_TITLE_MAX,
   ReportPeriod,
   ReportScope,
   ReportTaskState,
+  WORK_MINUTE_UNIT,
+  WORK_TIME_PATTERN,
 } from './types';
 import type {
   ReportBudget,
@@ -25,6 +28,9 @@ import type {
   ReportTaskRow,
   ReportTasks,
   ReportTaxes,
+  ReportWorkDay,
+  ReportWorkEntry,
+  ReportWorkLog,
 } from './types';
 
 // #region Types
@@ -54,6 +60,9 @@ const inRange = (day: string | undefined, range: DateRange): boolean =>
 
 const dayOf = (iso: string): string => iso.slice(0, 10);
 
+const deadlineOf = (task: Task): string | undefined =>
+  task.dueDate ?? (task.completedAt ? dayOf(task.completedAt) : undefined);
+
 const tasksInScope = (tasks: Task[], selection: ReportSelection, goals: Goal[]): Task[] => {
   const { scope, targetId } = selection;
   if (scope === ReportScope.All) return tasks;
@@ -73,8 +82,9 @@ const tasksInScope = (tasks: Task[], selection: ReportSelection, goals: Goal[]):
   return [];
 };
 
-const byDate = (key: 'completedAt' | 'dueDate') => (a: ReportTaskRow, b: ReportTaskRow) =>
-  (a[key] ?? '').localeCompare(b[key] ?? '');
+const byDeadline = (a: ReportTaskRow, b: ReportTaskRow) =>
+  (a.dueDate ?? a.completedAt ?? '').localeCompare(b.dueDate ?? b.completedAt ?? '') ||
+  a.title.localeCompare(b.title);
 
 const buildTasks = (
   scoped: Task[],
@@ -94,6 +104,8 @@ const buildTasks = (
     subtasksDone: 0,
     subtasksTotal: 0,
     loggedMinutes: 0,
+    onTime: 0,
+    late: 0,
     timeByProject: [],
   };
 
@@ -106,7 +118,7 @@ const buildTasks = (
       logged += entry.minutes;
     });
 
-    const completed = task.isCompleted && inRange(task.completedAt, range);
+    const completed = task.isCompleted && inRange(deadlineOf(task), range);
     const active = !task.isCompleted && !task.skipped && !task.isArchived;
     const dueInRange = active && inRange(task.dueDate, range);
     if (!completed && !dueInRange && logged === 0) return;
@@ -134,13 +146,19 @@ const buildTasks = (
     result.subtasksDone += subtasksDone;
     result.subtasksTotal += subtasks.length;
 
+    const completedDay = task.completedAt ? dayOf(task.completedAt) : undefined;
+    if (completed && task.dueDate && completedDay) {
+      if (completedDay > task.dueDate) result.late += 1;
+      else result.onTime += 1;
+    }
+
     const row: ReportTaskRow = {
       id: task.id,
       title: task.title,
       projectNames: names,
       state,
       dueDate: task.dueDate,
-      completedAt: task.completedAt,
+      completedAt: completedDay,
       subtasks,
       subtasksDone,
       loggedMinutes: logged,
@@ -151,13 +169,52 @@ const buildTasks = (
     else result.open.push(row);
   });
 
-  result.completed.sort(byDate('completedAt'));
-  result.open.sort(byDate('dueDate'));
-  result.overdue.sort(byDate('dueDate'));
+  result.completed.sort(byDeadline);
+  result.open.sort(byDeadline);
+  result.overdue.sort(byDeadline);
   result.timeByProject = [...timeByProject.entries()]
     .map(([name, minutes]) => ({ name, minutes }))
     .sort((a, b) => b.minutes - a.minutes);
   return result;
+};
+
+const parseWorkEntry = (title: string): ReportWorkEntry => {
+  const match = title.match(WORK_TIME_PATTERN);
+  if (!match) return { title: title.trim(), minutes: 0 };
+  const value = Number(match[1].replace(',', '.'));
+  const minutes = WORK_MINUTE_UNIT.test(match[2]) ? value : value * MINUTES_PER_HOUR;
+  return { title: title.slice(0, match.index).trim(), minutes: Math.round(minutes) };
+};
+
+const buildWork = (scoped: Task[], range: DateRange): ReportWorkLog => {
+  const days: ReportWorkDay[] = [];
+  const items = new Map<string, { title: string; minutes: number; dates: Set<string> }>();
+  scoped.forEach((task) => {
+    const date = deadlineOf(task);
+    if (task.skipped || !date || !inRange(date, range)) return;
+    const entries = [...task.subtasks]
+      .sort((a, b) => a.order - b.order)
+      .filter((subtask) => subtask.isCompleted)
+      .map((subtask) => parseWorkEntry(subtask.title));
+    const minutes = entries.reduce((sum, entry) => sum + entry.minutes, 0);
+    if (minutes === 0) return;
+    days.push({ id: task.id, date, title: task.title, entries, minutes });
+    entries.forEach((entry) => {
+      if (entry.minutes === 0) return;
+      const key = entry.title.toLocaleLowerCase();
+      const item = items.get(key) ?? { title: entry.title, minutes: 0, dates: new Set<string>() };
+      item.minutes += entry.minutes;
+      item.dates.add(date);
+      items.set(key, item);
+    });
+  });
+  return {
+    days: days.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)),
+    items: [...items.values()]
+      .map(({ title, minutes, dates }) => ({ title, minutes, days: dates.size }))
+      .sort((a, b) => b.minutes - a.minutes || a.title.localeCompare(b.title)),
+    minutes: days.reduce((sum, day) => sum + day.minutes, 0),
+  };
 };
 
 const buildGoals = (goals: Goal[], tasks: Task[], range: DateRange): ReportGoalRow[] => {
@@ -323,6 +380,8 @@ export const buildReport = (
   if (taskScopes.includes(scope)) {
     const scoped = tasksInScope(sources.tasks, selection, sources.goals);
     report.tasks = buildTasks(scoped, range, today, sources.projects, sources.noProjectLabel, !isAll);
+    const work = buildWork(scoped, range);
+    if (!isAll || work.days.length > 0) report.work = work;
   }
   if (isAll || scope === ReportScope.Habits) {
     const habits = buildHabits(sources.tasks, range, today);
@@ -348,12 +407,13 @@ export const buildReport = (
 };
 
 export const hasReportContent = (report: ReportData): boolean => {
-  const { tasks, goals, budget, habits, notes, taxes } = report;
+  const { tasks, work, goals, budget, habits, notes, taxes } = report;
   const taskRows = tasks ? tasks.completed.length + tasks.open.length + tasks.overdue.length : 0;
   const noteRows = notes ? notes.created.length + notes.updated.length : 0;
   return (
     taskRows > 0 ||
     (tasks?.loggedMinutes ?? 0) > 0 ||
+    (work?.minutes ?? 0) > 0 ||
     (habits?.length ?? 0) > 0 ||
     (goals?.length ?? 0) > 0 ||
     (budget?.count ?? 0) > 0 ||
