@@ -496,6 +496,8 @@ export const REPORT_OPTIONS_STORAGE_NAME = 'magy-report-options';
 
 export const REPORT_PAGE_SIZE = 5;
 
+export const NOWRAP_CELL_MAX = 24;
+
 export const HABIT_TYPE = 'HABIT';
 
 export const NOTE_TITLE_MAX = 60;

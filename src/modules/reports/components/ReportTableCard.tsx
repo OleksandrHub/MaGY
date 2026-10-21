@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Pagination } from '@/components/ui/pagination';
 import { usePagination } from '@/hooks/usePagination';
-import { CARD_CLASS, CARD_TITLE_CLASS, REPORT_PAGE_SIZE } from '../types';
+import { CARD_CLASS, CARD_TITLE_CLASS, NOWRAP_CELL_MAX, REPORT_PAGE_SIZE } from '../types';
 import type { ReportTable, ReportTableCardProps } from '../types';
 
 // #region Internal helpers
@@ -31,7 +31,7 @@ const TableView: React.FC<{ table: ReportTable }> = ({ table }) => {
                 {row.map((cell, cellIndex) => (
                   <td
                     key={table.headers[cellIndex]}
-                    className={`px-3 py-2 ${cellIndex === 0 ? 'text-magy-text' : 'text-magy-muted'}`}
+                    className={`px-3 py-2 ${cellIndex === 0 ? 'text-magy-text' : 'text-magy-muted'} ${cell.length <= NOWRAP_CELL_MAX ? 'whitespace-nowrap' : 'min-w-60'}`}
                   >
                     {cell}
                   </td>
@@ -54,7 +54,7 @@ export const ReportTableCard: React.FC<ReportTableCardProps> = ({ tables, title 
   if (tables.length === 0) return null;
 
   return (
-    <Card className={CARD_CLASS}>
+    <Card className={`${CARD_CLASS} lg:col-span-2`}>
       <CardHeader>
         <CardTitle className={CARD_TITLE_CLASS}>{title}</CardTitle>
       </CardHeader>

@@ -21,6 +21,7 @@ import { ChevronDownIcon, CopyIcon, DownloadIcon, FileTextIcon, SlidersHorizonta
 import { ReportControls } from './components/ReportControls';
 import { ReportSummary } from './components/ReportSummary';
 import { ReportTasksSection } from './components/ReportTasksSection';
+import { ReportWorkSection } from './components/ReportWorkSection';
 import { ReportHabitsSection } from './components/ReportHabitsSection';
 import { ReportGoalsSection } from './components/ReportGoalsSection';
 import { ReportBudgetSection } from './components/ReportBudgetSection';
@@ -271,6 +272,8 @@ export const ReportsModule: React.FC = () => {
             <p className="text-sm text-magy-muted">{t('reports.empty')}</p>
           )}
           <div key={sectionsKey} className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            {report.work && showSection(options, ReportSection.Work) &&
+              (asTables ? tableCard(ReportSection.Work) : <ReportWorkSection work={report.work} options={options} />)}
             {report.tasks && <ReportTasksSection tasks={report.tasks} options={options} />}
             {asTables ? (
               [ReportSection.Habits, ReportSection.Goals, ReportSection.Budget, ReportSection.Taxes, ReportSection.Notes].map(
