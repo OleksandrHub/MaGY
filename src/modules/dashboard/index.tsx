@@ -82,6 +82,13 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
 
   const goTo = (view: string) => () => onNavigate(view);
 
+  // Wide widgets go first as banners, so the narrow ones pack below without
+  // gaps — a wide widget in the middle would break the masonry columns.
+  const orderedWidgets = [
+    ...visibleWidgets.filter((key) => widths[key]),
+    ...visibleWidgets.filter((key) => !widths[key]),
+  ];
+
   // Drag-and-drop: inserts the dragged widget right where the target sits.
   // Dropping onto an earlier widget places it before it, onto a later one —
   // after it (mirroring how lists feel under the cursor). moveWidgetToIndex
@@ -316,9 +323,9 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
           twoColBreakpoint={1280}
           threeColBreakpoint={columns >= DashboardColumns.Three ? 1280 : 1760}
           fourColBreakpoint={columns >= DashboardColumns.Four ? 1280 : 9999}
-          wide={visibleWidgets.map((key) => widths[key])}
+          wide={orderedWidgets.map((key) => widths[key])}
         >
-          {visibleWidgets.map((key) => renderWidget(key))}
+          {orderedWidgets.map((key) => renderWidget(key))}
         </Masonry>
       )}
     </div>

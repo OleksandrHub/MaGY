@@ -215,9 +215,9 @@ export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-end justify-between">
+      <div className="flex items-end justify-between gap-3">
         <span className="text-3xl font-heading text-magy-lime-text">{stats.percent}%</span>
-        <span className="text-xs text-magy-muted">
+        <span className="text-xs text-magy-muted text-right">
           {t('dashboard.weekly.done', { done: stats.doneThisWeek, total: stats.total })}
         </span>
       </div>

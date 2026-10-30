@@ -41,9 +41,9 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   const isDueToday = (task: Task) => task.dueDate === today;
   const isPinned = (task: Task) => pinnedTaskIds.includes(task.id);
 
-  // Overdue first, then pinned, then due today, then the rest (unscheduled pins).
+  // Due today first, then pinned, then overdue (missed days pile up here).
   const ordered = [...active].sort((a, b) => {
-    const score = (task: Task) => (isOverdue(task) ? 0 : isPinned(task) ? 1 : isDueToday(task) ? 2 : 3);
+    const score = (task: Task) => (isDueToday(task) ? 0 : isPinned(task) ? 1 : isOverdue(task) ? 2 : 3);
     return score(a) - score(b) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999');
   });
   const shown = ordered.filter((task) => isOverdue(task) || isDueToday(task) || isPinned(task));
@@ -53,7 +53,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 max-h-80 overflow-y-auto pr-1">
       {shown.length === 0 ? (
         <p className="text-sm text-magy-muted py-2">{t('dashboard.today.empty')}</p>
       ) : (

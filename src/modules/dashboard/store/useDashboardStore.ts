@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { DashboardState, WidgetKey, WidgetWidths } from '../types';
-import { DEFAULT_COLUMNS, DEFAULT_WIDGETS, DEFAULT_WIDTHS, MoveDirection } from '../types';
+import type { DashboardState, WidgetWidths } from '../types';
+import { DEFAULT_COLUMNS, DEFAULT_WIDGETS, DEFAULT_WIDTHS, MoveDirection, WidgetKey } from '../types';
 
 // #region Store
 
@@ -63,6 +63,7 @@ export const useDashboardStore = create<DashboardState>()(
     }),
     {
       name: 'magy-dashboard-storage',
+      version: 1,
       // Edit mode is a transient UI state — never persisted.
       partialize: (state) => ({
         widgets: state.widgets,
@@ -71,8 +72,10 @@ export const useDashboardStore = create<DashboardState>()(
         pinnedTaskIds: state.pinnedTaskIds,
       }),
       // Migration for users with an older saved lineup: newly added widgets
-      // are appended to the stored order instead of being dropped.
-      migrate: (persisted) => {
+      // are appended to the stored order instead of being dropped. v1: the
+      // calendar and weekly widgets stop being full-width so they pack into
+      // the masonry columns.
+      migrate: (persisted, version) => {
         const state = persisted as Partial<{
           widgets: WidgetKey[];
           widths: WidgetWidths;
@@ -81,9 +84,14 @@ export const useDashboardStore = create<DashboardState>()(
         }>;
         const stored = state.widgets ?? [];
         const missing = (Object.keys(DEFAULT_WIDTHS) as WidgetKey[]).filter((key) => !stored.includes(key));
+        const widths = { ...DEFAULT_WIDTHS, ...(state.widths ?? {}) };
+        if (version < 1) {
+          widths[WidgetKey.Calendar] = false;
+          widths[WidgetKey.Weekly] = false;
+        }
         return {
           widgets: missing.length > 0 ? [...stored, ...missing] : stored,
-          widths: { ...DEFAULT_WIDTHS, ...(state.widths ?? {}) },
+          widths,
           columns: state.columns ?? DEFAULT_COLUMNS,
           pinnedTaskIds: state.pinnedTaskIds ?? [],
         };
