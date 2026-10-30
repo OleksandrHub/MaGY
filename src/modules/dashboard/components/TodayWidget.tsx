@@ -36,7 +36,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   const toggleTask = useTaskStore((state) => state.toggleTask);
   const today = todayDateString();
 
-  const active = tasks.filter((task) => !task.isCompleted && !task.isArchived);
+  const active = tasks.filter((task) => !task.isCompleted && !task.isArchived && !task.skipped);
   const isOverdue = (task: Task) => !!task.dueDate && task.dueDate < today;
   const isDueToday = (task: Task) => task.dueDate === today;
   const isPinned = (task: Task) => pinnedTaskIds.includes(task.id);
