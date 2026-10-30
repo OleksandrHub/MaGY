@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, AuthStatus } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -16,6 +16,9 @@ import { BUSY_LABEL } from '@/utils/ui';
 export const AccountCard: React.FC = () => {
   const t = useT();
   const authUser = useAuthStore((state) => state.user);
+  const authStatus = useAuthStore((state) => state.status);
+  const guest = useAuthStore((state) => state.guest);
+  const setGuest = useAuthStore((state) => state.setGuest);
   const knownAccounts = useAuthStore((state) => state.knownAccounts);
   const signOut = useAuthStore((state) => state.signOut);
   const switchAccount = useAuthStore((state) => state.switchAccount);
@@ -86,7 +89,27 @@ export const AccountCard: React.FC = () => {
     }
   };
 
-  if (!authUser) return null;
+  if (!authUser) {
+    if (!guest || authStatus === AuthStatus.Unconfigured) return null;
+    return (
+      <Card className={CARD_CLASS}>
+        <CardHeader>
+          <CardTitle className="text-lg font-heading text-magy-teal-text">
+            {t('settings.guest.title')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <p className="text-xs text-magy-muted">{t('settings.guest.text')}</p>
+          <Button
+            onClick={() => setGuest(false)}
+            className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold self-start"
+          >
+            {t('settings.guest.signIn')}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const otherAccounts = knownAccounts.filter((a) => a.uid !== authUser.uid);
   const visibleAccounts = otherAccounts.filter((a) => !a.hidden);

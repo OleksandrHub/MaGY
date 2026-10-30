@@ -30,7 +30,7 @@ import { useSettingsStore } from './modules/settings/store/useSettingsStore';
 import type { AccentColor } from './modules/settings/types';
 import { useModuleStore } from './store/useModulesStore';
 import { useI18nStore } from './i18n/useI18nStore';
-import { NAV_ITEMS } from './components/layout/navItems';
+import { NAV_ITEMS, isModuleAvailable } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
 import { SyncBanner } from './components/SyncBanner';
 import { Toaster } from '@/components/ui/sonner';
@@ -95,11 +95,12 @@ function App() {
   const modules = useModuleStore((state) => state.modules);
   const authStatus = useAuthStore((state) => state.status);
   const authUser = useAuthStore((state) => state.user);
+  const guest = useAuthStore((state) => state.guest);
   const onboardingDone = useSettingsStore((state) => state.onboardingDone);
 
-  if (activeView !== 'settings' && activeView !== 'admin' && !modules[activeView as ModuleKey]) {
+  if (activeView !== 'settings' && activeView !== 'admin' && !isModuleAvailable(activeView as ModuleKey, modules, !!authUser)) {
     const fallback =
-      NAV_ITEMS.find((item) => item.moduleKey && modules[item.moduleKey])?.view ?? 'settings';
+      NAV_ITEMS.find((item) => item.moduleKey && isModuleAvailable(item.moduleKey, modules, !!authUser))?.view ?? 'settings';
     setActiveView(fallback);
   }
 
@@ -141,7 +142,7 @@ function App() {
   if (!localReady) {
     return <BootSplash />;
   }
-  if (authStatus === AuthStatus.Ready && !authUser) {
+  if (authStatus === AuthStatus.Ready && !authUser && !guest) {
     return (
       <>
         <AuthModule />
@@ -149,7 +150,7 @@ function App() {
       </>
     );
   }
-  if (authStatus === AuthStatus.Ready && authUser && !onboardingDone) {
+  if (authStatus === AuthStatus.Ready && (authUser || guest) && !onboardingDone) {
     return (
       <>
         <OnboardingScreen />

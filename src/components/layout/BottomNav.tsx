@@ -1,5 +1,6 @@
 import React from 'react';
-import { NAV_ITEMS } from './navItems';
+import { NAV_ITEMS, isModuleAvailable } from './navItems';
+import { useAuthStore } from '../../store/useAuthStore';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useAdminAccessStore } from '../../store/useAdminAccessStore';
 import { useT } from '@/i18n/useI18nStore';
@@ -17,10 +18,13 @@ interface BottomNavProps {
 export const BottomNav: React.FC<BottomNavProps> = ({ activeView, onNavigate }) => {
   const modules = useModuleStore((state) => state.modules);
   const canViewAdmin = useAdminAccessStore((state) => state.canView);
+  const signedIn = useAuthStore((state) => !!state.user);
   const t = useT();
 
   const items = NAV_ITEMS.filter(
-    (item) => (!item.moduleKey || modules[item.moduleKey]) && (!item.adminOnly || canViewAdmin)
+    (item) =>
+      (!item.moduleKey || isModuleAvailable(item.moduleKey, modules, signedIn)) &&
+      (!item.adminOnly || canViewAdmin)
   );
 
   return (

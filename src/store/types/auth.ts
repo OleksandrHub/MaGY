@@ -19,10 +19,13 @@ export interface AuthState {
   status: AuthStatus;
   knownAccounts: KnownAccount[];
   pendingEmail: string | null;
+  // Uses the app without an account — see docs/dev/guest-mode.md.
+  guest: boolean;
 
   initAuth: () => void;
   setUser: (user: AuthUser | null) => void;
   setPendingEmail: (email: string | null) => void;
+  setGuest: (guest: boolean) => void;
   signOut: () => Promise<void>;
   switchAccount: (email: string) => Promise<void>;
   setAccountHidden: (uid: string, hidden: boolean) => void;
@@ -54,6 +57,7 @@ export const AuthStatus = {
 export const AUTH_STORAGE_KEYS = {
   KnownAccounts: 'magy-known-accounts-v1',
   LastSession: 'magy-last-session-v1',
+  Guest: 'magy-guest-mode',
 } as const;
 
 export const MAX_KNOWN_ACCOUNTS = 10;

@@ -32,6 +32,7 @@ export const AuthModule: React.FC = () => {
   const [busy, setBusy] = useState(false);
   // Shown when arriving from Settings → «switch account».
   const switchEmail = useAuthStore((state) => state.pendingEmail);
+  const setGuest = useAuthStore((state) => state.setGuest);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,6 +178,25 @@ export const AuthModule: React.FC = () => {
               {busy ? t('auth.busy') : t(mode === 'signin' ? 'auth.signinButton' : 'auth.signupButton')}
             </Button>
           </form>
+
+          {!switchEmail && (
+            <div className="mt-6 flex flex-col gap-2">
+              <div className="flex items-center gap-3 text-[11px] text-magy-muted">
+                <span className="h-px flex-1 bg-magy-border" />
+                {t('auth.or')}
+                <span className="h-px flex-1 bg-magy-border" />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setGuest(true)}
+                className="border-magy-border text-magy-text hover:text-magy-lime-text font-bold"
+              >
+                {t('auth.guest')}
+              </Button>
+              <p className="text-[11px] text-magy-muted text-center">{t('auth.guestHint')}</p>
+            </div>
+          )}
 
           <button
             type="button"

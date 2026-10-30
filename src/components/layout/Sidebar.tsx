@@ -1,5 +1,6 @@
 import React from 'react';
-import { NAV_ITEMS } from './navItems';
+import { NAV_ITEMS, isModuleAvailable } from './navItems';
+import { useAuthStore } from '../../store/useAuthStore';
 import { useModuleStore } from '../../store/useModulesStore';
 import { useSettingsStore } from '../../modules/settings/store/useSettingsStore';
 import { useAdminAccessStore } from '../../store/useAdminAccessStore';
@@ -15,6 +16,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const modules = useModuleStore((state) => state.modules);
   const userName = useSettingsStore((state) => state.userName);
   const canViewAdmin = useAdminAccessStore((state) => state.canView);
+  const signedIn = useAuthStore((state) => !!state.user);
   const t = useT();
 
   return (
@@ -25,7 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
         <ul style={{ listStyle: 'none', padding: 0 }}>
           {NAV_ITEMS.map((item) => {
             // Settings is always available; other modules follow the config.
-            const enabled = !item.moduleKey || modules[item.moduleKey];
+            const enabled = !item.moduleKey || isModuleAvailable(item.moduleKey, modules, signedIn);
             if (!enabled) return null;
             // Admin portal is only shown to admins.
             if (item.adminOnly && !canViewAdmin) return null;

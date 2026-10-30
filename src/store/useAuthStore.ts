@@ -80,6 +80,23 @@ const writeLastSession = (user: AuthUser | null): void => {
   }
 };
 
+const readGuest = (): boolean => {
+  try {
+    return localStorage.getItem(AUTH_STORAGE_KEYS.Guest) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const writeGuest = (guest: boolean): void => {
+  try {
+    if (guest) localStorage.setItem(AUTH_STORAGE_KEYS.Guest, '1');
+    else localStorage.removeItem(AUTH_STORAGE_KEYS.Guest);
+  } catch {
+    /* private mode — guest mode lasts for this session only */
+  }
+};
+
 const restorableSession = (): AuthUser | null => {
   const session = readLastSession();
   return session?.emailVerified ? session : null;
@@ -94,6 +111,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   status: restorableSession() ? AuthStatus.Restoring : AuthStatus.Loading,
   knownAccounts: readKnownAccounts(),
   pendingEmail: null,
+  guest: readGuest(),
 
   initAuth: () => {
     const auth = getFirebaseAuth();
@@ -111,7 +129,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ];
         writeKnownAccounts(known);
         writeLastSession(authUser);
-        set({ user: authUser, status: AuthStatus.Ready, knownAccounts: known, pendingEmail: null });
+        writeGuest(false);
+        set({ user: authUser, status: AuthStatus.Ready, knownAccounts: known, pendingEmail: null, guest: false });
       } else {
         writeLastSession(null);
         set({ user: null, status: AuthStatus.Ready });
@@ -122,6 +141,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   setUser: (user) => set({ user }),
 
   setPendingEmail: (email) => set({ pendingEmail: email }),
+
+  setGuest: (guest) => {
+    writeGuest(guest);
+    set({ guest });
+  },
 
   signOut: async () => {
     const auth = getFirebaseAuth();
