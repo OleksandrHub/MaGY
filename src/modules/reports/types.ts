@@ -518,3 +518,9 @@ export const CARD_CLASS = 'bg-magy-surface border-magy-border text-magy-text';
 export const CARD_TITLE_CLASS = 'text-base font-heading flex items-center gap-2';
 
 // #endregion
+
+// #region Work report
+
+export const WORK_REPORT_FILE_PREFIX = 'work-report';
+
+// #endregion

@@ -8,6 +8,7 @@ import { useBudgetStore } from '@/modules/budget/store/useBudgetStore';
 import { useTaxStore } from '@/modules/budget/store/useTaxStore';
 import { useNoteStore } from '@/modules/notes/store/useNoteStore';
 import { useModuleStore } from '@/store/useModulesStore';
+import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -17,7 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { EMPTY_DATE_RANGE } from '@/utils/dateRange';
 import { bindableTasks } from '@/utils/taskPicker';
-import { ChevronDownIcon, CopyIcon, DownloadIcon, FileTextIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { BriefcaseIcon, ChevronDownIcon, CopyIcon, DownloadIcon, FileTextIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { ReportControls } from './components/ReportControls';
 import { ReportSummary } from './components/ReportSummary';
 import { ReportTasksSection } from './components/ReportTasksSection';
@@ -32,7 +33,7 @@ import { ReportTableCard } from './components/ReportTableCard';
 import { useReportOptionsStore } from './store/useReportOptionsStore';
 import { buildReport, hasReportContent, rangeLabel } from './utils';
 import { reportTables, reportToMarkdown, showSection } from './format';
-import { exportReport } from './export';
+import { exportReport, exportWorkReport } from './export';
 import {
   REPORT_FORMATS,
   REPORT_FORMAT_LABEL_KEY,
@@ -69,6 +70,7 @@ export const ReportsModule: React.FC = () => {
   const rates = useBudgetStore((state) => state.rates);
   const taxEntries = useTaxStore((state) => state.entries);
   const modules = useModuleStore((state) => state.modules);
+  const userName = useSettingsStore((state) => state.userName);
 
   const [selection, setSelection] = useState<ReportSelection>(INITIAL_SELECTION);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -219,7 +221,8 @@ export const ReportsModule: React.FC = () => {
               render={
                 <Button
                   size="sm"
-                  className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+                  variant="outline"
+                  className="bg-magy-surface border-magy-border text-magy-text"
                 >
                   <DownloadIcon className="size-3.5" />
                   {t('reports.download')}
@@ -239,6 +242,16 @@ export const ReportsModule: React.FC = () => {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button
+            size="sm"
+            disabled={!report?.work?.days.length}
+            onClick={() => report && exportWorkReport(report, userName, t)}
+            title={t('reports.workPdf.hint')}
+            className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+          >
+            <BriefcaseIcon className="size-3.5" />
+            {t('reports.workPdf.button')}
+          </Button>
         </div>
       </div>
 
