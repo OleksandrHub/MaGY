@@ -30,6 +30,7 @@ import { ReportTaxesSection } from './components/ReportTaxesSection';
 import { ReportNotesSection } from './components/ReportNotesSection';
 import { ReportOptionsPanel } from './components/ReportOptionsPanel';
 import { ReportTableCard } from './components/ReportTableCard';
+import { ReportPresets } from './components/ReportPresets';
 import { useReportOptionsStore } from './store/useReportOptionsStore';
 import { buildReport, hasReportContent, rangeLabel } from './utils';
 import { reportTables, reportToMarkdown, showSection } from './format';
@@ -44,7 +45,7 @@ import {
   ReportSection,
   SCOPES_WITH_TARGET,
 } from './types';
-import type { ReportOptions, ReportSelection, ReportTargetOption } from './types';
+import type { ReportOptions, ReportPreset, ReportPresetDef, ReportSelection, ReportTargetOption } from './types';
 
 // #region Constants
 
@@ -74,14 +75,28 @@ export const ReportsModule: React.FC = () => {
 
   const [selection, setSelection] = useState<ReportSelection>(INITIAL_SELECTION);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [activePreset, setActivePreset] = useState<ReportPreset | null>(null);
   const sections = useReportOptionsStore((state) => state.sections);
   const columns = useReportOptionsStore((state) => state.columns);
   const layout = useReportOptionsStore((state) => state.layout);
   const toggleSection = useReportOptionsStore((state) => state.toggleSection);
+  const setSections = useReportOptionsStore((state) => state.setSections);
   const toggleColumn = useReportOptionsStore((state) => state.toggleColumn);
   const setLayout = useReportOptionsStore((state) => state.setLayout);
   const resetOptions = useReportOptionsStore((state) => state.resetOptions);
   const options = useMemo<ReportOptions>(() => ({ sections, columns, layout }), [sections, columns, layout]);
+
+  const applyPreset = (preset: ReportPresetDef) => {
+    setSelection({ ...INITIAL_SELECTION, scope: preset.scope, period: preset.period });
+    setSections(preset.sections);
+    setActivePreset(preset.key);
+  };
+
+  // Any manual tweak means the report no longer matches a preset.
+  const customize = <A extends unknown[]>(action: (...args: A) => void) => (...args: A) => {
+    setActivePreset(null);
+    action(...args);
+  };
 
   const scopes = useMemo(() => {
     const list: ReportScope[] = [ReportScope.All];
@@ -234,7 +249,7 @@ export const ReportsModule: React.FC = () => {
               {REPORT_FORMATS.map((format) => (
                 <DropdownMenuItem
                   key={format}
-                  onClick={() => report && exportReport(report, options, format, t)}
+                  onClick={() => report && exportReport(report, options, format, userName, t)}
                   className="cursor-pointer"
                 >
                   {t(REPORT_FORMAT_LABEL_KEY[format])}
@@ -258,19 +273,24 @@ export const ReportsModule: React.FC = () => {
       {optionsOpen && (
         <ReportOptionsPanel
           options={options}
-          onToggleSection={toggleSection}
-          onToggleColumn={toggleColumn}
+          onToggleSection={customize(toggleSection)}
+          onToggleColumn={customize(toggleColumn)}
           onLayoutChange={setLayout}
-          onReset={resetOptions}
+          onReset={customize(resetOptions)}
         />
       )}
+
+      <ReportPresets active={activePreset} onApply={applyPreset} />
 
       <ReportControls
         selection={selection}
         targets={targets}
         taskOptions={taskOptions}
         scopes={scopes}
-        onChange={setSelection}
+        onChange={(next) => {
+          if (next.scope !== selection.scope) setActivePreset(null);
+          setSelection(next);
+        }}
       />
 
       {!report ? (

@@ -1,3 +1,4 @@
+import type { ModuleKey } from '@/types/modules';
 import type { DateRange } from '@/utils/dateRange';
 import type { Subtask } from '@/modules/tasks/types';
 import type { BindableTask } from '@/types/taskPicker';
@@ -38,9 +39,26 @@ export interface ReportTableCardProps {
 
 export interface ReportOptionsState extends ReportOptions {
   toggleSection: (section: ReportSection) => void;
+  setSections: (sections: ReportSection[]) => void;
   toggleColumn: (column: ReportColumn) => void;
   setLayout: (layout: ReportLayout) => void;
   resetOptions: () => void;
+}
+
+export interface ReportPresetDef {
+  key: ReportPreset;
+  emoji: string;
+  labelKey: string;
+  descKey: string;
+  scope: ReportScope;
+  period: ReportPeriod;
+  sections: ReportSection[];
+  moduleKey?: ModuleKey;
+}
+
+export interface ReportPresetsProps {
+  active: ReportPreset | null;
+  onApply: (preset: ReportPresetDef) => void;
 }
 
 export interface ReportOptionsPanelProps {
@@ -516,6 +534,70 @@ export const LAST_30_DAYS_OFFSET = 29;
 export const CARD_CLASS = 'bg-magy-surface border-magy-border text-magy-text';
 
 export const CARD_TITLE_CLASS = 'text-base font-heading flex items-center gap-2';
+
+// #endregion
+
+// #region Presets
+
+export type ReportPreset = (typeof ReportPreset)[keyof typeof ReportPreset];
+
+export const ReportPreset = {
+  Work: 'work',
+  Tasks: 'tasks',
+  Project: 'project',
+  Habits: 'habits',
+  Finance: 'finance',
+} as const;
+
+export const REPORT_PRESETS: ReportPresetDef[] = [
+  {
+    key: ReportPreset.Work,
+    emoji: '💼',
+    labelKey: 'reports.preset.work',
+    descKey: 'reports.preset.workDesc',
+    scope: ReportScope.All,
+    period: ReportPeriod.LastMonth,
+    sections: [ReportSection.Summary, ReportSection.Work],
+  },
+  {
+    key: ReportPreset.Tasks,
+    emoji: '✅',
+    labelKey: 'reports.preset.tasks',
+    descKey: 'reports.preset.tasksDesc',
+    scope: ReportScope.All,
+    period: ReportPeriod.ThisMonth,
+    sections: [ReportSection.Summary, ReportSection.Tasks, ReportSection.Time],
+  },
+  {
+    key: ReportPreset.Project,
+    emoji: '📁',
+    labelKey: 'reports.preset.project',
+    descKey: 'reports.preset.projectDesc',
+    scope: ReportScope.Project,
+    period: ReportPeriod.ThisMonth,
+    sections: [ReportSection.Summary, ReportSection.Tasks, ReportSection.Work, ReportSection.Time],
+    moduleKey: 'projects',
+  },
+  {
+    key: ReportPreset.Habits,
+    emoji: '🔁',
+    labelKey: 'reports.preset.habits',
+    descKey: 'reports.preset.habitsDesc',
+    scope: ReportScope.All,
+    period: ReportPeriod.ThisMonth,
+    sections: [ReportSection.Summary, ReportSection.Habits, ReportSection.Goals],
+  },
+  {
+    key: ReportPreset.Finance,
+    emoji: '💰',
+    labelKey: 'reports.preset.finance',
+    descKey: 'reports.preset.financeDesc',
+    scope: ReportScope.Budget,
+    period: ReportPeriod.LastMonth,
+    sections: [ReportSection.Summary, ReportSection.Budget, ReportSection.Taxes],
+    moduleKey: 'budget',
+  },
+];
 
 // #endregion
 
