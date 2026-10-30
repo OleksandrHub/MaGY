@@ -3,7 +3,7 @@ import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { Goal, Note, Transaction, Wallet } from '@/types';
 import type { TaxEntry } from '@/types';
-import { markLocalChange } from './syncMarkers';
+import { markLocalChange, settleBaseline } from './syncMarkers';
 
 // MaGY local database (Local-First, offline-first).
 //
@@ -79,8 +79,8 @@ export class MaGYDatabase extends Dexie {
     const onWrite = () => markLocalChange(this.name);
     for (const table of [this.tasks, this.projects, this.notes, this.goals, this.wallets, this.transactions, this.taxEntries]) {
       table.hook('creating', onWrite);
-      table.hook('updating', () => {
-        onWrite();
+      table.hook('updating', (mods) => {
+        if (Object.keys(mods).length > 0) onWrite();
       });
       table.hook('deleting', onWrite);
     }
@@ -241,6 +241,12 @@ export const clearTables = async (names: LocalTableName[]): Promise<void> => {
 // Wipes all local data (IndexedDB tables). Config in localStorage is untouched.
 export const clearDatabase = async (): Promise<void> => {
   await Promise.all([db.kv.clear(), clearTables(LOCAL_TABLE_NAMES)]);
+};
+
+// Startup writes after a pull are not local edits — see docs/dev/sync-reminder.md.
+export const settlePulledBaseline = async (): Promise<void> => {
+  await db.transaction('r', LOCAL_TABLE_NAMES.map((name) => db[name]), () => {});
+  settleBaseline(db.name);
 };
 
 // List of localStorage keys that belong to MaGY app config (for backup).

@@ -34,6 +34,7 @@ import type { AppBootstrap } from './types';
 import {
   getDatabaseOwnerUid,
   openSharedDatabase,
+  settlePulledBaseline,
   switchToUserDatabase,
   wasNewEmptyDatabase,
 } from '../lib/db';
@@ -81,6 +82,7 @@ export function useAppBootstrap(): AppBootstrap {
       void (async () => {
         await switchToUserDatabase(restored.user!.uid);
         await hydrate();
+        await settlePulledBaseline();
         setLocalReady(true);
       })();
     } else {
@@ -109,6 +111,7 @@ export function useAppBootstrap(): AppBootstrap {
           await switchToUserDatabase(authUser.uid);
           if (wasNewEmptyDatabase()) setOfferNewDeviceSync(true);
           await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+          await settlePulledBaseline();
         }
         initSupport({ uid: authUser.uid, email: authUser.email, displayName });
         initBlog({ uid: authUser.uid, email: authUser.email, displayName });

@@ -7,6 +7,7 @@ export interface SyncMarkers {
   localChangeAt: number;
   syncedAt: number;
   snapshotId: string;
+  baselinePending: boolean;
 }
 
 // #endregion

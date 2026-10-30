@@ -21,7 +21,7 @@ import {
   clearDatabase,
   APP_CONFIG_KEYS,
 } from '@/lib/db';
-import { getSyncMarkers, markSynced } from '@/lib/syncMarkers';
+import { getSyncMarkers, markPulled, markSynced } from '@/lib/syncMarkers';
 import { SyncReminder, type SyncMarkers } from '@/store/types/sync';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
@@ -140,17 +140,12 @@ interface SyncState {
   snapshots: SyncSnapshotMeta[];
   pushing: boolean;
   pulling: boolean;
-  merging: boolean;
   init: (user: { uid: string }) => void;
   reset: () => void;
   // Pushes the full local state as a new snapshot.
   push: () => Promise<void>;
   // Restores a snapshot: wipes local data, loads the snapshot, reloads.
   pull: (snapshotId: string) => Promise<void>;
-  // Merges a snapshot into local data: union by id, keeping the newer version
-  // of each item — nothing is deleted. The merged state is pushed back as a
-  // fresh snapshot so other devices can merge it too.
-  merge: (snapshotId: string) => Promise<void>;
   // Deletes a snapshot (metadata + chunks).
   deleteSnapshot: (snapshotId: string) => Promise<void>;
   // Deletes all of my snapshots (selective reset, cloud scope). Returns the count.
@@ -189,29 +184,6 @@ const adoptLegacyBaseline = (snapshots: SyncSnapshotMeta[]) => {
   if (!latest || getSyncMarkers(db.name).syncedAt > 0) return;
   if (latest.deviceName !== getDeviceName()) return;
   markSynced(db.name, latest.id, Date.parse(latest.pushedAt) || Date.now());
-};
-
-// Best available timestamp of an item — used to prefer the newer version on merge.
-const itemTime = (item: Record<string, unknown>): string => {
-  const value = item.updatedAt ?? item.createdAt ?? item.at ?? item.date;
-  return typeof value === 'string' ? value : '';
-};
-
-// Unions two lists by id, keeping the newer version of each item.
-const mergeById = <T extends { id: string }>(local: T[], remote: T[]): T[] => {
-  const merged = new Map<string, T>();
-  local.forEach((item) => merged.set(item.id, item));
-  remote.forEach((item) => {
-    const existing = merged.get(item.id);
-    if (
-      !existing ||
-      itemTime(item as unknown as Record<string, unknown>) >
-        itemTime(existing as unknown as Record<string, unknown>)
-    ) {
-      merged.set(item.id, item);
-    }
-  });
-  return Array.from(merged.values());
 };
 
 // Reads all chunk docs of a snapshot in index order and joins them.
@@ -304,7 +276,6 @@ export const useSyncStore = create<SyncState>((set, get) => {
     snapshots: [],
     pushing: false,
     pulling: false,
-    merging: false,
 
     init: (user) => {
       get().reset();
@@ -321,7 +292,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
     reset: () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       unsubscribers = [];
-      set({ available: false, ready: false, snapshots: [], merging: false });
+      set({ available: false, ready: false, snapshots: [] });
     },
 
     push: async () => {
@@ -343,49 +314,6 @@ export const useSyncStore = create<SyncState>((set, get) => {
         toast.error(t()('sync.error'));
       } finally {
         set({ pushing: false });
-      }
-    },
-
-    merge: async (snapshotId) => {
-      const user = useSyncUidRef.current;
-      const fdb = getFirestoreDb();
-      if (!fdb || !user) return;
-      if (get().merging) return;
-      set({ merging: true });
-      try {
-        const metaSnap = await getDoc(doc(fdb, 'sync', user, 'snapshots', snapshotId));
-        if (!metaSnap.exists()) throw new Error('missing snapshot');
-        const json = await readChunks(fdb, user, snapshotId);
-        const payload = JSON.parse(json) as SyncPayload;
-
-        // Union local + snapshot by id — items only on one side are kept.
-        const local = await loadAllData();
-        const tasks = mergeById(local.tasks, payload.tasks ?? []);
-        const projects = mergeById(local.projects, payload.projects ?? []);
-        const notes = mergeById(local.notes, payload.notes ?? []);
-        const goals = mergeById(local.goals, payload.goals ?? []);
-        const wallets = mergeById(local.wallets, payload.wallets ?? []);
-        const transactions = mergeById(local.transactions, payload.transactions ?? []);
-        const taxEntries = mergeById(local.taxEntries, payload.taxEntries ?? []);
-
-        await db.tasks.bulkPut(tasks);
-        await db.projects.bulkPut(projects);
-        await db.notes.bulkPut(notes);
-        await db.goals.bulkPut(goals);
-        await db.wallets.bulkPut(wallets);
-        await db.transactions.bulkPut(transactions);
-        await db.taxEntries.bulkPut(taxEntries);
-
-        // Publish the merged state as a new snapshot so other devices can merge it too.
-        const mergedId = await writeSnapshot(fdb, user, await buildLocalPayload());
-        markSynced(db.name, mergedId);
-
-        toast.success(t()('toast.syncMerged'));
-        window.location.reload();
-      } catch {
-        toast.error(t()('sync.error'));
-      } finally {
-        set({ merging: false });
       }
     },
 
@@ -413,7 +341,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         for (const [key, value] of Object.entries(payload.config ?? {})) {
           localStorage.setItem(key, value as string);
         }
-        markSynced(db.name, snapshotId);
+        markPulled(db.name, snapshotId);
 
         toast.success(t()('toast.syncPulled'));
         window.location.reload();

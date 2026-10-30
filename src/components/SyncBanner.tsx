@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { CloudIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSyncStore, getSyncReminder } from '@/store/useSyncStore';
@@ -7,6 +8,7 @@ import { getSyncMarkers, subscribeSyncMarkers } from '@/lib/syncMarkers';
 import { db } from '@/lib/db';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { BUSY_LABEL } from '@/utils/ui';
 
 // #region Constants
@@ -26,11 +28,12 @@ export const SyncBanner: React.FC = () => {
   const t = useT();
   const isOnline = useOnlineStatus();
   const authUser = useAuthStore((state) => state.user);
-  const { available, ready, snapshots, pushing, pulling, merging, push, pull, merge } = useSyncStore();
+  const { available, ready, snapshots, pushing, pulling, push, pull } = useSyncStore();
   const markers = useSyncExternalStore(subscribeSyncMarkers, () => getSyncMarkers(db.name));
   const [dismissedKey, setDismissedKey] = useState('');
+  const [open, setOpen] = useState(false);
 
-  const busy = pushing || pulling || merging;
+  const busy = pushing || pulling;
   const reminder = getSyncReminder(markers, snapshots);
   const latest = snapshots[0];
   const key = `${reminder}:${markers.syncedAt}:${latest?.id ?? ''}`;
@@ -40,14 +43,16 @@ export const SyncBanner: React.FC = () => {
 
   const device = latest?.deviceName ?? '';
 
-  const handleAction = () => {
-    if (reminder === SyncReminder.Unsent) {
-      void push();
-    } else if (reminder === SyncReminder.Outdated && latest) {
-      void pull(latest.id);
-    } else if (latest && confirm(t('sync.mergeConfirm'))) {
-      void merge(latest.id);
-    }
+  const handlePull = () => {
+    if (!latest) return;
+    if (reminder === SyncReminder.Diverged && !confirm(t('sync.pullConfirm'))) return;
+    setOpen(false);
+    void pull(latest.id);
+  };
+
+  const handlePush = () => {
+    setOpen(false);
+    void push();
   };
 
   const message =
@@ -57,38 +62,63 @@ export const SyncBanner: React.FC = () => {
         ? t('sync.banner.outdated', { device })
         : t('sync.banner.diverged', { device });
 
-  const actionLabel =
-    reminder === SyncReminder.Unsent
-      ? t('sync.banner.push')
-      : reminder === SyncReminder.Outdated
-        ? t('sync.banner.pull')
-        : t('sync.banner.merge');
+  const canPull = reminder !== SyncReminder.Unsent;
+  const canPush = reminder !== SyncReminder.Outdated;
 
   return (
-    <div
-      role="status"
-      className={`sticky top-0 z-40 w-full shrink-0 min-h-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-1.5 text-magy-dark-bg text-xs font-bold text-center shadow-md ${TONE[reminder]}`}
-    >
-      <span className="min-w-0">{message}</span>
-      <div className="flex gap-1.5 shrink-0">
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <Button
-          size="sm"
-          disabled={busy}
-          onClick={handleAction}
-          className="bg-magy-dark-bg! text-white! hover:bg-magy-dark-bg/85! font-bold"
-        >
-          {busy ? BUSY_LABEL : actionLabel}
-        </Button>
-        <Button
-          size="sm"
           variant="ghost"
-          onClick={() => setDismissedKey(key)}
-          className="text-magy-dark-bg! hover:bg-magy-dark-bg/10!"
+          aria-label={message}
+          title={message}
+          className="fixed z-40 right-20 md:right-24 bottom-25 md:bottom-7 size-10 rounded-full bg-magy-surface! border border-magy-border text-magy-muted! hover:text-magy-text! shadow-md p-0"
         >
-          {t('sync.banner.later')}
+          <CloudIcon className="size-4" />
+          <span className={`absolute top-1 right-1 size-2.5 rounded-full ${TONE[reminder]}`} />
         </Button>
-      </div>
-    </div>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        className="bg-magy-surface border border-magy-border text-magy-text font-body flex flex-col gap-3"
+      >
+        <p className="text-xs">{message}</p>
+        <div className="flex flex-wrap gap-1.5 justify-end">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setOpen(false);
+              setDismissedKey(key);
+            }}
+            className="text-magy-muted hover:text-magy-text"
+          >
+            {t('sync.banner.later')}
+          </Button>
+          {canPull && (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={handlePull}
+              className="bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! font-bold"
+            >
+              {busy ? BUSY_LABEL : t('sync.banner.pull')}
+            </Button>
+          )}
+          {canPush && (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={handlePush}
+              className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
+            >
+              {busy ? BUSY_LABEL : t('sync.banner.push')}
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 };
 
