@@ -19,7 +19,10 @@ import {
   db,
   loadAllData,
   clearDatabase,
+  clearTables,
   APP_CONFIG_KEYS,
+  LOCAL_TABLE_NAMES,
+  type LocalTableName,
 } from '@/lib/db';
 import { getSyncMarkers, markPulled, markSynced } from '@/lib/syncMarkers';
 import { SyncReminder, type SyncMarkers } from '@/store/types/sync';
@@ -145,7 +148,8 @@ interface SyncState {
   // Pushes the full local state as a new snapshot.
   push: () => Promise<void>;
   // Restores a snapshot: wipes local data, loads the snapshot, reloads.
-  pull: (snapshotId: string) => Promise<void>;
+  // With `tables`, only those tables are replaced and the rest stay as is.
+  pull: (snapshotId: string, tables?: LocalTableName[]) => Promise<void>;
   // Deletes a snapshot (metadata + chunks).
   deleteSnapshot: (snapshotId: string) => Promise<void>;
   // Deletes all of my snapshots (selective reset, cloud scope). Returns the count.
@@ -317,7 +321,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
       }
     },
 
-    pull: async (snapshotId) => {
+    pull: async (snapshotId, tables = LOCAL_TABLE_NAMES) => {
       const user = useSyncUidRef.current;
       const fdb = getFirestoreDb();
       if (!fdb || !user) return;
@@ -329,19 +333,20 @@ export const useSyncStore = create<SyncState>((set, get) => {
         const json = await readChunks(fdb, user, snapshotId);
         const payload = JSON.parse(json) as SyncPayload;
 
-        // Replace everything: wipe tables, write the snapshot's data.
-        await clearDatabase();
-        await db.tasks.bulkPut(payload.tasks ?? []);
-        await db.projects.bulkPut(payload.projects ?? []);
-        await db.notes.bulkPut(payload.notes ?? []);
-        await db.goals.bulkPut(payload.goals ?? []);
-        await db.wallets.bulkPut(payload.wallets ?? []);
-        await db.transactions.bulkPut(payload.transactions ?? []);
-        await db.taxEntries.bulkPut(payload.taxEntries ?? []);
-        for (const [key, value] of Object.entries(payload.config ?? {})) {
-          localStorage.setItem(key, value as string);
+        const full = LOCAL_TABLE_NAMES.every((name) => tables.includes(name));
+        if (full) {
+          // Replace everything: wipe tables, write the snapshot's data.
+          await clearDatabase();
+        } else {
+          await clearTables(tables);
         }
-        markPulled(db.name, snapshotId);
+        await Promise.all(tables.map((name) => db.table(name).bulkPut(payload[name] ?? [])));
+        if (full) {
+          for (const [key, value] of Object.entries(payload.config ?? {})) {
+            localStorage.setItem(key, value as string);
+          }
+          markPulled(db.name, snapshotId);
+        }
 
         toast.success(t()('toast.syncPulled'));
         window.location.reload();

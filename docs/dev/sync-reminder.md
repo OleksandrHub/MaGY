@@ -50,3 +50,7 @@ tracked, so a settings-only change does not raise `Unsent`.
 - **Startup writes.** Task init rewrites the table only when a backfill
   actually changed something (see `useTaskStore.init`), so an ordinary load
   does not mark the device as changed.
+- **Partial restore.** The restore dialog can replace only some tables
+  (e.g. wallets, transactions, taxes). It does not write app config and does
+  not move the sync baseline: the replaced rows are local changes, so the
+  device shows `Unsent` until the user pushes the mixed state.

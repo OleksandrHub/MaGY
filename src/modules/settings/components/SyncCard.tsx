@@ -11,7 +11,6 @@ import {
   isQuotaWarning,
   SNAPSHOT_RETENTION,
   type SyncSnapshotMeta,
-  type SyncCounts,
 } from '@/store/useSyncStore';
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import { formatDateTime24 } from '@/lib/formatDateTime';
@@ -19,6 +18,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { LOCAL_TABLE_NAMES, type LocalTableName } from '@/lib/db';
 import { COUNT_LABELS, CARD_CLASS, INPUT_CLASS } from '../types';
 import type { LocalSummary } from '../types';
 import { BUSY_LABEL } from '@/utils/ui';
@@ -35,6 +36,7 @@ export const SyncCard: React.FC = () => {
   const [deviceName, setDeviceNameDraft] = useState(getDeviceName());
   const [confirmSnapshot, setConfirmSnapshot] = useState<SyncSnapshotMeta | null>(null);
   const [pullingId, setPullingId] = useState<string | null>(null);
+  const [restoreTables, setRestoreTables] = useState<LocalTableName[]>(LOCAL_TABLE_NAMES);
 
   const [compare, setCompare] = useState<{
     snapshot: SyncSnapshotMeta;
@@ -48,6 +50,7 @@ export const SyncCard: React.FC = () => {
 
   const openRestore = async (snapshot: SyncSnapshotMeta) => {
     setConfirmSnapshot(snapshot);
+    setRestoreTables(LOCAL_TABLE_NAMES);
     try {
       const payload = await buildLocalPayload();
       const counts = {
@@ -71,7 +74,7 @@ export const SyncCard: React.FC = () => {
     setConfirmSnapshot(null);
     setCompare(null);
     setPullingId(id);
-    await pull(id);
+    await pull(id, restoreTables);
     setPullingId(null);
   };
 
@@ -80,22 +83,12 @@ export const SyncCard: React.FC = () => {
     await deleteSnapshot(snapshot.id);
   };
 
-  const isConflict = compare
-    ? sumCounts(compare.snapshot.counts) !== compare.local.total
-    : false;
+  const toggleRestoreTable = (name: LocalTableName) =>
+    setRestoreTables((current) =>
+      current.includes(name) ? current.filter((table) => table !== name) : [...current, name]
+    );
 
-  const renderCounts = (counts: SyncCounts | null | undefined) => (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-      {COUNT_LABELS.map(({ key, labelKey }) => (
-        <div key={key} className="flex items-center justify-between gap-2">
-          <span className="text-xs text-magy-muted">{t(labelKey)}</span>
-          <span className="text-sm font-bold text-magy-lime-text">
-            {counts?.[key] ?? 0}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+  const fullRestore = restoreTables.length === LOCAL_TABLE_NAMES.length;
 
   if (!authUser) return null;
 
@@ -214,33 +207,38 @@ export const SyncCard: React.FC = () => {
             </DialogTitle>
           </DialogHeader>
 
-          {isConflict && (
-            <div className="rounded-lg border border-magy-warning-text/40 bg-magy-warning-text/10 px-3 py-2 text-xs text-magy-warning-text">
-              {t('settings.sync.conflictHint', {
-                local: compare?.local.total ?? 0,
-                remote: compare?.snapshot ? sumCounts(compare.snapshot.counts) : 0,
-              })}
-            </div>
-          )}
+          <p className="text-sm text-magy-muted">
+            {t(fullRestore ? 'settings.sync.restoreText' : 'settings.sync.restorePartialText')}
+          </p>
 
-          <p className="text-sm text-magy-muted">{t('settings.sync.restoreText')}</p>
-
-          {compare && (
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-bold text-magy-violet-text">
-                  {t('settings.sync.thisDevice')}
-                </span>
-                {renderCounts(compare.local.counts)}
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-xs font-bold text-magy-lime-text">
-                  {t('settings.sync.snapshot')}
-                </span>
-                {renderCounts(compare.snapshot.counts)}
-              </div>
+          <div className="flex flex-col gap-1">
+            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-3 text-[11px] font-bold">
+              <span className="text-magy-muted">{t('settings.sync.restorePick')}</span>
+              <span className="text-magy-violet-text text-right">{t('settings.sync.thisDevice')}</span>
+              <span className="text-magy-lime-text text-right">{t('settings.sync.snapshot')}</span>
             </div>
-          )}
+            {COUNT_LABELS.map(({ key, labelKey }) => (
+              <label
+                key={key}
+                className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 rounded-lg bg-magy-surface-2 px-3 py-1.5 cursor-pointer"
+              >
+                <span className="flex items-center gap-2 text-sm text-magy-text min-w-0">
+                  <Checkbox
+                    checked={restoreTables.includes(key)}
+                    onCheckedChange={() => toggleRestoreTable(key)}
+                    className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
+                  />
+                  <span className="truncate">{t(labelKey)}</span>
+                </span>
+                <span className="text-sm text-magy-violet-text text-right tabular-nums">
+                  {compare?.local.counts[key] ?? '…'}
+                </span>
+                <span className="text-sm font-bold text-magy-lime-text text-right tabular-nums">
+                  {confirmSnapshot?.counts?.[key] ?? 0}
+                </span>
+              </label>
+            ))}
+          </div>
 
           <DialogFooter className="mt-2">
             <Button
@@ -256,7 +254,7 @@ export const SyncCard: React.FC = () => {
             </Button>
             <Button
               type="button"
-              disabled={pullingId === confirmSnapshot?.id}
+              disabled={pullingId === confirmSnapshot?.id || restoreTables.length === 0}
               onClick={() => void handlePull()}
               className="bg-magy-teal-primary! text-magy-dark-bg! hover:bg-magy-teal-secondary! font-bold"
             >
