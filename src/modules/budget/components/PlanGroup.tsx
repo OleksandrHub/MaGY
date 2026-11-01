@@ -3,14 +3,21 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FilterDropdown } from '@/components/FilterDropdown';
 import { PlusIcon } from 'lucide-react';
 import { useBudgetPlanStore } from '../store/useBudgetPlanStore';
-import { categoriesFor, categoryEmoji, moneyUAH } from '../utils';
-import { CARD_CLASS, MonthPhase, TransactionKind } from '../types';
+import { categoriesFor, categoryEmoji, categoryLabel, moneyUAH } from '../utils';
+import { CARD_CLASS, FLUID_GRID_CLASS, MonthPhase, NEW_CATEGORY_OPTION, TransactionKind } from '../types';
 import { PlanLineRow } from './PlanLineRow';
 import type { PlanGroupProps } from '../types';
 
 // #region Component
 
-export const PlanGroup: React.FC<PlanGroupProps> = ({ kind, month, phase, rows, totals }) => {
+export const PlanGroup: React.FC<PlanGroupProps> = ({
+  kind,
+  month,
+  phase,
+  rows,
+  totals,
+  onManageCategories,
+}) => {
   const t = useT();
   const setPlanned = useBudgetPlanStore((state) => state.setPlanned);
   const isIncome = kind === TransactionKind.Income;
@@ -36,27 +43,29 @@ export const PlanGroup: React.FC<PlanGroupProps> = ({ kind, month, phase, rows, 
                 })}
           </p>
         </div>
-        {addable.length > 0 && (
-          <FilterDropdown
-            triggerLabel={
-              <span className="inline-flex items-center gap-1">
-                <PlusIcon className="size-3.5" />
-                {t('finance.plan.addLine')}
-              </span>
-            }
-            options={addable.map((category) => ({
-              value: category,
-              label: `${categoryEmoji(category)} ${t(category)}`,
-            }))}
-            value=""
-            onChange={(category) => {
-              if (category) setPlanned(month, category, 0);
-            }}
-            contentClassName="max-h-64 overflow-y-auto"
-          />
-        )}
+        <FilterDropdown
+          triggerLabel={
+            <span className="inline-flex items-center gap-1">
+              <PlusIcon className="size-3.5" />
+              {t('finance.plan.addLine')}
+            </span>
+          }
+          options={[
+            ...addable.map((category) => ({
+              value: category as string,
+              label: `${categoryEmoji(category)} ${categoryLabel(category, t)}`,
+            })),
+            { value: NEW_CATEGORY_OPTION, label: t('finance.categories.createOption') },
+          ]}
+          value=""
+          onChange={(category) => {
+            if (category === NEW_CATEGORY_OPTION) onManageCategories(kind);
+            else if (category) setPlanned(month, category, 0);
+          }}
+          contentClassName="max-h-64 overflow-y-auto"
+        />
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
+      <CardContent className={FLUID_GRID_CLASS}>
         {rows.length === 0 ? (
           <p className="text-sm text-magy-muted">
             {t(isIncome ? 'finance.plan.incomeEmpty' : 'finance.plan.expenseEmpty')}

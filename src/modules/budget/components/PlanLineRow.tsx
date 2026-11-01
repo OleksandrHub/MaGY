@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Trash2Icon } from 'lucide-react';
 import { useBudgetPlanStore } from '../store/useBudgetPlanStore';
-import { categoryEmoji, moneyUAH } from '../utils';
+import { categoryEmoji, categoryLabel, moneyUAH } from '../utils';
 import {
   ADJUSTMENT_CATEGORY,
   BALANCE_EPSILON,
@@ -41,6 +41,7 @@ export const PlanLineRow: React.FC<PlanLineRowProps> = ({ row, month, phase }) =
   const removeLine = useBudgetPlanStore((state) => state.removeLine);
 
   const isIncome = row.kind === TransactionKind.Income;
+  const label = categoryLabel(row.category, t);
   const hasDelta = Math.abs(row.delta) >= BALANCE_EPSILON;
   const isPlannable = row.category !== ADJUSTMENT_CATEGORY;
   const share = row.planned > 0 ? Math.min(row.actual / row.planned, 1) : row.actual > 0 ? 1 : 0;
@@ -71,7 +72,7 @@ export const PlanLineRow: React.FC<PlanLineRowProps> = ({ row, month, phase }) =
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span aria-hidden>{categoryEmoji(row.category)}</span>
-          <span className="font-bold text-sm text-magy-text truncate">{t(row.category)}</span>
+          <span className="font-bold text-sm text-magy-text truncate">{label}</span>
           {!row.isPlanned && (
             <Badge className="bg-magy-warning/15! text-magy-warning-text! border border-magy-warning/40 shrink-0">
               {t('finance.plan.unplanned')}
@@ -82,7 +83,7 @@ export const PlanLineRow: React.FC<PlanLineRowProps> = ({ row, month, phase }) =
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={t('finance.plan.removeLine', { name: t(row.category) })}
+            aria-label={t('finance.plan.removeLine', { name: label })}
             onClick={() => removeLine(month, row.category)}
             className="text-magy-muted hover:text-magy-error-text shrink-0"
           >
@@ -99,7 +100,7 @@ export const PlanLineRow: React.FC<PlanLineRowProps> = ({ row, month, phase }) =
               value={row.planned}
               min={0}
               step={100}
-              aria-label={t('finance.plan.plannedFor', { name: t(row.category) })}
+              aria-label={t('finance.plan.plannedFor', { name: label })}
               onChange={(value) => setPlanned(month, row.category, Math.max(0, value))}
               className={`h-8 text-sm ${INPUT_CLASS}`}
             />

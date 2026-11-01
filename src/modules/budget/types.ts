@@ -20,7 +20,9 @@ export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
-export type BudgetCategory = IncomeCategory | ExpenseCategory;
+export type CustomCategoryId = `custom:${string}`;
+
+export type BudgetCategory = IncomeCategory | ExpenseCategory | CustomCategoryId;
 
 // Categories the app books itself (transfer, reconciliation) — valid on a
 // transaction, but never offered in the category picker.
@@ -181,6 +183,15 @@ export interface TaxLedgerCardProps {
   onReopen: (report: PeriodReport, kind: TaxPartKind) => void;
 }
 
+export interface CategoriesModalProps {
+  onClose: () => void;
+  defaultKind?: TransactionKind;
+}
+
+export interface PlanTabProps {
+  onManageCategories: (kind: TransactionKind) => void;
+}
+
 export interface PlanSummaryProps {
   report: PlanReport;
   phase: MonthPhase;
@@ -192,6 +203,7 @@ export interface PlanGroupProps {
   phase: MonthPhase;
   rows: PlanRow[];
   totals: PlanGroupTotals;
+  onManageCategories: (kind: TransactionKind) => void;
 }
 
 export interface PlanLineRowProps {
@@ -326,6 +338,17 @@ export const CATEGORY_EMOJI: Record<string, string> = {
 
 export const FALLBACK_EMOJI = '📦';
 
+export const CUSTOM_CATEGORY_PREFIX = 'custom:';
+
+export const DEFAULT_CUSTOM_EMOJI = '🏷️';
+
+export const CATEGORY_NAME_MAX_LENGTH = 40;
+
+// Dropdown entry that opens the category manager instead of adding a line.
+export const NEW_CATEGORY_OPTION = '__new-category';
+
+export const UNKNOWN_CATEGORY_KEY = 'finance.category.unknown';
+
 export const TRANSFER_CATEGORY = 'finance.transfer';
 
 // Plan line that also collects net transfers into cold wallets — see docs/dev/budget-plan.md.
@@ -374,6 +397,9 @@ export const FILTER_SELECT_CLASS =
   'bg-magy-surface-2 border border-magy-border rounded-md p-1.5 text-xs text-magy-text';
 
 export const INPUT_CLASS = 'bg-magy-surface-2 border-magy-border text-magy-text';
+
+export const FLUID_GRID_CLASS =
+  'grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]';
 
 export const WALLET_PAGE_SIZE = 5;
 

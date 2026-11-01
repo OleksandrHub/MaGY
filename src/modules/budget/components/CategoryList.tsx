@@ -1,5 +1,5 @@
 import { useT } from '@/i18n/useI18nStore';
-import { categoryEmoji, moneyUAH } from '../utils';
+import { categoryEmoji, categoryLabel, moneyUAH } from '../utils';
 import type { CategoryListProps } from '../types';
 
 // #region Component
@@ -15,7 +15,7 @@ export const CategoryList: React.FC<CategoryListProps> = ({ totals, emptyLabel }
         <li key={category} className="flex items-center justify-between text-sm">
           <span className="flex items-center gap-1.5 text-magy-text">
             <span>{categoryEmoji(category)}</span>
-            {t(category)}
+            {categoryLabel(category, t)}
           </span>
           <span className="font-bold text-magy-text">{moneyUAH(total)}</span>
         </li>

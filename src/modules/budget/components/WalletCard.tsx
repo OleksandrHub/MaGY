@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { formatMoney, toUAH } from '../store/useBudgetStore';
-import { categoryEmoji, moneyUAH, sortByAtDesc } from '../utils';
+import { categoryEmoji, categoryLabel, moneyUAH, sortByAtDesc } from '../utils';
 import { SURFACE_ROW_CLASS, WALLET_PREVIEW_COUNT } from '../types';
 import type { WalletCardProps } from '../types';
 
@@ -93,7 +93,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
             >
               <span className="flex items-center gap-1 min-w-0">
                 <span>{categoryEmoji(transaction.category)}</span>
-                <span className="truncate">{t(transaction.category)}</span>
+                <span className="truncate">{categoryLabel(transaction.category, t)}</span>
               </span>
               <span
                 className={

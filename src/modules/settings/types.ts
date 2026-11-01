@@ -186,7 +186,7 @@ export const RESET_SCOPE_TABLES: Partial<Record<ResetScope, LocalTableName[]>> =
   [ResetScope.Projects]: ['projects'],
   [ResetScope.Notes]: ['notes'],
   [ResetScope.Goals]: ['goals'],
-  [ResetScope.Budget]: ['wallets', 'transactions', 'taxEntries', 'budgetPlans'],
+  [ResetScope.Budget]: ['wallets', 'transactions', 'taxEntries', 'budgetPlans', 'budgetCategories'],
 };
 
 // App-config localStorage keys the «settings» scope clears. Account and sync
@@ -295,6 +295,7 @@ export const COUNT_LABELS: CountLabel[] = [
   { key: 'transactions', labelKey: 'sync.count.transactions' },
   { key: 'taxEntries', labelKey: 'sync.count.taxEntries' },
   { key: 'budgetPlans', labelKey: 'sync.count.budgetPlans' },
+  { key: 'budgetCategories', labelKey: 'sync.count.budgetCategories' },
 ];
 
 export const ALWAYS_ON_MODULE: ModuleKey = 'tasks';

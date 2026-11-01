@@ -62,6 +62,7 @@ export const SyncCard: React.FC = () => {
         transactions: payload.transactions.length,
         taxEntries: payload.taxEntries.length,
         budgetPlans: payload.budgetPlans.length,
+        budgetCategories: payload.budgetCategories.length,
       };
       setCompare({ snapshot, local: { counts, total: sumCounts(counts) } });
     } catch {

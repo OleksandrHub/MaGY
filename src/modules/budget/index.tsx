@@ -1,25 +1,27 @@
 import { useMemo, useState } from 'react';
 import type { Transaction, Wallet } from '@/types';
 import { useBudgetStore, toUAH } from './store/useBudgetStore';
+import { useBudgetCategoryStore } from './store/useBudgetCategoryStore';
 import { useTaxStore, currentTaxReserve } from './store/useTaxStore';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf } from '@/utils/uiState';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusIcon, ArrowLeftRightIcon, ScaleIcon } from 'lucide-react';
+import { PlusIcon, ArrowLeftRightIcon, ScaleIcon, TagsIcon } from 'lucide-react';
 import { WalletModal } from './components/WalletModal';
 import { TransactionModal } from './components/TransactionModal';
 import { TransferModal } from './components/TransferModal';
 import { ReconcileModal } from './components/ReconcileModal';
 import { DeleteWalletDialog } from './components/DeleteWalletDialog';
+import { CategoriesModal } from './components/CategoriesModal';
 import { TotalsRow } from './components/TotalsRow';
 import { PlanTab } from './components/PlanTab';
 import { OverviewTab } from './components/OverviewTab';
 import { HistoryTab } from './components/HistoryTab';
 import { TaxesTab } from './components/TaxesTab';
 import { BUDGET_TAB_LABEL_KEYS, BudgetTab } from './types';
-import type { BudgetTab as BudgetTabValue } from './types';
+import type { BudgetTab as BudgetTabValue, TransactionKind } from './types';
 
 // #region Component
 
@@ -29,6 +31,8 @@ export const BudgetModule: React.FC = () => {
   const transactions = useBudgetStore((state) => state.transactions);
   const rates = useBudgetStore((state) => state.rates);
   const deleteWallet = useBudgetStore((state) => state.deleteWallet);
+
+  useBudgetCategoryStore((state) => state.categories);
 
   const entries = useTaxStore((state) => state.entries);
   const taxConfig = useTaxStore((state) => state.config);
@@ -47,6 +51,8 @@ export const BudgetModule: React.FC = () => {
   const [editingTx, setEditingTx] = useState<Transaction | undefined>(undefined);
   const [transferModal, setTransferModal] = useState(false);
   const [reconcileModal, setReconcileModal] = useState(false);
+  const [categoriesModal, setCategoriesModal] = useState(false);
+  const [categoriesKind, setCategoriesKind] = useState<TransactionKind | undefined>(undefined);
 
   const totalUAH = useMemo(
     () =>
@@ -88,6 +94,11 @@ export const BudgetModule: React.FC = () => {
   const openWalletModal = (walletId?: string) => {
     setEditingWalletId(walletId);
     setWalletModal(true);
+  };
+
+  const openCategories = (kind?: TransactionKind) => {
+    setCategoriesKind(kind);
+    setCategoriesModal(true);
   };
 
   const deletingCount = deletingWallet
@@ -139,6 +150,14 @@ export const BudgetModule: React.FC = () => {
             </Button>
           )}
           <Button
+            onClick={() => openCategories()}
+            variant="outline"
+            className="border-magy-border text-magy-text font-body font-bold"
+          >
+            <TagsIcon className="size-4" />
+            {t('finance.categories.title')}
+          </Button>
+          <Button
             onClick={() => openWalletModal()}
             variant="outline"
             className="border-magy-border text-magy-text font-body font-bold"
@@ -171,7 +190,7 @@ export const BudgetModule: React.FC = () => {
           ))}
         </TabsList>
         <TabsContent value={BudgetTab.Plan} className="mt-0">
-          <PlanTab />
+          <PlanTab onManageCategories={openCategories} />
         </TabsContent>
         <TabsContent value={BudgetTab.Overview} className="mt-0">
           <OverviewTab
@@ -212,6 +231,9 @@ export const BudgetModule: React.FC = () => {
         open={reconcileModal}
         onOpenChange={setReconcileModal}
       />
+      {categoriesModal && (
+        <CategoriesModal defaultKind={categoriesKind} onClose={() => setCategoriesModal(false)} />
+      )}
       <DeleteWalletDialog
         wallet={deletingWallet}
         transactionCount={deletingCount}

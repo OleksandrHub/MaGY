@@ -36,6 +36,7 @@ import {
 } from './utils';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf } from '@/utils/uiState';
+import { categoryLabel } from '@/modules/budget/utils';
 
 // #region Component
 
@@ -77,7 +78,7 @@ export const AnalyticsModule: React.FC = () => {
   );
 
   const finance = useMemo(
-    () => financeSummary(transactions, wallets, rates, days, t),
+    () => financeSummary(transactions, wallets, rates, days, (key) => categoryLabel(key, t)),
     [transactions, wallets, rates, days, t]
   );
 

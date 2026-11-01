@@ -9,6 +9,8 @@ const SAVE_DELAY_MS = 200;
 
 const RESTORE_TIMEOUT_MS = 2000;
 
+const SETTLE_MS = 400;
+
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
 // #endregion
@@ -24,6 +26,7 @@ export function useScrollMemory(element: HTMLElement | null, view: string): void
     const deadline = performance.now() + RESTORE_TIMEOUT_MS;
     let restoring = true;
     let frame = 0;
+    let settledAt = performance.now();
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     let lastTop = target;
 
@@ -41,9 +44,12 @@ export function useScrollMemory(element: HTMLElement | null, view: string): void
     };
 
     const restore = () => {
-      element.scrollTop = target;
-      const reached = Math.abs(element.scrollTop - target) <= 1;
-      if (reached || performance.now() >= deadline) stopRestoring();
+      const now = performance.now();
+      if (Math.abs(element.scrollTop - target) > 1) {
+        element.scrollTop = target;
+        settledAt = now;
+      }
+      if (target === 0 || now >= deadline || now - settledAt >= SETTLE_MS) stopRestoring();
       else frame = requestAnimationFrame(restore);
     };
 

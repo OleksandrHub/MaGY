@@ -3,7 +3,6 @@ import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf } from '@/utils/uiState';
 import { paginate } from '@/utils/paginate';
-import { Masonry } from '@/components/Masonry';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
@@ -14,6 +13,7 @@ import { TransactionRow } from './TransactionRow';
 import { WalletCard } from './WalletCard';
 import {
   categoryTotals,
+  knownCategories,
   mondayKey,
   monthKey,
   moneyUAH,
@@ -22,8 +22,7 @@ import {
 } from '../utils';
 import {
   CARD_CLASS,
-  EXPENSE_CATEGORIES,
-  INCOME_CATEGORIES,
+  FLUID_GRID_CLASS,
   INPUT_CLASS,
   RATE_CURRENCIES,
   RecapScope,
@@ -64,18 +63,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const recapIncome = useMemo(() => recap.filter((tx) => tx.amount >= 0), [recap]);
 
   const expenseTotals = useMemo(
-    () => categoryTotals(recapExpenses, wallets, rates, EXPENSE_CATEGORIES),
+    () => categoryTotals(recapExpenses, wallets, rates, knownCategories(false)),
     [recapExpenses, wallets, rates]
   );
   const incomeTotals = useMemo(
-    () => categoryTotals(recapIncome, wallets, rates, INCOME_CATEGORIES),
+    () => categoryTotals(recapIncome, wallets, rates, knownCategories(true)),
     [recapIncome, wallets, rates]
   );
 
   const walletById = (id: string) => wallets.find((wallet) => wallet.id === id);
 
   return (
-    <Masonry>
+    <div className="flex flex-col gap-4">
       <Card className={CARD_CLASS}>
         <CardHeader>
           <CardTitle className="text-lg font-heading text-magy-lime-text">
@@ -86,17 +85,37 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           {wallets.length === 0 && (
             <p className="text-sm text-magy-muted">{t('finance.wallets.empty')}</p>
           )}
-          {visibleWallets.items.map((wallet) => (
-            <WalletCard
-              key={wallet.id}
-              wallet={wallet}
-              transactions={transactions.filter((tx) => tx.walletId === wallet.id)}
-              rates={rates}
-              onEdit={onEditWallet}
-              onDelete={onDeleteWallet}
-              onAddTransaction={onAddTransaction}
-            />
-          ))}
+          <div className={FLUID_GRID_CLASS}>
+            {visibleWallets.items.map((wallet) => (
+              <WalletCard
+                key={wallet.id}
+                wallet={wallet}
+                transactions={transactions.filter((tx) => tx.walletId === wallet.id)}
+                rates={rates}
+                onEdit={onEditWallet}
+                onDelete={onDeleteWallet}
+                onAddTransaction={onAddTransaction}
+              />
+            ))}
+
+            <div className="rounded-lg border border-magy-border p-3">
+              <p className="text-xs text-magy-muted mb-2">{t('finance.rates.title')}</p>
+              <div className="flex flex-wrap gap-3">
+                {RATE_CURRENCIES.map((currency) => (
+                  <label key={currency} className="flex items-center gap-2 text-xs text-magy-text">
+                    <span>{currency}/UAH</span>
+                    <DraftNumberInput
+                      value={rates[currency]}
+                      step={0.01}
+                      min={0}
+                      onChange={(value) => setRates({ ...rates, [currency]: value })}
+                      className={`w-20 ${INPUT_CLASS} text-sm`}
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
 
           {wallets.length > walletPageSize && (
             <Pagination
@@ -111,103 +130,89 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               className="mt-1"
             />
           )}
+        </CardContent>
+      </Card>
 
-          <div className="mt-1 rounded-lg border border-magy-border p-3">
-            <p className="text-xs text-magy-muted mb-2">{t('finance.rates.title')}</p>
-            <div className="flex flex-wrap gap-3">
-              {RATE_CURRENCIES.map((currency) => (
-                <label key={currency} className="flex items-center gap-2 text-xs text-magy-text">
-                  <span>{currency}/UAH</span>
-                  <DraftNumberInput
-                    value={rates[currency]}
-                    step={0.01}
-                    min={0}
-                    onChange={(value) => setRates({ ...rates, [currency]: value })}
-                    className={`w-20 ${INPUT_CLASS} text-sm`}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card className={CARD_CLASS}>
+          <CardHeader className="flex-row items-center justify-between gap-2 flex-wrap">
+            <CardTitle className="text-lg font-heading text-magy-teal-text">
+              {t(isWeek ? 'finance.week.title' : 'finance.month.title')}
+            </CardTitle>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <div className="flex gap-0.5 bg-magy-surface-2 rounded-md p-0.5">
+                {Object.values(RecapScope).map((scope) => (
+                  <button
+                    key={scope}
+                    type="button"
+                    onClick={() => setRecapScope(scope)}
+                    className={`px-2 py-1 text-[11px] rounded cursor-pointer transition-colors ${
+                      recapScope === scope
+                        ? 'bg-magy-teal-primary text-magy-dark-bg font-bold'
+                        : 'text-magy-muted hover:text-magy-text'
+                    }`}
+                  >
+                    {t(
+                      scope === RecapScope.Week
+                        ? 'finance.history.periodWeek'
+                        : 'finance.history.periodMonth'
+                    )}
+                  </button>
+                ))}
+              </div>
+              <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
+                {t('finance.week.spent', {
+                  amount: moneyUAH(sumUAH(recapExpenses, wallets, rates)),
+                })}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {recap.length === 0 ? (
+              <p className="text-sm text-magy-muted">
+                {t(isWeek ? 'finance.week.empty' : 'finance.month.empty')}
+              </p>
+            ) : (
+              <div className={FLUID_GRID_CLASS}>
+                {recap.slice(0, WEEK_PREVIEW_COUNT).map((transaction) => (
+                  <TransactionRow
+                    key={transaction.id}
+                    transaction={transaction}
+                    wallet={walletById(transaction.walletId)}
+                    onEdit={onEditTransaction}
+                    onDelete={deleteTransaction}
                   />
-                </label>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
-      <Card className={CARD_CLASS}>
-        <CardHeader className="flex-row items-center justify-between gap-2 flex-wrap">
-          <CardTitle className="text-lg font-heading text-magy-teal-text">
-            {t(isWeek ? 'finance.week.title' : 'finance.month.title')}
-          </CardTitle>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <div className="flex gap-0.5 bg-magy-surface-2 rounded-md p-0.5">
-              {Object.values(RecapScope).map((scope) => (
-                <button
-                  key={scope}
-                  type="button"
-                  onClick={() => setRecapScope(scope)}
-                  className={`px-2 py-1 text-[11px] rounded cursor-pointer transition-colors ${
-                    recapScope === scope
-                      ? 'bg-magy-teal-primary text-magy-dark-bg font-bold'
-                      : 'text-magy-muted hover:text-magy-text'
-                  }`}
-                >
-                  {t(
-                    scope === RecapScope.Week
-                      ? 'finance.history.periodWeek'
-                      : 'finance.history.periodMonth'
-                  )}
-                </button>
-              ))}
-            </div>
-            <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
-              {t('finance.week.spent', {
-                amount: moneyUAH(sumUAH(recapExpenses, wallets, rates)),
-              })}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {recap.length === 0 ? (
-            <p className="text-sm text-magy-muted">
-              {t(isWeek ? 'finance.week.empty' : 'finance.month.empty')}
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {recap.slice(0, WEEK_PREVIEW_COUNT).map((transaction) => (
-                <TransactionRow
-                  key={transaction.id}
-                  transaction={transaction}
-                  wallet={walletById(transaction.walletId)}
-                  onEdit={onEditTransaction}
-                  onDelete={deleteTransaction}
-                />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        <div className="flex flex-col gap-4">
+          <Card className={`${CARD_CLASS} flex-1`}>
+            <CardHeader>
+              <CardTitle className="text-lg font-heading text-magy-lime-text">
+                {t(isWeek ? 'finance.week.byCategory' : 'finance.month.byCategory')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CategoryList totals={expenseTotals} emptyLabel={t('finance.week.empty')} />
+            </CardContent>
+          </Card>
 
-      <Card className={CARD_CLASS}>
-        <CardHeader>
-          <CardTitle className="text-lg font-heading text-magy-lime-text">
-            {t(isWeek ? 'finance.week.byCategory' : 'finance.month.byCategory')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <CategoryList totals={expenseTotals} emptyLabel={t('finance.week.empty')} />
-        </CardContent>
-      </Card>
-
-      <Card className={CARD_CLASS}>
-        <CardHeader>
-          <CardTitle className="text-lg font-heading text-magy-teal-text">
-            {t(isWeek ? 'finance.week.incomeByCategory' : 'finance.month.incomeByCategory')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <CategoryList totals={incomeTotals} emptyLabel={t('finance.week.noIncome')} />
-        </CardContent>
-      </Card>
-    </Masonry>
+          <Card className={`${CARD_CLASS} flex-1`}>
+            <CardHeader>
+              <CardTitle className="text-lg font-heading text-magy-teal-text">
+                {t(isWeek ? 'finance.week.incomeByCategory' : 'finance.month.incomeByCategory')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CategoryList totals={incomeTotals} emptyLabel={t('finance.week.noIncome')} />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
   );
 };
 

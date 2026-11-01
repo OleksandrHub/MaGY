@@ -1,7 +1,7 @@
 import { useT } from '@/i18n/useI18nStore';
 import { Input } from '@/components/ui/input';
 import { SearchIcon } from 'lucide-react';
-import { allCategories, categoryEmoji } from '../utils';
+import { allCategories, categoryEmoji, categoryLabel } from '../utils';
 import { ALL_FILTER, FILTER_SELECT_CLASS, HISTORY_PERIOD_KEYS, HistoryPeriod } from '../types';
 import type { HistoryFiltersProps, HistoryPeriod as HistoryPeriodValue } from '../types';
 
@@ -66,7 +66,7 @@ export const HistoryFilters: React.FC<HistoryFiltersProps> = ({
         <option value={ALL_FILTER}>{t('finance.history.allCategories')}</option>
         {allCategories().map((category) => (
           <option key={category} value={category}>
-            {categoryEmoji(category)} {t(category)}
+            {categoryEmoji(category)} {categoryLabel(category, t)}
           </option>
         ))}
       </select>

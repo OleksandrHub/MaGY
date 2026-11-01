@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import type { TaxEntry } from '@/types';
-import { Masonry } from '@/components/Masonry';
 import {
   useTaxStore,
   buildPeriodReports,
@@ -44,7 +43,7 @@ export const TaxesTab: React.FC = () => {
 
   return (
     <>
-      <Masonry>
+      <div className="flex flex-col gap-4">
         <TaxSettingsCard config={taxConfig} onChange={setTaxConfig} />
         {taxConfig.enabled && (
           <TaxLedgerCard
@@ -63,7 +62,7 @@ export const TaxesTab: React.FC = () => {
             onReopen={reopen}
           />
         )}
-      </Masonry>
+      </div>
       <TaxEntryModal open={taxModal} onOpenChange={setTaxModal} entry={editingEntry} />
     </>
   );

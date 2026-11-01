@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
-import type { BudgetPlanItem, Goal, Note, Transaction, Wallet } from '@/types';
+import type { BudgetCustomCategory, BudgetPlanItem, Goal, Note, Transaction, Wallet } from '@/types';
 import type { TaxEntry } from '@/types';
 import { markLocalChange, settleBaseline } from './syncMarkers';
 
@@ -35,6 +35,8 @@ export class MaGYDatabase extends Dexie {
   taxEntries!: Table<TaxEntry, string>;
   // Monthly budget plan lines (module 9).
   budgetPlans!: Table<BudgetPlanItem, string>;
+  // User-created budget categories (module 9).
+  budgetCategories!: Table<BudgetCustomCategory, string>;
 
   constructor(name = SHARED_DB_NAME) {
     super(name);
@@ -87,10 +89,22 @@ export class MaGYDatabase extends Dexie {
       taxEntries: 'id, year, quarter, date',
       budgetPlans: 'id, month',
     });
+    this.version(7).stores({
+      tasks: 'id, projectId, *projectIds, dueDate, type, isCompleted',
+      projects: 'id, isArchived',
+      kv: 'key',
+      notes: 'id, pinned, projectId, taskId, updatedAt',
+      goals: 'id, period, targetDate',
+      wallets: 'id, isHotMoney, currency',
+      transactions: 'id, walletId, at, category',
+      taxEntries: 'id, year, quarter, date',
+      budgetPlans: 'id, month',
+      budgetCategories: 'id, kind',
+    });
 
     // Sync markers — see docs/dev/sync-reminder.md.
     const onWrite = () => markLocalChange(this.name);
-    for (const table of [this.tasks, this.projects, this.notes, this.goals, this.wallets, this.transactions, this.taxEntries, this.budgetPlans]) {
+    for (const table of [this.tasks, this.projects, this.notes, this.goals, this.wallets, this.transactions, this.taxEntries, this.budgetPlans, this.budgetCategories]) {
       table.hook('creating', onWrite);
       table.hook('updating', (mods) => {
         if (Object.keys(mods).length > 0) onWrite();
@@ -153,7 +167,8 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
       data.wallets.length +
       data.transactions.length +
       data.taxEntries.length +
-      data.budgetPlans.length;
+      data.budgetPlans.length +
+      data.budgetCategories.length;
     if (total > 0) legacy = data;
   }
   db.close();
@@ -174,6 +189,7 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
         db.transactions.bulkPut(legacy.transactions),
         db.taxEntries.bulkPut(legacy.taxEntries),
         db.budgetPlans.bulkPut(legacy.budgetPlans),
+        db.budgetCategories.bulkPut(legacy.budgetCategories),
       ]);
       try {
         localStorage.setItem(migrationMarker(uid), '1');
@@ -214,8 +230,9 @@ export const loadAllData = async (): Promise<{
   transactions: Transaction[];
   taxEntries: TaxEntry[];
   budgetPlans: BudgetPlanItem[];
+  budgetCategories: BudgetCustomCategory[];
 }> => {
-  const [tasks, projects, notes, goals, wallets, transactions, taxEntries, budgetPlans] = await Promise.all([
+  const [tasks, projects, notes, goals, wallets, transactions, taxEntries, budgetPlans, budgetCategories] = await Promise.all([
     db.tasks.toArray(),
     db.projects.toArray(),
     db.notes.toArray(),
@@ -224,8 +241,9 @@ export const loadAllData = async (): Promise<{
     db.transactions.toArray(),
     db.taxEntries.toArray(),
     db.budgetPlans.toArray(),
+    db.budgetCategories.toArray(),
   ]);
-  return { tasks, projects, notes, goals, wallets, transactions, taxEntries, budgetPlans };
+  return { tasks, projects, notes, goals, wallets, transactions, taxEntries, budgetPlans, budgetCategories };
 };
 
 // Entity tables a selective reset can clear one by one (`kv` is app-internal
@@ -238,7 +256,8 @@ export type LocalTableName =
   | 'wallets'
   | 'transactions'
   | 'taxEntries'
-  | 'budgetPlans';
+  | 'budgetPlans'
+  | 'budgetCategories';
 
 export const LOCAL_TABLE_NAMES: LocalTableName[] = [
   'tasks',
@@ -249,6 +268,7 @@ export const LOCAL_TABLE_NAMES: LocalTableName[] = [
   'transactions',
   'taxEntries',
   'budgetPlans',
+  'budgetCategories',
 ];
 
 // Wipes the named entity tables — the selective reset clears only what the

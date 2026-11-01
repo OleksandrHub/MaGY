@@ -14,15 +14,20 @@ import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { FormError } from '@/components/ui/form-error';
 import { DateField } from '@/components/DateField';
 import { toDateString } from '@/modules/tasks/dateUtils';
-import { categoriesFor, categoryEmoji, isIncomeCategory } from '../utils';
+import { useBudgetCategoryStore } from '../store/useBudgetCategoryStore';
+import { categoriesFor, categoryEmoji, categoryLabel, isIncomeCategory } from '../utils';
+import { PlusIcon } from 'lucide-react';
 import { formatMoney } from '../store/useBudgetStore';
 import {
   AmountMode,
   BALANCE_EPSILON,
+  CATEGORY_NAME_MAX_LENGTH,
+  DEFAULT_CUSTOM_EMOJI,
   DEFAULT_EXPENSE_CATEGORY,
   DEFAULT_INCOME_CATEGORY,
   INPUT_CLASS,
   SELECT_CLASS,
+  TransactionKind,
 } from '../types';
 import type { AmountMode as AmountModeValue, BudgetCategory, TransactionModalProps } from '../types';
 
@@ -55,6 +60,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     transaction ? transaction.at.slice(0, 10) : toDateString(new Date())
   );
   const [mode, setMode] = useState<AmountModeValue>(AmountMode.Amount);
+  const addCategory = useBudgetCategoryStore((state) => state.addCategory);
+  const [newCategoryOpen, setNewCategoryOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
   const [errorWallet, setErrorWallet] = useState(false);
   const [errorAmount, setErrorAmount] = useState(false);
 
@@ -67,6 +75,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const balanceMode = mode === AmountMode.Balance;
   const effectiveAmount = balanceMode ? Math.abs(delta) : amount;
   const effectiveIncome = balanceMode ? delta > 0 : income;
+
+  const offered = categoriesFor(effectiveIncome);
+  const pickerCategories =
+    offered.includes(category) || isIncomeCategory(category) !== effectiveIncome
+      ? offered
+      : [...offered, category];
 
   const switchKind = (asIncome: boolean) => {
     setIncome(asIncome);
@@ -92,6 +106,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     setBalance(next?.currentBalance ?? 0);
     if (errorWallet && nextWalletId) setErrorWallet(false);
     setErrorAmount(false);
+  };
+
+  const createCategory = () => {
+    const name = newCategoryName.trim();
+    if (!name) return;
+    const kind = effectiveIncome ? TransactionKind.Income : TransactionKind.Expense;
+    setCategory(addCategory(name, DEFAULT_CUSTOM_EMOJI, kind));
+    setNewCategoryName('');
+    setNewCategoryOpen(false);
   };
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -292,25 +315,64 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <label className="text-xs text-magy-muted mb-1 block">
               {t("finance.transaction.category")}
             </label>
-            <select
-              value={
-                isIncomeCategory(category) === effectiveIncome
-                  ? category
-                  : effectiveIncome
-                    ? DEFAULT_INCOME_CATEGORY
-                    : DEFAULT_EXPENSE_CATEGORY
-              }
-              onChange={(event) =>
-                setCategory(event.target.value as BudgetCategory)
-              }
-              className={SELECT_CLASS}
-            >
-              {categoriesFor(effectiveIncome).map((key) => (
-                <option key={key} value={key}>
-                  {categoryEmoji(key)} {t(key)}
-                </option>
-              ))}
-            </select>
+            <div className="flex gap-2">
+              <select
+                value={
+                  isIncomeCategory(category) === effectiveIncome
+                    ? category
+                    : effectiveIncome
+                      ? DEFAULT_INCOME_CATEGORY
+                      : DEFAULT_EXPENSE_CATEGORY
+                }
+                onChange={(event) =>
+                  setCategory(event.target.value as BudgetCategory)
+                }
+                className={SELECT_CLASS}
+              >
+                {pickerCategories.map((key) => (
+                  <option key={key} value={key}>
+                    {categoryEmoji(key)} {categoryLabel(key, t)}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={t('finance.categories.createOption')}
+                aria-expanded={newCategoryOpen}
+                onClick={() => setNewCategoryOpen((open) => !open)}
+                className="border-magy-border text-magy-muted hover:text-magy-text shrink-0"
+              >
+                <PlusIcon className="size-4" />
+              </Button>
+            </div>
+            {newCategoryOpen && (
+              <div className="mt-2 flex gap-2">
+                <Input
+                  autoFocus
+                  value={newCategoryName}
+                  maxLength={CATEGORY_NAME_MAX_LENGTH}
+                  onChange={(event) => setNewCategoryName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    createCategory();
+                  }}
+                  placeholder={t('finance.categories.namePlaceholder')}
+                  aria-label={t('finance.categories.name')}
+                  className={`flex-1 min-w-0 ${INPUT_CLASS}`}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={createCategory}
+                  className="border-magy-border text-magy-text shrink-0"
+                >
+                  {t('finance.categories.add')}
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* The app's own picker, not the OS one — see TaxEntryModal. */}

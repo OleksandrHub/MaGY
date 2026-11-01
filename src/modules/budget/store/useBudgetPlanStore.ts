@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import type { BudgetPlanItem } from '@/types';
 import { db } from '@/lib/db';
 import { t } from '@/utils/i18n';
-import { planItemId } from '../utils';
+import { isArchivedCategory, planItemId } from '../utils';
 
 // #region Types
 
@@ -62,7 +62,10 @@ export const useBudgetPlanStore = create<BudgetPlanState>()((set, get) => ({
       get().items.filter((item) => item.month === toMonth).map((item) => item.category)
     );
     const added = get()
-      .items.filter((item) => item.month === fromMonth && !existing.has(item.category))
+      .items.filter(
+        (item) =>
+          item.month === fromMonth && !existing.has(item.category) && !isArchivedCategory(item.category)
+      )
       .map((item) => ({ ...item, id: planItemId(toMonth, item.category), month: toMonth }));
     if (added.length === 0) return 0;
     set({ items: [...get().items, ...added] });

@@ -8,6 +8,7 @@ import { localeFor } from '@/lib/formatDateTime';
 import {
   CATEGORY_COLORS,
   CHART_COLOR,
+  CUSTOM_CATEGORY_COLORS,
   DEFAULT_CURRENCY,
   DEVIATION_TOLERANCE_PCT,
   FALLBACK_CATEGORY_COLOR,
@@ -341,6 +342,12 @@ export const momentumSummary = (tasks: Task[]): MomentumSummary => {
   return { thisWeek, lastWeek, deltaPct, postponed };
 };
 
+const customCategoryColor = (key: string): string => {
+  if (!key.startsWith('custom:')) return FALLBACK_CATEGORY_COLOR;
+  const hash = [...key].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 9973, 0);
+  return CUSTOM_CATEGORY_COLORS[hash % CUSTOM_CATEGORY_COLORS.length];
+};
+
 export const financeSummary = (
   transactions: Transaction[],
   wallets: Wallet[],
@@ -383,7 +390,7 @@ export const financeSummary = (
   const categorySlices = [...categoryTotals.entries()].map(([key, value]) => ({
     label: label(key),
     value: Math.round(value),
-    color: CATEGORY_COLORS[key] ?? FALLBACK_CATEGORY_COLOR,
+    color: CATEGORY_COLORS[key] ?? customCategoryColor(key),
   }));
 
   return {

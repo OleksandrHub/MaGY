@@ -1,6 +1,6 @@
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { categoryEmoji, moneyUAH } from '@/modules/budget/utils';
+import { categoryEmoji, categoryLabel, moneyUAH } from '@/modules/budget/utils';
 import { WalletIcon } from 'lucide-react';
 import { CARD_CLASS, CARD_TITLE_CLASS, ReportColumn } from '../types';
 import type { ReportBudgetSectionProps } from '../types';
@@ -44,7 +44,7 @@ export const ReportBudgetSection: React.FC<ReportBudgetSectionProps> = ({ budget
                 {budget.byCategory.map(({ category, total }) => (
                   <div key={category} className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-magy-text truncate">
-                      {categoryEmoji(category)} {t(category)}
+                      {categoryEmoji(category)} {categoryLabel(category, t)}
                     </span>
                     <span className="text-magy-muted shrink-0">{moneyUAH(total)}</span>
                   </div>

@@ -110,6 +110,15 @@ export interface Transaction {
   note?: string;
 }
 
+// A category the user created. Deleting archives it, so history keeps its label.
+export interface BudgetCustomCategory {
+  id: string; // custom:<uuid>
+  name: string;
+  emoji: string;
+  kind: 'income' | 'expense';
+  archived?: boolean;
+}
+
 // One planned line of a month's budget, always in UAH.
 export interface BudgetPlanItem {
   // `${month}:${category}` — a month holds at most one line per category.

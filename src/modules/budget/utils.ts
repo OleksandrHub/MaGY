@@ -1,21 +1,25 @@
 import type { BudgetPlanItem, Transaction, Wallet } from '@/types';
 import { toUAH, formatUAH, type ExchangeRates } from './store/useBudgetStore';
+import { useBudgetCategoryStore } from './store/useBudgetCategoryStore';
 import { toDateString, addDays } from '@/modules/tasks/dateUtils';
 import {
   ADJUSTMENT_CATEGORY,
   BALANCE_EPSILON,
   CATEGORY_EMOJI,
+  CUSTOM_CATEGORY_PREFIX,
   EXPENSE_CATEGORIES,
   FALLBACK_EMOJI,
   INCOME_CATEGORIES,
   INVESTMENT_CATEGORY,
   TRANSFER_CATEGORY,
+  UNKNOWN_CATEGORY_KEY,
 } from './types';
 import { HistoryPeriod, MonthPhase, TransactionKind } from './types';
 import type {
   AnyCategory,
   BudgetCategory,
   CategoryTotal,
+  CustomCategoryId,
   DayGroup,
   HistoryPeriod as HistoryPeriodValue,
   MonthPhase as MonthPhaseValue,
@@ -33,6 +37,21 @@ const MONTH_ID_PATTERN = /^\d{4}-\d{2}$/;
 
 const currencyOf = (wallets: Wallet[], walletId: string) =>
   wallets.find((wallet) => wallet.id === walletId)?.currency ?? DEFAULT_CURRENCY;
+
+const customCategories = () => useBudgetCategoryStore.getState().categories;
+
+const customOf = (category: string) => customCategories().find((item) => item.id === category);
+
+const customIds = (kind: TransactionKindValue, includeArchived: boolean): CustomCategoryId[] =>
+  customCategories()
+    .filter((item) => item.kind === kind && (includeArchived || !item.archived))
+    .map((item) => item.id as CustomCategoryId);
+
+const builtInCategories = (income: boolean): readonly BudgetCategory[] =>
+  income ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+const kindOf = (income: boolean): TransactionKindValue =>
+  income ? TransactionKind.Income : TransactionKind.Expense;
 
 const addTo = (totals: Map<string, number>, category: string, amount: number) =>
   totals.set(category, (totals.get(category) ?? 0) + amount);
@@ -103,22 +122,56 @@ const forecastOf = (row: PlanRow): number =>
 export const moneyUAH = (amount: number): string => formatUAH(Math.round(amount * 100) / 100);
 
 export const categoryEmoji = (category: string): string =>
-  CATEGORY_EMOJI[category] ?? FALLBACK_EMOJI;
+  customOf(category)?.emoji ?? CATEGORY_EMOJI[category] ?? FALLBACK_EMOJI;
+
+export const categoryLabel = (category: string, t: (key: string) => string): string => {
+  if (!category.startsWith(CUSTOM_CATEGORY_PREFIX)) return t(category);
+  return customOf(category)?.name ?? t(UNKNOWN_CATEGORY_KEY);
+};
+
+export const isArchivedCategory = (category: string): boolean => !!customOf(category)?.archived;
 
 export const isIncomeCategory = (category: string): boolean =>
-  (INCOME_CATEGORIES as readonly string[]).includes(category);
+  (INCOME_CATEGORIES as readonly string[]).includes(category) ||
+  customOf(category)?.kind === TransactionKind.Income;
+
+export const isCategoryNameTaken = (
+  name: string,
+  kind: TransactionKindValue,
+  t: (key: string) => string,
+  exceptId?: string
+): boolean => {
+  const needle = name.trim().toLowerCase();
+  return categoriesFor(kind === TransactionKind.Income).some(
+    (category) => category !== exceptId && categoryLabel(category, t).toLowerCase() === needle
+  );
+};
+
+export const firstEmoji = (value: string): string => {
+  const [first] = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value.trim());
+  return first?.segment ?? '';
+};
 
 export const isTransfer = (transaction: Transaction): boolean =>
   transaction.category === TRANSFER_CATEGORY;
 
-export const categoriesFor = (income: boolean): readonly BudgetCategory[] =>
-  income ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+// What a picker offers: archived categories are hidden.
+export const categoriesFor = (income: boolean): readonly BudgetCategory[] => [
+  ...builtInCategories(income),
+  ...customIds(kindOf(income), false),
+];
+
+// Everything that can still appear on past transactions.
+export const knownCategories = (income: boolean): readonly BudgetCategory[] => [
+  ...builtInCategories(income),
+  ...customIds(kindOf(income), true),
+];
 
 // Everything the history filter can select, system categories included —
 // transfers and corrections are visible there, so they must be filterable.
 export const allCategories = (): readonly AnyCategory[] => [
-  ...INCOME_CATEGORIES,
-  ...EXPENSE_CATEGORIES,
+  ...knownCategories(true),
+  ...knownCategories(false),
   TRANSFER_CATEGORY,
   ADJUSTMENT_CATEGORY,
 ];
@@ -225,7 +278,7 @@ export const matchesQuery = (
   if (!needle) return true;
   return (
     (transaction.note ?? '').toLowerCase().includes(needle) ||
-    label(transaction.category).toLowerCase().includes(needle) ||
+    categoryLabel(transaction.category, label).toLowerCase().includes(needle) ||
     String(Math.abs(transaction.amount)).includes(needle)
   );
 };
@@ -263,8 +316,8 @@ export const buildPlanReport = (
     );
 
   const facts = collectFacts(transactions, wallets, rates, month);
-  const income = buildRows(TransactionKind.Income, INCOME_CATEGORIES, plannedIncome, facts.income);
-  const expense = buildRows(TransactionKind.Expense, EXPENSE_CATEGORIES, plannedExpense, facts.expense);
+  const income = buildRows(TransactionKind.Income, knownCategories(true), plannedIncome, facts.income);
+  const expense = buildRows(TransactionKind.Expense, knownCategories(false), plannedExpense, facts.expense);
   const incomeTotals = groupTotals(income);
   const expenseTotals = groupTotals(expense);
   const rows = [...income, ...expense];

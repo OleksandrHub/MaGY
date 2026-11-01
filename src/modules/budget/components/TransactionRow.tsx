@@ -2,7 +2,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { formatMoney } from '../store/useBudgetStore';
-import { categoryEmoji, isTransfer } from '../utils';
+import { categoryEmoji, categoryLabel, isTransfer } from '../utils';
 import type { TransactionRowProps } from '../types';
 
 // #region Component
@@ -21,7 +21,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       <div className="flex items-center gap-2 min-w-0">
         <span className="text-base shrink-0">{categoryEmoji(transaction.category)}</span>
         <div className="min-w-0">
-          <p className="truncate text-magy-text">{t(transaction.category)}</p>
+          <p className="truncate text-magy-text">{categoryLabel(transaction.category, t)}</p>
           <p className="text-[11px] text-magy-muted truncate">
             {wallet?.name}
             {transaction.note ? ` · ${transaction.note}` : ''} · {transaction.at.slice(11, 16)}

@@ -303,6 +303,8 @@ export const CATEGORY_COLORS: Record<string, string> = {
 
 export const FALLBACK_CATEGORY_COLOR = '#A1A1AA';
 
+export const CUSTOM_CATEGORY_COLORS = ['#38BDF8', '#FB923C', '#A78BFA', '#34D399', '#F87171', '#FACC15', '#E879F9', '#2DD4BF'];
+
 export const DEFAULT_CURRENCY = 'UAH';
 
 export const DONUT_SIZE = 140;

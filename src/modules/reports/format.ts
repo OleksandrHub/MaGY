@@ -1,6 +1,6 @@
 import { formatDuration } from '@/utils/duration';
 import { currentLocale, formatDateString } from '@/modules/tasks/dateUtils';
-import { moneyUAH } from '@/modules/budget/utils';
+import { categoryLabel, moneyUAH } from '@/modules/budget/utils';
 import {
   HABIT_TABLE_COLUMNS,
   REPORT_SCOPE_LABEL_KEY,
@@ -337,7 +337,7 @@ export const reportTables = (report: ReportData, options: ReportOptions, t: Tran
         ReportSection.Budget,
         t('reports.budget.categories'),
         [t('reports.budget.category'), t('reports.budget.amount')],
-        budget.byCategory.map(({ category, total }) => [t(category), moneyUAH(total)])
+        budget.byCategory.map(({ category, total }) => [categoryLabel(category, t), moneyUAH(total)])
       );
     }
   }
@@ -471,7 +471,7 @@ const listMarkdown = (report: ReportData, options: ReportOptions, t: Translate, 
     pairs(budgetRows(budget, options, t));
     if (isOn(options, ReportColumn.BudgetCategories) && budget.byCategory.length > 0) {
       block(t('reports.budget.categories'), 3);
-      pairs(budget.byCategory.map(({ category, total }): [string, string] => [t(category), moneyUAH(total)]));
+      pairs(budget.byCategory.map(({ category, total }): [string, string] => [categoryLabel(category, t), moneyUAH(total)]));
     }
   }
 

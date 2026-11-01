@@ -91,7 +91,7 @@ export const TaxLedgerCard: React.FC<TaxLedgerCardProps> = ({
           {t('finance.tax.addEntry')}
         </Button>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))]">
         {reports.length === 0 && <p className="text-sm text-magy-muted">{t('finance.tax.empty')}</p>}
         {reports.map((report) => (
           <div key={report.key} className={SURFACE_ROW_CLASS}>

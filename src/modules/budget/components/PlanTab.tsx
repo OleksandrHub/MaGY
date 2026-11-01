@@ -2,12 +2,12 @@ import { useMemo } from 'react';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { Button } from '@/components/ui/button';
-import { Masonry } from '@/components/Masonry';
 import { ChevronLeftIcon, ChevronRightIcon, CopyIcon } from 'lucide-react';
 import { useBudgetStore } from '../store/useBudgetStore';
 import { useBudgetPlanStore } from '../store/useBudgetPlanStore';
 import {
   buildPlanReport,
+  isArchivedCategory,
   isMonthId,
   monthId,
   monthIndex,
@@ -15,12 +15,13 @@ import {
   shiftMonth,
 } from '../utils';
 import { MONTH_KEYS, TransactionKind } from '../types';
+import type { PlanTabProps } from '../types';
 import { PlanGroup } from './PlanGroup';
 import { PlanSummary } from './PlanSummary';
 
 // #region Component
 
-export const PlanTab: React.FC = () => {
+export const PlanTab: React.FC<PlanTabProps> = ({ onManageCategories }) => {
   const t = useT();
   const items = useBudgetPlanStore((state) => state.items);
   const copyMissingLines = useBudgetPlanStore((state) => state.copyMissingLines);
@@ -40,7 +41,10 @@ export const PlanTab: React.FC = () => {
 
   const monthLabel = (id: string) => t(MONTH_KEYS[monthIndex(id)]);
   const planned = new Set(items.filter((item) => item.month === month).map((item) => item.category));
-  const canCopy = items.some((item) => item.month === previousMonth && !planned.has(item.category));
+  const canCopy = items.some(
+    (item) =>
+      item.month === previousMonth && !planned.has(item.category) && !isArchivedCategory(item.category)
+  );
 
   return (
     <div>
@@ -93,13 +97,14 @@ export const PlanTab: React.FC = () => {
 
       <PlanSummary report={report} phase={phase} />
 
-      <Masonry>
+      <div className="flex flex-col gap-4">
         <PlanGroup
           kind={TransactionKind.Expense}
           month={month}
           phase={phase}
           rows={report.expense}
           totals={report.expenseTotals}
+          onManageCategories={onManageCategories}
         />
         <PlanGroup
           kind={TransactionKind.Income}
@@ -107,8 +112,9 @@ export const PlanTab: React.FC = () => {
           phase={phase}
           rows={report.income}
           totals={report.incomeTotals}
+          onManageCategories={onManageCategories}
         />
-      </Masonry>
+      </div>
     </div>
   );
 };

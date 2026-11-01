@@ -90,6 +90,7 @@ What lives there now:
 | `utils/mentions.ts` | `@username` parsing and resolution |
 | `utils/format.ts` | byte and percentage formatting |
 | `utils/idle.ts` | deferring work until the browser is idle |
+| `utils/uiState.ts` | remembered UI state, read through `hooks/usePersistedState.ts` |
 
 Module-specific helpers stay in that module's `utils.ts`. The test is whether a
 second module could call it without dragging in module concepts.
