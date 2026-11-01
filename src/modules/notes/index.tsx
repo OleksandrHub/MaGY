@@ -4,6 +4,8 @@ import { useNoteStore } from './store/useNoteStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf } from '@/utils/uiState';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { Button } from '@/components/ui/button';
@@ -17,8 +19,21 @@ import { NoteFilters } from './components/NoteFilters';
 import { NoteSection } from './components/NoteSection';
 import { DeleteNoteDialog } from './components/DeleteNoteDialog';
 import { emptyFilter, filterNotes, groupByPinned, isFilterActive, noteExcerpt, sortNotes } from './utils';
-import { NoteSort, SHARE_EXCERPT_LENGTH } from './types';
+import { ALL_FILTER, NoteSort, SHARE_EXCERPT_LENGTH } from './types';
 import type { NoteFilter } from './types';
+
+// #region Internal helpers
+
+const isNoteFilter = (value: unknown): boolean => {
+  const filter = value as Partial<NoteFilter> | null;
+  return (
+    typeof filter?.query === 'string' &&
+    typeof filter.projectId === 'string' &&
+    typeof filter.color === 'string'
+  );
+};
+
+// #endregion
 
 // #region Component
 
@@ -37,9 +52,17 @@ export const NotesModule: React.FC = () => {
   const [focusContent, setFocusContent] = useState(false);
   const [deleting, setDeleting] = useState<Note | undefined>(undefined);
   const [sharing, setSharing] = useState<Note | undefined>(undefined);
-  const [filter, setFilter] = useState<NoteFilter>(emptyFilter);
-  const [sort, setSort] = useState<NoteSort>(NoteSort.Updated);
+  const [storedFilter, setFilter] = usePersistedState<NoteFilter>('notes.filter', emptyFilter, isNoteFilter);
+  const [sort, setSort] = usePersistedState<NoteSort>('notes.sort', NoteSort.Updated, isOneOf(NoteSort));
   const [tipDismissed, setTipDismissed] = useState(false);
+
+  const filter = useMemo(
+    () =>
+      storedFilter.projectId === ALL_FILTER || allProjects.some((p) => p.id === storedFilter.projectId)
+        ? storedFilter
+        : { ...storedFilter, projectId: ALL_FILTER },
+    [storedFilter, allProjects]
+  );
 
   const groups = useMemo(
     () => groupByPinned(sortNotes(filterNotes(notes, filter), sort)),

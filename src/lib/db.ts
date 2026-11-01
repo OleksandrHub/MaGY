@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
-import type { Goal, Note, Transaction, Wallet } from '@/types';
+import type { BudgetPlanItem, Goal, Note, Transaction, Wallet } from '@/types';
 import type { TaxEntry } from '@/types';
 import { markLocalChange, settleBaseline } from './syncMarkers';
 
@@ -33,6 +33,8 @@ export class MaGYDatabase extends Dexie {
   transactions!: Table<Transaction, string>;
   // Tax ledger entries (module 9, tax ledger).
   taxEntries!: Table<TaxEntry, string>;
+  // Monthly budget plan lines (module 9).
+  budgetPlans!: Table<BudgetPlanItem, string>;
 
   constructor(name = SHARED_DB_NAME) {
     super(name);
@@ -74,10 +76,21 @@ export class MaGYDatabase extends Dexie {
       transactions: 'id, walletId, at, category',
       taxEntries: 'id, year, quarter, date',
     });
+    this.version(6).stores({
+      tasks: 'id, projectId, *projectIds, dueDate, type, isCompleted',
+      projects: 'id, isArchived',
+      kv: 'key',
+      notes: 'id, pinned, projectId, taskId, updatedAt',
+      goals: 'id, period, targetDate',
+      wallets: 'id, isHotMoney, currency',
+      transactions: 'id, walletId, at, category',
+      taxEntries: 'id, year, quarter, date',
+      budgetPlans: 'id, month',
+    });
 
     // Sync markers — see docs/dev/sync-reminder.md.
     const onWrite = () => markLocalChange(this.name);
-    for (const table of [this.tasks, this.projects, this.notes, this.goals, this.wallets, this.transactions, this.taxEntries]) {
+    for (const table of [this.tasks, this.projects, this.notes, this.goals, this.wallets, this.transactions, this.taxEntries, this.budgetPlans]) {
       table.hook('creating', onWrite);
       table.hook('updating', (mods) => {
         if (Object.keys(mods).length > 0) onWrite();
@@ -139,7 +152,8 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
       data.goals.length +
       data.wallets.length +
       data.transactions.length +
-      data.taxEntries.length;
+      data.taxEntries.length +
+      data.budgetPlans.length;
     if (total > 0) legacy = data;
   }
   db.close();
@@ -159,6 +173,7 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
         db.wallets.bulkPut(legacy.wallets),
         db.transactions.bulkPut(legacy.transactions),
         db.taxEntries.bulkPut(legacy.taxEntries),
+        db.budgetPlans.bulkPut(legacy.budgetPlans),
       ]);
       try {
         localStorage.setItem(migrationMarker(uid), '1');
@@ -198,8 +213,9 @@ export const loadAllData = async (): Promise<{
   wallets: Wallet[];
   transactions: Transaction[];
   taxEntries: TaxEntry[];
+  budgetPlans: BudgetPlanItem[];
 }> => {
-  const [tasks, projects, notes, goals, wallets, transactions, taxEntries] = await Promise.all([
+  const [tasks, projects, notes, goals, wallets, transactions, taxEntries, budgetPlans] = await Promise.all([
     db.tasks.toArray(),
     db.projects.toArray(),
     db.notes.toArray(),
@@ -207,8 +223,9 @@ export const loadAllData = async (): Promise<{
     db.wallets.toArray(),
     db.transactions.toArray(),
     db.taxEntries.toArray(),
+    db.budgetPlans.toArray(),
   ]);
-  return { tasks, projects, notes, goals, wallets, transactions, taxEntries };
+  return { tasks, projects, notes, goals, wallets, transactions, taxEntries, budgetPlans };
 };
 
 // Entity tables a selective reset can clear one by one (`kv` is app-internal
@@ -220,7 +237,8 @@ export type LocalTableName =
   | 'goals'
   | 'wallets'
   | 'transactions'
-  | 'taxEntries';
+  | 'taxEntries'
+  | 'budgetPlans';
 
 export const LOCAL_TABLE_NAMES: LocalTableName[] = [
   'tasks',
@@ -230,6 +248,7 @@ export const LOCAL_TABLE_NAMES: LocalTableName[] = [
   'wallets',
   'transactions',
   'taxEntries',
+  'budgetPlans',
 ];
 
 // Wipes the named entity tables — the selective reset clears only what the

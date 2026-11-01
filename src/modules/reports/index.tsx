@@ -46,6 +46,7 @@ import {
   SCOPES_WITH_TARGET,
 } from './types';
 import type { ReportOptions, ReportPreset, ReportPresetDef, ReportSelection, ReportTargetOption } from './types';
+import { usePersistedState } from '@/hooks/usePersistedState';
 
 // #region Constants
 
@@ -54,6 +55,17 @@ const INITIAL_SELECTION: ReportSelection = {
   targetId: '',
   period: ReportPeriod.ThisMonth,
   custom: EMPTY_DATE_RANGE,
+};
+
+const isReportSelection = (value: unknown): boolean => {
+  const selection = value as Partial<ReportSelection> | null;
+  return (
+    Object.values(ReportScope).includes(selection?.scope as ReportScope) &&
+    Object.values(ReportPeriod).includes(selection?.period as ReportPeriod) &&
+    typeof selection?.targetId === 'string' &&
+    typeof selection.custom?.from === 'string' &&
+    typeof selection.custom.to === 'string'
+  );
 };
 
 // #endregion
@@ -73,9 +85,9 @@ export const ReportsModule: React.FC = () => {
   const modules = useModuleStore((state) => state.modules);
   const userName = useSettingsStore((state) => state.userName);
 
-  const [selection, setSelection] = useState<ReportSelection>(INITIAL_SELECTION);
+  const [selection, setSelection] = usePersistedState<ReportSelection>('reports.selection', INITIAL_SELECTION, isReportSelection);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [activePreset, setActivePreset] = useState<ReportPreset | null>(null);
+  const [activePreset, setActivePreset] = usePersistedState<ReportPreset | null>('reports.preset', null);
   const sections = useReportOptionsStore((state) => state.sections);
   const columns = useReportOptionsStore((state) => state.columns);
   const layout = useReportOptionsStore((state) => state.layout);

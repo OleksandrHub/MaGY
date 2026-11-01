@@ -3,7 +3,9 @@ import type { Task } from '@/modules/tasks/types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import { toDateString, addDays } from '../tasks/dateUtils';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf, isString } from '@/utils/uiState';
+import { toDateString, addDays, parseDateString } from '../tasks/dateUtils';
 import { CreateTaskModal } from '../tasks/components/CreateTaskModal';
 import { EditTaskModal } from '../tasks/components/EditTaskModal';
 import { Button } from '@/components/ui/button';
@@ -30,6 +32,17 @@ const FILTER_OPTIONS = [
   { value: 'habits' as const, labelKey: 'calendar.filter.habits' },
 ];
 
+// A day browsed earlier today is restored; the next day opens on today again.
+interface StoredAnchor {
+  date: string;
+  savedOn: string;
+}
+
+const isStoredAnchor = (value: unknown): boolean => {
+  const anchor = value as Partial<StoredAnchor> | null;
+  return typeof anchor?.date === 'string' && typeof anchor.savedOn === 'string';
+};
+
 export const CalendarModule: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
@@ -37,11 +50,15 @@ export const CalendarModule: React.FC = () => {
   const toggleSubtask = useTaskStore((state) => state.toggleSubtask);
   const toggleTask = useTaskStore((state) => state.toggleTask);
   const projects = useProjectStore((state) => state.projects);
-  const [view, setView] = useState<CalendarView>('month');
-  const [filter, setFilter] = useState<RetroFilter>('all');
-  const [anchor, setAnchor] = useState<Date>(() => new Date());
+  const [view, setView] = usePersistedState<CalendarView>('calendar.view', 'month', isOneOf(VIEW_OPTIONS.map((o) => o.value)));
+  const [filter, setFilter] = usePersistedState<RetroFilter>('calendar.filter', 'all', isOneOf(FILTER_OPTIONS.map((o) => o.value)));
+  const today = toDateString(new Date());
+  const [storedAnchor, setStoredAnchor] = usePersistedState<StoredAnchor>('calendar.anchor', { date: today, savedOn: today }, isStoredAnchor);
+  const anchorDate = storedAnchor.savedOn === today ? storedAnchor.date : today;
+  const anchor = useMemo(() => parseDateString(anchorDate), [anchorDate]);
+  const setAnchor = (date: Date) => setStoredAnchor({ date: toDateString(date), savedOn: toDateString(new Date()) });
   // Task picked in the «By task» view (series base occurrence or a standalone task).
-  const [taskViewId, setTaskViewId] = useState('');
+  const [taskViewId, setTaskViewId] = usePersistedState('calendar.task', '', isString);
   const [createOpen, setCreateOpen] = useState(false);
   const [createDate, setCreateDate] = useState<string | undefined>(undefined);
   // Task whose edit modal is open (from a chip click — per-date editing).

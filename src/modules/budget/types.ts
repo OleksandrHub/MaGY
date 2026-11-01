@@ -12,6 +12,10 @@ export type HistoryPeriod = (typeof HistoryPeriod)[keyof typeof HistoryPeriod];
 
 export type RecapScope = (typeof RecapScope)[keyof typeof RecapScope];
 
+export type BudgetTab = (typeof BudgetTab)[keyof typeof BudgetTab];
+
+export type MonthPhase = (typeof MonthPhase)[keyof typeof MonthPhase];
+
 export type IncomeCategory = (typeof INCOME_CATEGORIES)[number];
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
@@ -49,6 +53,34 @@ export interface DayGroup {
   transactions: Transaction[];
   income: number;
   expenses: number;
+}
+
+export interface PlanRow {
+  category: string;
+  kind: TransactionKind;
+  planned: number;
+  actual: number;
+  // Positive = better than planned, for income and expenses alike.
+  delta: number;
+  isPlanned: boolean;
+}
+
+export interface PlanGroupTotals {
+  planned: number;
+  actual: number;
+}
+
+export interface PlanReport {
+  income: PlanRow[];
+  expense: PlanRow[];
+  incomeTotals: PlanGroupTotals;
+  expenseTotals: PlanGroupTotals;
+  plannedFree: number;
+  actualFree: number;
+  // Final deviation, as if the month were already over.
+  delta: number;
+  // Current-month deviation: unspent budget and awaited income don't count yet.
+  forecastDelta: number;
 }
 
 // #endregion
@@ -149,6 +181,36 @@ export interface TaxLedgerCardProps {
   onReopen: (report: PeriodReport, kind: TaxPartKind) => void;
 }
 
+export interface PlanSummaryProps {
+  report: PlanReport;
+  phase: MonthPhase;
+}
+
+export interface PlanGroupProps {
+  kind: TransactionKind;
+  month: string;
+  phase: MonthPhase;
+  rows: PlanRow[];
+  totals: PlanGroupTotals;
+}
+
+export interface PlanLineRowProps {
+  row: PlanRow;
+  month: string;
+  phase: MonthPhase;
+}
+
+export interface OverviewTabProps {
+  onEditWallet: (walletId?: string) => void;
+  onDeleteWallet: (wallet: Wallet) => void;
+  onAddTransaction: (walletId: string | undefined, income: boolean) => void;
+  onEditTransaction: (transaction: Transaction) => void;
+}
+
+export interface HistoryTabProps {
+  onEditTransaction: (transaction: Transaction) => void;
+}
+
 export interface DeleteWalletDialogProps {
   wallet?: Wallet;
   transactionCount: number;
@@ -171,6 +233,26 @@ export const AmountMode = {
 } as const;
 
 export const BALANCE_EPSILON = 0.005;
+
+export const BudgetTab = {
+  Plan: 'plan',
+  Overview: 'overview',
+  History: 'history',
+  Taxes: 'taxes',
+} as const;
+
+export const MonthPhase = {
+  Past: 'past',
+  Current: 'current',
+  Future: 'future',
+} as const;
+
+export const BUDGET_TAB_LABEL_KEYS: Record<BudgetTab, string> = {
+  plan: 'finance.tabs.plan',
+  overview: 'finance.tabs.overview',
+  history: 'finance.tabs.history',
+  taxes: 'finance.tabs.taxes',
+};
 
 // Range the «this week» summary cards cover.
 export const RecapScope = {
@@ -212,6 +294,8 @@ export const EXPENSE_CATEGORIES = [
   'finance.category.entertainment',
   'finance.category.health',
   'finance.category.taxes',
+  'finance.category.housing',
+  'finance.category.investment',
   'finance.category.other',
 ] as const;
 
@@ -227,6 +311,8 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   'finance.category.entertainment': '🎬',
   'finance.category.health': '💊',
   'finance.category.taxes': '🧾',
+  'finance.category.housing': '🏠',
+  'finance.category.investment': '🏦',
   'finance.category.other': '📦',
   'finance.income.salary': '💼',
   'finance.income.freelance': '💻',
@@ -241,6 +327,9 @@ export const CATEGORY_EMOJI: Record<string, string> = {
 export const FALLBACK_EMOJI = '📦';
 
 export const TRANSFER_CATEGORY = 'finance.transfer';
+
+// Plan line that also collects net transfers into cold wallets — see docs/dev/budget-plan.md.
+export const INVESTMENT_CATEGORY = 'finance.category.investment';
 
 // Balance correction produced by reconciling a wallet against the bank.
 // Unlike a transfer it is real income/expense, so reports still count it.

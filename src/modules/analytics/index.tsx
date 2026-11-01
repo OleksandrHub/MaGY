@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -34,6 +34,8 @@ import {
   streakSummary,
   taskPlannedDay,
 } from './utils';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf } from '@/utils/uiState';
 
 // #region Component
 
@@ -50,7 +52,7 @@ export const AnalyticsModule: React.FC = () => {
   const sleepMinutes = useSettingsStore((state) => state.sleepMinutes);
   const setSleepMinutes = useSettingsStore((state) => state.setSleepMinutes);
 
-  const [spherePeriod, setSpherePeriod] = useState<SpherePeriod>(SpherePeriod.Week);
+  const [spherePeriod, setSpherePeriod] = usePersistedState<SpherePeriod>('analytics.spherePeriod', SpherePeriod.Week, isOneOf(SpherePeriod));
 
   const days = useMemo(() => lastDays(), []);
   const labels = useMemo(() => dayLabels(days, language), [days, language]);

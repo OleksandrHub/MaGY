@@ -6,6 +6,8 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf } from '@/utils/uiState';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { Button } from '@/components/ui/button';
@@ -37,7 +39,7 @@ export const GoalsModule: React.FC = () => {
   const [editing, setEditing] = useState<Goal | undefined>(undefined);
   const [deleting, setDeleting] = useState<Goal | undefined>(undefined);
   const [sharing, setSharing] = useState<Goal | undefined>(undefined);
-  const [sort, setSort] = useState<GoalSort>(GoalSort.Deadline);
+  const [sort, setSort] = usePersistedState<GoalSort>('goals.sort', GoalSort.Deadline, isOneOf(GoalSort));
   const [tipDismissed, setTipDismissed] = useState(false);
 
   const statuses = useMemo(() => {

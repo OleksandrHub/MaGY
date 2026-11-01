@@ -296,6 +296,8 @@ export const CATEGORY_COLORS: Record<string, string> = {
   'finance.category.entertainment': '#F472B6',
   'finance.category.health': '#FDE88A',
   'finance.category.taxes': '#FCA5A5',
+  'finance.category.housing': '#FDBA74',
+  'finance.category.investment': '#5EEAD4',
   'finance.category.other': '#A1A1AA',
 };
 

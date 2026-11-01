@@ -110,6 +110,15 @@ export interface Transaction {
   note?: string;
 }
 
+// One planned line of a month's budget, always in UAH.
+export interface BudgetPlanItem {
+  // `${month}:${category}` — a month holds at most one line per category.
+  id: string;
+  month: string; // YYYY-MM
+  category: string;
+  planned: number;
+}
+
 /* ====================================================================
  * Tax Ledger — spec: module-9-tax-ledger.md
  * ==================================================================== */

@@ -28,7 +28,7 @@ import { getSyncMarkers, markPulled, markSynced } from '@/lib/syncMarkers';
 import { SyncReminder, type SyncMarkers } from '@/store/types/sync';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
-import type { Goal, Note, Transaction, Wallet, TaxEntry } from '@/types';
+import type { BudgetPlanItem, Goal, Note, Transaction, Wallet, TaxEntry } from '@/types';
 
 // Per-table item counts — the cheap comparison used to spot conflicts.
 export interface SyncCounts {
@@ -39,6 +39,8 @@ export interface SyncCounts {
   wallets: number;
   transactions: number;
   taxEntries: number;
+  // Absent on snapshots pushed before the budget plan existed.
+  budgetPlans?: number;
 }
 
 // Metadata of one pushed snapshot (the heavy payload lives in sub-chunks).
@@ -63,6 +65,7 @@ export interface SyncPayload {
   wallets: Wallet[];
   transactions: Transaction[];
   taxEntries: TaxEntry[];
+  budgetPlans: BudgetPlanItem[];
   config: Record<string, string>;
 }
 
@@ -113,11 +116,12 @@ const toCounts = (payload: SyncPayload): SyncCounts => ({
   wallets: payload.wallets.length,
   transactions: payload.transactions.length,
   taxEntries: payload.taxEntries.length,
+  budgetPlans: payload.budgetPlans.length,
 });
 
 // Counts a SyncCounts object into a total item number.
 export const sumCounts = (counts: SyncCounts): number =>
-  counts.tasks + counts.projects + counts.notes + counts.goals + counts.wallets + counts.transactions + counts.taxEntries;
+  counts.tasks + counts.projects + counts.notes + counts.goals + counts.wallets + counts.transactions + counts.taxEntries + (counts.budgetPlans ?? 0);
 
 // Builds the payload of the local device (all tables + config).
 export const buildLocalPayload = async (): Promise<SyncPayload> => {

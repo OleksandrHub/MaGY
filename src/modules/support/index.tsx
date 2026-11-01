@@ -17,6 +17,8 @@ import { SuggestionGrid } from './components/SuggestionGrid';
 import { DEFAULT_PAGE_SIZE, FILTER_ALL } from './types';
 import { matchesFilters } from './utils';
 import type { StatusFilter, TypeFilter } from './types';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isString } from '@/utils/uiState';
 
 // #region Component
 
@@ -24,10 +26,10 @@ export const SupportModule: React.FC = () => {
   const t = useT();
   const { available, ready, isAdmin, suggestions } = useSupportStore();
   const authUser = useAuthStore((state) => state.user);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(FILTER_ALL);
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>(FILTER_ALL);
-  const [dateRange, setDateRange] = useState<DateRange>(EMPTY_DATE_RANGE);
+  const [search, setSearch] = usePersistedState('support.search', '', isString);
+  const [statusFilter, setStatusFilter] = usePersistedState<StatusFilter>('support.status', FILTER_ALL, isString);
+  const [typeFilter, setTypeFilter] = usePersistedState<TypeFilter>('support.type', FILTER_ALL, isString);
+  const [dateRange, setDateRange] = usePersistedState<DateRange>('support.dateRange', EMPTY_DATE_RANGE);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 

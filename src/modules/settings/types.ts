@@ -2,6 +2,7 @@ import { Language } from '@/i18n/types';
 import type { ModuleKey } from '@/types/modules';
 import type { SyncCounts } from '@/store/useSyncStore';
 import type { LocalTableName } from '@/lib/db';
+import { UI_STATE_STORAGE_KEY } from '@/utils/uiState';
 
 // #region Types
 
@@ -185,7 +186,7 @@ export const RESET_SCOPE_TABLES: Partial<Record<ResetScope, LocalTableName[]>> =
   [ResetScope.Projects]: ['projects'],
   [ResetScope.Notes]: ['notes'],
   [ResetScope.Goals]: ['goals'],
-  [ResetScope.Budget]: ['wallets', 'transactions', 'taxEntries'],
+  [ResetScope.Budget]: ['wallets', 'transactions', 'taxEntries', 'budgetPlans'],
 };
 
 // App-config localStorage keys the «settings» scope clears. Account and sync
@@ -198,6 +199,7 @@ export const RESETTABLE_STORAGE_KEYS: string[] = [
   'magy-dashboard-storage',
   'magy-pomodoro-storage',
   'magy-tax-storage',
+  UI_STATE_STORAGE_KEY,
   LEGACY_STORAGE_KEYS.Tasks,
   LEGACY_STORAGE_KEYS.Projects,
 ];
@@ -292,6 +294,7 @@ export const COUNT_LABELS: CountLabel[] = [
   { key: 'wallets', labelKey: 'sync.count.wallets' },
   { key: 'transactions', labelKey: 'sync.count.transactions' },
   { key: 'taxEntries', labelKey: 'sync.count.taxEntries' },
+  { key: 'budgetPlans', labelKey: 'sync.count.budgetPlans' },
 ];
 
 export const ALWAYS_ON_MODULE: ModuleKey = 'tasks';

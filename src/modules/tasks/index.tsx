@@ -3,6 +3,8 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf, isString } from '@/utils/uiState';
 import { TaskCard } from './components/TaskCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { DayCapacity } from './components/DayCapacity';
@@ -22,13 +24,14 @@ export const TasksModule: React.FC = () => {
   const autoArchiveCompleted = useSettingsStore((state) => state.autoArchiveCompleted);
   const guidedMode = useSettingsStore((state) => state.guidedMode);
   const t = useT();
-  const [filter, setFilter] = useState<TaskFilter>(TaskFilter.All);
-  const [sort, setSort] = useState<TaskSort>(TaskSort.Created);
-  const [projectFilter, setProjectFilter] = useState<string>(ALL_PROJECTS);
+  const [filter, setFilter] = usePersistedState<TaskFilter>('tasks.filter', TaskFilter.All, isOneOf(TaskFilter));
+  const [sort, setSort] = usePersistedState<TaskSort>('tasks.sort', TaskSort.Created, isOneOf(TaskSort));
+  const [storedProject, setProjectFilter] = usePersistedState<string>('tasks.project', ALL_PROJECTS, isString);
   const [tipIndex, setTipIndex] = useState(0);
   const [tipDismissed, setTipDismissed] = useState(false);
   const projects = useProjectStore((state) => state.projects);
   const projectOptions = projects.filter((p) => !p.isArchived);
+  const projectFilter = projectOptions.some((p) => p.id === storedProject) ? storedProject : ALL_PROJECTS;
 
   const visibleTasks = useMemo(
     () =>

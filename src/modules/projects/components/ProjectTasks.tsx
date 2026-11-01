@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf } from '@/utils/uiState';
 import type { Task } from '@/modules/tasks/types';
 import {
   getTaskProjectIds,
@@ -36,10 +38,12 @@ export const ProjectTasks: React.FC<ProjectTasksProps> = ({ projectId, isArchive
   const tasks = useTaskStore((state) => state.tasks);
 
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<TaskFilter>(
-    isArchived ? TaskFilter.Archived : TaskFilter.All
+  const [filter, setFilter] = usePersistedState<TaskFilter>(
+    isArchived ? 'projects.tasks.filter.archived' : 'projects.tasks.filter',
+    isArchived ? TaskFilter.Archived : TaskFilter.All,
+    isOneOf(TaskFilter)
   );
-  const [sort, setSort] = useState<TaskSort>(TaskSort.Created);
+  const [sort, setSort] = usePersistedState<TaskSort>('projects.tasks.sort', TaskSort.Created, isOneOf(TaskSort));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 

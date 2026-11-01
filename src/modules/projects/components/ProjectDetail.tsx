@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { ProjectDetailTab } from '../types';
 import { useProjectStore } from '../store/useProjectStore';
@@ -6,6 +6,8 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useTeamStore } from '@/modules/team/store/useTeamStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf } from '@/utils/uiState';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { projectProgress } from '@/lib/progress';
@@ -65,7 +67,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
   const unsubscribeProject = useTeamStore((state) => state.unsubscribeProject);
   const communityEnabled = useCommunityEnabled();
 
-  const [tab, setTab] = useState<ProjectDetailTab>(ProjectDetailTab.Tasks);
+  const [tab, setTab] = usePersistedState<ProjectDetailTab>('projects.detail.tab', ProjectDetailTab.Tasks, isOneOf(ProjectDetailTab));
 
   const myRole = shared?.roles[authUser?.uid ?? ''];
   const isOwner = myRole === 'OWNER';
@@ -240,7 +242,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
       </div>
 
       <Tabs
-        value={tab}
+        value={tabs.some((item) => item.value === tab) ? tab : ProjectDetailTab.Tasks}
         onValueChange={(value) => setTab(value as ProjectDetailTab)}
         className="w-full"
       >

@@ -7,6 +7,7 @@ import { useSettingsStore } from '../modules/settings/store/useSettingsStore';
 import { useGoalStore } from '../modules/goals/store/useGoalStore';
 import { useBudgetStore } from '../modules/budget/store/useBudgetStore';
 import { useTaxStore } from '../modules/budget/store/useTaxStore';
+import { useBudgetPlanStore } from '../modules/budget/store/useBudgetPlanStore';
 import { useCommunityStore } from '../modules/community/store/useCommunityStore';
 import { useSupportStore } from '../modules/support/store/useSupportStore';
 import {
@@ -56,6 +57,7 @@ export function useAppBootstrap(): AppBootstrap {
   const initGoals = useGoalStore((state) => state.init);
   const initBudget = useBudgetStore((state) => state.init);
   const initTax = useTaxStore((state) => state.init);
+  const initBudgetPlan = useBudgetPlanStore((state) => state.init);
   const initCommunity = useCommunityStore((state) => state.init);
   const resetCommunity = useCommunityStore((state) => state.reset);
   const initSupport = useSupportStore((state) => state.init);
@@ -76,7 +78,7 @@ export function useAppBootstrap(): AppBootstrap {
 
     const restored = useAuthStore.getState();
     const hydrate = () =>
-      Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+      Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax(), initBudgetPlan()]);
 
     if (restored.status === AuthStatus.Restoring && restored.user) {
       void (async () => {
@@ -88,7 +90,7 @@ export function useAppBootstrap(): AppBootstrap {
     } else {
       void hydrate().finally(() => setLocalReady(true));
     }
-  }, [initAuth, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
+  }, [initAuth, initTasks, initProjects, initNotes, initGoals, initBudget, initTax, initBudgetPlan]);
 
   useEffect(() => {
     if (authStatus === AuthStatus.Restoring) return;
@@ -110,7 +112,7 @@ export function useAppBootstrap(): AppBootstrap {
         if (getDatabaseOwnerUid() !== authUser.uid) {
           await switchToUserDatabase(authUser.uid);
           if (wasNewEmptyDatabase()) setOfferNewDeviceSync(true);
-          await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+          await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax(), initBudgetPlan()]);
           await settlePulledBaseline();
         }
         initSupport({ uid: authUser.uid, email: authUser.email, displayName });
@@ -138,11 +140,11 @@ export function useAppBootstrap(): AppBootstrap {
       if (getDatabaseOwnerUid() !== null) {
         void (async () => {
           await openSharedDatabase();
-          await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax()]);
+          await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax(), initBudgetPlan()]);
         })();
       }
     }
-  }, [authStatus, authUser, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax]);
+  }, [authStatus, authUser, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax, initBudgetPlan]);
 
   const communityUid =
     authStatus === AuthStatus.Ready && authUser?.emailVerified && modules.community

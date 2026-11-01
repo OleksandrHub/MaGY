@@ -22,6 +22,7 @@ import {
 import { PenLineIcon } from 'lucide-react';
 import { CARD_CLASS } from './types';
 import type { BlogArticle, BlogArticleDoc } from './types';
+import { usePersistedState } from '@/hooks/usePersistedState';
 
 // #region Component
 
@@ -33,8 +34,8 @@ export const BlogModule: React.FC = () => {
   const deleteArticle = useBlogStore((state) => state.deleteArticle);
 
   const [tipDismissed, setTipDismissed] = useState(false);
-  const [openArticleId, setOpenArticleId] = useState<string | null>(null);
-  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [openArticleId, setOpenArticleId] = usePersistedState<string | null>('blog.article', null);
+  const [tagFilter, setTagFilter] = usePersistedState<string | null>('blog.tag', null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingArticle, setEditingArticle] = useState<BlogArticleDoc | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);

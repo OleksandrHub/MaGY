@@ -26,6 +26,8 @@ import {
   NewDeviceSyncDialog,
 } from './modules/registry';
 import { useAppBootstrap } from './hooks/useAppBootstrap';
+import { usePersistedState } from './hooks/usePersistedState';
+import { useScrollMemory } from './hooks/useScrollMemory';
 import { useSettingsStore } from './modules/settings/store/useSettingsStore';
 import type { AccentColor } from './modules/settings/types';
 import { useModuleStore } from './store/useModulesStore';
@@ -72,6 +74,8 @@ const ACCENT_HEXES: Record<AccentColor, { primary: string; secondary: string; te
   teal: { primary: '#1ABC9C', secondary: '#48C9B0', text: '#1ABC9C', textLight: '#0F766E' },
 };
 
+const isKnownView = (value: unknown): boolean => NAV_ITEMS.some((item) => item.view === value);
+
 // #endregion
 
 // #region Internal components
@@ -87,7 +91,8 @@ const ModuleFallback: React.FC = () => (
 // #region Component
 
 function App() {
-  const [activeView, setActiveView] = useState<AppView>('tasks');
+  const [activeView, setActiveView] = usePersistedState<AppView>('app.view', 'tasks', isKnownView);
+  const [mainElement, setMainElement] = useState<HTMLElement | null>(null);
   const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();
 
   const accentColor = useSettingsStore((state) => state.accentColor);
@@ -98,9 +103,13 @@ function App() {
   const guest = useAuthStore((state) => state.guest);
   const onboardingDone = useSettingsStore((state) => state.onboardingDone);
 
-  if (activeView !== 'settings' && activeView !== 'admin' && !isModuleAvailable(activeView as ModuleKey, modules, !!authUser)) {
+  useScrollMemory(mainElement, activeView);
+
+  // An unresolved session must not evict a remembered account-only view.
+  const signedIn = !!authUser || authStatus !== AuthStatus.Ready;
+  if (activeView !== 'settings' && activeView !== 'admin' && !isModuleAvailable(activeView as ModuleKey, modules, signedIn)) {
     const fallback =
-      NAV_ITEMS.find((item) => item.moduleKey && isModuleAvailable(item.moduleKey, modules, !!authUser))?.view ?? 'settings';
+      NAV_ITEMS.find((item) => item.moduleKey && isModuleAvailable(item.moduleKey, modules, signedIn))?.view ?? 'settings';
     setActiveView(fallback);
   }
 
@@ -178,7 +187,7 @@ function App() {
           <Sidebar activeView={activeView} onNavigate={setActiveView} />
         </div>
         {/* Content scrolls independently; bottom padding clears the mobile nav */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
+        <main ref={setMainElement} className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
         <Suspense fallback={<ModuleFallback />}>
         {activeView === 'settings' ? (
           <SettingsModule />

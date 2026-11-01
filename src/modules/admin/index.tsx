@@ -9,6 +9,8 @@ import { UserGrid } from './components/UserGrid';
 import { DEFAULT_PAGE_SIZE } from './constants';
 import { countStats, matchesQuery } from './utils';
 import { UserFilter } from './types';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isOneOf, isString } from '@/utils/uiState';
 
 // #region Component
 
@@ -16,8 +18,8 @@ export const AdminModule: React.FC = () => {
   const t = useT();
   const { available, ready, canView, users } = useAdminStore();
   const authUser = useAuthStore((state) => state.user);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<UserFilter>(UserFilter.All);
+  const [search, setSearch] = usePersistedState('admin.search', '', isString);
+  const [filter, setFilter] = usePersistedState<UserFilter>('admin.filter', UserFilter.All, isOneOf(UserFilter));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 

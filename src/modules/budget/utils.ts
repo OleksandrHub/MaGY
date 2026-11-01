@@ -1,23 +1,100 @@
-import type { Transaction, Wallet } from '@/types';
+import type { BudgetPlanItem, Transaction, Wallet } from '@/types';
 import { toUAH, formatUAH, type ExchangeRates } from './store/useBudgetStore';
 import { toDateString, addDays } from '@/modules/tasks/dateUtils';
 import {
   ADJUSTMENT_CATEGORY,
+  BALANCE_EPSILON,
   CATEGORY_EMOJI,
   EXPENSE_CATEGORIES,
   FALLBACK_EMOJI,
   INCOME_CATEGORIES,
+  INVESTMENT_CATEGORY,
   TRANSFER_CATEGORY,
 } from './types';
-import { HistoryPeriod } from './types';
-import type { AnyCategory, BudgetCategory, CategoryTotal, DayGroup, HistoryPeriod as HistoryPeriodValue } from './types';
+import { HistoryPeriod, MonthPhase, TransactionKind } from './types';
+import type {
+  AnyCategory,
+  BudgetCategory,
+  CategoryTotal,
+  DayGroup,
+  HistoryPeriod as HistoryPeriodValue,
+  MonthPhase as MonthPhaseValue,
+  PlanGroupTotals,
+  PlanReport,
+  PlanRow,
+  TransactionKind as TransactionKindValue,
+} from './types';
 
 // #region Internal helpers
 
 const DEFAULT_CURRENCY = 'UAH';
 
+const MONTH_ID_PATTERN = /^\d{4}-\d{2}$/;
+
 const currencyOf = (wallets: Wallet[], walletId: string) =>
   wallets.find((wallet) => wallet.id === walletId)?.currency ?? DEFAULT_CURRENCY;
+
+const addTo = (totals: Map<string, number>, category: string, amount: number) =>
+  totals.set(category, (totals.get(category) ?? 0) + amount);
+
+// Local month, not `at.slice(0, 7)`: `at` may be UTC — see docs/dev/budget-plan.md.
+const collectFacts = (
+  transactions: Transaction[],
+  wallets: Wallet[],
+  rates: ExchangeRates,
+  month: string
+) => {
+  const walletById = new Map(wallets.map((wallet) => [wallet.id, wallet]));
+  const income = new Map<string, number>();
+  const expense = new Map<string, number>();
+  let intoCold = 0;
+
+  transactions.forEach((transaction) => {
+    if (monthId(new Date(transaction.at)) !== month) return;
+    const wallet = walletById.get(transaction.walletId);
+    const amount = toUAH(transaction.amount, wallet?.currency ?? DEFAULT_CURRENCY, rates);
+    if (transaction.category === TRANSFER_CATEGORY) {
+      if (wallet && !wallet.isHotMoney) intoCold += amount;
+      return;
+    }
+    addTo(amount >= 0 ? income : expense, transaction.category, Math.abs(amount));
+  });
+
+  if (intoCold > 0) addTo(expense, INVESTMENT_CATEGORY, intoCold);
+  return { income, expense };
+};
+
+const buildRows = (
+  kind: TransactionKindValue,
+  order: readonly string[],
+  planned: Map<string, number>,
+  facts: Map<string, number>
+): PlanRow[] => {
+  const categories = [...order, ...[...facts.keys()].filter((key) => !order.includes(key))];
+  const rows = categories
+    .filter((category) => planned.has(category) || (facts.get(category) ?? 0) >= BALANCE_EPSILON)
+    .map((category) => {
+      const plannedAmount = planned.get(category) ?? 0;
+      const actual = facts.get(category) ?? 0;
+      return {
+        category,
+        kind,
+        planned: plannedAmount,
+        actual,
+        delta: kind === TransactionKind.Income ? actual - plannedAmount : plannedAmount - actual,
+        isPlanned: planned.has(category),
+      };
+    });
+  return [...rows.filter((row) => row.isPlanned), ...rows.filter((row) => !row.isPlanned)];
+};
+
+const groupTotals = (rows: PlanRow[]): PlanGroupTotals => ({
+  planned: rows.reduce((sum, row) => sum + row.planned, 0),
+  actual: rows.reduce((sum, row) => sum + row.actual, 0),
+});
+
+const forecastOf = (row: PlanRow): number =>
+  row.kind === TransactionKind.Income ? Math.max(0, row.delta) : Math.min(0, row.delta);
 
 // #endregion
 
@@ -151,6 +228,57 @@ export const matchesQuery = (
     label(transaction.category).toLowerCase().includes(needle) ||
     String(Math.abs(transaction.amount)).includes(needle)
   );
+};
+
+export const monthId = (date: Date = new Date()): string => toDateString(date).slice(0, 7);
+
+export const isMonthId = (value: unknown): boolean =>
+  typeof value === 'string' && MONTH_ID_PATTERN.test(value);
+
+export const shiftMonth = (month: string, by: number): string => {
+  const [year, monthNumber] = month.split('-').map(Number);
+  return monthId(new Date(year, monthNumber - 1 + by, 1));
+};
+
+export const monthIndex = (month: string): number => Number(month.slice(5, 7)) - 1;
+
+export const monthPhase = (month: string, current: string = monthId()): MonthPhaseValue =>
+  month < current ? MonthPhase.Past : month === current ? MonthPhase.Current : MonthPhase.Future;
+
+export const planItemId = (month: string, category: string): string => `${month}:${category}`;
+
+export const buildPlanReport = (
+  items: BudgetPlanItem[],
+  transactions: Transaction[],
+  wallets: Wallet[],
+  rates: ExchangeRates,
+  month: string
+): PlanReport => {
+  const plannedIncome = new Map<string, number>();
+  const plannedExpense = new Map<string, number>();
+  items
+    .filter((item) => item.month === month)
+    .forEach((item) =>
+      (isIncomeCategory(item.category) ? plannedIncome : plannedExpense).set(item.category, item.planned)
+    );
+
+  const facts = collectFacts(transactions, wallets, rates, month);
+  const income = buildRows(TransactionKind.Income, INCOME_CATEGORIES, plannedIncome, facts.income);
+  const expense = buildRows(TransactionKind.Expense, EXPENSE_CATEGORIES, plannedExpense, facts.expense);
+  const incomeTotals = groupTotals(income);
+  const expenseTotals = groupTotals(expense);
+  const rows = [...income, ...expense];
+
+  return {
+    income,
+    expense,
+    incomeTotals,
+    expenseTotals,
+    plannedFree: incomeTotals.planned - expenseTotals.planned,
+    actualFree: incomeTotals.actual - expenseTotals.actual,
+    delta: rows.reduce((sum, row) => sum + row.delta, 0),
+    forecastDelta: rows.reduce((sum, row) => sum + forecastOf(row), 0),
+  };
 };
 
 export const sortByAtDesc = (transactions: Transaction[]): Transaction[] =>

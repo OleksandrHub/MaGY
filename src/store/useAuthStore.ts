@@ -20,6 +20,7 @@ import {
   type AuthUser,
   type KnownAccount,
 } from './types/auth';
+import { clearUiState } from '@/utils/uiState';
 
 export type { AuthUser, KnownAccount, AuthState, AuthActionResult } from './types/auth';
 export { AuthStatus } from './types/auth';
@@ -155,6 +156,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await useSyncStore.getState().push().catch(() => {});
     }
     await firebaseSignOut(auth);
+    clearUiState();
   },
 
   switchAccount: async (email) => {

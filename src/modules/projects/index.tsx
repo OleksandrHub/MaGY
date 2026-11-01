@@ -7,6 +7,8 @@ import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useTeamStore } from '@/modules/team/store/useTeamStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { isString } from '@/utils/uiState';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
@@ -36,7 +38,7 @@ export const ProjectsModule: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>(undefined);
   const [tipDismissed, setTipDismissed] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = usePersistedState<string | null>('projects.selected', null, isString);
   const [shareTarget, setShareTarget] = useState<Project | undefined>(undefined);
 
   const handleDelete = (project: Project) => {
@@ -210,7 +212,7 @@ export const ProjectsModule: React.FC = () => {
 
   // Detail view (owner side, member side, or both) lives in its own
   // component: header + tabs (overview, tasks, members, chat).
-  if (selectedId) {
+  if (selectedId && (projects.some((p) => p.id === selectedId) || sharedProjects.some((p) => p.id === selectedId))) {
     const detailProject = projects.find((p) => p.id === selectedId) ?? null;
     return (
       <div className="font-body">
