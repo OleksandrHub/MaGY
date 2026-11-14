@@ -60,3 +60,31 @@ empty, and the restore dialog shows 0 for it.
 
 Code: `buildPlanReport` in `src/modules/budget/utils.ts`,
 `src/modules/budget/store/useBudgetPlanStore.ts`.
+
+## Savings wallets are separate from hot and cold
+
+Hot means the money can be spent at any moment, cold means it cannot. A
+financial cushion is hot, yet putting money into it is saving. Tying the
+investments line to cold wallets only left such a transfer at zero.
+
+`Wallet.isSavings` marks a hot wallet whose incoming transfers count toward the
+investments line; cold wallets always count. The switch is only shown while the
+wallet is hot, and is cleared when the wallet becomes cold.
+
+Only transfers count. Income entered straight into the wallet (for example as
+salary) is income, and transfers cannot be edited, only deleted.
+
+Code: `collectFacts` in `src/modules/budget/utils.ts`, `WalletModal`.
+
+## Money entered straight into savings
+
+Income recorded with the Investment category is a deposit into savings that
+never passed through a transfer (a salary paid directly into the cushion). It
+still counts as money received, so it stays on the income side as an unplanned
+row, and it also counts toward the investments line, so the two sides cancel in
+«Free by plan».
+
+Re-categorising an entry moves its amount out of the old income line: planned
+salary reads that much lower.
+
+Code: `collectFacts` in `src/modules/budget/utils.ts`.

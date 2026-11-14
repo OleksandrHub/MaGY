@@ -73,10 +73,14 @@ const collectFacts = (
     const wallet = walletById.get(transaction.walletId);
     const amount = toUAH(transaction.amount, wallet?.currency ?? DEFAULT_CURRENCY, rates);
     if (transaction.category === TRANSFER_CATEGORY) {
-      if (wallet && !wallet.isHotMoney) intoCold += amount;
+      if (wallet && (!wallet.isHotMoney || wallet.isSavings)) intoCold += amount;
       return;
     }
-    addTo(amount >= 0 ? income : expense, transaction.category, Math.abs(amount));
+    const isIncome = amount >= 0;
+    addTo(isIncome ? income : expense, transaction.category, Math.abs(amount));
+    if (isIncome && transaction.category === INVESTMENT_CATEGORY) {
+      addTo(expense, INVESTMENT_CATEGORY, amount);
+    }
   });
 
   if (intoCold > 0) addTo(expense, INVESTMENT_CATEGORY, intoCold);

@@ -36,6 +36,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
   const [currency, setCurrency] = useState<Currency>(wallet?.currency ?? 'UAH');
   const [balance, setBalance] = useState<number>(wallet?.currentBalance ?? 0);
   const [isHotMoney, setIsHotMoney] = useState<boolean>(wallet?.isHotMoney ?? true);
+  const [isSavings, setIsSavings] = useState<boolean>(wallet?.isSavings ?? false);
   const [nameError, setNameError] = useState(false);
 
   // The dialog stays mounted, so re-sync fields when it opens (editing a
@@ -46,6 +47,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
       setCurrency(wallet?.currency ?? 'UAH');
       setBalance(wallet?.currentBalance ?? 0);
       setIsHotMoney(wallet?.isHotMoney ?? true);
+      setIsSavings(wallet?.isSavings ?? false);
     }
   }, [open, wallet]);
 
@@ -84,10 +86,10 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
       // Currency first: it converts past amounts, so the reconciliation below
       // compares like with like.
       if (currency !== wallet.currency) changeWalletCurrency(wallet.id, currency);
-      updateWallet(wallet.id, { name: name.trim(), isHotMoney });
+      updateWallet(wallet.id, { name: name.trim(), isHotMoney, isSavings: isHotMoney && isSavings });
       reconcileWallet(wallet.id, balance);
     } else {
-      addWallet(name.trim(), currency, balance, isHotMoney);
+      addWallet(name.trim(), currency, balance, isHotMoney, isHotMoney && isSavings);
     }
     onOpenChange(false);
   };
@@ -167,6 +169,16 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
             </div>
             <Switch checked={isHotMoney} onCheckedChange={setIsHotMoney} />
           </div>
+
+          {isHotMoney && (
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-sm text-magy-text block">{t('finance.wallet.savings')}</span>
+                <span className="text-[11px] text-magy-muted">{t('finance.wallet.savingsHint')}</span>
+              </div>
+              <Switch checked={isSavings} onCheckedChange={setIsSavings} />
+            </div>
+          )}
 
           <DialogFooter className="mt-2">
             <Button

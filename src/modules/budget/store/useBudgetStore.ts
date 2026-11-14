@@ -27,7 +27,13 @@ interface BudgetState {
   transactions: Transaction[];
   rates: ExchangeRates;
   init: () => Promise<void>;
-  addWallet: (name: string, currency: Currency, balance: number, isHotMoney: boolean) => void;
+  addWallet: (
+    name: string,
+    currency: Currency,
+    balance: number,
+    isHotMoney: boolean,
+    isSavings?: boolean
+  ) => void;
   updateWallet: (id: string, updates: WalletUpdates) => void;
   // Rewrites a wallet's currency, converting its balance and every past
   // transaction by the current rate (amounts are stored in wallet currency).
@@ -104,7 +110,7 @@ export const useBudgetStore = create<BudgetState>()(
         set({ wallets, transactions });
       },
 
-      addWallet: (name, currency, balance, isHotMoney) => {
+      addWallet: (name, currency, balance, isHotMoney, isSavings) => {
         const wallet: Wallet = {
           id: crypto.randomUUID(),
           name,
@@ -112,6 +118,7 @@ export const useBudgetStore = create<BudgetState>()(
           startOfMonthBalance: balance,
           currentBalance: balance,
           isHotMoney,
+          isSavings,
         };
         const wallets = [...get().wallets, wallet];
         set({ wallets });

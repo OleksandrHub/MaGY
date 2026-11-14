@@ -35,6 +35,7 @@ export interface WalletUpdates {
   currency?: Currency;
   currentBalance?: number;
   isHotMoney?: boolean;
+  isSavings?: boolean;
   startOfMonthBalance?: number;
 }
 

@@ -35,6 +35,11 @@ export const WalletCard: React.FC<WalletCardProps> = ({
                 ❄️ {t('finance.cold')}
               </Badge>
             )}
+            {wallet.isHotMoney && wallet.isSavings && (
+              <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
+                🏦 {t('finance.savingsBadge')}
+              </Badge>
+            )}
           </div>
           <p className="mt-1 text-lg font-bold text-magy-lime-text">
             {formatMoney(wallet.currentBalance, wallet.currency)}

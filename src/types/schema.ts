@@ -98,6 +98,8 @@ export interface Wallet {
   currentBalance: number;
   // true = Hot money (available now), false = Cold money.
   isHotMoney: boolean;
+  // A hot wallet whose incoming transfers still count toward the plan's savings line.
+  isSavings?: boolean;
 }
 
 // A single income/expense transaction, grouped by week and category.
