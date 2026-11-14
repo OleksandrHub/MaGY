@@ -4,7 +4,7 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
-import { isOneOf, isString } from '@/utils/uiState';
+import { isOneOf } from '@/utils/uiState';
 import { toDateString, addDays, parseDateString } from '../tasks/dateUtils';
 import { CreateTaskModal } from '../tasks/components/CreateTaskModal';
 import { EditTaskModal } from '../tasks/components/EditTaskModal';
@@ -14,16 +14,14 @@ import { weekDays, addMonths, formatMonthLabel } from './calendarUtils';
 import { SegmentedControl } from './components/SegmentedControl';
 import { MonthView } from './components/MonthView';
 import { TimeGridView } from './components/TimeGridView';
-import { TaskTimelineView } from './components/TaskTimelineView';
 
-type CalendarView = 'month' | 'week' | 'day' | 'task';
+type CalendarView = 'month' | 'week' | 'day';
 type RetroFilter = 'all' | 'completed' | 'habits';
 
 const VIEW_OPTIONS = [
   { value: 'month' as const, labelKey: 'calendar.view.month' },
   { value: 'week' as const, labelKey: 'calendar.view.week' },
   { value: 'day' as const, labelKey: 'calendar.view.day' },
-  { value: 'task' as const, labelKey: 'calendar.view.task' },
 ];
 
 const FILTER_OPTIONS = [
@@ -47,8 +45,6 @@ export const CalendarModule: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
   const moveTaskDate = useTaskStore((state) => state.moveTaskDate);
-  const toggleSubtask = useTaskStore((state) => state.toggleSubtask);
-  const toggleTask = useTaskStore((state) => state.toggleTask);
   const projects = useProjectStore((state) => state.projects);
   const [view, setView] = usePersistedState<CalendarView>('calendar.view', 'month', isOneOf(VIEW_OPTIONS.map((o) => o.value)));
   const [filter, setFilter] = usePersistedState<RetroFilter>('calendar.filter', 'all', isOneOf(FILTER_OPTIONS.map((o) => o.value)));
@@ -57,8 +53,6 @@ export const CalendarModule: React.FC = () => {
   const anchorDate = storedAnchor.savedOn === today ? storedAnchor.date : today;
   const anchor = useMemo(() => parseDateString(anchorDate), [anchorDate]);
   const setAnchor = (date: Date) => setStoredAnchor({ date: toDateString(date), savedOn: toDateString(new Date()) });
-  // Task picked in the «By task» view (series base occurrence or a standalone task).
-  const [taskViewId, setTaskViewId] = usePersistedState('calendar.task', '', isString);
   const [createOpen, setCreateOpen] = useState(false);
   const [createDate, setCreateDate] = useState<string | undefined>(undefined);
   // Task whose edit modal is open (from a chip click — per-date editing).
@@ -162,9 +156,7 @@ export const CalendarModule: React.FC = () => {
           onChange={setView}
         />
 
-        {/* Period navigation is only meaningful for the grid views. */}
-        {view !== 'task' && (
-          <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon-sm" onClick={goPrev} aria-label={t('calendar.prev')} className="text-magy-muted hover:text-magy-lime-text">
               <ChevronLeftIcon />
             </Button>
@@ -176,18 +168,15 @@ export const CalendarModule: React.FC = () => {
               {t('calendar.today')}
             </Button>
           </div>
-        )}
 
         <div className="flex items-center gap-2 ml-auto">
-          {view !== 'task' && (
-            <SegmentedControl
-              size="xs"
-              options={FILTER_OPTIONS}
-              value={filter}
-              onChange={setFilter}
-              activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
-            />
-          )}
+          <SegmentedControl
+            size="xs"
+            options={FILTER_OPTIONS}
+            value={filter}
+            onChange={setFilter}
+            activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
+          />
           <Button
             onClick={() => openCreateOn(undefined)}
             className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
@@ -197,17 +186,7 @@ export const CalendarModule: React.FC = () => {
         </div>
       </div>
 
-      {view === 'task' ? (
-        <TaskTimelineView
-          tasks={tasks}
-          projectsById={projectsById}
-          selectedTaskId={taskViewId}
-          onSelectTask={setTaskViewId}
-          onEdit={setEditTask}
-          onToggleSubtask={toggleSubtask}
-          onToggleTask={toggleTask}
-        />
-      ) : view === 'month' ? (
+      {view === 'month' ? (
         <MonthView
           anchor={anchor}
           tasksByDate={tasksByDate}

@@ -68,7 +68,7 @@ export const SeriesDatePicker: React.FC<SeriesDatePickerProps> = ({
           {children}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 bg-magy-surface border border-magy-border text-magy-text">
+      <PopoverContent className="w-72 bg-magy-surface border border-magy-border text-magy-text">
         <Calendar
           mode="single"
           selected={selected}
