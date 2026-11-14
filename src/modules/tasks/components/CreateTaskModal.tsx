@@ -12,6 +12,7 @@ import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
+import { ProjectPicker } from './ProjectPicker';
 import { TimeBlocksField } from './TimeBlocksField';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -127,14 +128,14 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
       {controlledOpen === undefined && (
         <DialogTrigger
           render={
-            <Button className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold mb-6">
+            <Button className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold">
               {t('tasks.create')}
             </Button>
           }
         />
       )}
 
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body p-6 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
             {t('create.title')}
@@ -160,7 +161,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <FormError message={titleError ? t('create.titleRequired') : undefined} />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="text-xs text-magy-muted mb-1 block">{t('create.typeLabel')}</label>
               <select
@@ -186,43 +187,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 <option value="HIGH">{t('create.priority.high')}</option>
               </select>
             </div>
-          </div>
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
-            {activeProjects.length === 0 ? (
-              <p className="text-xs text-magy-muted bg-magy-surface-2 rounded-md p-2">
-                {t('create.noProject')}
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {activeProjects.map((project) => {
-                  const selected = projectIds.includes(project.id);
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onClick={() => toggleProject(project.id)}
-                      className={cn(
-                        'px-2.5 py-1.5 rounded-md text-sm border transition-colors cursor-pointer',
-                        selected
-                          ? 'bg-magy-violet-primary text-magy-dark-bg border-magy-violet-primary font-bold'
-                          : 'bg-magy-surface-2 text-magy-muted border-magy-border hover:text-magy-text'
-                      )}
-                    >
-                      {project.emoji} {project.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {type === 'HABIT' && (
-            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
-          )}
-
-          <div>
             <div>
               <label className="text-xs text-magy-muted mb-1 block">
                 {t('create.estimatedLabel')}
@@ -234,12 +199,26 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 onChange={(e) =>
                   setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
                 }
-                placeholder="480"
+                placeholder="60"
+                title={t('create.estimatedHint')}
                 className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
               />
             </div>
           </div>
-          <p className="text-xs text-magy-muted -mt-2">{t('create.estimatedHint')}</p>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
+            <ProjectPicker
+              projects={activeProjects}
+              selectedIds={projectIds}
+              onToggle={toggleProject}
+            />
+          </div>
+
+          {type === 'HABIT' && (
+            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
+          )}
+
 
           <TimeBlocksField
             blocks={timeBlocks}
@@ -361,12 +340,11 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             </div>
           )}
 
-          <Button
-            type="submit"
-            className="bg-magy-violet-primary! hover:bg-magy-violet-secondary! text-magy-dark-bg! font-bold mt-2"
-          >
-            {t('create.submit')}
-          </Button>
+          <div className="sticky bottom-0 -mx-6 -mb-6 border-t border-magy-border bg-magy-surface px-6 py-4">
+            <Button type="submit" className="w-full bg-magy-lime-primary! text-magy-dark-bg! font-bold">
+              {t('create.submit')}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

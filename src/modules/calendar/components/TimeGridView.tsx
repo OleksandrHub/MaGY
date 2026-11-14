@@ -9,7 +9,7 @@ import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore
 // #region Types
 
 // Grid row height in px — one hour of the time grid.
-const HOUR_HEIGHT = 48;
+const HOUR_HEIGHT = 64;
 
 interface TimeGridViewProps {
   // The days to render: 7 for week view, 1 for day view.
@@ -48,7 +48,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
   const today = todayDateString();
 
   return (
-    <div className="bg-magy-surface border border-magy-border rounded-xl overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-magy-border bg-magy-surface">
       {/* Day headers */}
       <div className="grid border-b border-magy-border" style={gridColumns(days.length)}>
         <div />
@@ -74,7 +74,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
       </div>
 
       {/* Hour grid */}
-      <div className="overflow-y-auto max-h-[60vh]">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="grid" style={gridColumns(days.length)}>
           {/* Hour labels (stacked column, aligned with the day grid) */}
           <div className="relative border-r border-magy-border/60" style={{ height: HOURS.length * HOUR_HEIGHT }}>
@@ -122,7 +122,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                     const start = (parseTime(block.start) ?? 0) * HOUR_HEIGHT;
                     const pxPerMin = HOUR_HEIGHT / 60;
                     const height = Math.min(
-                      Math.max(block.minutes * pxPerMin, 24),
+                      Math.max(block.minutes * pxPerMin, 40),
                       HOURS.length * HOUR_HEIGHT - start
                     );
                     return (

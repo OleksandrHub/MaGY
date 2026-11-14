@@ -219,6 +219,11 @@ export const uk: Dictionary = {
   // Create task modal
   'create.projectLabel': 'Проєкт',
   'create.noProject': 'Без проєкту',
+  'create.projectsPick': 'Обрати проєкти',
+  'create.projectsSelected': 'Обрано: {n}',
+  'create.projectsSearch': 'Пошук проєктів…',
+  'create.projectsNoMatch': 'Нічого не знайдено',
+  'create.projectRemove': 'Прибрати {name}',
   'tasks.filter.project': 'Проєкт:',
   'tasks.filter.projectAll': 'Усі проєкти',
 

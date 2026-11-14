@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
+import { ProjectPicker } from './ProjectPicker';
 import { TaskComments } from './TaskComments';
 import { TimeBlocksField } from './TimeBlocksField';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
@@ -126,7 +127,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body p-6 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
             {t('edit.title')}
@@ -171,31 +172,11 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
-            {activeProjects.length === 0 ? (
-              <p className="text-xs text-magy-muted bg-magy-surface-2 rounded-md p-2">
-                {t('create.noProject')}
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {activeProjects.map((project) => {
-                  const selected = projectIds.includes(project.id);
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onClick={() => toggleProject(project.id)}
-                      className={`px-2.5 py-1.5 rounded-md text-sm border transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-magy-violet-primary text-magy-dark-bg border-magy-violet-primary font-bold'
-                          : 'bg-magy-surface-2 text-magy-muted border-magy-border hover:text-magy-text'
-                      }`}
-                    >
-                      {project.emoji} {project.name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <ProjectPicker
+              projects={activeProjects}
+              selectedIds={projectIds}
+              onToggle={toggleProject}
+            />
           </div>
 
           <div>
@@ -369,12 +350,11 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             />
           </div>
 
-          <Button
-            type="submit"
-            className="bg-magy-violet-primary! hover:bg-magy-violet-secondary! text-magy-dark-bg! font-bold mt-2"
-          >
-            {t('edit.save')}
-          </Button>
+          <div className="sticky bottom-0 -mx-6 -mb-6 border-t border-magy-border bg-magy-surface px-6 py-4">
+            <Button type="submit" className="w-full bg-magy-lime-primary! text-magy-dark-bg! font-bold">
+              {t('edit.save')}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

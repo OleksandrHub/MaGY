@@ -46,7 +46,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CheckCircle2Icon,
-  ReceiptTextIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -133,47 +132,50 @@ export const PomodoroWidget: React.FC = () => {
   const modeBg = MODE_BUTTON_CLASS[mode];
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col gap-4">
       <SegmentedControl
         options={POMODORO_MODES.map((m) => ({ value: m, labelKey: MODE_LABEL_KEY[m] }))}
         value={mode}
         onChange={switchMode}
         activeClassName={modeBg}
         size="xs"
+        stretch
       />
 
-      <span
-        className={cn(
-          'text-3xl font-heading tabular-nums',
-          mode === PomodoroMode.Focus
-            ? 'text-magy-lime-text'
-            : mode === PomodoroMode.ShortBreak
-              ? 'text-magy-teal-text'
-              : 'text-magy-violet-text'
-        )}
-      >
-        {formatClock(secondsLeft)}
-      </span>
+      <div className="flex items-center justify-between gap-3">
+        <span
+          className={cn(
+            'text-4xl font-heading tabular-nums leading-none',
+            mode === PomodoroMode.Focus
+              ? 'text-magy-lime-text'
+              : mode === PomodoroMode.ShortBreak
+                ? 'text-magy-teal-text'
+                : 'text-magy-violet-text'
+          )}
+        >
+          {formatClock(secondsLeft)}
+        </span>
 
-      <div className="flex items-center gap-2">
-        <Button
-          onClick={() => (running ? pause() : start())}
-          size="sm"
-          className={modeBg}
-          aria-label={running ? t('pomodoro.pause') : t('pomodoro.start')}
-        >
-          {running ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
-          {running ? t('pomodoro.pause') : t('pomodoro.start')}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={reset}
-          aria-label={t('pomodoro.reset')}
-          className="text-magy-muted hover:text-magy-text"
-        >
-          <RotateCcwIcon className="size-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() => (running ? pause() : start())}
+            size="sm"
+            className={modeBg}
+            aria-label={running ? t('pomodoro.pause') : t('pomodoro.start')}
+          >
+            {running ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
+            {running ? t('pomodoro.pause') : t('pomodoro.start')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={reset}
+            aria-label={t('pomodoro.reset')}
+            className="text-magy-muted hover:text-magy-text"
+          >
+            <RotateCcwIcon className="size-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -526,47 +528,28 @@ export const TaxDeadlineWidget: React.FC<{ entries: TaxEntry[] }> = ({ entries }
       : t(MONTH_KEYS[(deadline.periodNumber - 1) % 12]);
 
   const overdue = daysLeft < 0;
+  const tone = overdue ? 'text-magy-error-text' : daysLeft <= 7 ? 'text-magy-warning-text' : 'text-magy-lime-text';
+  const countdown = overdue
+    ? t('dashboard.tax.overdue', { days: Math.abs(daysLeft) })
+    : daysLeft === 0
+      ? t('dashboard.tax.today')
+      : t('dashboard.tax.daysLeft', { days: daysLeft });
 
   return (
-    <div className="flex flex-col gap-2">
-      <div
-        className={cn(
-          'rounded-lg border p-3 flex flex-col gap-1',
-          overdue
-            ? 'border-magy-error/60 bg-magy-error/10'
-            : daysLeft <= 7
-              ? 'border-magy-warning/60 bg-magy-warning/10'
-              : 'border-magy-border bg-magy-surface-2/50'
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <ReceiptTextIcon
-            className={cn(
-              'size-4',
-              overdue ? 'text-magy-error-text' : daysLeft <= 7 ? 'text-magy-warning-text' : 'text-magy-violet-primary'
-            )}
-          />
-          <span className="text-sm font-bold text-magy-text">
-            {t('dashboard.tax.deadline')} · {periodLabel} {deadline.year}
-          </span>
-        </div>
-        <p className="text-xs text-magy-muted">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm font-semibold text-magy-text">
+          {periodLabel} {deadline.year}
+        </span>
+        <span className="text-xs text-magy-muted">
           {t('dashboard.tax.due')}: {deadline.dueDate}
-        </p>
-        <p
-          className={cn(
-            'text-sm font-bold',
-            overdue ? 'text-magy-error-text' : daysLeft <= 7 ? 'text-magy-warning-text' : 'text-magy-lime-text'
-          )}
-        >
-          {overdue
-            ? t('dashboard.tax.overdue', { days: Math.abs(daysLeft) })
-            : daysLeft === 0
-              ? t('dashboard.tax.today')
-              : t('dashboard.tax.daysLeft', { days: daysLeft })}
-          {' · '}
+        </span>
+      </div>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className={cn('text-2xl font-heading tabular-nums', tone)}>
           {deadline.amount.toLocaleString('uk-UA', { maximumFractionDigits: 0 })} ₴
-        </p>
+        </span>
+        <span className={cn('text-sm font-semibold', tone)}>{countdown}</span>
       </div>
     </div>
   );
@@ -664,11 +647,14 @@ export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
           <span className="flex-1 text-sm text-magy-text truncate min-w-0" title={task.title}>
             {truncateText(task.title)}
           </span>
-          {(task.streak ?? 0) > 0 && (
-            <span className="text-xs font-bold text-magy-warning-text tabular-nums shrink-0">
-              🔥 {task.streak}
-            </span>
-          )}
+          <span
+            className={cn(
+              'text-xs font-bold tabular-nums shrink-0',
+              (task.streak ?? 0) > 0 ? 'text-magy-warning-text' : 'text-magy-muted opacity-60'
+            )}
+          >
+            🔥 {task.streak ?? 0}
+          </span>
           {task.dueDate && task.dueDate < today && (
             <span className="text-xs text-magy-error-text shrink-0">
               {formatShortDateString(task.dueDate)}

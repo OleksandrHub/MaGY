@@ -63,24 +63,28 @@ export const PomodoroModule: React.FC = () => {
         <ModeTabs mode={mode} onChange={switchMode} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          <Card className="bg-magy-surface border-magy-border text-magy-text">
-            <CardContent className="flex flex-col items-center py-10">
-              <TimerRing
-                mode={mode}
-                secondsLeft={secondsLeft}
-                durationSeconds={modeSeconds(settings, mode)}
-                cycleCount={cycleCount}
-                sessionsBeforeLongBreak={sessionsBeforeLongBreak}
-              />
-              <TimerControls
-                mode={mode}
-                running={running}
-                onStart={start}
-                onPause={pause}
-                onReset={reset}
-              />
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-5">
+            <Card className="bg-magy-surface border-magy-border text-magy-text">
+              <CardContent className="flex flex-col items-center py-10">
+                <TimerRing
+                  mode={mode}
+                  secondsLeft={secondsLeft}
+                  durationSeconds={modeSeconds(settings, mode)}
+                  cycleCount={cycleCount}
+                  sessionsBeforeLongBreak={sessionsBeforeLongBreak}
+                />
+                <TimerControls
+                  mode={mode}
+                  running={running}
+                  onStart={start}
+                  onPause={pause}
+                  onReset={reset}
+                />
+              </CardContent>
+            </Card>
+
+            <SettingsCard settings={settings} onChange={setSettings} />
+          </div>
 
           <div className="flex flex-col gap-5">
             <Card className="bg-magy-surface border-magy-border text-magy-text">
@@ -102,8 +106,6 @@ export const PomodoroModule: React.FC = () => {
                 {taskId && <SessionStats taskId={taskId} focusMinutes={focusMinutes} />}
               </CardContent>
             </Card>
-
-            <SettingsCard settings={settings} onChange={setSettings} />
 
             <Card className="bg-magy-surface border-magy-border text-magy-text">
               <CardContent className="flex flex-col gap-2 py-4">

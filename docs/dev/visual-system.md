@@ -52,3 +52,18 @@ coloured text stays readable.
 `CardTitle` replaces lime, violet, teal and error title colours with the
 neutral card foreground. Per-card colours made the light theme look noisy, and
 red titles made whole cards read as warnings.
+
+## Task cards, dialogs, calendar, Pomodoro
+
+- Card badges are uniform outlined chips (`Chip` in `TaskBadges.tsx`), left-
+  aligned and wrapping. Colour is reserved for state: overdue (red), due today
+  (accent), streak (amber), in progress (teal). Priority is a coloured dot.
+- The streak chip shows from 1; before it needed 2, so new streaks were hidden.
+- Project selection in the create and edit dialogs is `ProjectPicker`: a
+  searchable multi-select popover with removable chips, instead of one button
+  per project. The dialogs are wider and keep the submit button pinned.
+- The calendar fills the viewport height; the hour grid scrolls inside it.
+  Time blocks are 64px per hour, at least 40px tall, and show the full title
+  (two lines) instead of a shortened one.
+- Pomodoro: timer and settings share the left column, task binding and
+  notifications the right, so neither column leaves a gap.

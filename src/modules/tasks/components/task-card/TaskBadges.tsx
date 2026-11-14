@@ -5,7 +5,7 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { ANONYMOUS_AVATAR_EMOJI } from '@/utils/ui';
 import { truncateText } from '@/utils/format';
 import { useT } from '@/i18n/useI18nStore';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { formatShortDateString, todayDateString } from '../../dateUtils';
 import { habitRuleLabel } from '../../habitRule';
 import type { Task, TaskPriority } from '../../types';
@@ -20,43 +20,57 @@ const TYPE_LABELS: Record<Task['type'], string> = {
   HABIT: 'create.type.habit',
 };
 
-const PRIORITY_BADGES: Record<TaskPriority, { labelKey: string; className: string }> = {
-  HIGH: { labelKey: 'create.priority.high', className: 'bg-magy-error! text-magy-dark-bg! font-bold' },
-  MEDIUM: { labelKey: 'create.priority.medium', className: 'bg-magy-warning! text-magy-dark-bg! font-bold' },
-  LOW: { labelKey: 'create.priority.low', className: 'bg-magy-surface-2 text-magy-muted border border-magy-border' },
+const PRIORITY_CHIPS: Record<TaskPriority, { labelKey: string; dot: string }> = {
+  HIGH: { labelKey: 'create.priority.high', dot: 'bg-magy-error' },
+  MEDIUM: { labelKey: 'create.priority.medium', dot: 'bg-magy-warning' },
+  LOW: { labelKey: 'create.priority.low', dot: 'bg-magy-muted' },
 };
 
 const MAX_VISIBLE_PROJECTS = 2;
+
+const CHIP_BASE =
+  'inline-flex h-6 max-w-[180px] shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap';
+
+const CHIP_TONES = {
+  neutral: 'border-magy-border bg-magy-surface-2 text-magy-muted',
+  accent: 'border-magy-lime-primary/40 bg-magy-lime-primary/15 text-magy-lime-text',
+  danger: 'border-magy-error/40 bg-magy-error/15 text-magy-error-text',
+  warning: 'border-magy-warning/40 bg-magy-warning/15 text-magy-warning-text',
+  info: 'border-magy-teal-primary/40 bg-magy-teal-primary/15 text-magy-teal-text',
+} as const;
 
 // #endregion
 
 // #region Component
 
+interface ChipProps {
+  tone?: keyof typeof CHIP_TONES;
+  title?: string;
+  children: React.ReactNode;
+}
+
+const Chip: React.FC<ChipProps> = ({ tone = 'neutral', title, children }) => (
+  <span className={cn(CHIP_BASE, CHIP_TONES[tone])} title={title}>
+    <span className="truncate">{children}</span>
+  </span>
+);
+
 const DueDateBadge: React.FC<{ task: Task; dueDate: string }> = ({ task, dueDate }) => {
   const t = useT();
   const today = todayDateString();
   const open = !task.isCompleted;
-  const isOverdue = dueDate < today;
-  const isDueToday = dueDate === today;
-
-  const className =
-    open && isOverdue
-      ? 'bg-magy-error! text-magy-dark-bg! font-bold'
-      : open && isDueToday
-        ? 'bg-magy-lime-primary! text-magy-dark-bg! font-bold'
-        : 'bg-magy-surface-2 text-magy-muted border border-magy-violet-primary/40';
+  const isOverdue = open && dueDate < today;
+  const isDueToday = open && dueDate === today;
+  const tone = isOverdue ? 'danger' : isDueToday ? 'accent' : 'neutral';
 
   return (
-    <Badge className={className}>
-      {open && isOverdue ? '⚠️ ' : ''}
-      {open && isDueToday ? t('task.dueToday') : ''}
+    <Chip tone={tone}>
+      {isDueToday ? `${t('task.dueToday').trim()} · ` : ''}
       {formatShortDateString(dueDate)}
-    </Badge>
+    </Chip>
   );
 };
 
-// The badge row under the card title: date, projects, estimate, habit rule,
-// streak, status, assignee, type and priority.
 export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
   const t = useT();
   const projects = useTaskProjects(task);
@@ -70,67 +84,51 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
     return profile?.avatarEmoji;
   });
   const hiddenProjects = projects.slice(MAX_VISIBLE_PROJECTS);
-  const priority = PRIORITY_BADGES[task.priority];
+  const priority = PRIORITY_CHIPS[task.priority];
 
   return (
-    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className={cn(CHIP_BASE, CHIP_TONES.neutral)}>
+        <span className={cn('size-2 rounded-full', priority.dot)} />
+        {t(priority.labelKey)}
+      </span>
       {task.dueDate && <DueDateBadge task={task} dueDate={task.dueDate} />}
+      {task.streak && task.streak >= 1 ? (
+        <Chip tone="warning" title={t('task.streak.title', { count: task.streak })}>
+          🔥 {task.streak}
+        </Chip>
+      ) : null}
+      {task.habitRule && <Chip>{habitRuleLabel(task.habitRule)}</Chip>}
+      {task.estimatedMinutes ? (
+        <Chip title={t('task.estimatedTitle', { min: task.estimatedMinutes })}>
+          ⏱ {t('task.estimatedMinutes', { n: task.estimatedMinutes })}
+        </Chip>
+      ) : null}
+      {task.type === 'ONE_TIME' && getOneTimeStatus(task) === 'IN_PROGRESS' && (
+        <Chip tone="info">⏳ {t('task.inProgress')}</Chip>
+      )}
       {projects.slice(0, MAX_VISIBLE_PROJECTS).map((project) => (
-        <Badge
-          key={project.id}
-          className="bg-magy-surface-2 text-magy-muted border max-w-[160px] truncate"
-          style={{ borderColor: PROJECT_COLOR_HEX[project.color] }}
-          title={project.name}
-        >
-          {project.emoji} {truncateText(project.name)}
-        </Badge>
+        <span key={project.id} className={cn(CHIP_BASE, CHIP_TONES.neutral)} title={project.name}>
+          <span
+            className="size-2 shrink-0 rounded-full"
+            style={{ backgroundColor: PROJECT_COLOR_HEX[project.color] }}
+          />
+          <span className="truncate">
+            {project.emoji} {truncateText(project.name)}
+          </span>
+        </span>
       ))}
       {hiddenProjects.length > 0 && (
-        <Badge
-          className="bg-magy-surface-2 text-magy-muted border border-magy-border"
-          title={hiddenProjects.map((p) => `${p.emoji} ${p.name}`).join(', ')}
-        >
+        <Chip title={hiddenProjects.map((p) => `${p.emoji} ${p.name}`).join(', ')}>
           +{hiddenProjects.length}
-        </Badge>
-      )}
-      {task.estimatedMinutes ? (
-        <Badge
-          className="bg-magy-surface-2 text-magy-muted border border-magy-teal-primary/40"
-          title={t('task.estimatedTitle', { min: task.estimatedMinutes })}
-        >
-          ⏱ {t('task.estimatedMinutes', { n: task.estimatedMinutes })}
-        </Badge>
-      ) : null}
-      {task.habitRule && (
-        <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold max-w-[160px] truncate">
-          {habitRuleLabel(task.habitRule)}
-        </Badge>
-      )}
-      {task.streak && task.streak >= 2 && (
-        <Badge
-          className="bg-magy-warning! text-magy-dark-bg! font-bold"
-          title={t('task.streak.title', { count: task.streak })}
-        >
-          🔥 {task.streak}
-        </Badge>
-      )}
-      {task.type === 'ONE_TIME' && getOneTimeStatus(task) === 'IN_PROGRESS' && (
-        <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold">
-          ⏳ {t('task.inProgress')}
-        </Badge>
+        </Chip>
       )}
       {showAssignee && task.assigneeName && (
-        <Badge
-          className="bg-magy-surface-2 text-magy-text border border-magy-violet-primary/40 max-w-[160px] truncate"
-          title={t('task.assigneeTitle', { name: task.assigneeName })}
-        >
+        <Chip title={t('task.assigneeTitle', { name: task.assigneeName })}>
           {assigneeEmoji ?? ANONYMOUS_AVATAR_EMOJI} {truncateText(task.assigneeName)}
-        </Badge>
+        </Chip>
       )}
-      <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
-        {t(TYPE_LABELS[task.type])}
-      </Badge>
-      <Badge className={priority.className}>{t(priority.labelKey)}</Badge>
+      <Chip>{t(TYPE_LABELS[task.type])}</Chip>
     </div>
   );
 };

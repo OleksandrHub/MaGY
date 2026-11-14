@@ -217,6 +217,11 @@ export const en: Dictionary = {
   // Create task modal
   'create.projectLabel': 'Project',
   'create.noProject': 'No project',
+  'create.projectsPick': 'Choose projects',
+  'create.projectsSelected': '{n} selected',
+  'create.projectsSearch': 'Search projects…',
+  'create.projectsNoMatch': 'No projects match',
+  'create.projectRemove': 'Remove {name}',
   'tasks.filter.project': 'Project:',
   'tasks.filter.projectAll': 'All projects',
 

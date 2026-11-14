@@ -53,7 +53,10 @@ export const TasksModule: React.FC = () => {
 
   return (
     <div>
-      <h2 className="text-2xl font-heading text-magy-lime-text mb-6">{t('tasks.title')}</h2>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-heading text-magy-lime-text">{t('tasks.title')}</h2>
+        <CreateTaskModal />
+      </div>
 
       {guidedMode && !tipDismissed && (
         <GuidedTip
@@ -62,8 +65,6 @@ export const TasksModule: React.FC = () => {
           onDismiss={() => setTipDismissed(true)}
         />
       )}
-
-      <CreateTaskModal />
 
       {/* Time Budgeting: today's load per free block of the day. */}
       <DayCapacity />

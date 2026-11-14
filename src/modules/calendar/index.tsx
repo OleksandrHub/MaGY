@@ -145,9 +145,9 @@ export const CalendarModule: React.FC = () => {
   // #region Render
 
   return (
-    <div className="font-body">
+    <div className="flex h-[calc(100dvh-7rem)] min-h-[34rem] flex-col font-body">
       {/* Header: title, view switcher, filter, navigation */}
-      <div className="flex flex-wrap items-center gap-3 mb-4">
+      <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
         <h2 className="text-2xl font-heading text-magy-lime-text">{t('calendar.title')}</h2>
 
         <SegmentedControl
@@ -187,15 +187,17 @@ export const CalendarModule: React.FC = () => {
       </div>
 
       {view === 'month' ? (
-        <MonthView
-          anchor={anchor}
-          tasksByDate={tasksByDate}
-          projectsById={projectsById}
-          onDrop={handleDrop}
-          onCreate={openCreateOn}
-          onDragStart={onDragStart}
-          onEdit={setEditTask}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <MonthView
+            anchor={anchor}
+            tasksByDate={tasksByDate}
+            projectsById={projectsById}
+            onDrop={handleDrop}
+            onCreate={openCreateOn}
+            onDragStart={onDragStart}
+            onEdit={setEditTask}
+          />
+        </div>
       ) : (
         <TimeGridView
           days={days}

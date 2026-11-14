@@ -14,6 +14,7 @@ interface SegmentedControlProps<T extends string> {
   // Active-tab classes; defaults to the lime highlight used across the app.
   activeClassName?: string;
   size?: 'xs' | 'sm';
+  stretch?: boolean;
 }
 
 // A pill-style segmented control (rounded group of toggle buttons). Used for
@@ -25,10 +26,11 @@ export const SegmentedControl = <T extends string>({
   onChange,
   activeClassName = 'bg-magy-lime-primary! text-magy-dark-bg!',
   size = 'sm',
+  stretch = false,
 }: SegmentedControlProps<T>): React.ReactElement => {
   const t = useT();
   return (
-    <div className="flex rounded-lg overflow-hidden border border-magy-border">
+    <div className={cn('flex rounded-lg overflow-hidden border border-magy-border', stretch && 'w-full')}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -36,6 +38,7 @@ export const SegmentedControl = <T extends string>({
           onClick={() => onChange(option.value)}
           className={cn(
             'font-bold transition-colors cursor-pointer',
+            stretch && 'flex-1',
             size === 'xs' ? 'px-3 py-1.5 text-xs' : 'px-3 py-1.5 text-sm',
             value === option.value
               ? activeClassName
