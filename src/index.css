@@ -255,6 +255,18 @@
     background-color: var(--magy-bg);
     color: var(--magy-text);
     font-family: 'Onest', system-ui, sans-serif;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  html {
+    height: 100%;
+  }
+
+  #root {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   h1,

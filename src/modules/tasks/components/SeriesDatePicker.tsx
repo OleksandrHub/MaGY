@@ -63,9 +63,9 @@ export const SeriesDatePicker: React.FC<SeriesDatePickerProps> = ({
           size="sm"
           aria-label={t('habit.series.pickDate')}
           title={t('habit.series.pickDate')}
-          className="min-w-0 truncate text-xs tabular-nums text-magy-muted hover:text-magy-lime-text"
+          className="min-w-0 shrink text-xs tabular-nums text-magy-muted hover:text-magy-lime-text"
         >
-          {children}
+          <span className="truncate">{children}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 bg-magy-surface border border-magy-border text-magy-text">

@@ -1,26 +1,26 @@
-import { useMemo } from 'react';
-import { useI18nStore, useT } from '@/i18n/useI18nStore';
-import { getTaskProjectIds } from '@/modules/tasks/types';
-import { useTaskStore } from '@/store/useTaskStore';
-import { useProjectStore } from '@/modules/projects/store/useProjectStore';
-import { useGoalStore } from '@/modules/goals/store/useGoalStore';
-import { useModuleStore } from '@/store/useModulesStore';
-import { useBudgetStore } from '@/modules/budget/store/useBudgetStore';
-import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
-import { goalProgress } from '@/lib/progress';
-import { BarChart3Icon } from 'lucide-react';
-import { PRIORITY_LABEL_KEY, SpherePeriod } from './types';
-import { CompletionSection } from './components/CompletionSection';
-import { FocusSection } from './components/FocusSection';
-import { SphereSection } from './components/SphereSection';
-import { EstimateSection } from './components/EstimateSection';
-import { StreakSection } from './components/StreakSection';
-import { MomentumSection } from './components/MomentumSection';
-import { PrioritySection } from './components/PrioritySection';
-import { FinanceSection } from './components/FinanceSection';
-import { CategorySection } from './components/CategorySection';
-import { GoalsSection } from './components/GoalsSection';
-import { InsightsSection } from './components/InsightsSection';
+import { useMemo } from "react";
+import { useI18nStore, useT } from "@/i18n/useI18nStore";
+import { getTaskProjectIds } from "@/modules/tasks/types";
+import { useTaskStore } from "@/store/useTaskStore";
+import { useProjectStore } from "@/modules/projects/store/useProjectStore";
+import { useGoalStore } from "@/modules/goals/store/useGoalStore";
+import { useModuleStore } from "@/store/useModulesStore";
+import { useBudgetStore } from "@/modules/budget/store/useBudgetStore";
+import { useSettingsStore } from "@/modules/settings/store/useSettingsStore";
+import { goalProgress } from "@/lib/progress";
+import { BarChart3Icon } from "lucide-react";
+import { PRIORITY_LABEL_KEY, SpherePeriod } from "./types";
+import { CompletionSection } from "./components/CompletionSection";
+import { FocusSection } from "./components/FocusSection";
+import { SphereSection } from "./components/SphereSection";
+import { EstimateSection } from "./components/EstimateSection";
+import { StreakSection } from "./components/StreakSection";
+import { MomentumSection } from "./components/MomentumSection";
+import { PrioritySection } from "./components/PrioritySection";
+import { FinanceSection } from "./components/FinanceSection";
+import { CategorySection } from "./components/CategorySection";
+import { GoalsSection } from "./components/GoalsSection";
+import { InsightsSection } from "./components/InsightsSection";
 import {
   completionByWeekday,
   dayLabels,
@@ -34,10 +34,10 @@ import {
   sphereSummary,
   streakSummary,
   taskPlannedDay,
-} from './utils';
-import { usePersistedState } from '@/hooks/usePersistedState';
-import { isOneOf } from '@/utils/uiState';
-import { categoryLabel } from '@/modules/budget/utils';
+} from "./utils";
+import { usePersistedState } from "@/hooks/usePersistedState";
+import { isOneOf } from "@/utils/uiState";
+import { categoryLabel } from "@/modules/budget/utils";
 
 // #region Component
 
@@ -54,33 +54,43 @@ export const AnalyticsModule: React.FC = () => {
   const sleepMinutes = useSettingsStore((state) => state.sleepMinutes);
   const setSleepMinutes = useSettingsStore((state) => state.setSleepMinutes);
 
-  const [spherePeriod, setSpherePeriod] = usePersistedState<SpherePeriod>('analytics.spherePeriod', SpherePeriod.Week, isOneOf(SpherePeriod));
+  const [spherePeriod, setSpherePeriod] = usePersistedState<SpherePeriod>(
+    "analytics.spherePeriod",
+    SpherePeriod.Week,
+    isOneOf(SpherePeriod),
+  );
 
   const days = useMemo(() => lastDays(), []);
   const labels = useMemo(() => dayLabels(days, language), [days, language]);
   const reps = useMemo(() => seriesRepresentatives(tasks), [tasks]);
 
   const completion = useMemo(() => completionByWeekday(tasks), [tasks]);
-  const focus = useMemo(() => focusSummary(tasks, days, labels), [tasks, days, labels]);
+  const focus = useMemo(
+    () => focusSummary(tasks, days, labels),
+    [tasks, days, labels],
+  );
   const spheres = useMemo(
     () =>
       sphereSummary(tasks, projects, spherePeriod, {
         minutes: sleepMinutes,
-        label: t('analytics.wheel.sleep'),
+        label: t("analytics.wheel.sleep"),
       }),
-    [tasks, projects, spherePeriod, sleepMinutes, t]
+    [tasks, projects, spherePeriod, sleepMinutes, t],
   );
   const estimate = useMemo(() => estimateSummary(tasks, reps), [tasks, reps]);
   const streaks = useMemo(() => streakSummary(tasks, reps), [tasks, reps]);
   const momentum = useMemo(() => momentumSummary(tasks), [tasks]);
   const priority = useMemo(
     () => prioritySummary(tasks, (value) => t(PRIORITY_LABEL_KEY[value])),
-    [tasks, t]
+    [tasks, t],
   );
 
   const finance = useMemo(
-    () => financeSummary(transactions, wallets, rates, days, (key) => categoryLabel(key, t)),
-    [transactions, wallets, rates, days, t]
+    () =>
+      financeSummary(transactions, wallets, rates, days, (key) =>
+        categoryLabel(key, t),
+      ),
+    [transactions, wallets, rates, days, t],
   );
 
   const goalRows = useMemo(
@@ -88,10 +98,10 @@ export const AnalyticsModule: React.FC = () => {
       goals.map((goal) => ({
         goal,
         progress: goalProgress(goal.projectIds, (projectId) =>
-          tasks.filter((task) => getTaskProjectIds(task).includes(projectId))
+          tasks.filter((task) => getTaskProjectIds(task).includes(projectId)),
         ),
       })),
-    [goals, tasks]
+    [goals, tasks],
   );
 
   const lowestGoal = useMemo(() => {
@@ -105,9 +115,10 @@ export const AnalyticsModule: React.FC = () => {
       tasks.some(
         (task) =>
           (task.timeLog ?? []).length > 0 ||
-          ((task.estimatedMinutes ?? 0) > 0 && taskPlannedDay(task) !== undefined)
+          ((task.estimatedMinutes ?? 0) > 0 &&
+            taskPlannedDay(task) !== undefined),
       ),
-    [tasks]
+    [tasks],
   );
 
   const hasAnyData =
@@ -121,49 +132,57 @@ export const AnalyticsModule: React.FC = () => {
   return (
     <div className="font-body">
       <div className="mb-6">
-        <h2 className="text-2xl font-heading">{t('analytics.title')}</h2>
-        <p className="text-xs text-magy-muted mt-1">{t('analytics.subtitle')}</p>
+        <h2 className="text-2xl font-heading">{t("analytics.title")}</h2>
+        <p className="text-xs text-magy-muted mt-1">
+          {t("analytics.subtitle")}
+        </p>
       </div>
 
       {!hasAnyData ? (
         <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
           <BarChart3Icon className="size-10 text-magy-violet-primary" />
-          <p className="text-magy-muted">{t('analytics.empty')}</p>
-          <p className="text-xs text-magy-muted max-w-sm">{t('analytics.emptyHint')}</p>
+          <p className="text-magy-muted">{t("analytics.empty")}</p>
+          <p className="text-xs text-magy-muted max-w-sm">
+            {t("analytics.emptyHint")}
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-          <InsightsSection
-            completion={completion}
-            momentum={momentum}
-            estimate={estimate}
-            streaks={streaks}
-            finance={finance}
-            lowestGoal={lowestGoal}
-          />
-          {modules.projects && (
-            <SphereSection
-              summary={spheres}
-              period={spherePeriod}
-              onPeriodChange={setSpherePeriod}
-              sleepMinutes={sleepMinutes}
-              onSleepChange={setSleepMinutes}
+        <>
+          <div className="mb-4">
+            <InsightsSection
+              completion={completion}
+              momentum={momentum}
+              estimate={estimate}
+              streaks={streaks}
+              finance={finance}
+              lowestGoal={lowestGoal}
             />
-          )}
-          <CompletionSection byWeekday={completion} />
-          <MomentumSection summary={momentum} />
-          <PrioritySection summary={priority} />
-          {modules.pomodoro && <FocusSection summary={focus} />}
-          <StreakSection summary={streaks} />
-          <EstimateSection summary={estimate} />
-          {modules.budget && transactions.length > 0 && (
-            <FinanceSection summary={finance} dayLabels={labels} />
-          )}
-          {modules.budget && finance.categorySlices.length > 0 && (
-            <CategorySection slices={finance.categorySlices} />
-          )}
-          {modules.goals && <GoalsSection rows={goalRows} />}
-        </div>
+          </div>
+          <div className="columns-1 md:columns-2 xl:columns-3 gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid">
+            {modules.projects && (
+              <SphereSection
+                summary={spheres}
+                period={spherePeriod}
+                onPeriodChange={setSpherePeriod}
+                sleepMinutes={sleepMinutes}
+                onSleepChange={setSleepMinutes}
+              />
+            )}
+            <CompletionSection byWeekday={completion} />
+            <MomentumSection summary={momentum} />
+            <PrioritySection summary={priority} />
+            {modules.pomodoro && <FocusSection summary={focus} />}
+            <StreakSection summary={streaks} />
+            <EstimateSection summary={estimate} />
+            {modules.budget && transactions.length > 0 && (
+              <FinanceSection summary={finance} dayLabels={labels} />
+            )}
+            {modules.budget && finance.categorySlices.length > 0 && (
+              <CategorySection slices={finance.categorySlices} />
+            )}
+            {modules.goals && <GoalsSection rows={goalRows} />}
+          </div>
+        </>
       )}
     </div>
   );

@@ -179,7 +179,7 @@ function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-magy-bg font-body">
+    <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body">
       {/* Offline banner first: a full-width row that pushes all content down */}
       <OfflineBanner />
       <SyncBanner />

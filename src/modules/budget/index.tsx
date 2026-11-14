@@ -180,7 +180,7 @@ export const BudgetModule: React.FC = () => {
       />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as BudgetTabValue)}>
-        <TabsList className="sticky top-0 z-10 flex w-full justify-start h-auto p-0 mb-4 gap-1 rounded-none bg-magy-bg border-b border-magy-border overflow-x-auto overflow-y-hidden">
+        <TabsList className="flex w-full justify-start h-auto p-0 mb-4 gap-1 rounded-none bg-magy-bg border-b border-magy-border overflow-x-auto overflow-y-hidden">
           {Object.values(BudgetTab).map((value) => (
             <TabsTrigger
               key={value}

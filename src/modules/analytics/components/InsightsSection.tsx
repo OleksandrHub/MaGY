@@ -127,7 +127,7 @@ export const InsightsSection: React.FC<InsightsSectionProps> = ({
   if (insights.length === 0) return null;
 
   return (
-    <Card className={cn(CARD_CLASS, 'md:col-span-2 xl:col-span-3')}>
+    <Card className={CARD_CLASS}>
       <CardContent className="flex flex-col gap-3">
         <h3 className="font-heading text-base flex items-center gap-2">
           <SparklesIcon className="size-4 text-magy-lime-text" />

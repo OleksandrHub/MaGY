@@ -104,7 +104,7 @@ const itemStyle: React.CSSProperties = {
   fontSize: '15px',
   fontWeight: 500,
   fontFamily: 'var(--font-body)',
-  background: 'transparent',
+  backgroundColor: 'transparent',
   border: 'none',
   borderRadius: '10px',
   color: 'var(--magy-muted)',
