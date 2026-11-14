@@ -200,6 +200,8 @@ export const en: Dictionary = {
   'tasks.archiveAllTitle': 'Archive all tasks?',
   'tasks.archiveAllText': '{n} tasks will be hidden. Nothing is deleted — they stay in the Archive tab and any of them can be restored.',
   'tasks.archiveAllAction': 'Archive',
+  'tasks.unarchiveAll': 'Restore all ({n})',
+  'tasks.unarchivedAll': 'Restored: {n}',
   'tasks.archivedAll': 'Archived {n} tasks',
   'tasks.habits.extend': 'Extend habits',
   'tasks.habits.extendHint': 'Create habit dates through a date you pick.',

@@ -13,7 +13,7 @@ The task list collapses each habit series to a single «current» occurrence
 
 Fix: archiving expands to the whole series. `setTaskArchived(id, true)` and
 `archiveAll(ids)` archive every non-archived member of each touched habit
-series. Unarchiving restores only the one task that was tapped.
+series. Unarchiving a habit restores the whole series too (so it can be extended again); a plain task restores alone. The Archive tab has «Restore all».
 
 `collapseHabitSeries` now also ignores skipped/archived dates when picking
 the «current» occurrence, and keeps every archived occurrence visible so the

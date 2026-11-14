@@ -202,6 +202,8 @@ export const uk: Dictionary = {
   'tasks.archiveAllTitle': 'Архівувати всі задачі?',
   'tasks.archiveAllText': 'Задач буде приховано: {n}. Вони не видаляються — їх видно у вкладці «Архів», і будь-яку можна повернути.',
   'tasks.archiveAllAction': 'Архівувати',
+  'tasks.unarchiveAll': 'Повернути все ({n})',
+  'tasks.unarchivedAll': 'Повернуто: {n}',
   'tasks.archivedAll': 'Заархівовано задач: {n}',
   'tasks.habits.extend': 'Продовжити звички',
   'tasks.habits.extendHint': 'Створити дати звичок до обраної вами дати.',

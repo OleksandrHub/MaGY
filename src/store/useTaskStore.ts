@@ -306,6 +306,27 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       }
       return task;
     });
+    // Migration: archiving a habit stops the whole series. Older data may hold
+    // series where only some dates were archived — finish the job so those
+    // habits stay stopped and their leftover dates leave the active list.
+    const archivedSeries = new Map<string, string | undefined>();
+    for (const task of withSeries) {
+      if (task.type === 'HABIT' && task.seriesId && task.isArchived && !archivedSeries.has(task.seriesId)) {
+        archivedSeries.set(task.seriesId, task.archivedAt);
+      }
+    }
+    if (archivedSeries.size > 0) {
+      withSeries = withSeries.map((task) => {
+        if (task.type !== 'HABIT' || !task.seriesId || task.isArchived) return task;
+        if (!archivedSeries.has(task.seriesId)) return task;
+        dirty = true;
+        return {
+          ...task,
+          isArchived: true,
+          archivedAt: archivedSeries.get(task.seriesId) ?? new Date().toISOString(),
+        };
+      });
+    }
     const compacted = compactOldCompleted(withSeries);
     if (compacted.some((task, i) => task !== withSeries[i])) dirty = true;
     withSeries = compacted;
@@ -782,8 +803,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   extendHabits: (endDate) => {
     const tasks = get().tasks;
+    // Archiving a habit stops it: a series with ANY archived row is stopped
+    // and is never extended, even if some of its rows were restored one by one.
+    const stoppedSeries = new Set(
+      tasks.filter((t) => t.type === 'HABIT' && t.seriesId && t.isArchived).map((t) => t.seriesId)
+    );
     const seriesIds = new Set(
-      tasks.filter((t) => t.type === 'HABIT' && t.seriesId && !t.isArchived).map((t) => t.seriesId)
+      tasks
+        .filter((t) => t.type === 'HABIT' && t.seriesId && !stoppedSeries.has(t.seriesId))
+        .map((t) => t.seriesId)
     );
     let next = tasks;
     const added: Task[] = [];
@@ -805,12 +833,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     const target = get().tasks.find((task) => task.id === taskId);
     if (!target) return;
     const archivedAt = archived ? new Date().toISOString() : undefined;
-    const seriesId = archived && target.type === 'HABIT' ? target.seriesId : undefined;
+    // A habit is archived and restored as a whole series: archiving stops it,
+    // restoring brings every date back so it can be extended again.
+    const seriesId = target.type === 'HABIT' ? target.seriesId : undefined;
     const changed: Task[] = [];
     const tasks = get().tasks.map((task) => {
       const inScope =
         task.id === taskId ||
-        (seriesId !== undefined && task.seriesId === seriesId && !task.isArchived);
+        (seriesId !== undefined && task.seriesId === seriesId && !!task.isArchived !== archived);
       if (!inScope) return task;
       const next = { ...task, isArchived: archived, archivedAt };
       changed.push(next);

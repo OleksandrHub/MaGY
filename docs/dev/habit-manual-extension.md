@@ -93,3 +93,17 @@ every task-list view; the Calendar still shows it as ⏭ so the retrospective
 stays honest.
 
 Code: the `task.skipped` branch in `matchesFilter`, `src/modules/tasks/utils.ts`.
+
+## Archiving a habit stops the whole series
+
+`extendHabits` used to pick every series with at least one non-archived row.
+Restoring a single date from the archive (unarchive touches only the tapped
+task), or data archived before series-wide archiving existed, left such a
+series "alive" and the button kept creating new dates for a habit the user had
+archived.
+
+Rule now: a series with **any** archived row is stopped and never extended.
+`init` also finishes partly archived series (archives their remaining rows) so
+old data matches. To resume a habit, create it again.
+
+Code: `extendHabits` and the migration in `init`, `src/store/useTaskStore.ts`.
