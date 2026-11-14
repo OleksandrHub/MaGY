@@ -5,8 +5,7 @@ import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf, isString } from '@/utils/uiState';
-import { TaskCard } from './components/TaskCard';
-import { HabitSeriesCard } from './components/HabitSeriesCard';
+import { TaskListCard } from './components/TaskListCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { DayCapacity } from './components/DayCapacity';
 import { TaskListActions } from './components/TaskListActions';
@@ -137,11 +136,7 @@ export const TasksModule: React.FC = () => {
       ) : (
         <Masonry>
           {visibleTasks.map((task) => (
-            task.seriesId ? (
-              <HabitSeriesCard key={task.id} task={task} />
-            ) : (
-              <TaskCard key={task.id} task={task} />
-            )
+            <TaskListCard key={task.id} task={task} />
           ))}
         </Masonry>
       )}

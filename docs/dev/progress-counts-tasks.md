@@ -33,3 +33,16 @@ Code: `renderCard` in `src/modules/projects/index.tsx`.
 `goalProgress` averages its projects' percentages weighted by counted tasks, so
 a goal linked to a 40-task project and a 2-task project is not swayed by the
 small one.
+
+## A habit series is one task
+
+A habit stores one row per date, so counting rows made a project with three
+habits read «Tasks: 142 · 95%» while the Tasks tab showed three cards.
+
+`taskGroupCounts` now folds every series into a single unit: active while any
+of its dates is still open, done when nothing is open and at least one date was
+completed, left out when every date was skipped. `taskUnitCount` gives the
+number printed as «Tasks: N». The project overview chips use the collapsed
+list, so the numbers match the cards.
+
+Code: `taskGroupCounts`, `taskUnitCount` in `src/lib/progress.ts`.

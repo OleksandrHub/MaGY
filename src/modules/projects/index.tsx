@@ -22,7 +22,7 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { projectProgress, taskGroupCounts } from '@/lib/progress';
+import { projectProgress, taskGroupCounts, taskUnitCount } from '@/lib/progress';
 import { truncateText } from '@/utils/format';
 
 export const ProjectsModule: React.FC = () => {
@@ -50,7 +50,7 @@ export const ProjectsModule: React.FC = () => {
   // Archiving also archives the project's tasks (and unarchiving restores
   // them), so the toggle asks for confirmation when tasks are involved.
   const handleToggleArchive = (project: Project) => {
-    const count = projectTasksOf(tasks, project.id).length;
+    const count = taskUnitCount(projectTasksOf(tasks, project.id));
     const key = project.isArchived ? 'projects.unarchiveConfirm' : 'projects.archiveConfirm';
     if (count === 0 || confirm(t(key, { name: project.name, n: count }))) {
       toggleArchive(project.id);
@@ -91,7 +91,7 @@ export const ProjectsModule: React.FC = () => {
               {truncateText(project.name)}
             </h3>
                 <p className="text-[11px] text-magy-muted">
-                  {t('projects.tasksCount', { n: projectTasks.length })}
+                  {t('projects.tasksCount', { n: taskUnitCount(projectTasks) })}
                 </p>
               </div>
             </div>

@@ -11,12 +11,13 @@ import {
   TaskFilter,
   TaskSort,
 } from '@/modules/tasks/types';
-import { matchesFilter, sortTasks } from '@/modules/tasks/utils';
+import { collapseHabitSeries, matchesFilter, sortTasks } from '@/modules/tasks/utils';
 import { matchesQueryFields } from '@/utils/search';
 import { paginate } from '@/utils/paginate';
 import { groupTasksByStatus } from '../utils';
-import { TaskCard } from '@/modules/tasks/components/TaskCard';
+import { TaskListCard } from '@/modules/tasks/components/TaskListCard';
 import { FilterDropdown } from '@/components/FilterDropdown';
+import { Masonry } from '@/components/Masonry';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { SearchIcon } from 'lucide-react';
@@ -55,10 +56,12 @@ export const ProjectTasks: React.FC<ProjectTasksProps> = ({ projectId, isArchive
   const filtered = useMemo(
     () =>
       sortTasks(
-        projectTasks.filter(
-          (task) =>
-            matchesFilter(task, filter) &&
-            matchesQueryFields(task, query, (item) => [item.title])
+        collapseHabitSeries(
+          projectTasks.filter(
+            (task) =>
+              matchesFilter(task, filter) &&
+              matchesQueryFields(task, query, (item) => [item.title])
+          )
         ),
         sort
       ),
@@ -143,9 +146,11 @@ export const ProjectTasks: React.FC<ProjectTasksProps> = ({ projectId, isArchive
                 <p className="text-[11px] uppercase text-magy-muted font-bold">
                   {t(`projects.taskGroup.${section.key}`)} · {section.items.length}
                 </p>
-                {section.items.map((task) => (
-                  <TaskCard key={task.id} task={task} />
-                ))}
+                <Masonry>
+                  {section.items.map((task) => (
+                    <TaskListCard key={task.id} task={task} />
+                  ))}
+                </Masonry>
               </div>
             )
         )

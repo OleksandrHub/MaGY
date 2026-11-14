@@ -10,7 +10,8 @@ import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf } from '@/utils/uiState';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
-import { projectProgress } from '@/lib/progress';
+import { projectProgress, taskUnitCount } from '@/lib/progress';
+import { collapseHabitSeries } from '@/modules/tasks/utils';
 import { groupTasksByStatus } from '../utils';
 import { ProjectTasks } from './ProjectTasks';
 import { ProjectMembers } from '@/modules/team/components/ProjectMembers';
@@ -79,7 +80,11 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
         : [],
     [tasks, project]
   );
-  const groups = useMemo(() => groupTasksByStatus(projectTasks), [projectTasks]);
+  const taskCount = useMemo(() => taskUnitCount(projectTasks), [projectTasks]);
+  const groups = useMemo(
+    () => groupTasksByStatus(collapseHabitSeries(projectTasks)),
+    [projectTasks]
+  );
   const progress = useMemo(() => projectProgress(projectTasks), [projectTasks]);
 
   const memberNames = useMemo(
@@ -132,7 +137,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
   const handleToggleArchive = () => {
     if (!project) return;
     const key = project.isArchived ? 'projects.unarchiveConfirm' : 'projects.archiveConfirm';
-    if (projectTasks.length === 0 || confirm(t(key, { name: project.name, n: projectTasks.length }))) {
+    if (taskCount === 0 || confirm(t(key, { name: project.name, n: taskCount }))) {
       toggleArchive(project.id);
     }
   };
@@ -148,7 +153,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
 
   const statChips: { labelKey: string; value: number; className: string }[] = project
     ? [
-        { labelKey: 'projects.overview.total', value: projectTasks.length, className: 'text-magy-text' },
+        { labelKey: 'projects.overview.total', value: taskCount, className: 'text-magy-text' },
         { labelKey: 'projects.taskGroup.todo', value: groups.todo.length, className: 'text-magy-teal-text' },
         { labelKey: 'projects.taskGroup.overdue', value: groups.overdue.length, className: 'text-magy-error-text' },
         { labelKey: 'projects.taskGroup.done', value: groups.done.length, className: 'text-magy-muted' },
@@ -172,7 +177,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           <h2 className="text-2xl font-heading text-magy-lime-text break-words">{name}</h2>
           <p className="text-xs text-magy-muted">
             {project
-              ? `${t('projects.tasksCount', { n: projectTasks.length })} · ${progress}%`
+              ? `${t('projects.tasksCount', { n: taskCount })} · ${progress}%`
               : `${t('team.sharedByOwner')} · ${t('team.membersCount', { n: shared?.members.length ?? 0 })}`}
           </p>
         </div>

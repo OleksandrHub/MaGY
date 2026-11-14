@@ -13,22 +13,37 @@
 type ProgressTask = {
   isCompleted: boolean;
   skipped?: boolean;
+  seriesId?: string;
 };
+
+type SeriesState = { open: boolean; completed: boolean };
 
 // #endregion
 
 // #region Public API
 
-// Completed and still-active task counts of a group (skipped ones excluded).
 export const taskGroupCounts = (tasks: ProgressTask[]): { done: number; active: number } => {
   let done = 0;
   let active = 0;
+  const seriesStates = new Map<string, SeriesState>();
   tasks.forEach((task) => {
-    if (task.isCompleted) done += 1;
+    if (task.seriesId) {
+      const state = seriesStates.get(task.seriesId) ?? { open: false, completed: false };
+      if (task.isCompleted) state.completed = true;
+      else if (!task.skipped) state.open = true;
+      seriesStates.set(task.seriesId, state);
+    } else if (task.isCompleted) done += 1;
     else if (!task.skipped) active += 1;
+  });
+  seriesStates.forEach((state) => {
+    if (state.open) active += 1;
+    else if (state.completed) done += 1;
   });
   return { done, active };
 };
+
+export const taskUnitCount = (tasks: { id: string; seriesId?: string }[]): number =>
+  new Set(tasks.map((task) => task.seriesId ?? task.id)).size;
 
 // Progress (%) of a group of tasks: completed ÷ (completed + active).
 export const taskGroupProgress = (tasks: ProgressTask[]): number => {
