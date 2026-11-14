@@ -1,97 +1,79 @@
 import type { Task } from './types';
 import { computeNextDueDate } from './habitRule';
-import { addDays, parseDateString, toDateString } from './dateUtils';
+import { addDays, parseDateString, toDateString, todayDateString } from './dateUtils';
 
-// Hard ceiling on dates one manual extension may create per series. The user
-// picks the end date, so nothing else bounds this: a daily habit extended to
-// «in five years» would otherwise materialize ~1800 rows on a phone.
-// See docs/dev/habit-manual-extension.md.
 const MAX_EXTEND_OCCURRENCES = 180;
 
-// Generates the habit's occurrences from `fromDate` through `untilDate`
-// (YYYY-MM-DD), stopping at `MAX_EXTEND_OCCURRENCES` as a guard.
-//
-// Every date becomes an independent task (own id + own subtasks) sharing the
-// base `seriesId` — so the calendar shows the whole recurrence ahead and each
-// date can carry different subtasks. The first date is after `fromDate`.
-//
-// The loop stops at `untilDate` rather than building the ceiling and letting
-// the caller filter: each occurrence allocates a uuid per task plus one per
-// subtask, and discarding that work froze the phone —
-// see docs/dev/habit-manual-extension.md.
-const generateOccurrences = (
-  base: Task,
-  fromDate: Date,
-  startCompletionCount: number,
-  untilDate: string
-): Task[] => {
-  if (!base.habitRule) return [];
-  const occurrences: Task[] = [];
-  let cursor = fromDate;
-  let completionCount = startCompletionCount;
-  for (let i = 0; i < MAX_EXTEND_OCCURRENCES; i += 1) {
-    const next = computeNextDueDate(base.habitRule, cursor, completionCount);
-    if (!next) break;
-    if (toDateString(next) > untilDate) break;
-    completionCount += 1;
-    cursor = next;
-    occurrences.push({
-      ...base,
-      id: crypto.randomUUID(),
-      dueDate: toDateString(next),
-      isCompleted: false,
-      completedAt: undefined,
-      completionCount,
-      postponeCount: 0,
-      createdAt: new Date().toISOString(),
-      // A future date has no time spent yet. The base may be a completed
-      // occurrence carrying timeLog/actualMinutes — do NOT copy those, or the
-      // logged time would be multiplied across every materialized date.
-      actualMinutes: undefined,
-      timeLog: undefined,
-      // Fresh subtask copies per date — each occurrence is independently editable.
-      subtasks: base.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
-    });
-  }
-  return occurrences;
+// #region Extension
+
+const byDueDate = (a: Task, b: Task): number => (a.dueDate ?? '').localeCompare(b.dueDate ?? '');
+
+const isOpen = (task: Task): boolean => !task.isCompleted && !task.skipped;
+
+const pickTemplate = (rows: Task[]): Task | undefined => {
+  const withRule = rows.filter((task) => task.habitRule).sort(byDueDate);
+  return withRule.filter(isOpen).at(-1) ?? withRule.at(-1);
 };
 
-// Extends one series up to (and including) `endDate`, the date the user picked.
-//
-// Manual only — the user presses «Extend habits» and chooses how far.
-// Nothing here runs on completion, on skip or on startup: automatic top-up
-// was removed on purpose, see docs/dev/habit-manual-extension.md.
+const buildOccurrence = (template: Task, dueDate: string, completionCount: number): Task => ({
+  ...template,
+  id: crypto.randomUUID(),
+  dueDate,
+  isCompleted: false,
+  completedAt: undefined,
+  skipped: undefined,
+  skippedAt: undefined,
+  streak: undefined,
+  lastCompletedDate: undefined,
+  completionCount,
+  postponeCount: 0,
+  createdAt: new Date().toISOString(),
+  actualMinutes: undefined,
+  timeLog: undefined,
+  subtasks: template.subtasks.map((st) => ({ ...st, id: crypto.randomUUID(), isCompleted: false })),
+});
+
 export const extendSeriesTo = (seriesId: string, endDate: string, allTasks: Task[]): Task[] => {
-  const base = allTasks.find((t) => t.seriesId === seriesId && t.habitRule);
-  if (!base?.habitRule) return [];
-  const seriesTasks = allTasks.filter((t) => t.seriesId === seriesId);
-  const existingDates = new Set(seriesTasks.map((t) => t.dueDate));
-  const latest = seriesTasks
-    .filter((t) => t.dueDate)
-    .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))
-    .at(-1);
-  // Already materialized through the chosen date — nothing to add.
-  if (latest?.dueDate && latest.dueDate >= endDate) return [];
-  // Resume after the last materialized date, but never walk up from the past:
-  // a series left alone for a month would spend the loop budget on dates that
-  // are already behind us and reach the end date with nothing to show.
-  const yesterday = toDateString(addDays(new Date(), -1));
-  const resumeFrom =
-    latest?.dueDate && latest.dueDate > yesterday ? latest.dueDate : yesterday;
-  const startCount = latest?.completionCount ?? base.completionCount ?? 0;
-  return generateOccurrences(base, parseDateString(resumeFrom), startCount, endDate).filter(
-    (t) => t.dueDate !== undefined && !existingDates.has(t.dueDate)
-  );
+  const rows = allTasks.filter((task) => task.seriesId === seriesId);
+  const template = pickTemplate(rows);
+  if (!template?.habitRule) return [];
+
+  const rule = template.habitRule;
+  const dated = rows.filter((task) => task.dueDate).sort(byDueDate);
+  const rowByDate = new Map(dated.map((task) => [task.dueDate as string, task]));
+  const today = todayDateString();
+  const anchor = dated.filter((task) => (task.dueDate as string) <= today).at(-1) ?? dated[0];
+
+  let cursor = anchor?.dueDate ? parseDateString(anchor.dueDate) : addDays(new Date(), -1);
+  let completionCount = anchor?.completionCount ?? template.completionCount ?? 0;
+  const created: Task[] = [];
+  const maxSteps = MAX_EXTEND_OCCURRENCES + dated.length;
+
+  for (let step = 0; step < maxSteps && created.length < MAX_EXTEND_OCCURRENCES; step += 1) {
+    const next = computeNextDueDate(rule, cursor, completionCount);
+    if (!next) break;
+    const dueDate = toDateString(next);
+    if (dueDate > endDate) break;
+    cursor = next;
+
+    const existing = rowByDate.get(dueDate);
+    if (existing) {
+      completionCount = existing.completionCount ?? completionCount + 1;
+      continue;
+    }
+    completionCount += 1;
+    if (dueDate >= today) created.push(buildOccurrence(template, dueDate, completionCount));
+  }
+  return created;
 };
+
+// #endregion
 
 // #region Series state
 
-// A habit is stopped by archiving: a series with ANY archived row is stopped
-// and is never extended, even if some of its rows were restored one by one.
 export const isSeriesStopped = (tasks: Task[], seriesId: string): boolean =>
   tasks.some((task) => task.seriesId === seriesId && task.isArchived);
 
-// Series the global «Extend habits» button may extend.
 export const extendableSeriesIds = (tasks: Task[]): string[] => {
   const stopped = new Set(
     tasks.filter((task) => task.isArchived && task.seriesId).map((task) => task.seriesId)
@@ -103,8 +85,6 @@ export const extendableSeriesIds = (tasks: Task[]): string[] => {
   return [...ids];
 };
 
-// Legacy habits have no seriesId: give each its own series. No dates are
-// materialized — extending is manual (docs/dev/habit-manual-extension.md).
 export const backfillSeriesIds = (tasks: Task[]): Task[] =>
   tasks.map((task) =>
     task.type === 'HABIT' && task.habitRule && !task.seriesId
@@ -112,9 +92,6 @@ export const backfillSeriesIds = (tasks: Task[]): Task[] =>
       : task
   );
 
-// Archiving a habit stops the whole series. Older data may hold series where
-// only some dates were archived — finish the job so those habits stay stopped
-// and their leftover dates leave the active list.
 export const archiveStoppedSeries = (tasks: Task[]): Task[] => {
   const archivedAtBySeries = new Map<string, string | undefined>();
   for (const task of tasks) {
@@ -138,8 +115,6 @@ export const archiveStoppedSeries = (tasks: Task[]): Task[] => {
 
 // #region Completing an occurrence
 
-// The completed copy of a habit occurrence, with its streak worked out from the
-// series' history: the streak continues when the last completed date was yesterday.
 export const completeHabitOccurrence = (target: Task, allTasks: Task[], today: string): Task => {
   const yesterday = toDateString(addDays(parseDateString(today), -1));
   const seriesId = target.seriesId ?? crypto.randomUUID();

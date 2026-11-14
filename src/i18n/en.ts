@@ -212,6 +212,7 @@ export const en: Dictionary = {
   'tasks.habits.alreadyExtended': 'Every date through that day already exists.',
   'tasks.habits.extendSeries': 'Extend to…',
   'tasks.habits.extendSeriesDescription': 'Choose the date up to which to create tasks for this habit.',
+  'habit.series.pickDate': 'Pick a date',
   'habit.series.prev': 'Previous date',
   'habit.series.next': 'Next date',
   'habit.series.position': '{i} of {n}',

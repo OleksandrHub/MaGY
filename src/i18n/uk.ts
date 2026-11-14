@@ -214,6 +214,7 @@ export const uk: Dictionary = {
   'tasks.habits.alreadyExtended': 'Усі дати до цієї дати вже створені.',
   'tasks.habits.extendSeries': 'Продовжити до…',
   'tasks.habits.extendSeriesDescription': 'Оберіть, до якої дати створити задачі для цієї звички.',
+  'habit.series.pickDate': 'Обрати дату',
   'habit.series.prev': 'Попередня дата',
   'habit.series.next': 'Наступна дата',
   'habit.series.position': '{i} з {n}',

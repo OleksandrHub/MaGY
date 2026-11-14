@@ -119,3 +119,27 @@ existing dates (past and future), and «Extend to…» opens the same date picke
 for this habit only (`extendSeries`). Nothing is computed automatically; dates
 exist only after the user extends. The global «Extend habits» button stays.
 Until the user steps away, the card follows the series' current date.
+
+## Extending fills gaps and never inherits "skipped"
+
+Deleting «only this date» from the middle of a series used to make the next
+extension a no-op: the series' latest date was already past the chosen one, so
+nothing was created, and the missing dates never came back.
+
+`extendSeriesTo` now walks the rule's chain from the last date on or before
+today (so interval habits keep their phase) up to the chosen date, steps over
+dates that already exist and creates only the missing ones from today on.
+
+New dates are copied from the series' latest open date, falling back to the
+latest date: template edits (`updateTaskSeries`) never touch completed or
+skipped rows, so those hold a stale template. The copy is reset
+(`skipped`, `skippedAt`, `streak`, `lastCompletedDate`); a copy of a skipped
+row used to be born skipped and was hidden from every list.
+
+Code: `extendSeriesTo` in `src/modules/tasks/habitSeries.ts`.
+
+## Jumping to a date
+
+The date in the card footer opens a calendar grid (`SeriesDatePicker`). Only
+dates that exist in the series are selectable; completed dates are bold and
+skipped ones struck through. Picking a day shows that date's own row.

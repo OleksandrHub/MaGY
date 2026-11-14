@@ -6,6 +6,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { TaskCard } from './TaskCard';
 import { ExtendHabitsDialog } from './ExtendHabitsDialog';
+import { SeriesDatePicker } from './SeriesDatePicker';
 import { formatDateString } from '../dateUtils';
 import type { Task } from '../types';
 
@@ -57,12 +58,12 @@ export const HabitSeriesCard: React.FC<HabitSeriesCardProps> = ({ task }) => {
       >
         <ChevronLeftIcon className="size-4" />
       </Button>
-      <span className="text-xs text-magy-muted tabular-nums text-center min-w-0 truncate">
+      <SeriesDatePicker rows={rows} viewed={viewed} onPick={setPickedId}>
         {viewed.dueDate ? formatDateString(viewed.dueDate) : '—'}
         {' · '}
         {t('habit.series.position', { i: index + 1, n: rows.length })}
         {viewed.skipped ? ' ⏭' : ''}
-      </span>
+      </SeriesDatePicker>
       <Button
         variant="ghost"
         size="icon-sm"
