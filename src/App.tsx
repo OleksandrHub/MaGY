@@ -28,6 +28,7 @@ import {
 import { useAppBootstrap } from './hooks/useAppBootstrap';
 import { usePersistedState } from './hooks/usePersistedState';
 import { useScrollMemory } from './hooks/useScrollMemory';
+import { useOverflowTitles } from './hooks/useOverflowTitles';
 import { useSettingsStore } from './modules/settings/store/useSettingsStore';
 import type { AccentColor } from './modules/settings/types';
 import { useModuleStore } from './store/useModulesStore';
@@ -91,6 +92,7 @@ const ModuleFallback: React.FC = () => (
 // #region Component
 
 function App() {
+  useOverflowTitles();
   const [activeView, setActiveView] = usePersistedState<AppView>('app.view', 'tasks', isKnownView);
   const [mainElement, setMainElement] = useState<HTMLElement | null>(null);
   const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();

@@ -76,11 +76,8 @@ const collectFacts = (
       if (wallet && (!wallet.isHotMoney || wallet.isSavings)) intoCold += amount;
       return;
     }
-    const isIncome = amount >= 0;
-    addTo(isIncome ? income : expense, transaction.category, Math.abs(amount));
-    if (isIncome && transaction.category === INVESTMENT_CATEGORY) {
-      addTo(expense, INVESTMENT_CATEGORY, amount);
-    }
+    if (transaction.category === ADJUSTMENT_CATEGORY) return;
+    addTo(amount >= 0 ? income : expense, transaction.category, Math.abs(amount));
   });
 
   if (intoCold > 0) addTo(expense, INVESTMENT_CATEGORY, intoCold);

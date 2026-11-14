@@ -2,9 +2,9 @@
 
 /* Tokens that Tailwind v4 turns into utilities (text-magy-*, bg-magy-*, font-heading, ...) */
 @theme inline {
-  --font-heading: 'Unbounded', sans-serif;
-  --font-body: 'Comfortaa', cursive, sans-serif;
-  --font-sans: 'Comfortaa', cursive, sans-serif;
+  --font-heading: 'Onest', system-ui, sans-serif;
+  --font-body: 'Onest', system-ui, sans-serif;
+  --font-sans: 'Onest', system-ui, sans-serif;
 
   --color-magy-dark-bg: var(--color-dark-bg);
   --color-magy-light-bg: var(--color-light-bg);
@@ -122,13 +122,13 @@
     --color-warning-text: #FDE88A;
 
     /* Semantic surfaces — dark theme by default */
-    --magy-bg: #2C2C2C;
-    --magy-surface: #1E1E1E;
-    --magy-surface-2: #2C2C2C;
-    --magy-surface-hover: #333333;
-    --magy-border: #444444;
-    --magy-text: #F5F5F5;
-    --magy-muted: #9CA3AF;
+    --magy-bg: #15161A;
+    --magy-surface: #1D1F25;
+    --magy-surface-2: #262930;
+    --magy-surface-hover: #2E323B;
+    --magy-border: #2F333D;
+    --magy-text: #ECEEF2;
+    --magy-muted: #8E96A5;
 
     /* Note surfaces — dark cards with light text. Tinted from the brand hues
        rather than Tailwind's near-black -900 shades, which read as muddy.
@@ -157,35 +157,35 @@
     --magy-note-rose-border: #AC5757;
 
     /* Shadcn — dark theme by default */
-    --background: oklch(0.205 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
+    --background: #15161A;
+    --foreground: #ECEEF2;
+    --card: #1D1F25;
+    --card-foreground: #ECEEF2;
+    --popover: #1D1F25;
     --popover-foreground: oklch(0.985 0 0);
     --primary: oklch(0.85 0.18 120);
     --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
+    --secondary: #262930;
+    --secondary-foreground: #ECEEF2;
+    --muted: #262930;
+    --muted-foreground: #8E96A5;
+    --accent: #262930;
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.704 0.191 22.216);
     --destructive-foreground: oklch(0.985 0 0);
-    --border: oklch(1 0 0 / 15%);
-    --input: oklch(1 0 0 / 15%);
+    --border: #2F333D;
+    --input: #2F333D;
     --ring: oklch(0.75 0.18 120);
-    --radius: 0.625rem;
+    --radius: 0.875rem;
   }
 
   /* Light theme: the class lives on <html> so portals (modals, popovers) are covered too */
   .light {
-    --magy-bg: #FAFAFA;
+    --magy-bg: #F4F5F8;
     --magy-surface: #FFFFFF;
-    --magy-surface-2: #F5F5F7;
-    --magy-surface-hover: #E4E4E7;
-    --magy-border: #D4D4D8;
+    --magy-surface-2: #F0F1F5;
+    --magy-surface-hover: #E6E8EE;
+    --magy-border: #E1E4EA;
     --magy-text: #27272A;
     --magy-muted: #6B7280;
 
@@ -250,29 +250,39 @@
     padding: 0;
     background-color: var(--magy-bg);
     color: var(--magy-text);
-    font-family: 'Comfortaa', cursive, sans-serif;
+    font-family: 'Onest', system-ui, sans-serif;
   }
 
   h1,
   .h1 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: 'Onest', system-ui, sans-serif;
     font-weight: 800;
   }
 
   h2,
   .h2 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: 'Onest', system-ui, sans-serif;
     font-weight: 700;
   }
 
   h3,
   .h3 {
-    font-family: 'Unbounded', sans-serif;
+    font-family: 'Onest', system-ui, sans-serif;
     font-weight: 700;
   }
 }
 
 @layer base {
+  .magy-nav-item:not([aria-current='page']):hover {
+    background-color: var(--magy-surface-hover);
+    color: var(--magy-text);
+  }
+
+  .magy-nav-item:focus-visible {
+    outline: 2px solid var(--color-lime-primary);
+    outline-offset: 2px;
+  }
+
   input[type='number'] {
     appearance: textfield;
     -moz-appearance: textfield;

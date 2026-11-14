@@ -36,8 +36,8 @@
   --gradient-blue-chart: linear-gradient(180deg, #60A5FA 0%, rgba(96, 165, 250, 0) 100%);
 
   /* --- ШРИФТИ З LAB 9 --- */
-  --font-heading: 'Unbounded', sans-serif;
-  --font-body: 'Comfortaa', cursive, sans-serif;
+  --font-heading: 'Onest', system-ui, sans-serif;
+  --font-body: 'Onest', system-ui, sans-serif;
 
   /* --- SHADCN INTEGRATION VARIABLES --- */
   --background: oklch(0.205 0 0);
@@ -65,8 +65,8 @@
 
 /* Прив'язуємо шрифти в Tailwind Theme */
 @theme inline {
-  --font-heading: 'Unbounded', sans-serif;
-  --font-sans: 'Comfortaa', cursive, sans-serif;
+  --font-heading: 'Onest', system-ui, sans-serif;
+  --font-sans: 'Onest', system-ui, sans-serif;
 }
 
 /* Base Body Styles */

@@ -26,8 +26,9 @@ income a loss. Lines show «left» or «expected» instead, and the summary uses
   cold wallets (cold → hot subtracts; cold → cold nets to about zero), floored at
   zero, on top of expenses in that category.
 - **Other transfers** are ignored: the money stayed in the user's wallets.
-- **Balance corrections** are real money the user did not itemise, so they appear
-  as unplanned rows. Otherwise the plan's actuals would disagree with balances.
+- **Balance corrections** are ignored: they fix a mismatch with the bank, they
+  are not earnings or spending, and as plan rows they read like money earned.
+  They stay visible in History.
 - **Tax ledger.** Marking a period paid does not move money and creates no
   transaction, so it does not affect the taxes line. Counting both would
   double-count a payment that was also logged as an expense.
@@ -75,16 +76,3 @@ Only transfers count. Income entered straight into the wallet (for example as
 salary) is income, and transfers cannot be edited, only deleted.
 
 Code: `collectFacts` in `src/modules/budget/utils.ts`, `WalletModal`.
-
-## Money entered straight into savings
-
-Income recorded with the Investment category is a deposit into savings that
-never passed through a transfer (a salary paid directly into the cushion). It
-still counts as money received, so it stays on the income side as an unplanned
-row, and it also counts toward the investments line, so the two sides cancel in
-«Free by plan».
-
-Re-categorising an entry moves its amount out of the old income line: planned
-salary reads that much lower.
-
-Code: `collectFacts` in `src/modules/budget/utils.ts`.
