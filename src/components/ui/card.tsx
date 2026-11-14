@@ -2,6 +2,8 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+const ACCENT_TITLE = /(?<![\w:-])text-magy-(?:lime|violet|teal|error)-text(?![\w-])/g
+
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -37,7 +39,7 @@ const CardTitle = React.forwardRef<
     ref={ref}
     className={cn(
       "text-2xl font-semibold leading-none tracking-tight",
-      className
+      className?.replace(ACCENT_TITLE, "text-card-foreground")
     )}
     {...props}
   />

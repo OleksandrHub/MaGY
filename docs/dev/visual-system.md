@@ -40,6 +40,15 @@ with `text-xs` / `text-[0.6875rem]` so small labels follow the root size.
 Call sites colour buttons with `bg-magy-*!` overrides (violet and teal pastels,
 solid pink, yellow). `Button` rewrites them in `calmClassName`: violet/teal
 become a neutral surface with a border, error/warning/success become a tinted
-soft fill with coloured text. Lime stays solid and is the one primary action.
+soft fill with coloured text. The accent (lime, or the colour picked in Settings) is a calm outlined button: a 15% fill, a thin border and accent-coloured text. The default variant matches it. No button is a solid pastel any more.
 New code should use the `default`, `secondary`, `outline` and `destructive`
 variants instead of colour overrides.
+
+Soft buttons drop `text-magy-dark-bg` (it was meant for the solid fill) so the
+coloured text stays readable.
+
+## Card titles
+
+`CardTitle` replaces lime, violet, teal and error title colours with the
+neutral card foreground. Per-card colours made the light theme look noisy, and
+red titles made whole cards read as warnings.

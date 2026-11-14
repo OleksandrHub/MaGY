@@ -15,6 +15,7 @@ import {
   archiveStoppedSeries,
   backfillSeriesIds,
   completeHabitOccurrence,
+  recomputeStreaks,
   extendableSeriesIds,
   extendSeriesTo,
   isSeriesStopped,
@@ -153,14 +154,20 @@ const celebrateIfEarly = (task: Task) => {
 export const useTaskStore = create<TaskState>((set, get) => {
   // Replaces the list and writes the whole list through to IndexedDB.
   const persist = (tasks: Task[]) => {
-    set({ tasks });
-    void db.tasks.bulkPut(tasks);
+    const next = recomputeStreaks(tasks, todayDateString());
+    set({ tasks: next });
+    void db.tasks.bulkPut(next);
   };
 
   // Same, but writes only the rows that changed (the list can be large).
   const persistChanged = (tasks: Task[], changed: Task[]) => {
-    set({ tasks });
-    void db.tasks.bulkPut(changed);
+    const next = recomputeStreaks(tasks, todayDateString());
+    const touched = new Set(changed.map((task) => task.id));
+    next.forEach((task, index) => {
+      if (task !== tasks[index]) touched.add(task.id);
+    });
+    set({ tasks: next });
+    void db.tasks.bulkPut(next.filter((task) => touched.has(task.id)));
   };
 
   // Applies `update` to the task with `taskId` and persists.
@@ -198,7 +205,10 @@ export const useTaskStore = create<TaskState>((set, get) => {
       }
       // Each step keeps unchanged rows identical, so a changed row shows up
       // as a different reference at the same index.
-      const migrated = compactOldCompleted(archiveStoppedSeries(backfillSeriesIds(loaded)));
+      const migrated = recomputeStreaks(
+        compactOldCompleted(archiveStoppedSeries(backfillSeriesIds(loaded))),
+        todayDateString()
+      );
       const dirty = migrated.some((task, i) => task !== loaded[i]);
       // Steady state: skip the full-table rewrite when nothing changed —
       // init runs twice on login (mount + account DB switch) and the bulkPut
@@ -397,8 +407,10 @@ export const useTaskStore = create<TaskState>((set, get) => {
       const target = get().tasks.find((task) => task.id === taskId);
       if (!target || target.type !== 'HABIT' || target.isCompleted) return;
       const skipped: Task = { ...target, skipped: true, skippedAt: todayDateString() };
-      set({ tasks: get().tasks.map((task) => (task.id === taskId ? skipped : task)) });
-      void db.tasks.put(skipped);
+      persistChanged(
+        get().tasks.map((task) => (task.id === taskId ? skipped : task)),
+        [skipped]
+      );
       toast.success(translate('toast.taskSkipped'));
     },
 

@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:brightness-95",
+        default: "border-primary/45 bg-primary/15 text-magy-lime-text hover:bg-primary/25",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
@@ -41,10 +41,13 @@ const buttonVariants = cva(
 )
 
 const SOFT_ACCENTS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/(?<![\w:-])bg-magy-lime-(?:primary|secondary)!?(?![\w/-])/g, 'bg-magy-lime-primary/15! text-magy-lime-text! border-magy-lime-primary/45!'],
   [/(?<![\w:-])bg-magy-error!?(?![\w/-])/g, 'bg-magy-error/15! text-magy-error-text! border-magy-error/30!'],
   [/(?<![\w:-])bg-magy-warning!?(?![\w/-])/g, 'bg-magy-warning/15! text-magy-warning-text! border-magy-warning/30!'],
   [/(?<![\w:-])bg-magy-success!?(?![\w/-])/g, 'bg-magy-success/15! text-magy-success! border-magy-success/30!'],
 ];
+
+const LIME_HOVER = /(?<![\w-])hover:bg-magy-lime-(?:primary|secondary)!?(?![\w/-])/g;
 
 const NEUTRAL_ACCENT = /(?<![\w:-])bg-magy-(?:violet|teal)-(?:primary|secondary)!?(?![\w/-])/;
 const NEUTRAL_HOVER = /(?<![\w-])hover:bg-magy-(?:violet|teal)-(?:primary|secondary)!?(?![\w/-])/g;
@@ -53,9 +56,14 @@ const ON_ACCENT_TEXT = /(?<![\w:-])text-magy-dark-bg!?(?![\w/-])/g;
 const calmClassName = (className?: string): string | undefined => {
   if (!className) return className;
   let result = className;
+  let soft = false;
   SOFT_ACCENTS.forEach(([pattern, replacement]) => {
+    if (!pattern.test(result)) return;
+    pattern.lastIndex = 0;
+    soft = true;
     result = result.replace(pattern, replacement);
   });
+  if (soft) result = result.replace(LIME_HOVER, 'hover:bg-magy-lime-primary/25!').replace(ON_ACCENT_TEXT, '');
   if (NEUTRAL_ACCENT.test(result)) {
     result = result
       .replace(new RegExp(NEUTRAL_ACCENT.source, 'g'), 'bg-magy-surface-2! border-magy-border!')

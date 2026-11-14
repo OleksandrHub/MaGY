@@ -116,7 +116,6 @@ export const archiveStoppedSeries = (tasks: Task[]): Task[] => {
 // #region Completing an occurrence
 
 export const completeHabitOccurrence = (target: Task, allTasks: Task[], today: string): Task => {
-  const yesterday = toDateString(addDays(parseDateString(today), -1));
   const seriesId = target.seriesId ?? crypto.randomUUID();
   const lastCompleted = allTasks
     .filter((task) => task.seriesId === seriesId && task.isCompleted && task.completedAt)
@@ -128,9 +127,36 @@ export const completeHabitOccurrence = (target: Task, allTasks: Task[], today: s
     isCompleted: true,
     completedAt: today,
     completionCount: (lastCompleted?.completionCount ?? 0) + 1,
-    streak: lastCompleted?.completedAt === yesterday ? (lastCompleted.streak ?? 0) + 1 : 1,
     lastCompletedDate: today,
   };
+};
+
+// #endregion
+
+// #region Streaks
+
+export const recomputeStreaks = (tasks: Task[], today: string): Task[] => {
+  const rowsBySeries = new Map<string, Task[]>();
+  tasks.forEach((task) => {
+    if (task.type !== 'HABIT' || !task.seriesId) return;
+    rowsBySeries.set(task.seriesId, [...(rowsBySeries.get(task.seriesId) ?? []), task]);
+  });
+
+  const streakById = new Map<string, number | undefined>();
+  rowsBySeries.forEach((rows) => {
+    let running = 0;
+    [...rows].sort(byDueDate).forEach((task) => {
+      if (task.isCompleted) running += 1;
+      else if (!task.skipped && task.dueDate && task.dueDate < today) running = 0;
+      streakById.set(task.id, running > 0 ? running : undefined);
+    });
+  });
+
+  return tasks.map((task) => {
+    if (!streakById.has(task.id)) return task;
+    const streak = streakById.get(task.id);
+    return task.streak === streak ? task : { ...task, streak };
+  });
 };
 
 // #endregion
