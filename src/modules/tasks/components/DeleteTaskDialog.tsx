@@ -51,19 +51,19 @@ export const DeleteTaskDialog: React.FC<DeleteTaskDialogProps> = ({ task, open, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg font-heading text-magy-error-text">
             {t('delete.title')}
           </DialogTitle>
-          <DialogDescription className="text-magy-muted text-sm break-words">
+          <DialogDescription className="text-magy-muted text-sm break-words pr-6">
             {seriesId
               ? t('delete.seriesDescription', { title: task.title })
               : t('delete.description', { title: task.title })}
           </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <DialogFooter className="flex-col-reverse gap-2 border-magy-border bg-transparent sm:flex-row sm:flex-wrap sm:justify-end">
           <Button
             type="button"
             variant="ghost"

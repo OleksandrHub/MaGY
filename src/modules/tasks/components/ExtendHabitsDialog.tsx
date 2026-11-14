@@ -33,7 +33,7 @@ export const ExtendHabitsDialog: React.FC<ExtendHabitsDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-md">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg font-heading text-magy-violet-text">
             {t('tasks.habits.extend')}
