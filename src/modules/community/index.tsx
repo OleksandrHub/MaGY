@@ -165,7 +165,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
       <span className="text-lg shrink-0">{entityEmoji(share)}</span>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-magy-text truncate">{entityTitle(share)}</p>
-        <p className="text-[11px] text-magy-muted truncate">
+        <p className="text-xs text-magy-muted truncate">
           {sent ? '→' : t('community.shares.from')} {userDisplayName(share.user)} ·{' '}
           {permissionLabel(share)}
         </p>
@@ -367,7 +367,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
                       >
                         <MessageCircleIcon className="size-4" />
                         {(unreadByUid.get(friend.uid) ?? 0) > 0 && (
-                          <Badge className="absolute -top-1 -right-1 bg-magy-teal-primary! text-magy-dark-bg! font-bold px-1 text-[10px] leading-none">
+                          <Badge className="absolute -top-1 -right-1 bg-magy-teal-primary! text-magy-dark-bg! font-bold px-1 text-[0.6875rem] leading-none">
                             {unreadByUid.get(friend.uid)}
                           </Badge>
                         )}

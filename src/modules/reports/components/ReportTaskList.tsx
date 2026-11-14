@@ -98,7 +98,7 @@ export const ReportTaskList: React.FC<ReportTaskListProps> = ({ title, rows, opt
                   {withStatus && <StateIcon state={row.state} />}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-magy-text truncate">{row.title}</p>
-                    {meta.length > 0 && <p className="text-[11px] text-magy-muted truncate">{meta.join(' · ')}</p>}
+                    {meta.length > 0 && <p className="text-xs text-magy-muted truncate">{meta.join(' · ')}</p>}
                     {withSubtasks && row.subtasks.length > 0 && (
                       <div className="mt-1.5">
                         <SubtaskList row={row} />

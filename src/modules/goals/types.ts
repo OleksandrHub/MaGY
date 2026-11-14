@@ -153,7 +153,7 @@ export const CARD_CLASS =
 
 export const INPUT_CLASS = 'bg-magy-surface-2 border-magy-border text-magy-text';
 
-export const CHIP_CLASS = 'text-[11px] text-magy-muted bg-magy-surface-2 px-2 py-0.5 rounded-full';
+export const CHIP_CLASS = 'text-xs text-magy-muted bg-magy-surface-2 px-2 py-0.5 rounded-full';
 
 export const MILESTONE_PREVIEW_COUNT = 4;
 

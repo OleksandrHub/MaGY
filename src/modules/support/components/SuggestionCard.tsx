@@ -37,7 +37,7 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin })
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p className="text-sm text-magy-text font-bold leading-snug break-words">{item.title}</p>
-            <p className="text-[11px] text-magy-muted mt-0.5">
+            <p className="text-xs text-magy-muted mt-0.5">
               {t(`support.type.${item.type}`)} ·{' '}
               {item.module ? t(`modules.${item.module}`) : t('support.noModule')} · {date}
               {isAdmin && ` · ${item.authorName || item.authorEmail}`}
@@ -51,13 +51,13 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin })
 
         {(item.comments?.length ?? 0) > 0 && (
           <div className="flex flex-col gap-1.5 pt-1 border-t border-magy-border/60">
-            <p className="text-[11px] text-magy-muted font-bold uppercase">{t('support.comment.title')}</p>
+            <p className="text-xs text-magy-muted font-bold uppercase">{t('support.comment.title')}</p>
             {(item.comments ?? []).map((comment: SuggestionComment) => (
               <div key={comment.id} className="rounded-md bg-magy-surface-2 px-2 py-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold text-magy-text">{comment.authorName || comment.authorEmail}</p>
+                  <p className="text-xs font-bold text-magy-text">{comment.authorName || comment.authorEmail}</p>
                   <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-magy-muted">
+                    <span className="text-[0.6875rem] text-magy-muted">
                       {comment.at ? new Date(comment.at).toLocaleDateString() : ''}
                     </span>
                     {(isAdmin || comment.userId === item.userId) && (
@@ -111,7 +111,7 @@ export const SuggestionCard: React.FC<SuggestionCardProps> = ({ item, isAdmin })
                   key={status}
                   type="button"
                   onClick={() => void setStatus(item.id, status)}
-                  className={`text-[10px] px-1.5 py-0.5 rounded ${STATUS_STYLES[status].labelClass} hover:bg-magy-surface-2/70 border border-magy-border`}
+                  className={`text-[0.6875rem] px-1.5 py-0.5 rounded ${STATUS_STYLES[status].labelClass} hover:bg-magy-surface-2/70 border border-magy-border`}
                 >
                   {t(`support.status.${status}`)}
                 </button>

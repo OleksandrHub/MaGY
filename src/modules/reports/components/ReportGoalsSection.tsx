@@ -38,7 +38,7 @@ export const ReportGoalsSection: React.FC<ReportGoalsSectionProps> = ({ goals, o
                 </div>
               )}
               {withDate && goal.targetDate && (
-                <p className="text-[11px] text-magy-muted">
+                <p className="text-xs text-magy-muted">
                   {t('reports.goals.deadline', { date: formatDateString(goal.targetDate) })}
                 </p>
               )}

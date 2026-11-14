@@ -40,7 +40,7 @@ export const ReportHabitsSection: React.FC<ReportHabitsSectionProps> = ({ habits
                   </div>
                 )}
                 {counts.length > 0 && (
-                  <p className="text-[11px] text-magy-muted">
+                  <p className="text-xs text-magy-muted">
                     {counts
                       .map((column) => {
                         const value = habitCell(habit, column);

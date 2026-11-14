@@ -22,7 +22,7 @@ export const TimeBlocksField: React.FC<TimeBlocksFieldProps> = ({
       <div className="flex items-center justify-between mb-1">
         <label className="text-xs text-magy-muted block">{t('blocks.title')}</label>
         {estimatedMinutes !== undefined && blocks.length > 0 && (
-          <span className="text-[11px] text-magy-muted tabular-nums">
+          <span className="text-xs text-magy-muted tabular-nums">
             {t('blocks.total', { sum: formatDuration(total), est: formatDuration(estimatedMinutes) })}
           </span>
         )}

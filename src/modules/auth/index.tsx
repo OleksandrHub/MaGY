@@ -181,7 +181,7 @@ export const AuthModule: React.FC = () => {
 
           {!switchEmail && (
             <div className="mt-6 flex flex-col gap-2">
-              <div className="flex items-center gap-3 text-[11px] text-magy-muted">
+              <div className="flex items-center gap-3 text-xs text-magy-muted">
                 <span className="h-px flex-1 bg-magy-border" />
                 {t('auth.or')}
                 <span className="h-px flex-1 bg-magy-border" />
@@ -194,7 +194,7 @@ export const AuthModule: React.FC = () => {
               >
                 {t('auth.guest')}
               </Button>
-              <p className="text-[11px] text-magy-muted text-center">{t('auth.guestHint')}</p>
+              <p className="text-xs text-magy-muted text-center">{t('auth.guestHint')}</p>
             </div>
           )}
 
@@ -304,7 +304,7 @@ export const OnboardingScreen: React.FC = () => {
           >
             {t('onboarding.start')}
           </Button>
-          <p className="text-[11px] text-magy-muted text-center">
+          <p className="text-xs text-magy-muted text-center">
             {t('onboarding.changeLater')}
           </p>
         </CardContent>

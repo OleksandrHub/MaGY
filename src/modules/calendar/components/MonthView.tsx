@@ -69,7 +69,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
                   {date.getDate()}
                 </button>
                 {dayTasks.length > 0 && (
-                  <span className="text-[10px] text-magy-muted">{dayTasks.length}</span>
+                  <span className="text-[0.6875rem] text-magy-muted">{dayTasks.length}</span>
                 )}
               </div>
               <div className="flex flex-col gap-0.5">
@@ -80,7 +80,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
                   onEdit={onEdit}
                 />
                 {dayTasks.length > 4 && (
-                  <span className="text-[10px] text-magy-violet-secondary-text pl-1">
+                  <span className="text-[0.6875rem] text-magy-violet-secondary-text pl-1">
                     +{dayTasks.length - 4}
                   </span>
                 )}

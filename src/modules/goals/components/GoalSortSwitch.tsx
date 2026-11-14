@@ -5,7 +5,7 @@ import type { GoalSortSwitchProps } from '../types';
 // #region Internal helpers
 
 const buttonClass = (active: boolean): string =>
-  `text-[11px] px-2.5 py-1 rounded-full border cursor-pointer transition-colors ${
+  `text-xs px-2.5 py-1 rounded-full border cursor-pointer transition-colors ${
     active
       ? 'bg-magy-violet-primary/20 border-magy-violet-primary/50 text-magy-violet-text font-bold'
       : 'bg-transparent border-magy-border text-magy-muted hover:text-magy-text'

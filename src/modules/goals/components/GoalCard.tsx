@@ -43,7 +43,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({
                 {truncateText(goal.title)}
               </h3>
               {goal.why && (
-                <p className="text-[11px] text-magy-muted break-words">{goal.why}</p>
+                <p className="text-xs text-magy-muted break-words">{goal.why}</p>
               )}
             </div>
           </div>
@@ -91,7 +91,7 @@ export const GoalCard: React.FC<GoalCardProps> = ({
         />
 
         {status.isEmpty && (
-          <p className="mt-3 text-[11px] text-magy-warning-text bg-magy-warning/10 border border-magy-warning/30 rounded-md px-2.5 py-1.5">
+          <p className="mt-3 text-xs text-magy-warning-text bg-magy-warning/10 border border-magy-warning/30 rounded-md px-2.5 py-1.5">
             {t('goals.emptyGoalHint')}
           </p>
         )}

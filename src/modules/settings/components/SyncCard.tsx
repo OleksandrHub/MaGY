@@ -147,7 +147,7 @@ export const SyncCard: React.FC = () => {
                 percent: formatPercent(quotaRatio(snapshots)),
               })}
             </p>
-            <p className="text-[11px] text-magy-muted mt-0.5">
+            <p className="text-xs text-magy-muted mt-0.5">
               {t('settings.sync.retention', { count: SNAPSHOT_RETENTION })}
             </p>
           </div>
@@ -214,7 +214,7 @@ export const SyncCard: React.FC = () => {
           </p>
 
           <div className="flex flex-col gap-1">
-            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-3 text-[11px] font-bold">
+            <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 px-3 text-xs font-bold">
               <span className="text-magy-muted">{t('settings.sync.restorePick')}</span>
               <span className="text-magy-violet-text text-right">{t('settings.sync.thisDevice')}</span>
               <span className="text-magy-lime-text text-right">{t('settings.sync.snapshot')}</span>

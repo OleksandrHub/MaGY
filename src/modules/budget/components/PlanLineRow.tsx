@@ -94,7 +94,7 @@ export const PlanLineRow: React.FC<PlanLineRowProps> = ({ row, month, phase }) =
 
       <div className="mt-2 grid grid-cols-[minmax(0,7rem)_1fr_auto] items-end gap-3">
         <div>
-          <p className="text-[11px] text-magy-muted mb-1">{t('finance.plan.planned')}</p>
+          <p className="text-xs text-magy-muted mb-1">{t('finance.plan.planned')}</p>
           {isPlannable ? (
             <DraftNumberInput
               value={row.planned}
@@ -111,7 +111,7 @@ export const PlanLineRow: React.FC<PlanLineRowProps> = ({ row, month, phase }) =
         {phase !== MonthPhase.Future && (
           <>
             <div className="min-w-0">
-              <p className="text-[11px] text-magy-muted mb-1">{t('finance.plan.actual')}</p>
+              <p className="text-xs text-magy-muted mb-1">{t('finance.plan.actual')}</p>
               <p className="h-8 text-sm leading-8 font-bold text-magy-text truncate">
                 {moneyUAH(row.actual)}
               </p>

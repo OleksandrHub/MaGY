@@ -79,10 +79,10 @@ export const MirrorTaskList: React.FC<MirrorTaskListProps> = ({ projectId }) => 
           {task.title}
         </span>
         {task.dueDate && (
-          <span className="text-[11px] text-magy-muted shrink-0">{task.dueDate}</span>
+          <span className="text-xs text-magy-muted shrink-0">{task.dueDate}</span>
         )}
         {task.assigneeName && (
-          <span className="text-[11px] text-magy-violet-text shrink-0">
+          <span className="text-xs text-magy-violet-text shrink-0">
             👤 {task.assigneeName}
           </span>
         )}
@@ -132,7 +132,7 @@ export const MirrorTaskList: React.FC<MirrorTaskListProps> = ({ projectId }) => 
           (section) =>
             section.items.length > 0 && (
               <div key={section.key} className="flex flex-col gap-1.5">
-                <p className="text-[11px] uppercase text-magy-muted font-bold">
+                <p className="text-xs uppercase text-magy-muted font-bold">
                   {t(`projects.taskGroup.${section.key}`)} · {section.items.length}
                 </p>
                 {section.items.map(renderRow)}

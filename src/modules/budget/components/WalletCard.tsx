@@ -44,7 +44,7 @@ export const WalletCard: React.FC<WalletCardProps> = ({
           <p className="mt-1 text-lg font-bold text-magy-lime-text">
             {formatMoney(wallet.currentBalance, wallet.currency)}
           </p>
-          <p className="text-[11px] text-magy-muted">
+          <p className="text-xs text-magy-muted">
             ≈ {moneyUAH(toUAH(wallet.currentBalance, wallet.currency, rates))}
           </p>
         </div>

@@ -164,7 +164,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
                 ))}
               </div>
               {scope === 'SERIES' && (
-                <p className="text-[11px] text-magy-muted mt-1">{t('edit.scopeSeriesHint')}</p>
+                <p className="text-xs text-magy-muted mt-1">{t('edit.scopeSeriesHint')}</p>
               )}
             </div>
           )}

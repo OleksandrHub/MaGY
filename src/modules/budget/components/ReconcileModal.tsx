@@ -68,7 +68,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ open, onOpenChan
                       <span className="text-sm font-bold text-magy-text block truncate">
                         {wallet.name}
                       </span>
-                      <span className="text-[11px] text-magy-muted">
+                      <span className="text-xs text-magy-muted">
                         {t('finance.reconcile.current', {
                           amount: formatMoney(wallet.currentBalance, wallet.currency),
                         })}
@@ -88,7 +88,7 @@ export const ReconcileModal: React.FC<ReconcileModalProps> = ({ open, onOpenChan
                   </div>
                   {changed && (
                     <p
-                      className={`mt-1.5 text-[11px] font-bold ${
+                      className={`mt-1.5 text-xs font-bold ${
                         delta > 0 ? 'text-magy-teal-text' : 'text-magy-error-text'
                       }`}
                     >

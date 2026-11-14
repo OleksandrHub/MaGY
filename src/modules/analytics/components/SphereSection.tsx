@@ -42,7 +42,7 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
         <div className="mb-4 rounded-lg border border-magy-border bg-magy-surface-2/50 px-3 py-2">
           <SleepInput minutes={sleepMinutes} onChange={onSleepChange} />
           {!summary.isDaily && sleepMinutes > 0 && (
-            <p className="text-[11px] text-magy-muted mt-1.5">{t('analytics.wheel.sleepAllHint')}</p>
+            <p className="text-xs text-magy-muted mt-1.5">{t('analytics.wheel.sleepAllHint')}</p>
           )}
         </div>
         {!summary.hasData ? (
@@ -58,7 +58,7 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
                     <span className="text-lg font-heading text-magy-text">
                       {dayFillPercent(summary)}%
                     </span>
-                    <span className="text-[10px] text-magy-muted">
+                    <span className="text-[0.6875rem] text-magy-muted">
                       {t('analytics.wheel.ofDay', { hours: HOURS_PER_DAY })}
                     </span>
                   </span>
@@ -67,7 +67,7 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
                     <span className="text-lg font-heading text-magy-text">
                       {t('analytics.wheel.hoursValue', { hours: totalHours(summary) })}
                     </span>
-                    <span className="text-[10px] text-magy-muted">
+                    <span className="text-[0.6875rem] text-magy-muted">
                       {t('analytics.wheel.totalLabel')}
                     </span>
                   </span>
@@ -104,7 +104,7 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
             </p>
 
             {hasPlannedShare(summary) && (
-              <p className="text-[11px] text-magy-muted mt-1.5">
+              <p className="text-xs text-magy-muted mt-1.5">
                 {t('analytics.wheel.plannedNote', { hours: plannedHours(summary) })}
               </p>
             )}

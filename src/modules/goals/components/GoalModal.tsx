@@ -201,7 +201,7 @@ export const GoalModal: React.FC<GoalModalProps> = ({ open, onOpenChange, goal }
                 })}
               </div>
             )}
-            <p className="text-[11px] text-magy-muted mt-1.5">{t('goals.progressHint')}</p>
+            <p className="text-xs text-magy-muted mt-1.5">{t('goals.progressHint')}</p>
           </div>
 
           <DialogFooter className="mt-2">

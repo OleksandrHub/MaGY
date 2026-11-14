@@ -99,7 +99,7 @@ export const ReportOptionsPanel: React.FC<ReportOptionsPanelProps> = ({
           })}
         </div>
 
-        <p className="text-[11px] text-magy-muted">{t('reports.options.layoutHint')}</p>
+        <p className="text-xs text-magy-muted">{t('reports.options.layoutHint')}</p>
       </CardContent>
     </Card>
   );

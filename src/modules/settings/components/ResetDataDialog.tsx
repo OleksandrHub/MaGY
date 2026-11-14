@@ -61,7 +61,7 @@ export const ResetDataDialog: React.FC<ResetDataDialogProps> = ({ open, onOpenCh
       />
       <span className="min-w-0">
         <span className="block text-sm font-bold text-magy-text">{t(scope.labelKey)}</span>
-        <span className="block text-[11px] text-magy-muted">
+        <span className="block text-xs text-magy-muted">
           {t(scope.hintKey, { n: ownedCount })}
         </span>
       </span>
@@ -85,12 +85,12 @@ export const ResetDataDialog: React.FC<ResetDataDialogProps> = ({ open, onOpenCh
         <p className="text-xs text-magy-muted">{t('settings.reset.description')}</p>
 
         <div className="flex flex-col gap-1.5 max-h-[55vh] overflow-y-auto pr-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-magy-muted">
+          <p className="text-xs font-bold uppercase tracking-wide text-magy-muted">
             {t('settings.reset.groupLocal')}
           </p>
           {RESET_SCOPE_OPTIONS.filter((option) => LOCAL_SCOPES.has(option.value)).map(renderScope)}
 
-          <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-magy-muted">
+          <p className="mt-2 text-xs font-bold uppercase tracking-wide text-magy-muted">
             {t('settings.reset.groupOther')}
           </p>
           {RESET_SCOPE_OPTIONS.filter((option) => !LOCAL_SCOPES.has(option.value)).map(renderScope)}

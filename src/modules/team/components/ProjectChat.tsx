@@ -117,7 +117,7 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
         {!available && (
           <div className="rounded-lg border border-magy-warning/50 bg-magy-warning/10 p-3 flex items-start gap-2">
             <CloudOffIcon className="size-4 text-magy-warning-text shrink-0 mt-0.5" />
-            <p className="text-[11px] text-magy-warning-text/90">{t('chat.offline')}</p>
+            <p className="text-xs text-magy-warning-text/90">{t('chat.offline')}</p>
           </div>
         )}
         <div ref={threadRef} className="flex flex-col gap-1.5 max-h-72 overflow-y-auto pr-0.5">
@@ -130,7 +130,7 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
                   type="button"
                   disabled={loadingMoreChat}
                   onClick={handleLoadMore}
-                  className="text-[11px] text-magy-violet-text hover:text-magy-text cursor-pointer self-center py-1"
+                  className="text-xs text-magy-violet-text hover:text-magy-text cursor-pointer self-center py-1"
                 >
                   {loadingMoreChat ? '…' : t('chat.loadOlder')}
                 </button>
@@ -152,7 +152,7 @@ export const ProjectChat: React.FC<ProjectChatProps> = ({ projectId, memberUids,
           )}
         </div>
         {typingNames.length > 0 && (
-          <p className="text-[11px] text-magy-teal-text animate-pulse">
+          <p className="text-xs text-magy-teal-text animate-pulse">
             {typingNames.join(', ')} {t('chat.typing')}
           </p>
         )}

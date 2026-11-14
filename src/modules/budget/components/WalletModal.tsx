@@ -151,7 +151,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
               className="bg-magy-surface-2 border-magy-border text-magy-text"
             />
             {wallet && Math.abs(pendingDelta) >= BALANCE_EPSILON && (
-              <p className="mt-1 text-[11px] text-magy-muted">
+              <p className="mt-1 text-xs text-magy-muted">
                 {t('finance.wallet.balanceAdjustHint', {
                   amount: `${pendingDelta > 0 ? '+' : '−'}${formatMoney(
                     Math.abs(pendingDelta),
@@ -165,7 +165,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
           <div className="flex items-center justify-between">
             <div>
               <span className="text-sm text-magy-text block">{t('finance.wallet.hot')}</span>
-              <span className="text-[11px] text-magy-muted">{t('finance.wallet.hotHint')}</span>
+              <span className="text-xs text-magy-muted">{t('finance.wallet.hotHint')}</span>
             </div>
             <Switch checked={isHotMoney} onCheckedChange={setIsHotMoney} />
           </div>
@@ -174,7 +174,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ open, onOpenChange, wa
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-sm text-magy-text block">{t('finance.wallet.savings')}</span>
-                <span className="text-[11px] text-magy-muted">{t('finance.wallet.savingsHint')}</span>
+                <span className="text-xs text-magy-muted">{t('finance.wallet.savingsHint')}</span>
               </div>
               <Switch checked={isSavings} onCheckedChange={setIsSavings} />
             </div>

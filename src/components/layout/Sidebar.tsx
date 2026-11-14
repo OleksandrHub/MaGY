@@ -77,7 +77,7 @@ const logoStyle: React.CSSProperties = {
 
 const greetingStyle: React.CSSProperties = {
   color: 'var(--magy-muted)',
-  fontSize: '13px',
+  fontSize: '14px',
   margin: '0 0 24px 12px',
   fontFamily: 'var(--font-body)',
 };
@@ -101,7 +101,7 @@ const rowStyle: React.CSSProperties = {
 const itemStyle: React.CSSProperties = {
   padding: '10px 12px',
   cursor: 'pointer',
-  fontSize: '14px',
+  fontSize: '15px',
   fontWeight: 500,
   fontFamily: 'var(--font-body)',
   background: 'transparent',

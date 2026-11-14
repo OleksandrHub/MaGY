@@ -120,7 +120,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({ open, onOpenChange
               className={INPUT_CLASS}
             />
             {from && (
-              <p className="text-[11px] text-magy-muted mt-1">
+              <p className="text-xs text-magy-muted mt-1">
                 {t('finance.transfer.available', {
                   amount: formatMoney(from.currentBalance, from.currency),
                 })}

@@ -72,7 +72,7 @@ export const MilestoneEditor: React.FC<MilestoneEditorProps> = ({ milestones, on
           <PlusIcon className="size-4" />
         </Button>
       </div>
-      <p className="text-[11px] text-magy-muted mt-1.5">{t('goals.milestone.hint')}</p>
+      <p className="text-xs text-magy-muted mt-1.5">{t('goals.milestone.hint')}</p>
     </div>
   );
 };

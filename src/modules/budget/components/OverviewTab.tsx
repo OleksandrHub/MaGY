@@ -146,7 +146,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     key={scope}
                     type="button"
                     onClick={() => setRecapScope(scope)}
-                    className={`px-2 py-1 text-[11px] rounded cursor-pointer transition-colors ${
+                    className={`px-2 py-1 text-xs rounded cursor-pointer transition-colors ${
                       recapScope === scope
                         ? 'bg-magy-teal-primary text-magy-dark-bg font-bold'
                         : 'text-magy-muted hover:text-magy-text'

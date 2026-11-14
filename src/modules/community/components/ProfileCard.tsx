@@ -152,7 +152,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ profile }) => {
             </Button>
           </div>
           {nameError && <p className="text-xs text-magy-error-text mt-1">{nameError}</p>}
-          <p className="text-[11px] text-magy-muted mt-1">{t('community.usernameHint')}</p>
+          <p className="text-xs text-magy-muted mt-1">{t('community.usernameHint')}</p>
         </div>
 
         <div>
@@ -213,7 +213,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ profile }) => {
               <LockIcon className="size-3.5 text-magy-warning-text" />
               {t('community.privateLabel')}
             </p>
-            <p className="text-[11px] text-magy-muted mt-0.5">{t('community.privateHint')}</p>
+            <p className="text-xs text-magy-muted mt-0.5">{t('community.privateHint')}</p>
           </div>
           <Switch
             checked={!!profile.private}

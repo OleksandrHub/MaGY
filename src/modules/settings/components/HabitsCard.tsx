@@ -36,7 +36,7 @@ export const HabitsCard: React.FC = () => {
             }}
             className={`${INPUT_CLASS} w-24`}
           />
-          <p className="text-[11px] text-magy-muted mt-1">{t('settings.habits.compactHint')}</p>
+          <p className="text-xs text-magy-muted mt-1">{t('settings.habits.compactHint')}</p>
         </div>
       </CardContent>
     </Card>

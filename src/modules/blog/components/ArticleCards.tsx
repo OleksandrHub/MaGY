@@ -27,7 +27,7 @@ export const FeaturedCard: React.FC<ArticleCardProps> = ({ article, onOpen }) =>
           <h3 className="text-lg font-heading text-magy-text leading-snug">{text.title}</h3>
           <p className="text-sm text-magy-muted mt-1 line-clamp-2">{text.summary}</p>
           {article.authorName && (
-            <p className="text-[11px] text-magy-muted mt-1">✍️ {article.authorName}</p>
+            <p className="text-xs text-magy-muted mt-1">✍️ {article.authorName}</p>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -56,7 +56,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article, onOpen }) => 
         </div>
         <h3 className="text-base font-heading text-magy-text leading-snug">{text.title}</h3>
         <p className="text-xs text-magy-muted leading-relaxed">{text.summary}</p>
-        <div className="flex items-center gap-1.5 text-[11px] text-magy-muted mt-auto pt-1 border-t border-magy-border/60">
+        <div className="flex items-center gap-1.5 text-xs text-magy-muted mt-auto pt-1 border-t border-magy-border/60">
           {article.authorName && (
             <span className="flex items-center gap-1 truncate">✍️ {article.authorName}</span>
           )}

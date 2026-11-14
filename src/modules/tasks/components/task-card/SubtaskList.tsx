@@ -25,7 +25,7 @@ export const SubtaskList: React.FC<{ task: Task }> = ({ task }) => {
 
   return (
     <div className="mt-4" onDragOver={(e) => e.preventDefault()}>
-      <div className="flex items-center justify-between mb-1.5 text-[11px] text-magy-muted">
+      <div className="flex items-center justify-between mb-1.5 text-xs text-magy-muted">
         <span>{t('task.subtasks.done', { done, total: subtasks.length })}</span>
         <span>{percent}%</span>
       </div>

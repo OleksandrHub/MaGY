@@ -22,7 +22,7 @@ export const FriendCount: React.FC<FriendCountProps> = ({ count }) => {
   const t = useT();
   return (
     <span
-      className="text-[10px] text-magy-muted flex items-center gap-0.5 shrink-0"
+      className="text-[0.6875rem] text-magy-muted flex items-center gap-0.5 shrink-0"
       title={t('community.friendsCountTitle')}
     >
       <UsersIcon className="size-3" />
@@ -57,7 +57,7 @@ export const PrivateBadge: React.FC = () => {
   const t = useT();
   return (
     <span
-      className="text-[10px] text-magy-muted flex items-center gap-0.5 shrink-0"
+      className="text-[0.6875rem] text-magy-muted flex items-center gap-0.5 shrink-0"
       title={t('community.privateHint')}
     >
       <LockIcon className="size-3" />
@@ -79,7 +79,7 @@ export const UserRow: React.FC<UserRowProps> = ({ user, children }) => {
           {user.username || user.displayName || t('community.noName')}
           {user.private && <PrivateBadge />}
         </p>
-        <p className="text-[11px] text-magy-muted truncate">{user.email}</p>
+        <p className="text-xs text-magy-muted truncate">{user.email}</p>
       </div>
       <FriendCount count={user.friendCount} />
       <StarButton user={user} />

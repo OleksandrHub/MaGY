@@ -20,7 +20,7 @@ export const StreakSection: React.FC<StreakSectionProps> = ({ summary }) => {
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
             <div className={STAT_BOX_CLASS}>
-              <p className="text-[10px] uppercase text-magy-muted">
+              <p className="text-[0.6875rem] uppercase text-magy-muted">
                 {t('analytics.streak.best')}
               </p>
               <p className="text-lg font-heading text-magy-warning-text">
@@ -28,7 +28,7 @@ export const StreakSection: React.FC<StreakSectionProps> = ({ summary }) => {
               </p>
             </div>
             <div className={STAT_BOX_CLASS}>
-              <p className="text-[10px] uppercase text-magy-muted">
+              <p className="text-[0.6875rem] uppercase text-magy-muted">
                 {t('analytics.streak.active')}
               </p>
               <p className="text-lg font-heading text-magy-lime-text">{summary.active}</p>

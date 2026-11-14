@@ -22,7 +22,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         <span className="text-base shrink-0">{categoryEmoji(transaction.category)}</span>
         <div className="min-w-0">
           <p className="truncate text-magy-text">{categoryLabel(transaction.category, t)}</p>
-          <p className="text-[11px] text-magy-muted truncate">
+          <p className="text-xs text-magy-muted truncate">
             {wallet?.name}
             {transaction.note ? ` · ${transaction.note}` : ''} · {transaction.at.slice(11, 16)}
           </p>

@@ -279,7 +279,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
                     <p className={cn('text-xl font-bold tabular-nums', chip.className)}>
                       {chip.value}
                     </p>
-                    <p className="text-[11px] text-magy-muted">{t(chip.labelKey)}</p>
+                    <p className="text-xs text-magy-muted">{t(chip.labelKey)}</p>
                   </div>
                 ))}
               </div>
@@ -290,7 +290,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-magy-muted">
+                <p className="mt-1 text-xs text-magy-muted">
                   {t('projects.overview.progress', { n: progress })}
                 </p>
               </div>

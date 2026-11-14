@@ -186,6 +186,10 @@
     --magy-surface-2: #F0F1F5;
     --magy-surface-hover: #E6E8EE;
     --magy-border: #E1E4EA;
+    --color-lime-primary: #B6DA3F;
+    --color-lime-secondary: #9FC230;
+    --color-violet-primary: #A872D6;
+    --color-teal-primary: #19A98C;
     --magy-text: #27272A;
     --magy-muted: #6B7280;
 
@@ -273,6 +277,10 @@
 }
 
 @layer base {
+  html {
+    font-size: 17px;
+  }
+
   .magy-nav-item:not([aria-current='page']):hover {
     background-color: var(--magy-surface-hover);
     color: var(--magy-text);

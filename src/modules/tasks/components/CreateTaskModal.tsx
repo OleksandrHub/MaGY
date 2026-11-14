@@ -239,7 +239,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
               />
             </div>
           </div>
-          <p className="text-[11px] text-magy-muted -mt-2">{t('create.estimatedHint')}</p>
+          <p className="text-xs text-magy-muted -mt-2">{t('create.estimatedHint')}</p>
 
           <TimeBlocksField
             blocks={timeBlocks}

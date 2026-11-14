@@ -25,17 +25,17 @@ export const UserCard: React.FC<UserCardProps> = ({ user, isSelf }) => {
             <p className="text-sm text-magy-text font-bold truncate flex items-center gap-1.5">
               {user.username || user.displayName || t('admin.noName')}
               {user.isAdmin && (
-                <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold px-1.5 py-0 text-[10px]">
+                <Badge className="bg-magy-violet-primary! text-magy-dark-bg! font-bold px-1.5 py-0 text-[0.6875rem]">
                   <CrownIcon className="size-3" />
                 </Badge>
               )}
               {user.banned && (
-                <Badge className="bg-magy-error! text-magy-dark-bg! font-bold px-1.5 py-0 text-[10px]">
+                <Badge className="bg-magy-error! text-magy-dark-bg! font-bold px-1.5 py-0 text-[0.6875rem]">
                   <BanIcon className="size-3" />
                 </Badge>
               )}
             </p>
-            <p className="text-[11px] text-magy-muted truncate">
+            <p className="text-xs text-magy-muted truncate">
               {user.email}
               {user.friendCount ? ` · ${t('admin.friends', { count: user.friendCount })}` : ''}
             </p>
@@ -44,7 +44,7 @@ export const UserCard: React.FC<UserCardProps> = ({ user, isSelf }) => {
 
         <div className="flex items-center gap-1.5">
           {isSelf ? (
-            <span className="text-[11px] text-magy-muted flex-1">{t('admin.you')}</span>
+            <span className="text-xs text-magy-muted flex-1">{t('admin.you')}</span>
           ) : (
             <>
               {user.isAdmin ? (

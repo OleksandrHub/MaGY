@@ -49,7 +49,7 @@ const ActivityRow: React.FC<{ entry: ActivityEntry }> = ({ entry }) => {
         <p className="text-xs text-magy-text">
           <b>{entry.actorName}</b> {t(actionKey, { entity: entry.entityName })}
         </p>
-        <p className="text-[10px] text-magy-muted">{when}</p>
+        <p className="text-[0.6875rem] text-magy-muted">{when}</p>
       </div>
     </div>
   );
@@ -131,7 +131,7 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ projectId }) => {
               setActionFilter('ALL');
               setActorFilter('ALL');
             }}
-            className="flex items-center gap-1 text-[11px] text-magy-muted hover:text-magy-text cursor-pointer self-start pb-1"
+            className="flex items-center gap-1 text-xs text-magy-muted hover:text-magy-text cursor-pointer self-start pb-1"
           >
             <RotateCcwIcon className="size-3" />
             {t('team.activityFilter.reset')} ({filteredActivity.length}/{activity.length})

@@ -117,7 +117,7 @@ export const DirectChatBody: React.FC = () => {
   const offlineBanner = ready && !available && (
     <div className="rounded-lg border border-magy-warning/50 bg-magy-warning/10 p-3 flex items-start gap-2">
       <CloudOffIcon className="size-4 text-magy-warning-text shrink-0 mt-0.5" />
-      <p className="text-[11px] text-magy-warning-text/90">
+      <p className="text-xs text-magy-warning-text/90">
         {t(denied ? 'chat.offlineDenied' : 'chat.offline')}
       </p>
     </div>
@@ -164,7 +164,7 @@ export const DirectChatBody: React.FC = () => {
             type="button"
             disabled={loadingMore}
             onClick={handleLoadMore}
-            className="text-[11px] text-magy-teal-text hover:text-magy-text cursor-pointer self-center py-1"
+            className="text-xs text-magy-teal-text hover:text-magy-text cursor-pointer self-center py-1"
           >
             {loadingMore ? BUSY_LABEL : t('chat.loadOlder')}
           </button>

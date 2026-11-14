@@ -99,7 +99,7 @@ export const ProjectMembers: React.FC<ProjectMembersProps> = ({ projectId, onAdd
                   {member.displayName}
                   {isSelf && <span className="text-magy-muted"> ({t('team.you')})</span>}
                 </p>
-                <p className="text-[11px] text-magy-muted truncate">{member.email}</p>
+                <p className="text-xs text-magy-muted truncate">{member.email}</p>
               </div>
               {canManage && !isProtectedOwner ? (
                 <>

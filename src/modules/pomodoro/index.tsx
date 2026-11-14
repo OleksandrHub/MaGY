@@ -114,7 +114,7 @@ export const PomodoroModule: React.FC = () => {
                     onCheckedChange={setNotificationsEnabled}
                   />
                 </div>
-                <p className="text-[11px] text-magy-muted">{t('pomodoro.notifyHint')}</p>
+                <p className="text-xs text-magy-muted">{t('pomodoro.notifyHint')}</p>
               </CardContent>
             </Card>
           </div>

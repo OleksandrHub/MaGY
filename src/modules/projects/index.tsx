@@ -90,7 +90,7 @@ export const ProjectsModule: React.FC = () => {
                 <h3 className="font-heading text-base text-magy-text break-words" title={project.name}>
               {truncateText(project.name)}
             </h3>
-                <p className="text-[11px] text-magy-muted">
+                <p className="text-xs text-magy-muted">
                   {t('projects.tasksCount', { n: taskUnitCount(projectTasks) })}
                 </p>
               </div>
@@ -193,7 +193,7 @@ export const ProjectsModule: React.FC = () => {
             />
           </div>
 
-          <div className="mt-3 text-[11px] text-magy-muted flex items-center justify-between gap-2">
+          <div className="mt-3 text-xs text-magy-muted flex items-center justify-between gap-2">
             <span className="flex items-center gap-1">
               <EyeIcon className="size-3" />
               {t('projects.viewTasks')}
@@ -289,12 +289,12 @@ export const ProjectsModule: React.FC = () => {
                       <span className="text-2xl shrink-0">{shared.emoji}</span>
                       <div className="min-w-0">
                         <h3 className="font-heading text-base text-magy-text break-words">{shared.name}</h3>
-                        <p className="text-[11px] text-magy-muted">
+                        <p className="text-xs text-magy-muted">
                           {t('team.membersCount', { n: shared.members.length })}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 text-[11px] text-magy-muted">
+                    <div className="flex items-center gap-1 text-xs text-magy-muted">
                       <UsersIcon className="size-3" />
                       {shared.members
                         .slice(0, 10)

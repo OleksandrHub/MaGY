@@ -104,7 +104,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
                 <span className="text-sm font-bold text-magy-text truncate flex-1" title={project.name}>
                   {truncateText(project.name)}
                 </span>
-                <span className="text-[11px] text-magy-muted shrink-0">
+                <span className="text-xs text-magy-muted shrink-0">
                   {t('dashboard.projects.remaining', { n: remaining })}
                 </span>
               </div>
@@ -287,7 +287,7 @@ export const InboxWidget: React.FC<InboxWidgetProps> = ({ tasks, onNavigateTasks
           variant="link"
           size="sm"
           onClick={onNavigateTasks}
-          className="self-start text-[11px] text-magy-teal-text h-auto p-0 mt-1"
+          className="self-start text-xs text-magy-teal-text h-auto p-0 mt-1"
         >
           {t('dashboard.inbox.more')} →
         </Button>
@@ -332,7 +332,7 @@ export const NotesWidget: React.FC<NotesWidgetProps> = ({ notes, onNavigateNotes
               {note.pinned && '📌 '}
               {truncateText(note.title || t('notes.untitled'))}
             </span>
-            <span className="block text-[11px] text-magy-muted truncate">
+            <span className="block text-xs text-magy-muted truncate">
               {note.contentMd.replace(/[#*`>[\]]/g, '').slice(0, 60)}
             </span>
           </span>
@@ -398,7 +398,7 @@ export const MiniCalendarWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
         {weekLabels.map((key) => (
-          <span key={key} className="text-[10px] text-magy-muted py-0.5">
+          <span key={key} className="text-[0.6875rem] text-magy-muted py-0.5">
             {t(key)}
           </span>
         ))}
@@ -460,7 +460,7 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
     <div className="flex flex-col gap-3">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-[10px] uppercase text-magy-muted">{t('dashboard.money.balance')}</p>
+          <p className="text-[0.6875rem] uppercase text-magy-muted">{t('dashboard.money.balance')}</p>
           <p className="text-2xl font-heading text-magy-lime-text">{formatUAH(Math.round(total))}</p>
         </div>
         {onNavigateBudget && (
@@ -468,7 +468,7 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
             variant="link"
             size="sm"
             onClick={onNavigateBudget}
-            className="text-[11px] text-magy-teal-text h-auto p-0"
+            className="text-xs text-magy-teal-text h-auto p-0"
           >
             {t('dashboard.money.details')} →
           </Button>
@@ -476,7 +476,7 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
       </div>
       <div className="flex gap-4">
         <div className="flex-1">
-          <p className="text-[10px] text-magy-muted mb-1">+ {t('dashboard.money.income')}</p>
+          <p className="text-[0.6875rem] text-magy-muted mb-1">+ {t('dashboard.money.income')}</p>
           <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
             <div
               className="h-full rounded-full bg-magy-teal-primary transition-all duration-500"
@@ -486,7 +486,7 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
           <p className="text-xs font-bold text-magy-teal-text mt-1">{formatUAH(stats.income)}</p>
         </div>
         <div className="flex-1">
-          <p className="text-[10px] text-magy-muted mb-1">− {t('dashboard.money.expenses')}</p>
+          <p className="text-[0.6875rem] text-magy-muted mb-1">− {t('dashboard.money.expenses')}</p>
           <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden">
             <div
               className="h-full rounded-full bg-magy-error transition-all duration-500"
@@ -612,7 +612,7 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({ goals, tasks, onNaviga
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-magy-muted">
+            <div className="flex items-center gap-2 text-xs text-magy-muted">
               {milestones.length > 0 && (
                 <span>
                   {t('dashboard.goals.milestones', { done: doneMilestones, total: milestones.length })}
@@ -665,12 +665,12 @@ export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
             {truncateText(task.title)}
           </span>
           {(task.streak ?? 0) > 0 && (
-            <span className="text-[11px] font-bold text-magy-warning-text tabular-nums shrink-0">
+            <span className="text-xs font-bold text-magy-warning-text tabular-nums shrink-0">
               🔥 {task.streak}
             </span>
           )}
           {task.dueDate && task.dueDate < today && (
-            <span className="text-[11px] text-magy-error-text shrink-0">
+            <span className="text-xs text-magy-error-text shrink-0">
               {formatShortDateString(task.dueDate)}
             </span>
           )}
@@ -707,7 +707,7 @@ export const TeamWidget: React.FC<{ onNavigateProjects?: () => void }> = ({ onNa
             <span className="text-lg shrink-0">{shared.emoji}</span>
             <span className="flex-1 min-w-0">
               <span className="block text-sm text-magy-text truncate">{shared.name}</span>
-              <span className="block text-[11px] text-magy-muted truncate">
+              <span className="block text-xs text-magy-muted truncate">
                 {t('team.membersCount', { n: shared.members.length })}
               </span>
             </span>

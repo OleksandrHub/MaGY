@@ -217,7 +217,7 @@ export const AccountCard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowHidden((v) => !v)}
-                className="flex items-center gap-1 text-[11px] text-magy-muted hover:text-magy-text cursor-pointer self-start"
+                className="flex items-center gap-1 text-xs text-magy-muted hover:text-magy-text cursor-pointer self-start"
               >
                 <ChevronDownIcon className={`size-3.5 transition-transform ${showHidden ? 'rotate-180' : ''}`} />
                 {t('settings.session.hidden', { n: hiddenAccounts.length })}
@@ -259,7 +259,7 @@ export const AccountCard: React.FC = () => {
               )}
             </div>
           )}
-          <p className="text-[11px] text-magy-muted">{t('settings.session.accountsHint')}</p>
+          <p className="text-xs text-magy-muted">{t('settings.session.accountsHint')}</p>
         </div>
 
         <div className="h-px bg-magy-border" />

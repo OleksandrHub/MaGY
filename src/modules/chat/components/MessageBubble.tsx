@@ -67,7 +67,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         }`}
       >
         {!mine && authorLabel && (
-          <p className="text-[11px] font-bold text-magy-violet-text truncate">{authorLabel}</p>
+          <p className="text-xs font-bold text-magy-violet-text truncate">{authorLabel}</p>
         )}
         {editing ? (
           <div className="flex items-center gap-1 py-0.5">
@@ -95,12 +95,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         )}
         <div className="flex items-center gap-1 justify-end mt-0.5">
           {editedAt && (
-            <span className="text-[10px] text-magy-muted italic">{t('chat.edited')}</span>
+            <span className="text-[0.6875rem] text-magy-muted italic">{t('chat.edited')}</span>
           )}
-          <span className="text-[10px] text-magy-muted">{time}</span>
+          <span className="text-[0.6875rem] text-magy-muted">{time}</span>
           {mine && seenByOthers !== undefined && (
             <span
-              className={`text-[10px] leading-none ${
+              className={`text-[0.6875rem] leading-none ${
                 seenByOthers ? 'text-magy-teal-text' : 'text-magy-muted'
               }`}
               title={t(seenByOthers ? 'chat.seen' : 'chat.sent')}

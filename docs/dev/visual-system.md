@@ -27,3 +27,19 @@ enters it. New `truncate` elements need no extra markup.
 - «Habits» and project «remaining» count a series as one item.
 - «Weekly Progress» counts only tasks due inside the current week; before, any
   future due date inflated the total.
+
+## Text size
+
+Onest has a lower x-height than Comfortaa, so the same size reads smaller.
+The root font size is 17px (was 16px), which scales every rem-based utility
+and spacing together. Arbitrary `text-[11px]` / `text-[10px]` were replaced
+with `text-xs` / `text-[0.6875rem]` so small labels follow the root size.
+
+## Buttons
+
+Call sites colour buttons with `bg-magy-*!` overrides (violet and teal pastels,
+solid pink, yellow). `Button` rewrites them in `calmClassName`: violet/teal
+become a neutral surface with a border, error/warning/success become a tinted
+soft fill with coloured text. Lime stays solid and is the one primary action.
+New code should use the `default`, `secondary`, `outline` and `destructive`
+variants instead of colour overrides.

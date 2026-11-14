@@ -110,7 +110,7 @@ export const TaxLedgerCard: React.FC<TaxLedgerCardProps> = ({
                 <p className="text-magy-muted">{t('finance.tax.taxDue')}</p>
                 <p className="font-bold text-magy-error-text">{moneyUAH(report.totalUnpaid)}</p>
                 {report.totalTaxDue - report.totalUnpaid > 0 && (
-                  <p className="text-[11px] text-magy-teal-text">
+                  <p className="text-xs text-magy-teal-text">
                     {t('finance.tax.paidSoFar')}:{' '}
                     {moneyUAH(report.totalTaxDue - report.totalUnpaid)}
                   </p>
@@ -150,7 +150,7 @@ export const TaxLedgerCard: React.FC<TaxLedgerCardProps> = ({
               </div>
             )}
 
-            <p className="mt-2 text-[11px] text-magy-muted">
+            <p className="mt-2 text-xs text-magy-muted">
               {t('finance.tax.deadline')}: {report.dueDate}
             </p>
 

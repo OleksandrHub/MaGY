@@ -43,7 +43,7 @@ export const GoalProgressBar: React.FC<GoalProgressBarProps> = ({ status, accent
         )}
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px]">
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
         <span className="text-magy-muted">
           {progress.fromMilestones &&
             t('goals.milestone.done', {

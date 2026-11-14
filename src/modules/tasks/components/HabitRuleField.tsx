@@ -82,11 +82,11 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
 
       {habitRule && (
         <div className="mt-2 rounded-md border border-magy-border bg-magy-surface-2/50 p-2">
-          <p className="text-[11px] text-magy-muted leading-relaxed">
+          <p className="text-xs text-magy-muted leading-relaxed">
             {t(FORMULA_HINTS[habitRule.formulaType])}
           </p>
           {nextDate && (
-            <p className="mt-1 text-[11px] font-bold text-magy-teal-text">
+            <p className="mt-1 text-xs font-bold text-magy-teal-text">
               {t('habit.nextOccurrence')}: {formatDateString(toDateString(nextDate))}
             </p>
           )}
@@ -116,7 +116,7 @@ export const HabitRuleField: React.FC<HabitRuleFieldProps> = ({ habitRule, onCha
             })}
           </div>
           {noWeekdays && (
-            <p className="mt-1.5 text-[11px] text-magy-error-text">{t('habit.selectWeekdayError')}</p>
+            <p className="mt-1.5 text-xs text-magy-error-text">{t('habit.selectWeekdayError')}</p>
           )}
         </div>
       )}

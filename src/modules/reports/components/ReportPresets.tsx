@@ -29,7 +29,7 @@ export const ReportPresets: React.FC<ReportPresetsProps> = ({ active, onApply })
           <span className="text-sm font-bold text-magy-text truncate max-w-full">
             {preset.emoji} {t(preset.labelKey)}
           </span>
-          <span className="text-[11px] text-magy-muted leading-snug">{t(preset.descKey)}</span>
+          <span className="text-xs text-magy-muted leading-snug">{t(preset.descKey)}</span>
         </button>
       ))}
     </div>

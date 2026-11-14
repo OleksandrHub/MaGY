@@ -43,7 +43,7 @@ export const ArticleView: React.FC<ArticleViewProps> = ({
                 {tag}
               </Badge>
             ))}
-            <span className="text-[11px] text-magy-muted ml-auto">
+            <span className="text-xs text-magy-muted ml-auto">
               {article.authorName && `✍️ ${article.authorName} · `}
               {new Date(article.createdAt).toLocaleDateString(localeFor(language))}
             </span>

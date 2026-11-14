@@ -18,7 +18,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({ summary, dayLabe
     >
       <div className="grid grid-cols-2 gap-3 mb-4">
         <div className={STAT_BOX_CLASS}>
-          <p className="text-[10px] uppercase text-magy-muted">
+          <p className="text-[0.6875rem] uppercase text-magy-muted">
             {t('analytics.finance.monthIncome')}
           </p>
           <p className="text-lg font-heading text-magy-teal-text">
@@ -26,7 +26,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({ summary, dayLabe
           </p>
         </div>
         <div className={STAT_BOX_CLASS}>
-          <p className="text-[10px] uppercase text-magy-muted">
+          <p className="text-[0.6875rem] uppercase text-magy-muted">
             {t('analytics.finance.monthExpenses')}
           </p>
           <p className="text-lg font-heading text-magy-error-text">
@@ -38,7 +38,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({ summary, dayLabe
       <p className="text-xs text-magy-muted mb-2">{t('analytics.finance.cashflow')}</p>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <p className="text-[10px] text-magy-muted mb-1">{t('analytics.finance.income')}</p>
+          <p className="text-[0.6875rem] text-magy-muted mb-1">{t('analytics.finance.income')}</p>
           <BarChart
             height={CASH_BAR_HEIGHT}
             data={summary.cashByDay.map((day, index) => ({
@@ -49,7 +49,7 @@ export const FinanceSection: React.FC<FinanceSectionProps> = ({ summary, dayLabe
           />
         </div>
         <div>
-          <p className="text-[10px] text-magy-muted mb-1">{t('analytics.finance.expenses')}</p>
+          <p className="text-[0.6875rem] text-magy-muted mb-1">{t('analytics.finance.expenses')}</p>
           <BarChart
             height={CASH_BAR_HEIGHT}
             data={summary.cashByDay.map((day, index) => ({

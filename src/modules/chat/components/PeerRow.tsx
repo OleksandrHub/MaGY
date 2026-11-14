@@ -41,7 +41,7 @@ export const PeerRow: React.FC<PeerRowProps> = ({
       </span>
       {snippet && (
         <span
-          className={`block text-[10px] truncate ${
+          className={`block text-[0.6875rem] truncate ${
             unread > 0 ? 'text-magy-teal-text' : 'text-magy-muted'
           }`}
         >

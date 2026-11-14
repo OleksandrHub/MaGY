@@ -23,7 +23,7 @@ export const BarChart: React.FC<BarChartProps> = ({ data, height = BAR_HEIGHT })
           key={index}
           className="flex-1 flex flex-col items-center justify-end gap-1 h-full min-w-0"
         >
-          <span className="text-[10px] text-magy-muted leading-none">
+          <span className="text-[0.6875rem] text-magy-muted leading-none">
             {datum.value > 0 ? datum.value : ''}
           </span>
           <div
@@ -33,7 +33,7 @@ export const BarChart: React.FC<BarChartProps> = ({ data, height = BAR_HEIGHT })
               backgroundColor: datum.color,
             }}
           />
-          <span className="text-[10px] text-magy-muted truncate w-full text-center">
+          <span className="text-[0.6875rem] text-magy-muted truncate w-full text-center">
             {datum.label}
           </span>
         </div>

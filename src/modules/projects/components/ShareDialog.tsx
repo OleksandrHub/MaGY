@@ -74,7 +74,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
         {/* Current members (owner always present, others managed here) */}
         {shared && shared.members.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <p className="text-[11px] uppercase text-magy-muted font-bold">
+            <p className="text-xs uppercase text-magy-muted font-bold">
               {t('team.membersTitle')}
             </p>
             {shared.members.map((member) => {
@@ -92,7 +92,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
                       {member.displayName}
                       {isSelf && <span className="text-magy-muted"> ({t('team.you')})</span>}
                     </p>
-                    <p className="text-[11px] text-magy-muted truncate">{member.email}</p>
+                    <p className="text-xs text-magy-muted truncate">{member.email}</p>
                   </div>
                   {isProtectedOwner ? (
                     <span className="flex items-center gap-1.5 shrink-0" title={t('team.lastOwnerError')}>
@@ -146,7 +146,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
           </div>
         ) : (
           <div className="flex flex-col gap-1.5">
-            <p className="text-[11px] uppercase text-magy-muted font-bold">
+            <p className="text-xs uppercase text-magy-muted font-bold">
               {t('team.addMembersTitle')}
             </p>
             {availableFriends.map((friend) => (
@@ -158,7 +158,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
                   <p className="text-sm text-magy-text truncate">
                     {friend.displayName || friend.username || t('community.noName')}
                   </p>
-                  <p className="text-[11px] text-magy-muted truncate">{friend.email}</p>
+                  <p className="text-xs text-magy-muted truncate">{friend.email}</p>
                 </div>
                 <select
                   value={selected[friend.uid] ?? 'VIEWER'}
@@ -187,7 +187,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onOpenChange, en
               </div>
             ))}
 
-            <p className="text-[11px] text-magy-muted mt-1">
+            <p className="text-xs text-magy-muted mt-1">
               {ROLE_OPTIONS.map((role) => (
                 <span key={role.value} className="flex items-center gap-1">
                   {role.icon} <b>{t(role.labelKey)}</b> — {t(role.hintKey)}

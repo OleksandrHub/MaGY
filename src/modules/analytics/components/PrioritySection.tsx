@@ -24,7 +24,7 @@ export const PrioritySection: React.FC<PrioritySectionProps> = ({ summary }) => 
             center={
               <span className="flex flex-col items-center leading-tight">
                 <span className="text-lg font-heading text-magy-text">{summary.total}</span>
-                <span className="text-[10px] text-magy-muted">
+                <span className="text-[0.6875rem] text-magy-muted">
                   {t('analytics.priority.open')}
                 </span>
               </span>

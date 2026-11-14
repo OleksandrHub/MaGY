@@ -71,7 +71,7 @@ export const TaskPicker: React.FC<TaskPickerProps> = ({
         <p className="text-xs text-magy-muted">{hint}</p>
       )}
 
-      {note && selected && <p className="text-[11px] text-magy-muted">{note}</p>}
+      {note && selected && <p className="text-xs text-magy-muted">{note}</p>}
 
       <div className="relative">
         <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-magy-muted pointer-events-none" />

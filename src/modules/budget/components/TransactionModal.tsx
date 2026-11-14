@@ -271,7 +271,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               }`}
             />
             {balanceMode && wallet && (
-              <p className="mt-1 text-[11px] text-magy-muted">
+              <p className="mt-1 text-xs text-magy-muted">
                 {t("finance.transaction.currentBalance", {
                   amount: formatMoney(baseBalance, wallet.currency),
                 })}
@@ -294,7 +294,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </p>
             )}
             {balanceMode && !wallet && (
-              <p className="mt-1 text-[11px] text-magy-muted">
+              <p className="mt-1 text-xs text-magy-muted">
                 {t("finance.transaction.finalBalanceHint")}
               </p>
             )}

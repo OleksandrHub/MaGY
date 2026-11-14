@@ -124,7 +124,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       <button
         type="button"
         onClick={() => open(false)}
-        className="mt-2 text-[11px] text-magy-note-muted hover:text-magy-note-text cursor-pointer underline"
+        className="mt-2 text-xs text-magy-note-muted hover:text-magy-note-text cursor-pointer underline"
       >
         {t('notes.viewFull')} →
       </button>

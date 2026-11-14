@@ -38,7 +38,7 @@ export const TaxSettingsCard: React.FC<TaxSettingsCardProps> = ({ config, onChan
         <div className="flex items-center justify-between">
           <div>
             <span className="text-sm text-magy-text block">{t('finance.tax.enabled')}</span>
-            <span className="text-[11px] text-magy-muted">{t('finance.tax.enabledHint')}</span>
+            <span className="text-xs text-magy-muted">{t('finance.tax.enabledHint')}</span>
           </div>
           <Switch
             checked={config.enabled}

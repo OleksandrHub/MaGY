@@ -60,7 +60,7 @@ const BootSplash: React.FC = () => {
       <p className="font-heading text-3xl text-magy-lime-text tracking-widest">MaGY</p>
       <div className="size-9 rounded-full border-[3px] border-magy-lime-primary/30 border-t-magy-lime-primary animate-spin" />
       <p className="text-xs text-magy-muted">{t('app.loading')}</p>
-      {slow && <p className="text-[11px] text-magy-warning-text/90 max-w-xs">{t('app.loadingSlow')}</p>}
+      {slow && <p className="text-xs text-magy-warning-text/90 max-w-xs">{t('app.loadingSlow')}</p>}
     </div>
   );
 };

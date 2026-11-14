@@ -45,7 +45,7 @@ export const TaskPickerRow: React.FC<TaskPickerRowProps> = ({ entry, selected, o
         {selected && <CheckIcon className="size-4 shrink-0 text-magy-lime-primary" />}
       </div>
 
-      <div className="mt-1 flex items-center gap-2 flex-wrap text-[11px]">
+      <div className="mt-1 flex items-center gap-2 flex-wrap text-xs">
         <span className={DUE_KIND_CLASS[dueKind]}>
           {dueKind === TaskDueKind.Overdue && '⚠ '}
           {dueLabel}

@@ -143,7 +143,7 @@ export const ProjectTasks: React.FC<ProjectTasksProps> = ({ projectId, isArchive
           (section) =>
             section.items.length > 0 && (
               <div key={section.key} className="flex flex-col gap-2">
-                <p className="text-[11px] uppercase text-magy-muted font-bold">
+                <p className="text-xs uppercase text-magy-muted font-bold">
                   {t(`projects.taskGroup.${section.key}`)} · {section.items.length}
                 </p>
                 <Masonry>

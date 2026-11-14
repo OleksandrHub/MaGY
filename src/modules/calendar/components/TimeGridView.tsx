@@ -64,7 +64,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                 isToday ? 'bg-magy-lime-primary/10' : 'hover:bg-magy-surface-hover/50'
               }`}
             >
-              <span className="text-[10px] uppercase text-magy-muted">{t(WEEKDAY_KEYS[dayIndexOf(date)])}</span>
+              <span className="text-[0.6875rem] uppercase text-magy-muted">{t(WEEKDAY_KEYS[dayIndexOf(date)])}</span>
               <span className={`text-sm font-bold ${isToday ? 'text-magy-lime-text' : 'text-magy-text'}`}>
                 {date.getDate()}
               </span>
@@ -81,7 +81,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
             {HOURS.map((hour) => (
               <div
                 key={hour}
-                className="absolute right-0 pr-2 pt-1 text-[10px] text-magy-muted"
+                className="absolute right-0 pr-2 pt-1 text-[0.6875rem] text-magy-muted"
                 style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
               >
                 {String(hour).padStart(2, '0')}:00
@@ -150,7 +150,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
 
       {/* Unscheduled-time tasks (no scheduledTime) pinned under each day */}
       <div className="border-t border-magy-border p-2 grid gap-1" style={gridColumns(days.length)}>
-        <div className="text-[10px] text-magy-muted pr-2 pt-1 text-right">{t('calendar.noTime')}</div>
+        <div className="text-[0.6875rem] text-magy-muted pr-2 pt-1 text-right">{t('calendar.noTime')}</div>
         {days.map((date) => {
           const key = toDateString(date);
           const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => !task.scheduledTime);

@@ -18,18 +18,18 @@ export const NoteBadges: React.FC<NoteBadgesProps> = ({ projectId, taskId, pinne
   return (
     <div className="mt-3 flex flex-wrap gap-1">
       {pinned && (
-        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-magy-note-accent bg-magy-note-chip px-2 py-0.5 rounded-full">
+        <span className="inline-flex items-center gap-1 text-xs font-bold text-magy-note-accent bg-magy-note-chip px-2 py-0.5 rounded-full">
           <PinIcon className="size-3" />
           {t('notes.pinnedBadge')}
         </span>
       )}
       {project && (
-        <span className="text-[11px] text-magy-note-muted bg-magy-note-chip px-2 py-0.5 rounded-full">
+        <span className="text-xs text-magy-note-muted bg-magy-note-chip px-2 py-0.5 rounded-full">
           {project.emoji} {project.name}
         </span>
       )}
       {task && (
-        <span className="text-[11px] text-magy-note-muted bg-magy-note-chip px-2 py-0.5 rounded-full truncate max-w-[180px]">
+        <span className="text-xs text-magy-note-muted bg-magy-note-chip px-2 py-0.5 rounded-full truncate max-w-[180px]">
           ☑ {task.title}
         </span>
       )}

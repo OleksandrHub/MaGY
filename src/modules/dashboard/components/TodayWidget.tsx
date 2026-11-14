@@ -53,7 +53,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-1.5 max-h-80 overflow-y-auto pr-1">
+    <div className="flex flex-col gap-1 max-h-80 overflow-y-auto overflow-x-hidden">
       {shown.length === 0 ? (
         <p className="text-sm text-magy-muted py-2">{t('dashboard.today.empty')}</p>
       ) : (
@@ -61,7 +61,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
           <div
             key={task.id}
             className={cn(
-              'flex items-center gap-2 rounded-lg px-2 -mx-2 py-1.5 transition-colors hover:bg-magy-surface-hover',
+              'flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-magy-surface-hover',
               isOverdue(task) && 'bg-magy-error/10 rounded'
             )}
           >

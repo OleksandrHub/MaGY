@@ -83,7 +83,7 @@ export const TaskComments: React.FC<TaskCommentsProps> = ({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 text-[11px] text-magy-muted hover:text-magy-text cursor-pointer"
+        className="flex items-center gap-1.5 text-xs text-magy-muted hover:text-magy-text cursor-pointer"
       >
         <MessageSquareTextIcon className="size-3.5" />
         {t('comments.toggle')}
@@ -102,7 +102,7 @@ export const TaskComments: React.FC<TaskCommentsProps> = ({
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="flex items-center gap-1.5 text-[11px] text-magy-muted hover:text-magy-text cursor-pointer self-start"
+          className="flex items-center gap-1.5 text-xs text-magy-muted hover:text-magy-text cursor-pointer self-start"
         >
           <MessageSquareTextIcon className="size-3.5" />
           {t('comments.toggle')}
@@ -152,7 +152,7 @@ export const TaskComments: React.FC<TaskCommentsProps> = ({
         </Button>
       </div>
       {hintNames.length > 0 && (
-        <p className="text-[10px] text-magy-muted">
+        <p className="text-[0.6875rem] text-magy-muted">
           @{(hintNames).join(', @')}
         </p>
       )}

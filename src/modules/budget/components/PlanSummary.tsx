@@ -20,7 +20,7 @@ const Stat: React.FC<{ label: string; value: string; valueClass?: string; hint?:
   <div className="min-w-0">
     <p className="text-xs text-magy-muted truncate">{label}</p>
     <p className={`mt-1 text-lg md:text-xl font-bold truncate ${valueClass}`}>{value}</p>
-    {hint && <p className="mt-0.5 text-[11px] text-magy-muted truncate">{hint}</p>}
+    {hint && <p className="mt-0.5 text-xs text-magy-muted truncate">{hint}</p>}
   </div>
 );
 

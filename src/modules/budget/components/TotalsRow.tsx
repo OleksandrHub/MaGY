@@ -20,7 +20,7 @@ const Stat: React.FC<{
       <span className="truncate">{label}</span>
     </div>
     <p className={`mt-1 text-lg font-bold truncate ${valueClass}`}>{value}</p>
-    {hint && <p className="text-[11px] text-magy-muted truncate">{hint}</p>}
+    {hint && <p className="text-xs text-magy-muted truncate">{hint}</p>}
   </div>
 );
 
@@ -54,7 +54,7 @@ export const TotalsRow: React.FC<TotalsRowProps> = ({
               {moneyUAH(available)}
             </p>
             {!reserveFromCold && reserveHint && (
-              <p className="mt-0.5 text-[11px] text-magy-muted truncate">{reserveHint}</p>
+              <p className="mt-0.5 text-xs text-magy-muted truncate">{reserveHint}</p>
             )}
           </div>
           <div className="min-w-0">

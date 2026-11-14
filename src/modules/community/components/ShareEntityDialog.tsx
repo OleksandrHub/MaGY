@@ -107,7 +107,7 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
                     <p className="text-sm text-magy-text truncate">
                       {userDisplayName(friend) || t('community.noName')}
                     </p>
-                    <p className="text-[11px] text-magy-muted truncate">{friend.email}</p>
+                    <p className="text-xs text-magy-muted truncate">{friend.email}</p>
                   </div>
                   {selectedUid === friend.uid && (
                     <span className="text-magy-lime-primary text-sm shrink-0">✓</span>
@@ -117,7 +117,7 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <p className="text-[11px] uppercase text-magy-muted font-bold">
+              <p className="text-xs uppercase text-magy-muted font-bold">
                 {t('community.permission.title')}
               </p>
               {PERMISSIONS.map((option) => (
@@ -135,7 +135,7 @@ export const ShareEntityDialog: React.FC<ShareEntityDialogProps> = ({
                   <span className="text-sm text-magy-text flex items-center gap-1.5">
                     {option.icon} {t(option.labelKey)}
                   </span>
-                  <span className="text-[11px] text-magy-muted ml-auto text-right">
+                  <span className="text-xs text-magy-muted ml-auto text-right">
                     {t(option.hintKey)}
                   </span>
                 </label>

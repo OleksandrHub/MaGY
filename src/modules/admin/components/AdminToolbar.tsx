@@ -94,7 +94,7 @@ export const AdminToolbar: React.FC<AdminToolbarProps> = ({
               )}
             </button>
           ))}
-          <span className="ml-auto text-[11px] text-magy-muted tabular-nums">
+          <span className="ml-auto text-xs text-magy-muted tabular-nums">
             {t('admin.users.results', { count: filteredCount, total })}
           </span>
         </div>

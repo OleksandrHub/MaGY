@@ -87,7 +87,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({
             <span className="text-xs font-bold text-magy-muted uppercase">
               {dayLabel(group.day)}
             </span>
-            <span className="text-[11px] text-magy-muted flex items-center gap-2">
+            <span className="text-xs text-magy-muted flex items-center gap-2">
               {group.income > 0 && (
                 <span className="text-magy-teal-text">+{formatUAH(Math.round(group.income))}</span>
               )}
