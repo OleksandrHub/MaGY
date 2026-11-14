@@ -61,7 +61,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
           <div
             key={task.id}
             className={cn(
-              'flex items-center gap-2 rounded-md px-1 -mx-1 py-1',
+              'flex items-center gap-2 rounded-lg px-2 -mx-2 py-1.5 transition-colors hover:bg-magy-surface-hover',
               isOverdue(task) && 'bg-magy-error/10 rounded'
             )}
           >
@@ -85,11 +85,7 @@ export const TodayWidget: React.FC<TodayWidgetProps> = ({
               <Badge className="bg-magy-error! text-magy-dark-bg! font-bold shrink-0">
                 ⚠️ {formatShortDateString(task.dueDate ?? today)}
               </Badge>
-            ) : isDueToday(task) ? (
-              <Badge className="bg-magy-lime-primary! text-magy-dark-bg! font-bold shrink-0">
-                {t('task.dueToday').trim()}
-              </Badge>
-            ) : (
+            ) : isDueToday(task) ? null : (
               <Badge className="bg-magy-teal-primary! text-magy-dark-bg! font-bold shrink-0">
                 <PinIcon className="size-3" /> {t('dashboard.today.pinned')}
               </Badge>

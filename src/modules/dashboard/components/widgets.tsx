@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
+import { collapseHabitSeries } from '@/modules/tasks/utils';
 import type { Project } from '@/modules/projects/types';
 import type { Goal, Note, TaxEntry } from '@/types';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -26,6 +27,7 @@ import {
   addDays,
   currentLocale,
   formatShortDateString,
+  parseDateString,
   startOfWeekDateString,
   toDateString,
   todayDateString,
@@ -88,7 +90,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
         active.slice(0, 4).map((project) => {
           const projectTasks = tasks.filter((task) => getTaskProjectIds(task).includes(project.id));
           const progress = projectProgress(projectTasks);
-          const remaining = projectTasks.filter((task) => !task.isCompleted).length;
+          const remaining = collapseHabitSeries(projectTasks).filter((task) => !task.isCompleted).length;
           const hex = PROJECT_COLOR_HEX[project.color];
           return (
             <Button
@@ -188,8 +190,10 @@ export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
     const weekStart = startOfWeekDateString();
 
     // Tasks whose due date falls within this week (Mon–Sun).
+    const weekEnd = toDateString(addDays(parseDateString(weekStart), 6));
     const dueThisWeek = tasks.filter(
-      (task) => task.dueDate && task.dueDate >= weekStart && !task.isCompleted
+      (task) =>
+        task.dueDate && task.dueDate >= weekStart && task.dueDate <= weekEnd && !task.isCompleted
     ).length;
     // Tasks completed during this week (by completion date).
     const doneThisWeek = tasks.filter(
@@ -633,8 +637,8 @@ export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   const today = todayDateString();
 
   const habits = useMemo(() => {
-    const active = tasks.filter(
-      (task) => task.type === 'HABIT' && !task.isCompleted && !task.isArchived && !task.skipped
+    const active = collapseHabitSeries(tasks.filter((task) => !task.isArchived)).filter(
+      (task) => task.type === 'HABIT' && !task.isCompleted && !task.skipped
     );
     const score = (task: Task) =>
       task.dueDate && task.dueDate < today ? 0 : task.dueDate === today ? 1 : 2;

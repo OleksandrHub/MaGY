@@ -80,6 +80,8 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
     return !dep || modules[dep];
   });
 
+  const habitsShown = visibleWidgets.includes(WidgetKey.Habits);
+
   const goTo = (view: string) => () => onNavigate(view);
 
   // Wide widgets go first as banners, so the narrow ones pack below without
@@ -110,7 +112,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
       case WidgetKey.Today:
         content = (
           <TodayWidget
-            tasks={tasks}
+            tasks={habitsShown ? tasks.filter((task) => task.type !== 'HABIT') : tasks}
             pinnedTaskIds={pinnedTaskIds}
             onPin={pinTask}
             onUnpin={unpinTask}
