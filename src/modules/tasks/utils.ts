@@ -1,6 +1,6 @@
 import { todayDateString } from './dateUtils';
 import { PRIORITY_RANK, TaskFilter, TaskSort } from './types';
-import type { Task, TimeBlock } from './types';
+import type { Subtask, Task, TimeBlock } from './types';
 
 // #region Internal helpers
 
@@ -173,3 +173,22 @@ export const moveBlocksToTime = (
 };
 
 // #endregion
+
+// Keeps only time blocks that have a start and a positive length.
+export const validTimeBlocks = (blocks: TimeBlock[] | undefined): TimeBlock[] | undefined =>
+  blocks?.filter((block) => block.start && block.minutes > 0);
+
+// Moves one subtask to `targetIndex` (clamped) and renumbers `order`.
+// Returns the list untouched when the subtask is not found.
+export const moveSubtaskTo = (
+  subtasks: Subtask[],
+  subtaskId: string,
+  targetIndex: number
+): Subtask[] => {
+  const index = subtasks.findIndex((st) => st.id === subtaskId);
+  if (index === -1) return subtasks;
+  const reordered = [...subtasks];
+  const [moved] = reordered.splice(index, 1);
+  reordered.splice(Math.max(0, Math.min(targetIndex, reordered.length)), 0, moved);
+  return reordered.map((st, i) => ({ ...st, order: i + 1 }));
+};

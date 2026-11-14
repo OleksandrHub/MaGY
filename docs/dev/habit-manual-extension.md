@@ -114,7 +114,7 @@ The list shows exactly one card per habit series in every view
 (`collapseHabitSeries`: the earliest open date, otherwise the latest one).
 Storage is unchanged — still one row per date, each with its own subtasks.
 
-`HabitSeriesCard` wraps `TaskCard` for the series: ‹ › step through the
+`HabitSeriesCard` wraps `TaskCard` for the series; the footer row of the card holds ‹ › to step through the
 existing dates (past and future), and «Extend to…» opens the same date picker
 for this habit only (`extendSeries`). Nothing is computed automatically; dates
 exist only after the user extends. The global «Extend habits» button stays.
