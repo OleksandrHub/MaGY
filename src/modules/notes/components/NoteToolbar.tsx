@@ -41,7 +41,7 @@ export const NoteToolbar: React.FC<NoteToolbarProps> = ({ onWrap, onPrefix, onLi
   const t = useT();
 
   return (
-    <div className="flex items-center gap-1 flex-wrap border-b border-magy-note-border-strong pb-2 mt-1 shrink-0">
+    <div className="flex items-center gap-1 overflow-x-auto sm:flex-wrap border-b border-magy-note-border-strong pb-2 mt-1 shrink-0">
       <ToolbarButton label={t('notes.tb.bold')} onClick={() => onWrap('**')}>
         <BoldIcon className="size-4" />
       </ToolbarButton>

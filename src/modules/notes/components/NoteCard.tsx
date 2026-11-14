@@ -2,9 +2,14 @@ import React, { useMemo } from 'react';
 import { useT } from '@/i18n/useI18nStore';
 import { renderMarkdown } from '@/lib/markdown';
 import { Button } from '@/components/ui/button';
-import { PinIcon, PinOffIcon, PencilIcon, Trash2Icon, Share2Icon } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { MoreHorizontalIcon, PinIcon, PinOffIcon, Trash2Icon, Share2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { truncateText } from '@/utils/format';
 import { NoteBadges } from './NoteBadges';
 import { hasTextSelection } from '../utils';
 import {
@@ -41,8 +46,9 @@ export const NoteCard: React.FC<NoteCardProps> = ({
 
   return (
     <article
+      onClick={() => open(true)}
       className={cn(
-        'border rounded-lg p-4 shadow-md transition-shadow hover:shadow-lg',
+        'border rounded-xl p-4 shadow-md transition-shadow hover:shadow-lg cursor-pointer',
         NOTE_SURFACE_TEXT_CLASS,
         NOTE_COLOR_CLASSES[note.color ?? DEFAULT_NOTE_COLOR],
         note.pinned && 'ring-2 ring-magy-lime-primary'
@@ -51,13 +57,13 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       <div className="flex items-start justify-between gap-2">
         <h3
           className={cn(
-            'font-heading text-base break-words min-w-0',
+            'font-heading text-base break-words min-w-0 line-clamp-2',
             note.title?.trim() ? NOTE_SURFACE_TEXT_CLASS : NOTE_SURFACE_MUTED_CLASS
           )}
         >
-          {truncateText(note.title?.trim() || t('notes.untitled'))}
+          {note.title?.trim() || t('notes.untitled')}
         </h3>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1 shrink-0" onClick={(event) => event.stopPropagation()}>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -73,46 +79,40 @@ export const NoteCard: React.FC<NoteCardProps> = ({
           >
             {note.pinned ? <PinOffIcon className="size-4" /> : <PinIcon className="size-4" />}
           </Button>
-          {communityEnabled && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => onShare(note)}
-              aria-label={t('notes.shareAria')}
-              title={t('notes.shareAria')}
-              className="text-magy-note-muted hover:text-magy-note-text hover:bg-magy-note-hover"
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('notes.moreActions')}
+                  title={t('notes.moreActions')}
+                  className="text-magy-note-muted hover:text-magy-note-text hover:bg-magy-note-hover"
+                />
+              }
             >
-              <Share2Icon className="size-4" />
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onOpen(note, true)}
-            aria-label={t('notes.editAria')}
-            title={t('notes.editAria')}
-            className="text-magy-note-muted hover:text-magy-note-text hover:bg-magy-note-hover"
-          >
-            <PencilIcon className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => onDelete(note)}
-            aria-label={t('notes.delete')}
-            title={t('notes.delete')}
-            className="text-magy-note-muted hover:text-magy-note-danger hover:bg-magy-note-hover"
-          >
-            <Trash2Icon className="size-4" />
-          </Button>
+              <MoreHorizontalIcon className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-40 bg-magy-surface border border-magy-border text-magy-text">
+              {communityEnabled && (
+                <DropdownMenuItem onClick={() => onShare(note)}>
+                  <Share2Icon />
+                  {t('notes.shareAria')}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem variant="destructive" onClick={() => onDelete(note)}>
+                <Trash2Icon />
+                {t('notes.delete')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       {html && (
         <div
-          onDoubleClick={() => open(false)}
           className={cn(
-            'mt-2 text-sm leading-relaxed line-clamp-6 select-text cursor-text',
+            'mt-2 text-sm leading-relaxed line-clamp-6',
             MARKDOWN_PREVIEW_CLASS
           )}
           dangerouslySetInnerHTML={{ __html: html }}
@@ -120,14 +120,6 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       )}
 
       <NoteBadges projectId={note.projectId} taskId={note.taskId} pinned={note.pinned} />
-
-      <button
-        type="button"
-        onClick={() => open(false)}
-        className="mt-2 text-xs text-magy-note-muted hover:text-magy-note-text cursor-pointer underline"
-      >
-        {t('notes.viewFull')} →
-      </button>
     </article>
   );
 };

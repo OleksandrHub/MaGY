@@ -314,3 +314,24 @@ export const BAR_HEIGHT = 140;
 export const CASH_BAR_HEIGHT = 110;
 
 // #endregion
+
+// #region Insights
+
+export type InsightTone = 'good' | 'warn' | 'info';
+
+export interface Insight {
+  tone: InsightTone;
+  text: string;
+  hint?: string;
+}
+
+export interface InsightsSectionProps {
+  completion: number[];
+  momentum: MomentumSummary;
+  estimate: EstimateSummary;
+  streaks: StreakSummary;
+  finance: FinanceSummary;
+  lowestGoal?: { title: string; progress: number };
+}
+
+// #endregion

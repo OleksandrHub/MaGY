@@ -20,6 +20,7 @@ import { PrioritySection } from './components/PrioritySection';
 import { FinanceSection } from './components/FinanceSection';
 import { CategorySection } from './components/CategorySection';
 import { GoalsSection } from './components/GoalsSection';
+import { InsightsSection } from './components/InsightsSection';
 import {
   completionByWeekday,
   dayLabels,
@@ -93,6 +94,12 @@ export const AnalyticsModule: React.FC = () => {
     [goals, tasks]
   );
 
+  const lowestGoal = useMemo(() => {
+    if (!modules.goals || goalRows.length === 0) return undefined;
+    const row = [...goalRows].sort((a, b) => a.progress - b.progress)[0];
+    return { title: row.goal.title, progress: row.progress };
+  }, [goalRows, modules.goals]);
+
   const hasTrackableTime = useMemo(
     () =>
       tasks.some(
@@ -114,7 +121,7 @@ export const AnalyticsModule: React.FC = () => {
   return (
     <div className="font-body">
       <div className="mb-6">
-        <h2 className="text-2xl font-heading text-magy-lime-text">{t('analytics.title')}</h2>
+        <h2 className="text-2xl font-heading">{t('analytics.title')}</h2>
         <p className="text-xs text-magy-muted mt-1">{t('analytics.subtitle')}</p>
       </div>
 
@@ -125,7 +132,15 @@ export const AnalyticsModule: React.FC = () => {
           <p className="text-xs text-magy-muted max-w-sm">{t('analytics.emptyHint')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+          <InsightsSection
+            completion={completion}
+            momentum={momentum}
+            estimate={estimate}
+            streaks={streaks}
+            finance={finance}
+            lowestGoal={lowestGoal}
+          />
           {modules.projects && (
             <SphereSection
               summary={spheres}

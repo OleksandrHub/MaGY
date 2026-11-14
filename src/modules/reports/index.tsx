@@ -216,7 +216,7 @@ export const ReportsModule: React.FC = () => {
     <div className="font-body flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-2xl font-heading text-magy-lime-text">{t('reports.title')}</h2>
+          <h2 className="text-2xl font-heading">{t('reports.title')}</h2>
           <p className="text-xs text-magy-muted mt-1">
             {report ? rangeLabel(report.range) : t('reports.subtitle')}
           </p>
@@ -232,53 +232,44 @@ export const ReportsModule: React.FC = () => {
             <SlidersHorizontalIcon className="size-3.5" />
             {t('reports.options.title')}
           </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!report}
-            onClick={() => void handleCopy()}
-            className="bg-magy-surface border-magy-border text-magy-text"
-          >
-            <CopyIcon className="size-3.5" />
-            {t('reports.copy')}
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
               disabled={!report}
               render={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="bg-magy-surface border-magy-border text-magy-text"
-                >
+                <Button size="sm" className="font-semibold">
                   <DownloadIcon className="size-3.5" />
-                  {t('reports.download')}
+                  {t('reports.export')}
                   <ChevronDownIcon className="size-3.5" />
                 </Button>
               }
             />
-            <DropdownMenuContent className="bg-magy-surface border border-magy-border text-magy-text">
+            <DropdownMenuContent align="end" className="min-w-48 bg-magy-surface border border-magy-border text-magy-text">
+              <DropdownMenuItem onClick={() => void handleCopy()} className="cursor-pointer">
+                <CopyIcon />
+                {t('reports.copy')}
+              </DropdownMenuItem>
               {REPORT_FORMATS.map((format) => (
                 <DropdownMenuItem
                   key={format}
                   onClick={() => report && exportReport(report, options, format, userName, t)}
                   className="cursor-pointer"
                 >
+                  <DownloadIcon />
                   {t(REPORT_FORMAT_LABEL_KEY[format])}
                 </DropdownMenuItem>
               ))}
+              {!!report?.work?.days.length && (
+                <DropdownMenuItem
+                  onClick={() => exportWorkReport(report, userName, t)}
+                  title={t('reports.workPdf.hint')}
+                  className="cursor-pointer"
+                >
+                  <BriefcaseIcon />
+                  {t('reports.workPdf.button')}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            size="sm"
-            disabled={!report?.work?.days.length}
-            onClick={() => report && exportWorkReport(report, userName, t)}
-            title={t('reports.workPdf.hint')}
-            className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
-          >
-            <BriefcaseIcon className="size-3.5" />
-            {t('reports.workPdf.button')}
-          </Button>
         </div>
       </div>
 

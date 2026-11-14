@@ -14,8 +14,15 @@ import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
 import { ProjectPicker } from './ProjectPicker';
 import { TimeBlocksField } from './TimeBlocksField';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
+import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
 import { cn } from '@/lib/utils';
+
+const PRIORITY_OPTIONS: { value: TaskPriority; labelKey: string }[] = [
+  { value: 'LOW', labelKey: 'create.priority.low' },
+  { value: 'MEDIUM', labelKey: 'create.priority.medium' },
+  { value: 'HIGH', labelKey: 'create.priority.high' },
+];
 
 interface CreateTaskModalProps {
   open?: boolean;
@@ -54,6 +61,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [overloadWarning, setOverloadWarning] = useState(false);
   const [titleError, setTitleError] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const { addTask } = useTaskStore();
   const allTasks = useTaskStore((state) => state.tasks);
@@ -79,6 +87,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const handleTypeChange = (value: TaskType) => {
     setType(value);
+    if (value === 'HABIT') setMoreOpen(true);
     if (value !== 'HABIT') setHabitRule(undefined);
   };
 
@@ -142,66 +151,77 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5 mt-2">
           <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('create.titleLabel')}</label>
             <Input
+              autoFocus
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
                 if (titleError && e.target.value.trim()) setTitleError(false);
               }}
               placeholder={t('create.titlePlaceholder')}
+              aria-label={t('create.titleLabel')}
               aria-invalid={titleError}
               className={cn(
-                'bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary',
+                'h-11 bg-magy-surface-2 border-magy-border text-base text-magy-text focus:border-magy-violet-primary',
                 titleError && 'border-magy-error-text/70 focus:border-magy-error-text'
               )}
             />
             <FormError message={titleError ? t('create.titleRequired') : undefined} />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-xs text-magy-muted mb-1 block">{t('create.typeLabel')}</label>
-              <select
-                value={type}
-                onChange={(e) => handleTypeChange(e.target.value as TaskType)}
-                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-              >
-                <option value="ONE_TIME">{t('create.type.oneTime')}</option>
-                <option value="EVENT_TRIGGERED">{t('create.type.event')}</option>
-                <option value="HABIT">{t('create.type.habit')}</option>
-              </select>
+              <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
+                  >
+                    <CalendarIcon className="text-magy-lime-text" />
+                    {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
+                >
+                  <Calendar
+                    mode="single"
+                    selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        setDueDate(toDateString(date));
+                        setCalendarOpen(false);
+                      }
+                    }}
+                  />
+                  {dueDate && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDueDate(undefined)}
+                      className="w-full text-magy-teal-text hover:text-magy-teal-text"
+                    >
+                      {t('create.clearDate')}
+                    </Button>
+                  )}
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div>
               <label className="text-xs text-magy-muted mb-1 block">{t('create.priorityLabel')}</label>
-              <select
+              <SegmentedControl
+                options={PRIORITY_OPTIONS}
                 value={priority}
-                onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-              >
-                <option value="LOW">{t('create.priority.low')}</option>
-                <option value="MEDIUM">{t('create.priority.medium')}</option>
-                <option value="HIGH">{t('create.priority.high')}</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">
-                {t('create.estimatedLabel')}
-              </label>
-              <Input
-                type="number"
-                min={1}
-                value={estimatedMinutes ?? ''}
-                onChange={(e) =>
-                  setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
-                }
-                placeholder="60"
-                title={t('create.estimatedHint')}
-                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
+                onChange={setPriority}
+                stretch
+                activeClassName="bg-magy-surface-hover! text-magy-text!"
               />
             </div>
           </div>
@@ -215,82 +235,83 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             />
           </div>
 
-          {type === 'HABIT' && (
-            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
-          )}
+          <button
+            type="button"
+            onClick={() => setMoreOpen((current) => !current)}
+            aria-expanded={moreOpen}
+            className="flex cursor-pointer items-center gap-1.5 self-start text-sm font-semibold text-magy-muted hover:text-magy-text"
+          >
+            <ChevronDownIcon className={cn('size-4 transition-transform', moreOpen && 'rotate-180')} />
+            {t('create.moreOptions')}
+          </button>
 
+          {moreOpen && (
+            <div className="flex flex-col gap-5 rounded-xl border border-magy-border bg-magy-surface-2/40 p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs text-magy-muted mb-1 block">{t('create.typeLabel')}</label>
+                  <select
+                    value={type}
+                    onChange={(e) => handleTypeChange(e.target.value as TaskType)}
+                    className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+                  >
+                    <option value="ONE_TIME">{t('create.type.oneTime')}</option>
+                    <option value="EVENT_TRIGGERED">{t('create.type.event')}</option>
+                    <option value="HABIT">{t('create.type.habit')}</option>
+                  </select>
+                </div>
 
-          <TimeBlocksField
-            blocks={timeBlocks}
-            onChange={setTimeBlocks}
-            estimatedMinutes={estimatedMinutes}
-          />
+                <div>
+                  <label className="text-xs text-magy-muted mb-1 block">
+                    {t('create.estimatedLabel')}
+                  </label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={estimatedMinutes ?? ''}
+                    onChange={(e) =>
+                      setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
+                    }
+                    placeholder="60"
+                    title={t('create.estimatedHint')}
+                    className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger asChild>
+              {type === 'HABIT' && <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />}
+
+              <TimeBlocksField
+                blocks={timeBlocks}
+                onChange={setTimeBlocks}
+                estimatedMinutes={estimatedMinutes}
+              />
+
+              <div>
+                <label className="text-xs text-magy-muted mb-1 block">
+                  {t('create.subtasksLabel')}
+                </label>
+                {subtasks.map((st, index) => (
+                  <Input
+                    key={index}
+                    value={st}
+                    onChange={(e) => handleSubtaskChange(index, e.target.value)}
+                    placeholder={t('create.stepPlaceholder', { n: index + 1 })}
+                    className="bg-magy-surface-2 border-magy-border text-magy-text text-sm mb-2"
+                  />
+                ))}
                 <Button
                   type="button"
-                  variant="outline"
-                  className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleAddSubtaskInput}
+                  className="text-magy-teal-text text-xs hover:text-magy-teal-text p-0 h-auto"
                 >
-                  <CalendarIcon className="text-magy-lime-text" />
-                  {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
+                  {t('create.addStep')}
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
-              >
-                <Calendar
-                  mode="single"
-                  selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
-                  onSelect={(date) => {
-                    if (date) {
-                      setDueDate(toDateString(date));
-                      setCalendarOpen(false);
-                    }
-                  }}
-                />
-                {dueDate && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDueDate(undefined)}
-                    className="w-full text-magy-teal-text hover:text-magy-teal-text"
-                  >
-                    {t('create.clearDate')}
-                  </Button>
-                )}
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('create.subtasksLabel')}
-            </label>
-            {subtasks.map((st, index) => (
-              <Input
-                key={index}
-                value={st}
-                onChange={(e) => handleSubtaskChange(index, e.target.value)}
-                placeholder={t('create.stepPlaceholder', { n: index + 1 })}
-                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm mb-2"
-              />
-            ))}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleAddSubtaskInput}
-              className="text-magy-teal-text text-xs hover:text-magy-teal-text p-0 h-auto"
-            >
-              {t('create.addStep')}
-            </Button>
-          </div>
+              </div>
+            </div>
+          )}
 
           {overloadWarning && (
             <div className="p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text">

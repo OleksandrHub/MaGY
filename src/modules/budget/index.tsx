@@ -8,7 +8,13 @@ import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf } from '@/utils/uiState';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { PlusIcon, ArrowLeftRightIcon, ScaleIcon, TagsIcon } from 'lucide-react';
+import { PlusIcon, ArrowLeftRightIcon, MoreHorizontalIcon, ScaleIcon, TagsIcon } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { WalletModal } from './components/WalletModal';
 import { TransactionModal } from './components/TransactionModal';
 import { TransferModal } from './components/TransferModal';
@@ -129,42 +135,38 @@ export const BudgetModule: React.FC = () => {
             <PlusIcon className="size-4" />
             {t('finance.transaction.income')}
           </Button>
-          {wallets.length > 1 && (
-            <Button
-              onClick={() => setTransferModal(true)}
-              variant="outline"
-              className="border-magy-border text-magy-text font-body font-bold"
-            >
-              <ArrowLeftRightIcon className="size-4" />
-              {t('finance.transfer.title')}
-            </Button>
-          )}
-          {wallets.length > 0 && (
-            <Button
-              onClick={() => setReconcileModal(true)}
-              variant="outline"
-              className="border-magy-border text-magy-text font-body font-bold"
-            >
-              <ScaleIcon className="size-4" />
-              {t('finance.reconcile.open')}
-            </Button>
-          )}
-          <Button
-            onClick={() => openCategories()}
-            variant="outline"
-            className="border-magy-border text-magy-text font-body font-bold"
-          >
-            <TagsIcon className="size-4" />
-            {t('finance.categories.title')}
-          </Button>
-          <Button
-            onClick={() => openWalletModal()}
-            variant="outline"
-            className="border-magy-border text-magy-text font-body font-bold"
-          >
-            <PlusIcon className="size-4" />
-            {t('finance.wallet.new')}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" className="border-magy-border text-magy-text font-body font-bold">
+                  <MoreHorizontalIcon className="size-4" />
+                  {t('finance.more')}
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="min-w-52 bg-magy-surface border border-magy-border text-magy-text">
+              {wallets.length > 1 && (
+                <DropdownMenuItem onClick={() => setTransferModal(true)}>
+                  <ArrowLeftRightIcon />
+                  {t('finance.transfer.title')}
+                </DropdownMenuItem>
+              )}
+              {wallets.length > 0 && (
+                <DropdownMenuItem onClick={() => setReconcileModal(true)}>
+                  <ScaleIcon />
+                  {t('finance.reconcile.open')}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => openCategories()}>
+                <TagsIcon />
+                {t('finance.categories.title')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => openWalletModal()}>
+                <PlusIcon />
+                {t('finance.wallet.new')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -178,12 +180,12 @@ export const BudgetModule: React.FC = () => {
       />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as BudgetTabValue)}>
-        <TabsList className="flex w-full justify-start h-auto p-0 mb-4 gap-1 rounded-none bg-transparent border-b border-magy-border overflow-x-auto">
+        <TabsList className="sticky top-0 z-10 flex w-full justify-start h-auto p-0 mb-4 gap-1 rounded-none bg-magy-bg border-b border-magy-border overflow-x-auto overflow-y-hidden">
           {Object.values(BudgetTab).map((value) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="rounded-none border-b-2 border-transparent -mb-px px-3 py-2 font-body text-magy-muted hover:text-magy-text data-[state=active]:border-magy-lime-primary data-[state=active]:bg-transparent data-[state=active]:text-magy-lime-text data-[state=active]:font-bold data-[state=active]:shadow-none"
+              className="rounded-none border-b-2 border-transparent px-4 py-2.5 font-body text-magy-muted hover:text-magy-text data-[state=active]:border-magy-lime-primary data-[state=active]:bg-transparent data-[state=active]:text-magy-lime-text data-[state=active]:font-bold data-[state=active]:shadow-none"
             >
               {t(BUDGET_TAB_LABEL_KEYS[value])}
             </TabsTrigger>

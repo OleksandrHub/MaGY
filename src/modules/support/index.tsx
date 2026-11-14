@@ -62,7 +62,7 @@ export const SupportModule: React.FC = () => {
   return (
     <div className="font-body">
       <div className="mb-6">
-        <h2 className="text-2xl font-heading text-magy-lime-text">{t('support.title')}</h2>
+        <h2 className="text-2xl font-heading">{t('support.title')}</h2>
         <p className="text-xs text-magy-muted mt-1">{t('support.subtitle')}</p>
       </div>
 
@@ -80,7 +80,7 @@ export const SupportModule: React.FC = () => {
         <p className="text-magy-muted">{t('support.loading')}</p>
       ) : (
         <div className="flex flex-col gap-6">
-          <SuggestionForm />
+          <SuggestionForm collapsible={suggestions.length > 0} />
 
           {suggestions.length > 0 && (
             <SupportToolbar

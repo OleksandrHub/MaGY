@@ -133,15 +133,6 @@ export const PomodoroWidget: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl
-        options={POMODORO_MODES.map((m) => ({ value: m, labelKey: MODE_LABEL_KEY[m] }))}
-        value={mode}
-        onChange={switchMode}
-        activeClassName={modeBg}
-        size="xs"
-        stretch
-      />
-
       <div className="flex items-center justify-between gap-3">
         <span
           className={cn(
@@ -177,6 +168,15 @@ export const PomodoroWidget: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      <SegmentedControl
+        options={POMODORO_MODES.map((m) => ({ value: m, labelKey: MODE_LABEL_KEY[m] }))}
+        value={mode}
+        onChange={switchMode}
+        activeClassName={modeBg}
+        size="xs"
+        stretch
+      />
     </div>
   );
 };

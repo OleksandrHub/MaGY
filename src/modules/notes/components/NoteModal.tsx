@@ -158,7 +158,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
   const hasContent = title.trim() !== '' || md.trim() !== '';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4">
       <div className="absolute inset-0 bg-black/50" onClick={close} aria-hidden="true" />
 
       {/* One scroll region only — see docs/dev/notes-editing.md. */}
@@ -166,7 +166,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative flex flex-col w-full max-w-2xl h-[85vh] rounded-xl border font-body shadow-xl',
+          'relative flex flex-col w-full sm:max-w-3xl h-[100dvh] sm:h-[85vh] rounded-none sm:rounded-xl border-0 sm:border font-body shadow-xl',
           NOTE_SURFACE_TEXT_CLASS,
           NOTE_COLOR_CLASSES[color]
         )}
@@ -245,7 +245,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
           )}
         </div>
 
-        <div className="shrink-0 border-t border-magy-note-border-strong p-4 flex flex-col gap-3">
+        <div className="shrink-0 border-t border-magy-note-border-strong p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3">
           <NoteLinks
             projectId={projectId}
             taskId={taskId}

@@ -7,13 +7,13 @@ import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LightbulbIcon, SendIcon } from 'lucide-react';
+import { LightbulbIcon, PlusIcon, SendIcon } from 'lucide-react';
 import { BUSY_LABEL } from '@/utils/ui';
 
 
 // #region Component
 
-export const SuggestionForm: React.FC = () => {
+export const SuggestionForm: React.FC<{ collapsible?: boolean }> = ({ collapsible = false }) => {
   const t = useT();
   const submitting = useSupportStore((state) => state.submitting);
   const submitSuggestion = useSupportStore((state) => state.submitSuggestion);
@@ -24,6 +24,7 @@ export const SuggestionForm: React.FC = () => {
   const [module, setModule] = useState(DEFAULT_MODULE_KEY);
   const [type, setType] = useState<SuggestionType>(SuggestionType.Idea);
   const [error, setError] = useState('');
+  const [expanded, setExpanded] = useState(false);
 
   const moduleOptions: ModuleOption[] = [
     { key: NO_MODULE_KEY, label: t('support.noModule') },
@@ -44,13 +45,25 @@ export const SuggestionForm: React.FC = () => {
       setTitle('');
       setDescription('');
       setType(SuggestionType.Idea);
+      setExpanded(false);
     }
   };
+
+  if (collapsible && !expanded) {
+    return (
+      <div>
+        <Button onClick={() => setExpanded(true)}>
+          <PlusIcon className="size-4" />
+          {t('support.form.title')}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <Card className={CARD_CLASS}>
       <CardHeader>
-        <CardTitle className="text-lg font-heading text-magy-lime-text flex items-center gap-2">
+        <CardTitle className="text-lg font-heading flex items-center gap-2">
           <LightbulbIcon className="size-4 text-magy-lime-primary" />
           {t('support.form.title')}
         </CardTitle>
@@ -113,7 +126,6 @@ export const SuggestionForm: React.FC = () => {
           <Button
             type="submit"
             disabled={submitting}
-            className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
           >
             <SendIcon className="size-4" />
             {submitting ? BUSY_LABEL : t('support.form.submit')}

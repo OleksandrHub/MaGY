@@ -67,3 +67,10 @@ red titles made whole cards read as warnings.
   (two lines) instead of a shortened one.
 - Pomodoro: timer and settings share the left column, task binding and
   notifications the right, so neither column leaves a gap.
+
+## Notes, Analytics, Reports, Support
+
+- Notes: a click or tap on a card opens it (a click that ends a text selection does not). Only pin stays on the card; share and delete live in a "more" menu. On small screens the note modal is full-screen.
+- Analytics: the "What to act on" block on top turns the numbers into advice (postponed tasks, overspending, estimate error, weakest goal, best weekday). The grid has three columns on wide screens.
+- Reports: copy, download formats and the work PDF are one Export menu.
+- Support: the suggestion form is collapsed behind a button once suggestions exist.
