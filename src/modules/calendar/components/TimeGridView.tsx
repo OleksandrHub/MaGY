@@ -28,9 +28,10 @@ interface TimeGridViewProps {
 
 // #region Component
 
-const gridColumns = (dayCount: number): React.CSSProperties => ({
-  gridTemplateColumns: `4rem repeat(${dayCount}, 1fr)`,
-});
+const GRID_CLASS = 'grid grid-cols-[2.75rem_repeat(var(--day-count),minmax(0,1fr))] sm:grid-cols-[4rem_repeat(var(--day-count),minmax(0,1fr))]';
+
+const gridColumns = (dayCount: number): React.CSSProperties =>
+  ({ '--day-count': dayCount }) as React.CSSProperties;
 
 // Week / day views share one hour grid: hour labels on the left, a relative
 // day column per day. Every time block gets its own positioned chip; a task
@@ -50,7 +51,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-magy-border bg-magy-surface">
       {/* Day headers */}
-      <div className="grid border-b border-magy-border" style={gridColumns(days.length)}>
+      <div className={`${GRID_CLASS} border-b border-magy-border`} style={gridColumns(days.length)}>
         <div />
         {days.map((date) => {
           const key = toDateString(date);
@@ -75,7 +76,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
 
       {/* Hour grid */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="grid" style={gridColumns(days.length)}>
+        <div className={GRID_CLASS} style={gridColumns(days.length)}>
           {/* Hour labels (stacked column, aligned with the day grid) */}
           <div className="relative border-r border-magy-border/60" style={{ height: HOURS.length * HOUR_HEIGHT }}>
             {HOURS.map((hour) => (
@@ -149,13 +150,13 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
       </div>
 
       {/* Unscheduled-time tasks (no scheduledTime) pinned under each day */}
-      <div className="border-t border-magy-border p-2 grid gap-1" style={gridColumns(days.length)}>
-        <div className="text-[0.6875rem] text-magy-muted pr-2 pt-1 text-right">{t('calendar.noTime')}</div>
+      <div className={`${GRID_CLASS} border-t border-magy-border p-1 sm:p-2 gap-1`} style={gridColumns(days.length)}>
+        <div className="text-[0.625rem] sm:text-[0.6875rem] text-magy-muted pr-1 sm:pr-2 pt-1 text-right leading-tight">{t('calendar.noTime')}</div>
         {days.map((date) => {
           const key = toDateString(date);
           const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => !task.scheduledTime);
           return (
-            <div key={key} className="flex flex-col gap-0.5 border-l border-magy-border/60 pl-1">
+            <div key={key} className="flex flex-col gap-0.5 border-l border-magy-border/60 pl-0.5 sm:pl-1 min-w-0">
               <TaskChipList
                 tasks={dayTasks}
                 projectsById={projectsById}

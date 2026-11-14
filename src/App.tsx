@@ -189,7 +189,7 @@ function App() {
           <Sidebar activeView={activeView} onNavigate={setActiveView} />
         </div>
         {/* Content scrolls independently; bottom padding clears the mobile nav */}
-        <main ref={setMainElement} className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
+        <main ref={setMainElement} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 md:p-8 pb-24 md:pb-8">
         <Suspense fallback={<ModuleFallback />}>
         {activeView === 'settings' ? (
           <SettingsModule />

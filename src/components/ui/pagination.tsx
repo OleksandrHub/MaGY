@@ -34,7 +34,7 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   return (
     <div
-      className={`flex items-center justify-between gap-2 text-xs text-magy-muted ${className ?? ''}`}
+      className={`flex flex-wrap items-center justify-between gap-2 text-xs text-magy-muted ${className ?? ''}`}
     >
       <div className="flex items-center gap-1.5">
         <select

@@ -54,7 +54,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
       </CardContent>
 
       {footer && (
-        <div className="mx-6 mb-3 flex items-center justify-between gap-1 border-t border-magy-border py-2">
+        <div className="mx-4 sm:mx-6 mb-3 flex items-center justify-between gap-1 min-w-0 border-t border-magy-border py-2">
           {footer}
         </div>
       )}

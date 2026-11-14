@@ -133,7 +133,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card className={CARD_CLASS}>
           <CardHeader className="flex-row items-center justify-between gap-2 flex-wrap">
             <CardTitle className="text-lg font-heading text-magy-teal-text">

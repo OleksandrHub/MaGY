@@ -44,7 +44,7 @@ export const TotalsRow: React.FC<TotalsRowProps> = ({
   return (
     <Card className={`${CARD_CLASS} mb-6`}>
       <CardContent className="pt-5">
-        <div className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,3fr)] md:items-center">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,3fr)] md:items-center">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-magy-muted text-xs">
               <PiggyBankIcon className="size-4 text-magy-violet-primary" />

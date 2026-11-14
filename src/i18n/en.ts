@@ -34,7 +34,7 @@ export const en: Dictionary = {
 
   // Notes module
   'notes.title': 'Notes',
-  'notes.new': '+ New note',
+  'notes.new': 'New note',
   'notes.add': 'Add',
   'notes.titleLabel': 'Title (optional)',
   'notes.titlePlaceholder': 'Title',

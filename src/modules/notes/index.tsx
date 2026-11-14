@@ -96,7 +96,7 @@ export const NotesModule: React.FC = () => {
 
   return (
     <div className="font-body">
-      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+      <div className="flex items-center justify-between mb-4 gap-3">
         <h2 className="text-2xl font-heading text-magy-lime-text">{t('notes.title')}</h2>
         <Button
           onClick={() => openNote(undefined, true)}

@@ -144,7 +144,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
         />
       )}
 
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body p-6 sm:max-w-xl">
+      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body p-6 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:ring-0 max-sm:p-4 max-sm:pb-0 max-sm:content-start">
         <DialogHeader>
           <DialogTitle className="text-xl font-heading text-magy-lime-text">
             {t('create.title')}
@@ -361,7 +361,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             </div>
           )}
 
-          <div className="sticky bottom-0 -mx-6 -mb-6 border-t border-magy-border bg-magy-surface px-6 py-4">
+          <div className="sticky bottom-0 -mx-6 -mb-6 max-sm:-mx-4 max-sm:-mb-0 border-t border-magy-border bg-magy-surface px-6 max-sm:px-4 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button type="submit" className="w-full bg-magy-lime-primary! text-magy-dark-bg! font-bold">
               {t('create.submit')}
             </Button>

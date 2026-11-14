@@ -83,8 +83,8 @@ export const HabitSeriesCard: React.FC<HabitSeriesCardProps> = ({ task }) => {
           className="text-magy-muted hover:text-magy-lime-text"
           title={t('tasks.habits.extendSeriesDescription')}
         >
-          <CalendarPlusIcon className="size-3.5 mr-1" />
-          {t('tasks.habits.extendSeries')}
+          <CalendarPlusIcon className="size-3.5 sm:mr-1" />
+          <span className="max-sm:sr-only">{t('tasks.habits.extendSeries')}</span>
         </Button>
       )}
     </>

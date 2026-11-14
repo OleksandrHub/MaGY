@@ -208,7 +208,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
           </div>
         )}
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 py-2">
+        <div className={cn('flex-1 min-h-0 px-4 py-2', editing ? 'overflow-hidden' : 'overflow-y-auto')}>
           {editing ? (
             <textarea
               ref={areaRef}
@@ -218,7 +218,7 @@ export const NoteModal: React.FC<NoteModalProps> = ({ note, open, onOpenChange, 
                 scheduleSave();
               }}
               placeholder={t('notes.contentPlaceholder')}
-              className="w-full h-full bg-transparent outline-none resize-none text-sm leading-relaxed font-body text-magy-note-text placeholder:text-magy-note-muted"
+              className="w-full h-full overflow-y-auto bg-transparent outline-none resize-none text-sm leading-relaxed font-body text-magy-note-text placeholder:text-magy-note-muted"
             />
           ) : (
             <div
