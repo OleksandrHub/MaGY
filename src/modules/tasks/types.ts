@@ -186,8 +186,8 @@ export interface TaskListActionsProps {
 export interface ExtendHabitsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Receives the chosen end date as YYYY-MM-DD.
   onConfirm: (endDate: string) => void;
+  descriptionKey?: string;
 }
 
 export interface ArchiveAllDialogProps {

@@ -49,20 +49,27 @@ export const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
 };
 
 export const collapseHabitSeries = (tasks: Task[]): Task[] => {
-  const dueById = new Map(tasks.map((task) => [task.id, task.dueDate ?? '']));
-  const currentBySeries = new Map<string, string>();
+  const isOpen = (task: Task): boolean => !task.isCompleted && !task.skipped && !task.isArchived;
+  const due = (task: Task): string => task.dueDate ?? '';
+  const shown = new Map<string, Task>();
   for (const task of tasks) {
-    if (!task.seriesId || task.isCompleted || task.skipped || task.isArchived) continue;
-    const current = currentBySeries.get(task.seriesId);
-    if (!current || (task.dueDate ?? '') < (dueById.get(current) ?? '')) {
-      currentBySeries.set(task.seriesId, task.id);
+    if (!task.seriesId) continue;
+    const best = shown.get(task.seriesId);
+    if (!best) {
+      shown.set(task.seriesId, task);
+      continue;
     }
+    const taskOpen = isOpen(task);
+    const bestOpen = isOpen(best);
+    const better =
+      taskOpen !== bestOpen
+        ? taskOpen
+        : taskOpen
+          ? due(task) < due(best)
+          : due(task) > due(best);
+    if (better) shown.set(task.seriesId, task);
   }
-  return tasks.filter((task) => {
-    if (!task.seriesId) return true;
-    if (task.isCompleted || task.isArchived) return true;
-    return currentBySeries.get(task.seriesId) === task.id;
-  });
+  return tasks.filter((task) => !task.seriesId || shown.get(task.seriesId)?.id === task.id);
 };
 
 // Sorts the task list. Completed tasks always sink to the bottom (in every

@@ -19,6 +19,7 @@ export const ExtendHabitsDialog: React.FC<ExtendHabitsDialogProps> = ({
   open,
   onOpenChange,
   onConfirm,
+  descriptionKey = 'tasks.habits.extendDescription',
 }) => {
   const t = useT();
   const [endDate, setEndDate] = useState<Date>(() => defaultHabitHorizon());
@@ -38,7 +39,7 @@ export const ExtendHabitsDialog: React.FC<ExtendHabitsDialogProps> = ({
             {t('tasks.habits.extend')}
           </DialogTitle>
           <DialogDescription className="text-magy-muted text-sm">
-            {t('tasks.habits.extendDescription')}
+            {t(descriptionKey)}
           </DialogDescription>
         </DialogHeader>
 
