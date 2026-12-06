@@ -52,10 +52,16 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       labelKey: 'navigation.customize.iconsOnly',
       defaultValue: false,
     },
+    showLogo: {
+      kind: OptionKind.Toggle,
+      labelKey: 'navigation.customize.showLogo',
+      defaultValue: true,
+    },
     showGreeting: {
       kind: OptionKind.Toggle,
       labelKey: 'navigation.customize.showGreeting',
       defaultValue: true,
+      isHidden: (values) => isHorizontalDesktopNav(values) || values.iconsOnly === true,
     },
     mobilePosition: {
       kind: OptionKind.Choice,

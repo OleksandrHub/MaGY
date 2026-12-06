@@ -60,7 +60,7 @@ menu instead of resetting it.
 
 | Scope | Schema | Options |
 | --- | --- | --- |
-| `navigation` | `components/layout/navigationCustomization.ts` | desktop position (left/right/top/bottom), width, height, icons only, logo; phone position (bottom/top), height, labels; item order (Sidebar and MobileNav share it via `hooks/useNavItems.ts`) |
+| `navigation` | `components/layout/navigationCustomization.ts` | desktop position (left/right/top/bottom), width, height, icons only, logo, greeting; phone position (bottom/top), height, labels; item order (Sidebar and MobileNav share it via `hooks/useNavItems.ts`) |
 | `projects` | `modules/projects/customization.ts` | sorting, columns, archived, deadline, progress, task counts |
 
 The navigation schema is in the startup chunk (Sidebar imports it), so keep

@@ -23,7 +23,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
 
   const isHorizontal = isHorizontalNavPosition(navigation.desktopPosition);
   const showLabels = !navigation.iconsOnly;
-  const showGreetingText = navigation.showGreeting && showLabels && !isHorizontal;
+  const showGreeting = navigation.showGreeting && showLabels && !isHorizontal;
+  const showHeader = navigation.showLogo || showGreeting;
   const sizeStyle: React.CSSProperties = isHorizontal
     ? { height: navigation.desktopBarHeight }
     : { width: sidebarWidthOf(navigation) };
@@ -37,13 +38,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
         isHorizontal ? 'w-full flex items-center gap-6 px-4 overflow-x-auto' : 'h-full px-3 py-6 overflow-y-auto'
       )}
     >
-      {navigation.showGreeting && (
+      {showHeader && (
         <div className={cn('shrink-0', !isHorizontal && 'mb-6', showLabels && !isHorizontal && 'px-3')}>
-          <h2 className={cn('m-0 text-[26px] tracking-[-0.02em] text-magy-lime-text', !showLabels && 'text-center')}>
-            {showLabels ? 'MaGY' : 'M'}
-          </h2>
-          {showGreetingText && (
-            <p className="m-0 mt-1 text-sm text-magy-muted font-body">{t('nav.greeting', { name: userName })}</p>
+          {navigation.showLogo && (
+            <h2 className={cn('m-0 text-[26px] tracking-[-0.02em] text-magy-lime-text', !showLabels && 'text-center')}>
+              {showLabels ? 'MaGY' : 'M'}
+            </h2>
+          )}
+          {showGreeting && (
+            <p className={cn('m-0 text-sm text-magy-muted font-body', navigation.showLogo && 'mt-1')}>
+              {t('nav.greeting', { name: userName })}
+            </p>
           )}
         </div>
       )}
