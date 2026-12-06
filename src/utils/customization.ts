@@ -3,6 +3,8 @@ import type {
   CustomizationSchema,
   CustomizationValues,
   OptionDefinition,
+  OrderOption,
+  StoredOptionValue,
   StoredOptionValues,
 } from '@/types/customization';
 
@@ -11,14 +13,28 @@ export const defineCustomization = <const Schema extends CustomizationSchema>(sc
 export const isNumberInRange = (value: number, min: number, max: number) =>
   Number.isFinite(value) && value >= min && value <= max;
 
-export const isValidOptionValue = (option: OptionDefinition, value: unknown): boolean => {
+const resolveOrder = (option: OrderOption, storedValue: unknown): string[] => {
+  const knownValues = option.items.map((item) => item.value);
+  if (!Array.isArray(storedValue)) return knownValues;
+  const storedKnownValues = [...new Set(storedValue)].filter((value): value is string =>
+    knownValues.includes(value)
+  );
+  const newValues = knownValues.filter((value) => !storedKnownValues.includes(value));
+  return [...storedKnownValues, ...newValues];
+};
+
+export const resolveOptionValue = (option: OptionDefinition, storedValue: unknown): StoredOptionValue => {
   switch (option.kind) {
     case OptionKind.Toggle:
-      return typeof value === 'boolean';
+      return typeof storedValue === 'boolean' ? storedValue : option.defaultValue;
     case OptionKind.Choice:
-      return option.choices.some((choice) => choice.value === value);
+      return option.choices.find((choice) => choice.value === storedValue)?.value ?? option.defaultValue;
     case OptionKind.Number:
-      return typeof value === 'number' && isNumberInRange(value, option.min, option.max);
+      return typeof storedValue === 'number' && isNumberInRange(storedValue, option.min, option.max)
+        ? storedValue
+        : option.defaultValue;
+    case OptionKind.Order:
+      return resolveOrder(option, storedValue);
   }
 };
 
@@ -26,9 +42,9 @@ export const resolveCustomization = <Schema extends CustomizationSchema>(
   schema: Schema,
   storedValues: StoredOptionValues | undefined
 ): CustomizationValues<Schema> => {
-  const resolvedEntries = Object.entries(schema.options).map(([key, option]) => {
-    const storedValue = storedValues?.[key];
-    return [key, isValidOptionValue(option, storedValue) ? storedValue : option.defaultValue];
-  });
+  const resolvedEntries = Object.entries(schema.options).map(([key, option]) => [
+    key,
+    resolveOptionValue(option, storedValues?.[key]),
+  ]);
   return Object.fromEntries(resolvedEntries) as CustomizationValues<Schema>;
 };

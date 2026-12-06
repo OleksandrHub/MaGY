@@ -6,6 +6,7 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { db } from '@/lib/db';
 import { MoveDirection } from '@/types/ordering';
+import { moveItem } from '@/utils/ordering';
 
 interface ProjectState {
   projects: Project[];
@@ -159,13 +160,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
   moveProject: (draggedId, targetId) => {
     if (draggedId === targetId) return;
-    const list = [...get().projects];
+    const list = get().projects;
     const from = list.findIndex((project) => project.id === draggedId);
     const to = list.findIndex((project) => project.id === targetId);
     if (from < 0 || to < 0 || list[from].isArchived !== list[to].isArchived) return;
-    const [moved] = list.splice(from, 1);
-    list.splice(to, 0, moved);
-    const projects = list.map((project, index) => ({ ...project, order: index }));
+    const projects = moveItem(list, from, to).map((project, index) => ({ ...project, order: index }));
     set({ projects });
     void db.projects.bulkPut(projects);
   },

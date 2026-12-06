@@ -6,6 +6,7 @@ export const OptionKind = {
   Toggle: 'toggle',
   Choice: 'choice',
   Number: 'number',
+  Order: 'order',
 } as const;
 
 export interface ToggleOption {
@@ -35,13 +36,21 @@ export interface NumberOption {
   defaultValue: number;
 }
 
-export type OptionDefinition = ToggleOption | ChoiceOption | NumberOption;
+export interface OrderOption<Value extends string = string> {
+  kind: typeof OptionKind.Order;
+  labelKey: string;
+  items: readonly ChoiceItem<Value>[];
+}
+
+export type OptionDefinition = ToggleOption | ChoiceOption | NumberOption | OrderOption;
 
 export type OptionValue<Option extends OptionDefinition> = Option extends ToggleOption
   ? boolean
   : Option extends ChoiceOption<infer Value>
     ? Value
-    : number;
+    : Option extends OrderOption<infer Value>
+      ? Value[]
+      : number;
 
 export type StoredOptionValue = OptionValue<OptionDefinition>;
 

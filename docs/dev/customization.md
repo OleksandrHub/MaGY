@@ -7,7 +7,7 @@ This layer makes adding such an option a matter of one schema entry.
 
 | File | Role |
 | --- | --- |
-| `src/types/customization.ts` | Option kinds (`Toggle`, `Choice`, `Number`) and schema types |
+| `src/types/customization.ts` | Option kinds (`Toggle`, `Choice`, `Number`, `Order`) and schema types |
 | `src/utils/customization.ts` | `defineCustomization`, validation, resolving stored values against defaults |
 | `src/store/useCustomizationStore.ts` | One persisted store for all modules, values grouped by scope |
 | `src/hooks/useCustomization.ts` | Typed access: `const { values, setOption, resetToDefaults } = useCustomization(SCHEMA)` |
@@ -36,7 +36,32 @@ This layer makes adding such an option a matter of one schema entry.
    so the user can customize the view where they see it.
 
 `values` is fully typed from the schema: a `Choice` built from a constant object
-yields that union type, a `Toggle` yields `boolean`.
+yields that union type, a `Toggle` yields `boolean`, an `Order` yields an array
+of its item values.
+
+## Option kinds
+
+| Kind | Value | Control |
+| --- | --- | --- |
+| `Toggle` | `boolean` | switch |
+| `Choice` | one of `choices` | radio list |
+| `Number` | number within `min`–`max` | number input; out-of-range input is ignored |
+| `Order` | every value of `items`, in the user's order | list with drag-and-drop and up/down buttons |
+
+`Order` has no `defaultValue`: the order of `items` is the default. Values the
+schema no longer knows are dropped, and items added to the schema later are
+appended at the end of the user's order — a new module shows up last in the
+menu instead of resetting it.
+
+## Where it is used
+
+| Scope | Schema | Options |
+| --- | --- | --- |
+| `navigation` | `components/layout/navigationCustomization.ts` | menu order (Sidebar and BottomNav share it, via `hooks/useNavItems.ts`), bottom-menu labels |
+| `projects` | `modules/projects/customization.ts` | sorting, columns, archived, deadline, progress, task counts |
+
+The navigation schema is in the startup chunk (Sidebar imports it), so keep
+schemas free of heavy imports — constants and types only.
 
 ## Guarantees
 
