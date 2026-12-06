@@ -101,6 +101,11 @@
     --nav-mobile-bottom: 64px;
     --nav-desktop-bottom: 0px;
     --nav-desktop-right: 0px;
+    --nav-bg: var(--magy-surface);
+    --nav-hover-bg: var(--magy-surface-hover);
+    --nav-text: var(--magy-muted);
+    --nav-text-hover: var(--magy-text);
+    --nav-accent: var(--color-lime-text);
     --color-dark-bg: #2C2C2C;
     --color-light-bg: #FFFFFF;
     --color-dark-text: #333333;
@@ -297,8 +302,8 @@
   }
 
   .magy-nav-item:not([aria-current='page']):hover {
-    background-color: var(--magy-surface-hover);
-    color: var(--magy-text);
+    background-color: var(--nav-hover-bg);
+    color: var(--nav-text-hover);
   }
 
   .magy-nav-item:focus-visible {

@@ -4,7 +4,7 @@ import { AuthModule, OnboardingScreen, VerifyEmailScreen } from './modules/auth'
 import { Sidebar } from './components/layout/Sidebar';
 import { MobileNav } from './components/layout/MobileNav';
 import { NAVIGATION_CUSTOMIZATION } from './components/layout/navigationCustomization';
-import { navInsetStyleOf } from './components/layout/navLayout';
+import { navStyleOf } from './components/layout/navLayout';
 import { DESKTOP_LAYOUT_DIRECTION_CLASS, MobileNavPosition } from './components/layout/types';
 import { useCustomization } from './hooks/useCustomization';
 import { cn } from './lib/utils';
@@ -186,7 +186,7 @@ function App() {
   }
 
   return (
-    <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navInsetStyleOf(navigation)}>
+    <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navStyleOf(navigation)}>
       <OfflineBanner />
       <SyncBanner />
       {isMobileNavAtTop && <MobileNav activeView={activeView} onNavigate={setActiveView} />}

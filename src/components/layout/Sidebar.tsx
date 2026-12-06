@@ -33,7 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
     <aside
       style={sizeStyle}
       className={cn(
-        'box-border bg-magy-surface border-magy-border',
+        'box-border bg-(--nav-bg) border-magy-border',
         SIDEBAR_BORDER_CLASS[navigation.desktopPosition],
         isHorizontal ? 'w-full flex items-center gap-6 px-4 overflow-x-auto' : 'h-full px-3 py-6 overflow-y-auto'
       )}
@@ -41,12 +41,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
       {showHeader && (
         <div className={cn('shrink-0', !isHorizontal && 'mb-6', showLabels && !isHorizontal && 'px-3')}>
           {navigation.showLogo && (
-            <h2 className={cn('m-0 text-[26px] tracking-[-0.02em] text-magy-lime-text', !showLabels && 'text-center')}>
+            <h2 className={cn('m-0 text-[26px] tracking-[-0.02em] text-(--nav-accent)', !showLabels && 'text-center')}>
               {showLabels ? 'MaGY' : 'M'}
             </h2>
           )}
           {showGreeting && (
-            <p className={cn('m-0 text-sm text-magy-muted font-body', navigation.showLogo && 'mt-1')}>
+            <p className={cn('m-0 text-sm text-(--nav-text) font-body', navigation.showLogo && 'mt-1')}>
               {t('nav.greeting', { name: userName })}
             </p>
           )}

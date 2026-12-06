@@ -2,9 +2,9 @@ import type React from 'react';
 import { cn } from '@/lib/utils';
 
 const ACTIVE_ITEM_STYLE: React.CSSProperties = {
-  color: 'var(--color-lime-text)',
+  color: 'var(--nav-accent)',
   fontWeight: 600,
-  backgroundColor: 'color-mix(in srgb, var(--color-lime-primary) 14%, transparent)',
+  backgroundColor: 'color-mix(in srgb, var(--nav-accent) 14%, transparent)',
 };
 
 interface SidebarNavItemProps {
@@ -33,7 +33,7 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
     style={isActive ? ACTIVE_ITEM_STYLE : undefined}
     className={cn(
       'magy-nav-item flex items-center gap-3 rounded-[10px] px-3 py-2.5 border-none bg-transparent',
-      'text-[15px] font-medium font-body text-magy-muted cursor-pointer whitespace-nowrap',
+      'text-[15px] font-medium font-body text-(--nav-text) cursor-pointer whitespace-nowrap',
       isHorizontal ? 'w-auto' : 'w-full text-left',
       !showLabel && 'justify-center'
     )}

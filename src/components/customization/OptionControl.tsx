@@ -5,6 +5,7 @@ import { ToggleControl } from './ToggleControl';
 import { ChoiceControl } from './ChoiceControl';
 import { NumberControl } from './NumberControl';
 import { OrderControl } from './OrderControl';
+import { ColorControl } from './ColorControl';
 
 interface OptionControlProps {
   id: string;
@@ -46,5 +47,7 @@ export const OptionControl: React.FC<OptionControlProps> = ({ id, option, value,
           onChange={onChange}
         />
       );
+    case OptionKind.Color:
+      return <ColorControl id={id} label={label} palette={option.palette} value={String(value)} onChange={onChange} />;
   }
 };

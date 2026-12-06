@@ -7,7 +7,16 @@ export const OptionKind = {
   Choice: 'choice',
   Number: 'number',
   Order: 'order',
+  Color: 'color',
 } as const;
+
+export const THEME_COLOR = '';
+
+export const ACCENT_PALETTE = ['#C7EA46', '#BF7CE8', '#1ABC9C', '#7DD3FC', '#FDE88A', '#FB923C', '#F472B6', '#FFCACA'] as const;
+
+export const SURFACE_PALETTE = ['#18181B', '#1F1F1F', '#2C2C2C', '#1E293B', '#2E1065', '#052E16', '#F4F4F5', '#FFFFFF'] as const;
+
+export const TEXT_PALETTE = ['#FFFFFF', '#F5F5F5', '#D4D4D8', '#A1A1AA', '#71717A', '#3F3F46', '#18181B'] as const;
 
 interface OptionBase {
   labelKey: string;
@@ -45,7 +54,13 @@ export interface OrderOption<Value extends string = string> extends OptionBase {
   items: readonly ChoiceItem<Value>[];
 }
 
-export type OptionDefinition = ToggleOption | ChoiceOption | NumberOption | OrderOption;
+export interface ColorOption extends OptionBase {
+  kind: typeof OptionKind.Color;
+  palette: readonly string[];
+  defaultValue: string;
+}
+
+export type OptionDefinition = ToggleOption | ChoiceOption | NumberOption | OrderOption | ColorOption;
 
 export type OptionValue<Option extends OptionDefinition> = Option extends ToggleOption
   ? boolean
@@ -53,7 +68,9 @@ export type OptionValue<Option extends OptionDefinition> = Option extends Toggle
     ? Value
     : Option extends OrderOption<infer Value>
       ? Value[]
-      : number;
+      : Option extends ColorOption
+        ? string
+        : number;
 
 export type StoredOptionValue = OptionValue<OptionDefinition>;
 

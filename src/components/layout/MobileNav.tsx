@@ -22,7 +22,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ activeView, onNavigate }) 
     <nav
       aria-label={t('nav.settings')}
       className={cn(
-        'md:hidden shrink-0 z-40 bg-magy-surface border-magy-border flex items-stretch overflow-x-auto',
+        'md:hidden shrink-0 z-40 bg-(--nav-bg) border-magy-border flex items-stretch overflow-x-auto',
         isAtTop ? 'border-b pt-[env(safe-area-inset-top)]' : 'border-t pb-[env(safe-area-inset-bottom)]'
       )}
     >
@@ -38,7 +38,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ activeView, onNavigate }) 
             style={{ height: navigation.mobileBarHeight }}
             className={cn(
               'flex-1 min-w-16 shrink-0 flex flex-col items-center justify-center gap-0.5 px-1 text-xs font-body transition-colors cursor-pointer',
-              isActive ? 'text-magy-lime-text' : 'text-magy-muted'
+              isActive ? 'text-(--nav-accent)' : 'text-(--nav-text)'
             )}
           >
             {item.icon}

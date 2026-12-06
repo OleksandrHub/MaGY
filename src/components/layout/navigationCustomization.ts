@@ -1,5 +1,5 @@
 import { defineCustomization } from '@/utils/customization';
-import { OptionKind } from '@/types/customization';
+import { ACCENT_PALETTE, OptionKind, SURFACE_PALETTE, TEXT_PALETTE, THEME_COLOR } from '@/types/customization';
 import type { StoredOptionValues } from '@/types/customization';
 import { NAV_ITEMS } from './navItems';
 import { MobileNavPosition, NavPosition } from './types';
@@ -12,6 +12,7 @@ const ORDERABLE_NAV_ITEMS = NAV_ITEMS.filter((item) => !item.adminOnly).map((ite
 const NavigationGroup = {
   Desktop: 'desktop',
   Mobile: 'mobile',
+  Colors: 'colors',
   Items: 'items',
 } as const;
 
@@ -24,6 +25,7 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
   groups: [
     { id: NavigationGroup.Desktop, titleKey: 'navigation.customize.group.desktop' },
     { id: NavigationGroup.Mobile, titleKey: 'navigation.customize.group.mobile' },
+    { id: NavigationGroup.Colors, titleKey: 'navigation.customize.group.colors' },
     { id: NavigationGroup.Items, titleKey: 'navigation.customize.group.items' },
   ],
   options: {
@@ -105,6 +107,27 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       kind: OptionKind.Toggle,
       labelKey: 'navigation.customize.showBottomNavLabels',
       defaultValue: true,
+    },
+    backgroundColor: {
+      group: NavigationGroup.Colors,
+      kind: OptionKind.Color,
+      labelKey: 'navigation.customize.backgroundColor',
+      palette: SURFACE_PALETTE,
+      defaultValue: THEME_COLOR,
+    },
+    textColor: {
+      group: NavigationGroup.Colors,
+      kind: OptionKind.Color,
+      labelKey: 'navigation.customize.textColor',
+      palette: TEXT_PALETTE,
+      defaultValue: THEME_COLOR,
+    },
+    accentColor: {
+      group: NavigationGroup.Colors,
+      kind: OptionKind.Color,
+      labelKey: 'navigation.customize.accentColor',
+      palette: ACCENT_PALETTE,
+      defaultValue: THEME_COLOR,
     },
     itemOrder: {
       group: NavigationGroup.Items,

@@ -7,7 +7,7 @@ This layer makes adding such an option a matter of one schema entry.
 
 | File | Role |
 | --- | --- |
-| `src/types/customization.ts` | Option kinds (`Toggle`, `Choice`, `Number`, `Order`) and schema types |
+| `src/types/customization.ts` | Option kinds (`Toggle`, `Choice`, `Number`, `Order`, `Color`), shared colour palettes and schema types |
 | `src/utils/customization.ts` | `defineCustomization`, validation, resolving stored values against defaults |
 | `src/store/useCustomizationStore.ts` | One persisted store for all modules, values grouped by scope |
 | `src/hooks/useCustomization.ts` | Typed access: `const { values, setOption, resetToDefaults } = useCustomization(SCHEMA)` |
@@ -47,6 +47,7 @@ of its item values.
 | `Choice` | one of `choices` | radio list |
 | `Number` | number within `min`–`max` | slider with the current value shown as read-only text, optional `unit` |
 | `Order` | every value of `items`, in the user's order | list with drag-and-drop and up/down buttons |
+| `Color` | `THEME_COLOR` (`''`) or a `#RRGGBB` hex | "follow theme" swatch, the option's `palette`, a custom picker |
 
 ## Groups
 
@@ -61,6 +62,11 @@ width (desktop)") — the group title already gives the context.
 
 Any option can take `isHidden: (values) => boolean` to hide it while it has no
 effect — the sidebar width is hidden when the menu is horizontal.
+
+Colours default to `THEME_COLOR`, which means "use the theme's own variable".
+A fixed hex default would stop following the light/dark switch. Apply a colour
+by setting a CSS variable only when it is not `THEME_COLOR`, and give that
+variable a theme-based default in `:root` — see the navigation colours below.
 
 `Order` has no `defaultValue`: the order of `items` is the default. Values the
 schema no longer knows are dropped, and items added to the schema later are
@@ -99,8 +105,8 @@ records. The `sortMode` option only decides whether that order is used.
 ## Navigation layout and floating elements
 
 The menu can sit on any side, so nothing may assume where it is. `App.tsx` sets
-three CSS variables from the navigation options (`navInsetStyleOf` in
-`components/layout/navLayout.ts`):
+CSS variables from the navigation options (`navStyleOf` in
+`components/layout/navLayout.ts`). Insets:
 
 | Variable | Meaning |
 | --- | --- |
@@ -114,4 +120,17 @@ chat dock and the sync button. Defaults live in `:root` in `index.css`.
 
 The phone menu is part of the page flow (not `fixed`), so the content area needs
 no padding to clear it.
+
+## Navigation colours
+
+| Variable | Default in `:root` | Overridden when the user picks |
+| --- | --- | --- |
+| `--nav-bg` | `var(--magy-surface)` | background |
+| `--nav-hover-bg` | `var(--magy-surface-hover)` | background (becomes a tint of the text colour) |
+| `--nav-text` / `--nav-text-hover` | `var(--magy-muted)` / `var(--magy-text)` | text |
+| `--nav-accent` | `var(--color-lime-text)` | active item and logo |
+
+Sidebar, MobileNav and `.magy-nav-item` read only these variables, never the
+theme tokens directly, so a new nav colour option is one schema entry plus
+one variable.
 

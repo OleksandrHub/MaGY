@@ -1,4 +1,4 @@
-import { OptionKind } from '@/types/customization';
+import { OptionKind, THEME_COLOR } from '@/types/customization';
 import type {
   CustomizationSchema,
   CustomizationValues,
@@ -23,6 +23,12 @@ const resolveOrder = (option: OrderOption, storedValue: unknown): string[] => {
   return [...storedKnownValues, ...newValues];
 };
 
+const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+
+export const isHexColor = (value: unknown): value is string => typeof value === 'string' && HEX_COLOR_PATTERN.test(value);
+
+const isColorValue = (value: unknown): value is string => value === THEME_COLOR || isHexColor(value);
+
 export const resolveOptionValue = (option: OptionDefinition, storedValue: unknown): StoredOptionValue => {
   switch (option.kind) {
     case OptionKind.Toggle:
@@ -35,6 +41,8 @@ export const resolveOptionValue = (option: OptionDefinition, storedValue: unknow
         : option.defaultValue;
     case OptionKind.Order:
       return resolveOrder(option, storedValue);
+    case OptionKind.Color:
+      return isColorValue(storedValue) ? storedValue : option.defaultValue;
   }
 };
 
