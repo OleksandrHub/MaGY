@@ -9,6 +9,7 @@ export interface Project {
   deadline?: string;
   isArchived: boolean;
   createdAt: string;
+  order?: number;
 }
 
 // #region Detail tabs

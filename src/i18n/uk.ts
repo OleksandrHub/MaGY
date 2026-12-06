@@ -249,6 +249,8 @@ export const uk: Dictionary = {
   'projects.deleteConfirm': 'Видалити проєкт «{name}»? Задачі проєкту залишаться без прив\'язки.',
   'projects.deleteAria': 'Видалити проєкт',
   'projects.editAria': 'Редагувати проєкт',
+  'projects.moveUpAria': 'Перемістити вище',
+  'projects.moveDownAria': 'Перемістити нижче',
   'projects.viewTasks': 'Переглянути задачі →',
   'projects.progressCounts': 'Виконано {done} з {total}',
   'projects.back': 'Назад до проєктів',

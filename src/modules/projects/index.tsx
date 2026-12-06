@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { Project } from './types';
 import type { Task } from '@/modules/tasks/types';
 import { PROJECT_COLOR_HEX, useProjectStore } from './store/useProjectStore';
@@ -20,7 +20,7 @@ import { ShareDialog } from './components/ShareDialog';
 import { ProjectDetail } from './components/ProjectDetail';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { getTaskProjectIds } from '@/modules/tasks/types';
-import { PencilIcon, Trash2Icon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, ChevronUpIcon, ChevronDownIcon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { projectProgress, taskGroupCounts, taskUnitCount } from '@/lib/progress';
 import { truncateText } from '@/utils/format';
@@ -30,6 +30,8 @@ export const ProjectsModule: React.FC = () => {
   const projects = useProjectStore((state) => state.projects);
   const toggleArchive = useProjectStore((state) => state.toggleArchive);
   const deleteProject = useProjectStore((state) => state.deleteProject);
+  const moveProject = useProjectStore((state) => state.moveProject);
+  const moveProjectStep = useProjectStore((state) => state.moveProjectStep);
   const tasks = useTaskStore((state) => state.tasks);
   const guidedMode = useSettingsStore((state) => state.guidedMode);
   const authUser = useAuthStore((state) => state.user);
@@ -40,6 +42,10 @@ export const ProjectsModule: React.FC = () => {
   const [tipDismissed, setTipDismissed] = useState(false);
   const [selectedId, setSelectedId] = usePersistedState<string | null>('projects.selected', null, isString);
   const [shareTarget, setShareTarget] = useState<Project | undefined>(undefined);
+
+  const draggedId = useRef<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   const handleDelete = (project: Project) => {
     if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
@@ -64,6 +70,12 @@ export const ProjectsModule: React.FC = () => {
     tasks.filter((task) => getTaskProjectIds(task).includes(projectId));
 
   const renderCard = (project: Project) => {
+    const group = project.isArchived ? archived : active;
+    const groupIndex = group.findIndex((p) => p.id === project.id);
+    const isFirst = groupIndex === 0;
+    const isLast = groupIndex === group.length - 1;
+    const canDropHere = (id: string | null) =>
+      id !== null && id !== project.id && projects.find((p) => p.id === id)?.isArchived === project.isArchived;
     const projectTasks = projectTasksOf(tasks, project.id);
     const progress = projectProgress(projectTasks);
     const counts = taskGroupCounts(projectTasks);
@@ -76,9 +88,41 @@ export const ProjectsModule: React.FC = () => {
       <Card
         key={project.id}
         onClick={() => setSelectedId(project.id)}
+        draggable
+        onDragStart={(e) => {
+          draggedId.current = project.id;
+          setDraggingId(project.id);
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', project.id);
+        }}
+        onDragOver={(e) => {
+          if (!canDropHere(draggedId.current)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (dragOverId !== project.id) setDragOverId(project.id);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null) && dragOverId === project.id) {
+            setDragOverId(null);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (canDropHere(draggedId.current)) moveProject(draggedId.current!, project.id);
+          draggedId.current = null;
+          setDraggingId(null);
+          setDragOverId(null);
+        }}
+        onDragEnd={() => {
+          draggedId.current = null;
+          setDraggingId(null);
+          setDragOverId(null);
+        }}
         className={cn(
           'bg-magy-surface border-magy-border text-magy-text shadow-md overflow-hidden cursor-pointer hover:border-magy-lime-primary/60 transition-colors',
-          project.isArchived && 'opacity-70'
+          project.isArchived && 'opacity-70',
+          draggingId === project.id && 'opacity-40',
+          dragOverId === project.id && 'ring-2 ring-magy-lime-primary border-magy-lime-primary'
         )}
       >
         <div className="h-1.5" style={{ backgroundColor: hex }} />
@@ -96,6 +140,38 @@ export const ProjectsModule: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
+              {group.length > 1 && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    disabled={isFirst}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      moveProjectStep(project.id, -1);
+                    }}
+                    aria-label={t('projects.moveUpAria')}
+                    title={t('projects.moveUpAria')}
+                    className="text-magy-muted hover:text-magy-lime-text"
+                  >
+                    <ChevronUpIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    disabled={isLast}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      moveProjectStep(project.id, 1);
+                    }}
+                    aria-label={t('projects.moveDownAria')}
+                    title={t('projects.moveDownAria')}
+                    className="text-magy-muted hover:text-magy-lime-text"
+                  >
+                    <ChevronDownIcon />
+                  </Button>
+                </>
+              )}
               <Button
                 variant="ghost"
                 size="icon-xs"

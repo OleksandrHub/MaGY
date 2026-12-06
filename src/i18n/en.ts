@@ -247,6 +247,8 @@ export const en: Dictionary = {
   'projects.deleteConfirm': 'Delete project "{name}"? Its tasks will be unlinked.',
   'projects.deleteAria': 'Delete project',
   'projects.editAria': 'Edit project',
+  'projects.moveUpAria': 'Move up',
+  'projects.moveDownAria': 'Move down',
   'projects.viewTasks': 'View tasks →',
   'projects.progressCounts': '{done} of {total} done',
   'projects.back': 'Back to projects',
