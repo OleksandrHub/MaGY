@@ -11,10 +11,11 @@ interface CustomizationPanelProps {
 export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({ schema }) => {
   const t = useT();
   const { values, setOption, resetToDefaults } = useCustomization(schema);
+  const visibleOptions = Object.entries(schema.options).filter(([, option]) => !option.isHidden?.(values));
 
   return (
     <div className="flex flex-col gap-4">
-      {Object.entries(schema.options).map(([key, option]) => (
+      {visibleOptions.map(([key, option]) => (
         <OptionControl
           key={key}
           id={`${schema.scope}-${key}`}

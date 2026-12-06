@@ -27,11 +27,13 @@ export const OptionControl: React.FC<OptionControlProps> = ({ id, option, value,
     case OptionKind.Number:
       return (
         <NumberControl
+          id={id}
           label={label}
           value={Number(value)}
           min={option.min}
           max={option.max}
           step={option.step}
+          unit={option.unit}
           onChange={onChange}
         />
       );

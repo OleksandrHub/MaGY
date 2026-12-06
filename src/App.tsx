@@ -2,7 +2,12 @@ import { Suspense, useEffect, useState } from 'react';
 import { useAuthStore, AuthStatus } from './store/useAuthStore';
 import { AuthModule, OnboardingScreen, VerifyEmailScreen } from './modules/auth';
 import { Sidebar } from './components/layout/Sidebar';
-import { BottomNav } from './components/layout/BottomNav';
+import { MobileNav } from './components/layout/MobileNav';
+import { NAVIGATION_CUSTOMIZATION } from './components/layout/navigationCustomization';
+import { navInsetStyleOf } from './components/layout/navLayout';
+import { DESKTOP_LAYOUT_DIRECTION_CLASS, MobileNavPosition } from './components/layout/types';
+import { useCustomization } from './hooks/useCustomization';
+import { cn } from './lib/utils';
 import { TasksModule } from './modules/tasks';
 import { SettingsModule } from './modules/settings';
 import {
@@ -104,6 +109,8 @@ function App() {
   const authUser = useAuthStore((state) => state.user);
   const guest = useAuthStore((state) => state.guest);
   const onboardingDone = useSettingsStore((state) => state.onboardingDone);
+  const { values: navigation } = useCustomization(NAVIGATION_CUSTOMIZATION);
+  const isMobileNavAtTop = navigation.mobilePosition === MobileNavPosition.Top;
 
   useScrollMemory(mainElement, activeView);
 
@@ -179,17 +186,15 @@ function App() {
   }
 
   return (
-    <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body">
-      {/* Offline banner first: a full-width row that pushes all content down */}
+    <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navInsetStyleOf(navigation)}>
       <OfflineBanner />
       <SyncBanner />
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Sidebar is desktop-only; it does not scroll with the content */}
+      {isMobileNavAtTop && <MobileNav activeView={activeView} onNavigate={setActiveView} />}
+      <div className={cn('flex flex-1 min-h-0 overflow-hidden', DESKTOP_LAYOUT_DIRECTION_CLASS[navigation.desktopPosition])}>
         <div className="hidden md:block shrink-0">
           <Sidebar activeView={activeView} onNavigate={setActiveView} />
         </div>
-        {/* Content scrolls independently; bottom padding clears the mobile nav */}
-        <main ref={setMainElement} className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 md:p-8 pb-24 md:pb-8">
+        <main ref={setMainElement} className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-8">
         <Suspense fallback={<ModuleFallback />}>
         {activeView === 'settings' ? (
           <SettingsModule />
@@ -227,7 +232,7 @@ function App() {
         </Suspense>
         </main>
       </div>
-      <BottomNav activeView={activeView} onNavigate={setActiveView} />
+      {!isMobileNavAtTop && <MobileNav activeView={activeView} onNavigate={setActiveView} />}
       <Suspense fallback={null}>
         {/* One host for every task dialog, instead of four per card. */}
         <TaskDialogs />

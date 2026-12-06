@@ -1,8 +1,14 @@
-import React from 'react';
-import { useSettingsStore } from '../../modules/settings/store/useSettingsStore';
-import { useT } from '../../i18n/useI18nStore';
+import type React from 'react';
+import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { useT } from '@/i18n/useI18nStore';
 import { useNavItems } from '@/hooks/useNavItems';
+import { useCustomization } from '@/hooks/useCustomization';
+import { cn } from '@/lib/utils';
 import type { AppView } from '../../App';
+import { NAVIGATION_CUSTOMIZATION } from './navigationCustomization';
+import { isHorizontalNavPosition, sidebarWidthOf } from './navLayout';
+import { SIDEBAR_BORDER_CLASS } from './types';
+import { SidebarNavItem } from './SidebarNavItem';
 
 interface SidebarProps {
   activeView: AppView;
@@ -10,100 +16,53 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
+  const t = useT();
   const userName = useSettingsStore((state) => state.userName);
   const { items } = useNavItems();
-  const t = useT();
+  const { values: navigation } = useCustomization(NAVIGATION_CUSTOMIZATION);
+
+  const isHorizontal = isHorizontalNavPosition(navigation.desktopPosition);
+  const showLabels = !navigation.iconsOnly;
+  const showGreetingText = navigation.showGreeting && showLabels && !isHorizontal;
+  const sizeStyle: React.CSSProperties = isHorizontal
+    ? { height: navigation.desktopBarHeight }
+    : { width: sidebarWidthOf(navigation) };
 
   return (
-    <aside style={sidebarStyle}>
-      <h2 style={logoStyle}>MaGY</h2>
-      <p style={greetingStyle}>{t('nav.greeting', { name: userName })}</p>
-      <nav>
-        <ul style={listStyle}>
-          {items.map((item) => {
-            const isActive = item.view === activeView;
-
-            return (
-              <li key={item.view}>
-                <button
-                  type="button"
-                  onClick={() => onNavigate(item.view)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className="magy-nav-item"
-                  style={isActive ? { ...itemStyle, ...activeStyle } : itemStyle}
-                >
-                  <span style={rowStyle}>
-                    {item.icon}
-                    <span>{t(item.labelKey)}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+    <aside
+      style={sizeStyle}
+      className={cn(
+        'box-border bg-magy-surface border-magy-border',
+        SIDEBAR_BORDER_CLASS[navigation.desktopPosition],
+        isHorizontal ? 'w-full flex items-center gap-6 px-4 overflow-x-auto' : 'h-full px-3 py-6 overflow-y-auto'
+      )}
+    >
+      {navigation.showGreeting && (
+        <div className={cn('shrink-0', !isHorizontal && 'mb-6', showLabels && !isHorizontal && 'px-3')}>
+          <h2 className={cn('m-0 text-[26px] tracking-[-0.02em] text-magy-lime-text', !showLabels && 'text-center')}>
+            {showLabels ? 'MaGY' : 'M'}
+          </h2>
+          {showGreetingText && (
+            <p className="m-0 mt-1 text-sm text-magy-muted font-body">{t('nav.greeting', { name: userName })}</p>
+          )}
+        </div>
+      )}
+      <nav className={cn(isHorizontal && 'flex-1 min-w-0')}>
+        <ul className={cn('list-none p-0 m-0 flex gap-0.5', isHorizontal ? 'flex-row items-center' : 'flex-col')}>
+          {items.map((item) => (
+            <li key={item.view}>
+              <SidebarNavItem
+                label={t(item.labelKey)}
+                icon={item.icon}
+                isActive={item.view === activeView}
+                showLabel={showLabels}
+                isHorizontal={isHorizontal}
+                onClick={() => onNavigate(item.view)}
+              />
+            </li>
+          ))}
         </ul>
       </nav>
     </aside>
   );
-};
-
-const sidebarStyle: React.CSSProperties = {
-  width: '248px',
-  height: '100vh',
-  backgroundColor: 'var(--magy-surface)',
-  padding: '24px 16px',
-  boxSizing: 'border-box',
-  borderRight: '1px solid var(--magy-border)',
-  overflowY: 'auto',
-  flexShrink: 0,
-};
-
-const logoStyle: React.CSSProperties = {
-  color: 'var(--color-lime-text)',
-  margin: '0 0 4px 12px',
-  fontSize: '26px',
-  letterSpacing: '-0.02em',
-};
-
-const greetingStyle: React.CSSProperties = {
-  color: 'var(--magy-muted)',
-  fontSize: '14px',
-  margin: '0 0 24px 12px',
-  fontFamily: 'var(--font-body)',
-};
-
-const listStyle: React.CSSProperties = {
-  listStyle: 'none',
-  padding: 0,
-  margin: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '2px',
-};
-
-const rowStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '12px',
-  verticalAlign: 'middle',
-};
-
-const itemStyle: React.CSSProperties = {
-  padding: '10px 12px',
-  cursor: 'pointer',
-  fontSize: '15px',
-  fontWeight: 500,
-  fontFamily: 'var(--font-body)',
-  backgroundColor: 'transparent',
-  border: 'none',
-  borderRadius: '10px',
-  color: 'var(--magy-muted)',
-  textAlign: 'left',
-  width: '100%',
-  display: 'block',
-};
-
-const activeStyle: React.CSSProperties = {
-  color: 'var(--color-lime-text)',
-  fontWeight: 600,
-  backgroundColor: 'color-mix(in srgb, var(--color-lime-primary) 14%, transparent)',
 };

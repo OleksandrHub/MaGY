@@ -10,6 +10,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { BUSY_LABEL } from '@/utils/ui';
+import { FLOATING_SYNC_BUTTON_POSITION } from '@/components/layout/types';
 
 // #region Constants
 
@@ -72,7 +73,7 @@ export const SyncBanner: React.FC = () => {
           variant="ghost"
           aria-label={message}
           title={message}
-          className="fixed z-40 right-20 md:right-24 bottom-25 md:bottom-7 size-10 rounded-full bg-magy-surface! border border-magy-border text-magy-muted! hover:text-magy-text! shadow-md p-0"
+          className={`fixed z-40 ${FLOATING_SYNC_BUTTON_POSITION} size-10 rounded-full bg-magy-surface! border border-magy-border text-magy-muted! hover:text-magy-text! shadow-md p-0`}
         >
           <CloudIcon className="size-4" />
           <span className={`absolute top-1 right-1 size-2.5 rounded-full ${TONE[reminder]}`} />

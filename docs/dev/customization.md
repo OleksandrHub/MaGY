@@ -45,8 +45,11 @@ of its item values.
 | --- | --- | --- |
 | `Toggle` | `boolean` | switch |
 | `Choice` | one of `choices` | radio list |
-| `Number` | number within `min`–`max` | number input; out-of-range input is ignored |
+| `Number` | number within `min`–`max` | slider plus number input, optional `unit`; out-of-range input is ignored |
 | `Order` | every value of `items`, in the user's order | list with drag-and-drop and up/down buttons |
+
+Any option can take `isHidden: (values) => boolean` to hide it while it has no
+effect — the sidebar width is hidden when the menu is horizontal.
 
 `Order` has no `defaultValue`: the order of `items` is the default. Values the
 schema no longer knows are dropped, and items added to the schema later are
@@ -57,7 +60,7 @@ menu instead of resetting it.
 
 | Scope | Schema | Options |
 | --- | --- | --- |
-| `navigation` | `components/layout/navigationCustomization.ts` | menu order (Sidebar and BottomNav share it, via `hooks/useNavItems.ts`), bottom-menu labels |
+| `navigation` | `components/layout/navigationCustomization.ts` | desktop position (left/right/top/bottom), width, height, icons only, logo; phone position (bottom/top), height, labels; item order (Sidebar and MobileNav share it via `hooks/useNavItems.ts`) |
 | `projects` | `modules/projects/customization.ts` | sorting, columns, archived, deadline, progress, task counts |
 
 The navigation schema is in the startup chunk (Sidebar imports it), so keep
@@ -81,3 +84,23 @@ schemas free of heavy imports — constants and types only.
 Settings describe how things are shown. The manual order of projects is the
 user's data (`Project.order` in IndexedDB), not a setting: it travels with the
 records. The `sortMode` option only decides whether that order is used.
+
+## Navigation layout and floating elements
+
+The menu can sit on any side, so nothing may assume where it is. `App.tsx` sets
+three CSS variables from the navigation options (`navInsetStyleOf` in
+`components/layout/navLayout.ts`):
+
+| Variable | Meaning |
+| --- | --- |
+| `--nav-mobile-bottom` | height of the phone menu when it is at the bottom, else `0px` |
+| `--nav-desktop-bottom` | height of the desktop menu when it is at the bottom, else `0px` |
+| `--nav-desktop-right` | width of the desktop menu when it is on the right, else `0px` |
+
+Anything `fixed` to a screen edge offsets itself by them — see the
+`FLOATING_*_POSITION` constants in `components/layout/types.ts`, used by the
+chat dock and the sync button. Defaults live in `:root` in `index.css`.
+
+The phone menu is part of the page flow (not `fixed`), so the content area needs
+no padding to clear it.
+

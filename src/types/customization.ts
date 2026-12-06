@@ -9,9 +9,13 @@ export const OptionKind = {
   Order: 'order',
 } as const;
 
-export interface ToggleOption {
-  kind: typeof OptionKind.Toggle;
+interface OptionBase {
   labelKey: string;
+  isHidden?: (values: StoredOptionValues) => boolean;
+}
+
+export interface ToggleOption extends OptionBase {
+  kind: typeof OptionKind.Toggle;
   defaultValue: boolean;
 }
 
@@ -20,25 +24,23 @@ export interface ChoiceItem<Value extends string = string> {
   labelKey: string;
 }
 
-export interface ChoiceOption<Value extends string = string> {
+export interface ChoiceOption<Value extends string = string> extends OptionBase {
   kind: typeof OptionKind.Choice;
-  labelKey: string;
   choices: readonly ChoiceItem<Value>[];
   defaultValue: Value;
 }
 
-export interface NumberOption {
+export interface NumberOption extends OptionBase {
   kind: typeof OptionKind.Number;
-  labelKey: string;
   min: number;
   max: number;
   step?: number;
+  unit?: string;
   defaultValue: number;
 }
 
-export interface OrderOption<Value extends string = string> {
+export interface OrderOption<Value extends string = string> extends OptionBase {
   kind: typeof OptionKind.Order;
-  labelKey: string;
   items: readonly ChoiceItem<Value>[];
 }
 
