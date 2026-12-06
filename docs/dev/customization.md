@@ -48,6 +48,17 @@ of its item values.
 | `Number` | number within `min`–`max` | slider with the current value shown as read-only text, optional `unit` |
 | `Order` | every value of `items`, in the user's order | list with drag-and-drop and up/down buttons |
 
+## Groups
+
+A schema can split its options into `groups` (`{ id, titleKey }`), each option
+naming its `group`. Popovers and the module row in Settings show the groups
+under subheadings in one panel. On the settings page a schema can instead give
+each group its own card (`<CustomizationCard schema={…} groupId="…" />`) — the
+navigation schema does this, so desktop, phone and menu items are three short
+cards rather than one long one. "Reset to defaults" resets only the options of
+the panel it sits in. Inside a group, labels stay short ("Width", not "Menu
+width (desktop)") — the group title already gives the context.
+
 Any option can take `isHidden: (values) => boolean` to hide it while it has no
 effect — the sidebar width is hidden when the menu is horizontal.
 

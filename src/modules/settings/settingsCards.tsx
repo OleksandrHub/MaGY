@@ -6,7 +6,7 @@ import type { SettingsCardEntry } from './types';
 import { ProfileCard } from './components/ProfileCard';
 import { LanguageCard } from './components/LanguageCard';
 import { AppearanceCard } from './components/AppearanceCard';
-import { NavigationCard } from './components/NavigationCard';
+import { CustomizationCard } from './components/CustomizationCard';
 import { ModulesCard } from './components/ModulesCard';
 import { TasksCard } from './components/TasksCard';
 import { HabitsCard } from './components/HabitsCard';
@@ -15,7 +15,16 @@ import { SyncCard } from './components/SyncCard';
 import { DataCard } from './components/DataCard';
 import { AccountCard } from './components/AccountCard';
 
-const MODULE_SCHEMA_SEARCH_KEYS = CUSTOMIZATION_SCHEMAS.filter((schema) => schema.moduleKey).flatMap(searchKeysOf);
+const MODULE_SCHEMA_SEARCH_KEYS = CUSTOMIZATION_SCHEMAS.filter((schema) => schema.moduleKey).flatMap((schema) =>
+  searchKeysOf(schema)
+);
+
+const NAVIGATION_CARDS: SettingsCardEntry[] = (NAVIGATION_CUSTOMIZATION.groups ?? []).map((group) => ({
+  id: `navigation-${group.id}`,
+  section: SettingsSection.Navigation,
+  searchKeys: searchKeysOf(NAVIGATION_CUSTOMIZATION, group.id),
+  Component: () => <CustomizationCard schema={NAVIGATION_CUSTOMIZATION} groupId={group.id} />,
+}));
 
 export const SETTINGS_CARDS: SettingsCardEntry[] = [
   {
@@ -42,12 +51,7 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
     ],
     Component: AppearanceCard,
   },
-  {
-    id: 'navigation',
-    section: SettingsSection.Navigation,
-    searchKeys: searchKeysOf(NAVIGATION_CUSTOMIZATION),
-    Component: NavigationCard,
-  },
+  ...NAVIGATION_CARDS,
   {
     id: 'modules',
     section: SettingsSection.Modules,

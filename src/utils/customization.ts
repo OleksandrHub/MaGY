@@ -60,7 +60,14 @@ const searchKeysOfOption = (option: OptionDefinition): string[] => {
   }
 };
 
-export const searchKeysOf = (schema: CustomizationSchema): string[] => [
+export const optionEntriesOf = (schema: CustomizationSchema, groupId?: string) =>
+  Object.entries(schema.options).filter(([, option]) => groupId === undefined || option.group === groupId);
+
+export const groupTitleKeyOf = (schema: CustomizationSchema, groupId: string) =>
+  schema.groups?.find((group) => group.id === groupId)?.titleKey ?? schema.titleKey;
+
+export const searchKeysOf = (schema: CustomizationSchema, groupId?: string): string[] => [
   schema.titleKey,
-  ...Object.values(schema.options).flatMap(searchKeysOfOption),
+  ...(groupId ? [groupTitleKeyOf(schema, groupId)] : (schema.groups ?? []).map((group) => group.titleKey)),
+  ...optionEntriesOf(schema, groupId).flatMap(([, option]) => searchKeysOfOption(option)),
 ];

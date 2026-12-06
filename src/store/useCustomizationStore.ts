@@ -16,11 +16,14 @@ export const useCustomizationStore = create<CustomizationState>()(
           },
         })),
 
-      resetScope: (scope) =>
+      resetOptions: (scope, keys) =>
         set((state) => ({
-          valuesByScope: Object.fromEntries(
-            Object.entries(state.valuesByScope).filter(([storedScope]) => storedScope !== scope)
-          ),
+          valuesByScope: {
+            ...state.valuesByScope,
+            [scope]: Object.fromEntries(
+              Object.entries(state.valuesByScope[scope] ?? {}).filter(([key]) => !keys.includes(key))
+            ),
+          },
         })),
     }),
     { name: CUSTOMIZATION_STORAGE_KEY }

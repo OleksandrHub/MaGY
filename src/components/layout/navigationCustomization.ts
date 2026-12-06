@@ -9,14 +9,26 @@ const ORDERABLE_NAV_ITEMS = NAV_ITEMS.filter((item) => !item.adminOnly).map((ite
   labelKey: item.labelKey,
 }));
 
+const NavigationGroup = {
+  Desktop: 'desktop',
+  Mobile: 'mobile',
+  Items: 'items',
+} as const;
+
 const isHorizontalDesktopNav = (values: StoredOptionValues) =>
   values.desktopPosition === NavPosition.Top || values.desktopPosition === NavPosition.Bottom;
 
 export const NAVIGATION_CUSTOMIZATION = defineCustomization({
   scope: 'navigation',
   titleKey: 'navigation.customize.title',
+  groups: [
+    { id: NavigationGroup.Desktop, titleKey: 'navigation.customize.group.desktop' },
+    { id: NavigationGroup.Mobile, titleKey: 'navigation.customize.group.mobile' },
+    { id: NavigationGroup.Items, titleKey: 'navigation.customize.group.items' },
+  ],
   options: {
     desktopPosition: {
+      group: NavigationGroup.Desktop,
       kind: OptionKind.Choice,
       labelKey: 'navigation.customize.desktopPosition',
       choices: [
@@ -28,6 +40,7 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       defaultValue: NavPosition.Left,
     },
     sidebarWidth: {
+      group: NavigationGroup.Desktop,
       kind: OptionKind.Number,
       labelKey: 'navigation.customize.sidebarWidth',
       min: 160,
@@ -38,6 +51,7 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       isHidden: (values) => isHorizontalDesktopNav(values) || values.iconsOnly === true,
     },
     desktopBarHeight: {
+      group: NavigationGroup.Desktop,
       kind: OptionKind.Number,
       labelKey: 'navigation.customize.desktopBarHeight',
       min: 48,
@@ -48,22 +62,26 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       isHidden: (values) => !isHorizontalDesktopNav(values),
     },
     iconsOnly: {
+      group: NavigationGroup.Desktop,
       kind: OptionKind.Toggle,
       labelKey: 'navigation.customize.iconsOnly',
       defaultValue: false,
     },
     showLogo: {
+      group: NavigationGroup.Desktop,
       kind: OptionKind.Toggle,
       labelKey: 'navigation.customize.showLogo',
       defaultValue: true,
     },
     showGreeting: {
+      group: NavigationGroup.Desktop,
       kind: OptionKind.Toggle,
       labelKey: 'navigation.customize.showGreeting',
       defaultValue: true,
       isHidden: (values) => isHorizontalDesktopNav(values) || values.iconsOnly === true,
     },
     mobilePosition: {
+      group: NavigationGroup.Mobile,
       kind: OptionKind.Choice,
       labelKey: 'navigation.customize.mobilePosition',
       choices: [
@@ -73,6 +91,7 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       defaultValue: MobileNavPosition.Bottom,
     },
     mobileBarHeight: {
+      group: NavigationGroup.Mobile,
       kind: OptionKind.Number,
       labelKey: 'navigation.customize.mobileBarHeight',
       min: 48,
@@ -82,11 +101,13 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       defaultValue: 64,
     },
     showBottomNavLabels: {
+      group: NavigationGroup.Mobile,
       kind: OptionKind.Toggle,
       labelKey: 'navigation.customize.showBottomNavLabels',
       defaultValue: true,
     },
     itemOrder: {
+      group: NavigationGroup.Items,
       kind: OptionKind.Order,
       labelKey: 'navigation.customize.itemOrder',
       items: ORDERABLE_NAV_ITEMS,

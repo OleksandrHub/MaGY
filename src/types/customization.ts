@@ -11,6 +11,7 @@ export const OptionKind = {
 
 interface OptionBase {
   labelKey: string;
+  group?: string;
   isHidden?: (values: StoredOptionValues) => boolean;
 }
 
@@ -58,12 +59,18 @@ export type StoredOptionValue = OptionValue<OptionDefinition>;
 
 export type StoredOptionValues = Record<string, StoredOptionValue>;
 
+export interface OptionGroup {
+  id: string;
+  titleKey: string;
+}
+
 export interface CustomizationSchema<
   Options extends Record<string, OptionDefinition> = Record<string, OptionDefinition>,
 > {
   scope: string;
   titleKey: string;
   moduleKey?: ModuleKey;
+  groups?: readonly OptionGroup[];
   options: Options;
 }
 
