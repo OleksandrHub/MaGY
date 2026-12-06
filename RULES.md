@@ -42,23 +42,30 @@ if (authStatus === 'loading') { … }            // no
 Use `as const` objects rather than TypeScript `enum`: they erase to plain
 values, work with `import type`, and do not generate runtime code.
 
-## 3. Regions only — no JSDoc
+## 3. No comments in new or rewritten code
 
-`/** … */` blocks are not used in this codebase. Structure a file with
-`// #region` / `// #endregion` instead: `Types`, `Constants`, `Public API`,
-`Internal helpers`, `Store`, `Component`, `Hook`.
+Code must read without comments: no JSDoc, no explanatory `//` lines, no
+`// #region` markers. When a line needs explaining, give the explanation a
+name instead:
 
-Anything that would have gone in a doc comment — why a check exists, what
-breaks without it, what was measured — goes in `docs/dev/` (rule 4).
+```ts
+const isPointerLeavingElement = (event: React.DragEvent<HTMLElement>) =>
+  !event.currentTarget.contains(event.relatedTarget as Node | null);
+
+if (dropTargetId === id && isPointerLeavingElement(event)) { … }   // yes
+if (!e.currentTarget.contains(e.relatedTarget) && …) { … }         // no
+```
+
+A file that needs regions to be navigable is too big — split it (rule 12).
+
+Older files still carry regions and comments. Leave them while only touching a
+few lines; strip them when the file is rewritten (rule 15).
 
 ## 4. Incident knowledge belongs in `docs/dev/`
 
-When a comment would explain a past bug or a performance finding, write the
-entry in `docs/dev/` and leave a one-line pointer at the code:
-
-```ts
-// Single dialog host for task dialogs — see docs/dev/performance-notes.md.
-```
+Why a check exists, what broke without it, what was measured — none of it goes
+in the code. Write it in `docs/dev/<topic>.md`, named after the feature or file
+it describes, so it can be found by name rather than by a pointer comment.
 
 ## 5. Never render a dialog unconditionally inside a list item
 
@@ -139,3 +146,84 @@ was not verified — in particular anything that needs a browser.
 ## 10. Commits are the user's
 
 Do not run `git commit`, branch or push. Leave changes in the working tree.
+
+## 11. React components
+
+A component is a function of its props. One component per file, named like
+the file (`ProjectCard.tsx` exports `ProjectCard`). Inside, keep this order:
+
+1. hooks — `useT`, store selectors, `useState`, custom hooks; never inside
+   `if`, loops or callbacks
+2. derived values — plain `const`s; no `useEffect` + `useState` for anything
+   that can be computed from props or state
+3. handlers
+4. early `return`s
+5. JSX
+
+Split components by role:
+
+- **Page / container** (`modules/<name>/index.tsx`) — reads stores, owns
+  dialog state and confirmations, wires callbacks.
+- **Presentational** (`modules/<name>/components/*`) — gets data through props
+  and reports actions through `onXxx` callbacks. No store access, no
+  `confirm()`, no dialogs of its own.
+
+No render functions inside a component (`const renderCard = () => <…/>` that
+grows past a few lines) — make it a component.
+
+## 12. Size limits
+
+- A component file over ~200 lines, or a store over ~300, is split before new
+  features are added to it.
+- A component taking more than ~12 props is doing two jobs — split it or
+  group the props into an object.
+
+## 13. Behaviour shared between components is a hook
+
+What Angular would solve with a directive or a service, React solves with a
+custom hook in `src/hooks/` (shared) or `modules/<name>/hooks/` (one module).
+A hook that attaches behaviour to elements returns props to spread:
+
+```tsx
+const { getItemProps } = useDragReorder({ onMove });
+items.map((item) => <div key={item.id} {...getItemProps(item.id)} />);
+```
+
+Name a hook after what it does, not where it is used: `useDragReorder`, not
+`useProjectReorder`. The `use` prefix is required — the hooks lint rules rely
+on it.
+
+## 14. Stores hold state, not UI
+
+In new or rewritten stores: state, actions that change it, persistence. Toasts,
+confirmations and navigation are the caller's job, so an action can be reused
+silently (bulk operations, imports, sync). An action that must affect another
+store's data says so in its name (`archiveWithTasks`, not a hidden side effect
+of `toggleArchive`).
+
+Never mutate state in place — always build new arrays and objects (`map`,
+`filter`, spread). React only re-renders on a new reference.
+
+## 15. Rewrite gradually, module by module
+
+No big-bang rewrite. A module is rewritten when real work brings us to it:
+
+1. cover its store logic with tests first, when test tooling exists
+2. bring it to rules 3 and 11–14
+3. move its user-facing options onto the customization layer (rule 16)
+
+Unrelated modules are not reformatted in passing — that buries real changes in
+noise.
+
+## 16. Everything the user sees is customizable
+
+This is the product's core idea. Order, visibility, size, colours and wording
+of what the user sees should be adjustable by them — a hard-coded choice is
+a missing setting.
+
+When adding UI, ask what the user might want to change about it and make that
+a setting rather than a constant. Reuse shared primitives (`useDragReorder`,
+`MoveDirection` in `src/types/ordering.ts`) instead of writing a module's own
+move or reorder logic. The shared customization layer is described in
+`docs/dev/customization.md` once it exists.
+

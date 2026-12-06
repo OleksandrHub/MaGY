@@ -1,10 +1,10 @@
 import type { ModuleKey } from '@/types/modules';
+import type { MoveDirection } from '@/types/ordering';
 
 // #region Types
 
 export type WidgetKey = (typeof WidgetKey)[keyof typeof WidgetKey];
 
-export type MoveDirection = (typeof MoveDirection)[keyof typeof MoveDirection];
 
 export type DashboardColumns = (typeof DashboardColumns)[keyof typeof DashboardColumns];
 
@@ -58,11 +58,6 @@ export const WidgetKey = {
   Goals: 'goals',
   Habits: 'habits',
   Team: 'team',
-} as const;
-
-export const MoveDirection = {
-  Up: 'up',
-  Down: 'down',
 } as const;
 
 export const DashboardColumns = {

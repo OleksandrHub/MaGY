@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { DashboardState, WidgetWidths } from '../types';
-import { DEFAULT_COLUMNS, DEFAULT_WIDGETS, DEFAULT_WIDTHS, MoveDirection, WidgetKey } from '../types';
+import { DEFAULT_COLUMNS, DEFAULT_WIDGETS, DEFAULT_WIDTHS, WidgetKey } from '../types';
+import { MoveDirection } from '@/types/ordering';
 
 // #region Store
 

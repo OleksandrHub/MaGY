@@ -1,7 +1,9 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from 'lucide-react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
+import { useDragReorder } from '@/hooks/useDragReorder';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { Task } from '../../types';
@@ -15,7 +17,10 @@ export const SubtaskList: React.FC<{ task: Task }> = ({ task }) => {
   const toggleSubtask = useTaskStore((state) => state.toggleSubtask);
   const moveSubtask = useTaskStore((state) => state.moveSubtask);
   const moveSubtaskToIndex = useTaskStore((state) => state.moveSubtaskToIndex);
-  const draggedSubtaskId = useRef<string | null>(null);
+  const { draggedId, dropTargetId, getItemProps } = useDragReorder({
+    onMove: (sourceId, targetId) =>
+      moveSubtaskToIndex(task.id, sourceId, task.subtasks.findIndex((st) => st.id === targetId)),
+  });
 
   const { subtasks } = task;
   if (subtasks.length === 0) return null;
@@ -47,21 +52,12 @@ export const SubtaskList: React.FC<{ task: Task }> = ({ task }) => {
           return (
             <div
               key={st.id}
-              draggable
-              onDragStart={() => {
-                draggedSubtaskId.current = st.id;
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
-              }}
-              onDrop={() => {
-                if (draggedSubtaskId.current && draggedSubtaskId.current !== st.id) {
-                  moveSubtaskToIndex(task.id, draggedSubtaskId.current, index);
-                }
-                draggedSubtaskId.current = null;
-              }}
-              className="flex items-center gap-2 rounded-md hover:bg-magy-surface-hover/40 px-1 -mx-1 cursor-grab active:cursor-grabbing transition-colors duration-200"
+              {...getItemProps(st.id)}
+              className={cn(
+                'flex items-center gap-2 rounded-md hover:bg-magy-surface-hover/40 px-1 -mx-1 cursor-grab active:cursor-grabbing transition-colors duration-200',
+                draggedId === st.id && 'opacity-40',
+                dropTargetId === st.id && 'ring-1 ring-magy-lime-primary'
+              )}
             >
               <GripVerticalIcon className="size-4 shrink-0 text-magy-muted" />
               <Checkbox

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import type { Project } from './types';
 import type { Task } from '@/modules/tasks/types';
 import { PROJECT_COLOR_HEX, useProjectStore } from './store/useProjectStore';
@@ -9,21 +9,19 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { isString } from '@/utils/uiState';
-import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { ProjectModal } from './components/ProjectModal';
+import { ProjectCard } from './components/ProjectCard';
+import { useDragReorder } from '@/hooks/useDragReorder';
 import { ShareDialog } from './components/ShareDialog';
 import { ProjectDetail } from './components/ProjectDetail';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { getTaskProjectIds } from '@/modules/tasks/types';
-import { PencilIcon, Trash2Icon, ChevronUpIcon, ChevronDownIcon, ArchiveIcon, ArchiveRestoreIcon, PlusIcon, EyeIcon, Share2Icon, UsersIcon } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { projectProgress, taskGroupCounts, taskUnitCount } from '@/lib/progress';
-import { truncateText } from '@/utils/format';
+import { PlusIcon, UsersIcon } from 'lucide-react';
+import { taskUnitCount } from '@/lib/progress';
 
 export const ProjectsModule: React.FC = () => {
   const t = useT();
@@ -43,9 +41,11 @@ export const ProjectsModule: React.FC = () => {
   const [selectedId, setSelectedId] = usePersistedState<string | null>('projects.selected', null, isString);
   const [shareTarget, setShareTarget] = useState<Project | undefined>(undefined);
 
-  const draggedId = useRef<string | null>(null);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const { draggedId, dropTargetId, getItemProps } = useDragReorder({
+    onMove: moveProject,
+    canDrop: (sourceId, targetId) =>
+      projects.find((p) => p.id === sourceId)?.isArchived === projects.find((p) => p.id === targetId)?.isArchived,
+  });
 
   const handleDelete = (project: Project) => {
     if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
@@ -72,217 +72,32 @@ export const ProjectsModule: React.FC = () => {
   const renderCard = (project: Project) => {
     const group = project.isArchived ? archived : active;
     const groupIndex = group.findIndex((p) => p.id === project.id);
-    const isFirst = groupIndex === 0;
-    const isLast = groupIndex === group.length - 1;
-    const canDropHere = (id: string | null) =>
-      id !== null && id !== project.id && projects.find((p) => p.id === id)?.isArchived === project.isArchived;
-    const projectTasks = projectTasksOf(tasks, project.id);
-    const progress = projectProgress(projectTasks);
-    const counts = taskGroupCounts(projectTasks);
-    const isOverdue = project.deadline ? project.deadline < todayDateString() : false;
-    const hex = PROJECT_COLOR_HEX[project.color];
-    const isShared = sharedProjects.some((p) => p.id === project.id);
-    const myRole = sharedProjects.find((p) => p.id === project.id)?.roles[authUser?.uid ?? ''];
+    const shared = sharedProjects.find((p) => p.id === project.id);
 
     return (
-      <Card
+      <ProjectCard
         key={project.id}
-        onClick={() => setSelectedId(project.id)}
-        draggable
-        onDragStart={(e) => {
-          draggedId.current = project.id;
-          setDraggingId(project.id);
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', project.id);
+        project={project}
+        projectTasks={projectTasksOf(tasks, project.id)}
+        isShared={shared !== undefined}
+        myRole={shared?.roles[authUser?.uid ?? '']}
+        showShare={communityEnabled}
+        showMoveButtons={group.length > 1}
+        canMoveUp={groupIndex > 0}
+        canMoveDown={groupIndex < group.length - 1}
+        isDragging={draggedId === project.id}
+        isDragOver={dropTargetId === project.id}
+        dragProps={getItemProps(project.id)}
+        onOpen={() => setSelectedId(project.id)}
+        onEdit={() => {
+          setEditing(project);
+          setModalOpen(true);
         }}
-        onDragOver={(e) => {
-          if (!canDropHere(draggedId.current)) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
-          if (dragOverId !== project.id) setDragOverId(project.id);
-        }}
-        onDragLeave={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null) && dragOverId === project.id) {
-            setDragOverId(null);
-          }
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          if (canDropHere(draggedId.current)) moveProject(draggedId.current!, project.id);
-          draggedId.current = null;
-          setDraggingId(null);
-          setDragOverId(null);
-        }}
-        onDragEnd={() => {
-          draggedId.current = null;
-          setDraggingId(null);
-          setDragOverId(null);
-        }}
-        className={cn(
-          'bg-magy-surface border-magy-border text-magy-text shadow-md overflow-hidden cursor-pointer hover:border-magy-lime-primary/60 transition-colors',
-          project.isArchived && 'opacity-70',
-          draggingId === project.id && 'opacity-40',
-          dragOverId === project.id && 'ring-2 ring-magy-lime-primary border-magy-lime-primary'
-        )}
-      >
-        <div className="h-1.5" style={{ backgroundColor: hex }} />
-        <CardContent className="pt-4">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-2xl shrink-0">{project.emoji}</span>
-              <div className="min-w-0">
-                <h3 className="font-heading text-base text-magy-text break-words" title={project.name}>
-              {truncateText(project.name)}
-            </h3>
-                <p className="text-xs text-magy-muted">
-                  {t('projects.tasksCount', { n: taskUnitCount(projectTasks) })}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {group.length > 1 && (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    disabled={isFirst}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      moveProjectStep(project.id, -1);
-                    }}
-                    aria-label={t('projects.moveUpAria')}
-                    title={t('projects.moveUpAria')}
-                    className="text-magy-muted hover:text-magy-lime-text"
-                  >
-                    <ChevronUpIcon />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    disabled={isLast}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      moveProjectStep(project.id, 1);
-                    }}
-                    aria-label={t('projects.moveDownAria')}
-                    title={t('projects.moveDownAria')}
-                    className="text-magy-muted hover:text-magy-lime-text"
-                  >
-                    <ChevronDownIcon />
-                  </Button>
-                </>
-              )}
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setEditing(project);
-                  setModalOpen(true);
-                }}
-                aria-label={t('projects.editAria')}
-                className="text-magy-muted hover:text-magy-lime-text"
-              >
-                <PencilIcon />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleToggleArchive(project);
-                }}
-                aria-label={project.isArchived ? t('projects.unarchive') : t('projects.archive')}
-                className="text-magy-muted hover:text-magy-teal-text"
-              >
-                {project.isArchived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
-              </Button>
-              {communityEnabled && (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShareTarget(project);
-                  }}
-                  aria-label={t('projects.shareAria')}
-                  className="text-magy-muted hover:text-magy-violet-text"
-                >
-                  <Share2Icon />
-                </Button>
-              )}
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDelete(project);
-                }}
-                aria-label={t('projects.deleteAria')}
-                className="text-magy-muted hover:text-magy-error-text"
-              >
-                <Trash2Icon />
-              </Button>
-            </div>
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {isShared && (
-              <Badge
-                className="bg-magy-violet-primary! text-magy-dark-bg! font-bold"
-                title={t('team.sharedBadgeTitle', { role: myRole ? t(`team.role.${myRole.toLowerCase()}`) : '' })}
-              >
-                <UsersIcon className="size-3 inline mr-1" />
-                {t('team.shared')}
-                {myRole && myRole !== 'OWNER' && ` · ${t(`team.role.${myRole.toLowerCase()}`)}`}
-              </Badge>
-            )}
-            {project.isArchived && (
-              <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
-                {t('projects.archived')}
-              </Badge>
-            )}
-            {project.deadline && (
-              <Badge
-                className={
-                  isOverdue
-                    ? 'bg-magy-error! text-magy-dark-bg! font-bold'
-                    : 'bg-magy-surface-2 text-magy-muted border border-magy-violet-primary/40'
-                }
-              >
-                {isOverdue ? '⚠️ ' : '📅 '}
-                {t('projects.deadlineShort')} {formatShortDateString(project.deadline)}
-              </Badge>
-            )}
-            <Badge
-              className="bg-magy-surface-2 text-magy-muted border"
-              style={{ borderColor: hex }}
-            >
-              {progress}%
-            </Badge>
-          </div>
-
-          <div className="mt-3 h-2 rounded-full bg-magy-surface-2 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${progress}%`, backgroundColor: hex }}
-            />
-          </div>
-
-          <div className="mt-3 text-xs text-magy-muted flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1">
-              <EyeIcon className="size-3" />
-              {t('projects.viewTasks')}
-            </span>
-            <span>
-              {t('projects.progressCounts', {
-                done: counts.done,
-                total: counts.done + counts.active,
-              })}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+        onToggleArchive={() => handleToggleArchive(project)}
+        onShare={() => setShareTarget(project)}
+        onDelete={() => handleDelete(project)}
+        onMove={(direction) => moveProjectStep(project.id, direction)}
+      />
     );
   };
 

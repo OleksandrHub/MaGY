@@ -1,4 +1,16 @@
+import type React from 'react';
+
 // #region Types
+
+export type DragReorderItemProps = Pick<
+  React.HTMLAttributes<HTMLElement>,
+  'draggable' | 'onDragStart' | 'onDragOver' | 'onDragLeave' | 'onDrop' | 'onDragEnd'
+>;
+
+export interface DragReorderOptions {
+  onMove: (draggedId: string, targetId: string) => void;
+  canDrop?: (draggedId: string, targetId: string) => boolean;
+}
 
 export interface AppBootstrap {
   offerNewDeviceSync: boolean;

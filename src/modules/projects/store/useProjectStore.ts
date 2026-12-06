@@ -5,6 +5,7 @@ import { useI18nStore } from '@/i18n/useI18nStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { db } from '@/lib/db';
+import { MoveDirection } from '@/types/ordering';
 
 interface ProjectState {
   projects: Project[];
@@ -15,7 +16,7 @@ interface ProjectState {
   deleteProject: (id: string) => void;
   toggleArchive: (id: string) => void;
   moveProject: (draggedId: string, targetId: string) => void;
-  moveProjectStep: (id: string, direction: -1 | 1) => void;
+  moveProjectStep: (id: string, direction: MoveDirection) => void;
 }
 
 // Hex per palette key — used for card accents and progress bars.
@@ -41,8 +42,6 @@ const seedDefaults = (): Project[] => {
   return seeds.map((project, index) => ({ ...project, order: index }));
 };
 
-// Sorts by `order` (records without one keep their relative position at the
-// end) and renumbers 0..n-1 so the array index and `order` always match.
 const normalizeOrder = (list: Project[]): Project[] =>
   list
     .map((project, index) => ({ project, index }))
@@ -75,7 +74,6 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     if (stored.length > 0) {
       const projects = normalizeOrder(stored);
       set({ projects });
-      // Persist only when normalizing actually changed something.
       const storedOrder = new Map(stored.map((project) => [project.id, project.order]));
       if (projects.some((project) => storedOrder.get(project.id) !== project.order)) {
         void db.projects.bulkPut(projects);
@@ -176,8 +174,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const list = get().projects;
     const index = list.findIndex((project) => project.id === id);
     if (index < 0) return;
-    // Nearest neighbour in the same group (active and archived are shown apart).
-    for (let i = index + direction; i >= 0 && i < list.length; i += direction) {
+    const step = direction === MoveDirection.Up ? -1 : 1;
+    for (let i = index + step; i >= 0 && i < list.length; i += step) {
       if (list[i].isArchived === list[index].isArchived) {
         get().moveProject(id, list[i].id);
         return;

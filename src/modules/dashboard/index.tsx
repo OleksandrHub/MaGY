@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useDashboardStore } from './store/useDashboardStore';
-import { COLUMN_OPTIONS, DashboardColumns, MoveDirection, WIDGET_META, WidgetKey } from './types';
+import { COLUMN_OPTIONS, DashboardColumns, WIDGET_META, WidgetKey } from './types';
+import { MoveDirection } from '@/types/ordering';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useNoteStore } from '@/modules/notes/store/useNoteStore';
