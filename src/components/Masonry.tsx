@@ -3,7 +3,7 @@ import React, { Children, useCallback, useEffect, useLayoutEffect, useRef, useSt
 interface MasonryProps {
   children: React.ReactNode;
   // Cap on the number of columns used on wide screens (3 by default).
-  maxColumns?: 1 | 2 | 3 | 4;
+  maxColumns?: number;
   // Viewport width from which 2 columns are used.
   twoColBreakpoint?: number;
   // Viewport width from which 3 columns are used.

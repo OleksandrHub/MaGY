@@ -224,6 +224,10 @@ a missing setting.
 When adding UI, ask what the user might want to change about it and make that
 a setting rather than a constant. Reuse shared primitives (`useDragReorder`,
 `MoveDirection` in `src/types/ordering.ts`) instead of writing a module's own
-move or reorder logic. The shared customization layer is described in
-`docs/dev/customization.md` once it exists.
+move or reorder logic.
+
+Module options go through the shared customization layer — a schema in
+`modules/<name>/customization.ts`, read with `useCustomization`. No new
+per-module persisted settings, setters or settings cards. See
+`docs/dev/customization.md`.
 

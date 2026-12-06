@@ -1,27 +1,33 @@
-import React, { useState } from 'react';
-import type { Project } from './types';
+import React, { useMemo, useState } from 'react';
+import { PlusIcon } from 'lucide-react';
 import type { Task } from '@/modules/tasks/types';
-import { PROJECT_COLOR_HEX, useProjectStore } from './store/useProjectStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useTeamStore } from '@/modules/team/store/useTeamStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
+import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
+import { useDragReorder } from '@/hooks/useDragReorder';
+import { useCustomization } from '@/hooks/useCustomization';
 import { isString } from '@/utils/uiState';
+import { projectProgress, taskUnitCount } from '@/lib/progress';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ProjectModal } from './components/ProjectModal';
+import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
+import { useProjectStore } from './store/useProjectStore';
+import { PROJECTS_CUSTOMIZATION } from './customization';
+import { groupTasksByProject, sortProjects } from './utils';
+import { ProjectSortMode } from './types';
+import type { Project, ProjectCardActions, ProjectCardDisplay, ProjectCardReorder, ProjectCardSharing } from './types';
 import { ProjectCard } from './components/ProjectCard';
-import { useDragReorder } from '@/hooks/useDragReorder';
+import { ProjectModal } from './components/ProjectModal';
 import { ShareDialog } from './components/ShareDialog';
 import { ProjectDetail } from './components/ProjectDetail';
-import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
-import { getTaskProjectIds } from '@/modules/tasks/types';
-import { PlusIcon, UsersIcon } from 'lucide-react';
-import { taskUnitCount } from '@/lib/progress';
+import { SharedWithMeSection } from './components/SharedWithMeSection';
+
+const NO_TASKS: Task[] = [];
 
 export const ProjectsModule: React.FC = () => {
   const t = useT();
@@ -35,17 +41,41 @@ export const ProjectsModule: React.FC = () => {
   const authUser = useAuthStore((state) => state.user);
   const sharedProjects = useTeamStore((state) => state.sharedProjects);
   const communityEnabled = useCommunityEnabled();
-  const [modalOpen, setModalOpen] = useState(false);
+  const { values: options } = useCustomization(PROJECTS_CUSTOMIZATION);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>(undefined);
-  const [tipDismissed, setTipDismissed] = useState(false);
+  const [isTipDismissed, setIsTipDismissed] = useState(false);
   const [selectedId, setSelectedId] = usePersistedState<string | null>('projects.selected', null, isString);
   const [shareTarget, setShareTarget] = useState<Project | undefined>(undefined);
-
   const { draggedId, dropTargetId, getItemProps } = useDragReorder({
     onMove: moveProject,
     canDrop: (sourceId, targetId) =>
       projects.find((p) => p.id === sourceId)?.isArchived === projects.find((p) => p.id === targetId)?.isArchived,
   });
+
+  const tasksByProject = useMemo(() => groupTasksByProject(tasks), [tasks]);
+  const tasksOf = (projectId: string) => tasksByProject.get(projectId) ?? NO_TASKS;
+  const sortGroup = (group: Project[]) =>
+    sortProjects(group, options.sortMode, (project) => projectProgress(tasksOf(project.id)));
+  const activeProjects = sortGroup(projects.filter((project) => !project.isArchived));
+  const archivedProjects = options.showArchived ? sortGroup(projects.filter((project) => project.isArchived)) : [];
+  const visibleGroups = [activeProjects, archivedProjects];
+  const hasVisibleProjects = activeProjects.length + archivedProjects.length > 0;
+  const isManualOrder = options.sortMode === ProjectSortMode.Manual;
+  const sharedWithMe = sharedProjects.filter((shared) => !projects.some((local) => local.id === shared.id));
+  const isKnownProject = (id: string) => projects.some((p) => p.id === id) || sharedProjects.some((p) => p.id === id);
+  const openProjectId = selectedId !== null && isKnownProject(selectedId) ? selectedId : null;
+  const openProject = projects.find((project) => project.id === openProjectId);
+  const cardDisplay: ProjectCardDisplay = {
+    showDeadline: options.showDeadline,
+    showProgress: options.showProgress,
+    showTaskStats: options.showTaskStats,
+  };
+
+  const openEditor = (project?: Project) => {
+    setEditing(project);
+    setIsEditorOpen(true);
+  };
 
   const handleDelete = (project: Project) => {
     if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
@@ -53,163 +83,94 @@ export const ProjectsModule: React.FC = () => {
     }
   };
 
-  // Archiving also archives the project's tasks (and unarchiving restores
-  // them), so the toggle asks for confirmation when tasks are involved.
   const handleToggleArchive = (project: Project) => {
-    const count = taskUnitCount(projectTasksOf(tasks, project.id));
-    const key = project.isArchived ? 'projects.unarchiveConfirm' : 'projects.archiveConfirm';
-    if (count === 0 || confirm(t(key, { name: project.name, n: count }))) {
+    const affectedTaskCount = taskUnitCount(tasksOf(project.id));
+    const confirmKey = project.isArchived ? 'projects.unarchiveConfirm' : 'projects.archiveConfirm';
+    if (affectedTaskCount === 0 || confirm(t(confirmKey, { name: project.name, n: affectedTaskCount }))) {
       toggleArchive(project.id);
     }
   };
 
-  const active = projects.filter((p) => !p.isArchived);
-  const archived = projects.filter((p) => p.isArchived);
-
-  const projectTasksOf = (tasks: Task[], projectId: string) =>
-    tasks.filter((task) => getTaskProjectIds(task).includes(projectId));
-
-  const renderCard = (project: Project) => {
-    const group = project.isArchived ? archived : active;
-    const groupIndex = group.findIndex((p) => p.id === project.id);
-    const shared = sharedProjects.find((p) => p.id === project.id);
-
-    return (
-      <ProjectCard
-        key={project.id}
-        project={project}
-        projectTasks={projectTasksOf(tasks, project.id)}
-        isShared={shared !== undefined}
-        myRole={shared?.roles[authUser?.uid ?? '']}
-        showShare={communityEnabled}
-        showMoveButtons={group.length > 1}
-        canMoveUp={groupIndex > 0}
-        canMoveDown={groupIndex < group.length - 1}
-        isDragging={draggedId === project.id}
-        isDragOver={dropTargetId === project.id}
-        dragProps={getItemProps(project.id)}
-        onOpen={() => setSelectedId(project.id)}
-        onEdit={() => {
-          setEditing(project);
-          setModalOpen(true);
-        }}
-        onToggleArchive={() => handleToggleArchive(project)}
-        onShare={() => setShareTarget(project)}
-        onDelete={() => handleDelete(project)}
-        onMove={(direction) => moveProjectStep(project.id, direction)}
-      />
-    );
+  const sharingOf = (projectId: string): ProjectCardSharing | undefined => {
+    const shared = sharedProjects.find((p) => p.id === projectId);
+    return shared && { role: shared.roles[authUser?.uid ?? ''] };
   };
 
-  // Detail view (owner side, member side, or both) lives in its own
-  // component: header + tabs (overview, tasks, members, chat).
-  if (selectedId && (projects.some((p) => p.id === selectedId) || sharedProjects.some((p) => p.id === selectedId))) {
-    const detailProject = projects.find((p) => p.id === selectedId) ?? null;
-    return (
-      <div className="font-body">
-        <ProjectDetail
-          projectId={selectedId}
-          onBack={() => setSelectedId(null)}
-          onShare={() => {
-            if (detailProject) setShareTarget(detailProject);
-          }}
-          onEdit={() => {
-            if (detailProject) {
-              setEditing(detailProject);
-              setModalOpen(true);
-            }
-          }}
-        />
+  const reorderOf = (project: Project, group: Project[]): ProjectCardReorder | undefined => {
+    if (!isManualOrder || group.length < 2) return undefined;
+    const position = group.indexOf(project);
+    return {
+      canMoveUp: position > 0,
+      canMoveDown: position < group.length - 1,
+      isDragging: draggedId === project.id,
+      isDropTarget: dropTargetId === project.id,
+      dragProps: getItemProps(project.id),
+      onMove: (direction) => moveProjectStep(project.id, direction),
+    };
+  };
 
-        <ProjectModal open={modalOpen} onOpenChange={setModalOpen} project={editing} />
-        {communityEnabled && (
-          <ShareDialog
-            open={shareTarget !== undefined}
-            onOpenChange={(open) => {
-              if (!open) setShareTarget(undefined);
-            }}
-            entityId={shareTarget?.id ?? ''}
-            entityName={shareTarget?.name ?? ''}
-          />
-        )}
-      </div>
-    );
-  }
+  const actionsOf = (project: Project): ProjectCardActions => ({
+    onOpen: () => setSelectedId(project.id),
+    onEdit: () => openEditor(project),
+    onToggleArchive: () => handleToggleArchive(project),
+    onDelete: () => handleDelete(project),
+    onShare: communityEnabled ? () => setShareTarget(project) : undefined,
+  });
 
   return (
     <div className="font-body">
-      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
-        <h2 className="text-2xl font-heading text-magy-lime-text">{t('projects.title')}</h2>
-        <Button
-          onClick={() => {
-            setEditing(undefined);
-            setModalOpen(true);
-          }}
-          className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold"
-        >
-          <PlusIcon className="size-4" />
-          {t('projects.newProject')}
-        </Button>
-      </div>
-
-      {guidedMode && !tipDismissed && (
-        <GuidedTip messageKey="projects.tip" onDismiss={() => setTipDismissed(true)} />
-      )}
-
-      {/* Shared with me: team projects without a local copy on this device. */}
-      {(() => {
-        const remote = sharedProjects.filter(
-          (p) => !projects.some((local) => local.id === p.id)
-        );
-        if (remote.length === 0) return null;
-        return (
-          <div className="mb-6">
-            <h3 className="text-lg font-heading text-magy-violet-text mb-3">
-              {t('team.sharedWithMe')}
-            </h3>
-            <Masonry>
-              {remote.map((shared) => (
-                <Card
-                  key={shared.id}
-                  onClick={() => setSelectedId(shared.id)}
-                  className="bg-magy-surface border-magy-border text-magy-text shadow-md overflow-hidden cursor-pointer hover:border-magy-violet-primary/60 transition-colors"
-                >
-                  <div className="h-1.5" style={{ backgroundColor: PROJECT_COLOR_HEX[shared.color as keyof typeof PROJECT_COLOR_HEX] ?? '#BF7CE8' }} />
-                  <CardContent className="p-6 flex flex-col gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-2xl shrink-0">{shared.emoji}</span>
-                      <div className="min-w-0">
-                        <h3 className="font-heading text-base text-magy-text break-words">{shared.name}</h3>
-                        <p className="text-xs text-magy-muted">
-                          {t('team.membersCount', { n: shared.members.length })}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-magy-muted">
-                      <UsersIcon className="size-3" />
-                      {shared.members
-                        .slice(0, 10)
-                        .map((m) => m.avatarEmoji)
-                        .join(' ')}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </Masonry>
-          </div>
-        );
-      })()}
-
-      {active.length === 0 && archived.length === 0 ? (
-        <p className="text-magy-muted">{t('projects.noProjects')}</p>
+      {openProjectId ? (
+        <ProjectDetail
+          projectId={openProjectId}
+          onBack={() => setSelectedId(null)}
+          onShare={() => openProject && setShareTarget(openProject)}
+          onEdit={() => openProject && openEditor(openProject)}
+        />
       ) : (
-        <Masonry>
-          {active.map(renderCard)}
-          {archived.map(renderCard)}
-        </Masonry>
+        <>
+          <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+            <h2 className="text-2xl font-heading text-magy-lime-text">{t('projects.title')}</h2>
+            <div className="flex items-center gap-2">
+              <CustomizationPopover schema={PROJECTS_CUSTOMIZATION} />
+              <Button
+                onClick={() => openEditor()}
+                className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold"
+              >
+                <PlusIcon className="size-4" />
+                {t('projects.newProject')}
+              </Button>
+            </div>
+          </div>
+
+          {guidedMode && !isTipDismissed && (
+            <GuidedTip messageKey="projects.tip" onDismiss={() => setIsTipDismissed(true)} />
+          )}
+
+          <SharedWithMeSection projects={sharedWithMe} onOpen={setSelectedId} />
+
+          {hasVisibleProjects ? (
+            <Masonry maxColumns={options.maxColumns}>
+              {visibleGroups.flatMap((group) =>
+                group.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    tasks={tasksOf(project.id)}
+                    display={cardDisplay}
+                    actions={actionsOf(project)}
+                    sharing={sharingOf(project.id)}
+                    reorder={reorderOf(project, group)}
+                  />
+                ))
+              )}
+            </Masonry>
+          ) : (
+            <p className="text-magy-muted">{t('projects.noProjects')}</p>
+          )}
+        </>
       )}
 
-      <ProjectModal open={modalOpen} onOpenChange={setModalOpen} project={editing} />
+      <ProjectModal open={isEditorOpen} onOpenChange={setIsEditorOpen} project={editing} />
       {communityEnabled && (
         <ShareDialog
           open={shareTarget !== undefined}

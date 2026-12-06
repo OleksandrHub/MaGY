@@ -3,6 +3,7 @@ import type { ModuleKey } from '@/types/modules';
 import type { SyncCounts } from '@/store/useSyncStore';
 import type { LocalTableName } from '@/lib/db';
 import { UI_STATE_STORAGE_KEY } from '@/utils/uiState';
+import { CUSTOMIZATION_STORAGE_KEY } from '@/store/types/customization';
 
 // #region Types
 
@@ -199,6 +200,7 @@ export const RESETTABLE_STORAGE_KEYS: string[] = [
   'magy-dashboard-storage',
   'magy-pomodoro-storage',
   'magy-tax-storage',
+  CUSTOMIZATION_STORAGE_KEY,
   UI_STATE_STORAGE_KEY,
   LEGACY_STORAGE_KEYS.Tasks,
   LEGACY_STORAGE_KEYS.Projects,

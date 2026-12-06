@@ -4,6 +4,7 @@ import type { Project } from '@/modules/projects/types';
 import type { BudgetCustomCategory, BudgetPlanItem, Goal, Note, Transaction, Wallet } from '@/types';
 import type { TaxEntry } from '@/types';
 import { markLocalChange, settleBaseline } from './syncMarkers';
+import { CUSTOMIZATION_STORAGE_KEY } from '@/store/types/customization';
 
 // MaGY local database (Local-First, offline-first).
 //
@@ -295,4 +296,5 @@ export const APP_CONFIG_KEYS = [
   'magy-i18n-storage',
   'magy-budget-storage',
   'magy-tax-storage',
+  CUSTOMIZATION_STORAGE_KEY,
 ];
