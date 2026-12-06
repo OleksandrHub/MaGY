@@ -1,4 +1,3 @@
-import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { isNumberInRange } from '@/utils/customization';
 
 interface NumberControlProps {
@@ -23,18 +22,10 @@ export const NumberControl: React.FC<NumberControlProps> = ({ id, label, value, 
         <label htmlFor={id} className="text-sm text-magy-text">
           {label}
         </label>
-        <div className="flex items-center gap-1.5">
-          <DraftNumberInput
-            value={value}
-            min={min}
-            max={max}
-            step={step}
-            onChange={changeIfInRange}
-            aria-label={label}
-            className="w-20 bg-magy-surface-2 border-magy-border text-magy-text"
-          />
-          {unit && <span className="text-xs text-magy-muted">{unit}</span>}
-        </div>
+        <output htmlFor={id} className="text-sm tabular-nums text-magy-muted">
+          {value}
+          {unit && ` ${unit}`}
+        </output>
       </div>
       <input
         id={id}

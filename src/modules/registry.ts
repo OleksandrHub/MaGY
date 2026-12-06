@@ -5,6 +5,9 @@ import { lazy } from 'react';
 export const DashboardModule = lazy(() =>
   import('./dashboard').then((m) => ({ default: m.DashboardModule }))
 );
+export const SettingsModule = lazy(() =>
+  import('./settings').then((m) => ({ default: m.SettingsModule }))
+);
 export const ProjectsModule = lazy(() =>
   import('./projects').then((m) => ({ default: m.ProjectsModule }))
 );

@@ -9,9 +9,9 @@ import { DESKTOP_LAYOUT_DIRECTION_CLASS, MobileNavPosition } from './components/
 import { useCustomization } from './hooks/useCustomization';
 import { cn } from './lib/utils';
 import { TasksModule } from './modules/tasks';
-import { SettingsModule } from './modules/settings';
 import {
   DashboardModule,
+  SettingsModule,
   ProjectsModule,
   NotesModule,
   CalendarModule,

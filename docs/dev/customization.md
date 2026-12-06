@@ -12,7 +12,7 @@ This layer makes adding such an option a matter of one schema entry.
 | `src/store/useCustomizationStore.ts` | One persisted store for all modules, values grouped by scope |
 | `src/hooks/useCustomization.ts` | Typed access: `const { values, setOption, resetToDefaults } = useCustomization(SCHEMA)` |
 | `src/components/customization/` | UI generated from a schema: `CustomizationPanel`, `CustomizationPopover` |
-| `src/modules/customizationSchemas.ts` | Every schema; the settings page renders one card per enabled module |
+| `src/modules/customizationSchemas.ts` | Every schema. A schema with `moduleKey` appears under its module in Settings → Modules (gear button next to the toggle); others get their own card (Settings → Navigation) |
 
 ## Adding options to a module
 
@@ -45,7 +45,7 @@ of its item values.
 | --- | --- | --- |
 | `Toggle` | `boolean` | switch |
 | `Choice` | one of `choices` | radio list |
-| `Number` | number within `min`–`max` | slider plus number input, optional `unit`; out-of-range input is ignored |
+| `Number` | number within `min`–`max` | slider with the current value shown as read-only text, optional `unit` |
 | `Order` | every value of `items`, in the user's order | list with drag-and-drop and up/down buttons |
 
 Any option can take `isHidden: (values) => boolean` to hide it while it has no

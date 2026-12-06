@@ -830,6 +830,16 @@ export const en: Dictionary = {
 
   // Settings
   'settings.title': 'Settings',
+  'settings.section.general': 'General',
+  'settings.section.appearance': 'Appearance',
+  'settings.section.navigation': 'Navigation',
+  'settings.section.modules': 'Modules',
+  'settings.section.tasks': 'Tasks & habits',
+  'settings.section.data': 'Data',
+  'settings.section.account': 'Account',
+  'settings.search.placeholder': 'Search settings',
+  'settings.search.empty': 'Nothing found',
+  'settings.modules.customize': 'Customize: {name}',
   'settings.language.title': 'Language',
   'settings.language.label': 'Interface language',
   'settings.language.uk': 'Ukrainian 🇺🇦',

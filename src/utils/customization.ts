@@ -48,3 +48,19 @@ export const resolveCustomization = <Schema extends CustomizationSchema>(
   ]);
   return Object.fromEntries(resolvedEntries) as CustomizationValues<Schema>;
 };
+
+const searchKeysOfOption = (option: OptionDefinition): string[] => {
+  switch (option.kind) {
+    case OptionKind.Choice:
+      return [option.labelKey, ...option.choices.map((choice) => choice.labelKey)];
+    case OptionKind.Order:
+      return [option.labelKey, ...option.items.map((item) => item.labelKey)];
+    default:
+      return [option.labelKey];
+  }
+};
+
+export const searchKeysOf = (schema: CustomizationSchema): string[] => [
+  schema.titleKey,
+  ...Object.values(schema.options).flatMap(searchKeysOfOption),
+];

@@ -48,10 +48,14 @@ and a `revision` counter re-renders subscribers once a dictionary lands.
 
 ## Feature modules are code-split
 
-`src/modules/registry.ts` holds the `React.lazy` definitions. Tasks and
-Settings are deliberately static: tasks is the default view, and settings is
-the fallback when the active module gets disabled, so lazy-loading either would
-only add a spinner to the first paint.
+`src/modules/registry.ts` holds the `React.lazy` definitions. Tasks is
+deliberately static: it is the default view, so lazy-loading it would only add
+a spinner to the first paint.
+
+Settings used to be static too, as the fallback view when the active module
+gets disabled. Once it grew sections, search and the customization panels it
+was moved behind `lazy`: that fallback is rare, and a brief spinner there costs
+less than shipping the whole settings page to every user on first load.
 
 ---
 

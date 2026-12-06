@@ -1,3 +1,5 @@
+import type React from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { Language } from '@/i18n/types';
 import type { ModuleKey } from '@/types/modules';
 import type { SyncCounts } from '@/store/useSyncStore';
@@ -315,3 +317,29 @@ export interface NewDeviceSyncDialogProps {
 }
 
 // #endregion
+
+export type SettingsSection = (typeof SettingsSection)[keyof typeof SettingsSection];
+
+export const SettingsSection = {
+  General: 'general',
+  Appearance: 'appearance',
+  Navigation: 'navigation',
+  Modules: 'modules',
+  Tasks: 'tasks',
+  Data: 'data',
+  Account: 'account',
+} as const;
+
+export interface SettingsSectionOption {
+  value: SettingsSection;
+  labelKey: string;
+  icon: LucideIcon;
+}
+
+export interface SettingsCardEntry {
+  id: string;
+  section: SettingsSection;
+  searchKeys: readonly string[];
+  Component: React.FC;
+}
+

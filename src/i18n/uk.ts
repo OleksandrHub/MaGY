@@ -832,6 +832,16 @@ export const uk: Dictionary = {
 
   // Settings
   'settings.title': 'Налаштування',
+  'settings.section.general': 'Загальне',
+  'settings.section.appearance': 'Вигляд',
+  'settings.section.navigation': 'Навігація',
+  'settings.section.modules': 'Модулі',
+  'settings.section.tasks': 'Задачі та звички',
+  'settings.section.data': 'Дані',
+  'settings.section.account': 'Акаунт',
+  'settings.search.placeholder': 'Пошук у налаштуваннях',
+  'settings.search.empty': 'Нічого не знайдено',
+  'settings.modules.customize': 'Налаштувати: {name}',
   'settings.language.title': 'Мова',
   'settings.language.label': 'Мова інтерфейсу',
   'settings.language.uk': 'Українська 🇺🇦',

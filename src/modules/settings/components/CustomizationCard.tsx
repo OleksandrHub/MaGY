@@ -4,11 +4,11 @@ import { CustomizationPanel } from '@/components/customization/CustomizationPane
 import type { CustomizationSchema } from '@/types/customization';
 import { CARD_CLASS } from '../types';
 
-interface ModuleCustomizationCardProps {
+interface CustomizationCardProps {
   schema: CustomizationSchema;
 }
 
-export const ModuleCustomizationCard: React.FC<ModuleCustomizationCardProps> = ({ schema }) => {
+export const CustomizationCard: React.FC<CustomizationCardProps> = ({ schema }) => {
   const t = useT();
 
   return (
