@@ -5,6 +5,8 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { ANONYMOUS_AVATAR_EMOJI } from '@/utils/ui';
 import { truncateText } from '@/utils/format';
 import { useT } from '@/i18n/useI18nStore';
+import { useCustomization } from '@/hooks/useCustomization';
+import { TASKS_CUSTOMIZATION } from '../../customization';
 import { cn } from '@/lib/utils';
 import { formatShortDateString, todayDateString } from '../../dateUtils';
 import { habitRuleLabel } from '../../habitRule';
@@ -73,6 +75,7 @@ const DueDateBadge: React.FC<{ task: Task; dueDate: string }> = ({ task, dueDate
 
 export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
   const t = useT();
+  const { values } = useCustomization(TASKS_CUSTOMIZATION);
   const projects = useTaskProjects(task);
   const communityEnabled = useCommunityEnabled();
   const showAssignee = communityEnabled && !!task.assigneeUid && !!task.assigneeName;
@@ -88,10 +91,12 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className={cn(CHIP_BASE, CHIP_TONES.neutral)}>
-        <span className={cn('size-2 rounded-full', priority.dot)} />
-        {t(priority.labelKey)}
-      </span>
+      {values.showPriority && (
+        <span className={cn(CHIP_BASE, CHIP_TONES.neutral)}>
+          <span className={cn('size-2 rounded-full', priority.dot)} />
+          {t(priority.labelKey)}
+        </span>
+      )}
       {task.dueDate && <DueDateBadge task={task} dueDate={task.dueDate} />}
       {task.streak && task.streak >= 1 ? (
         <Chip tone="warning" title={t('task.streak.title', { count: task.streak })}>
@@ -99,7 +104,7 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
         </Chip>
       ) : null}
       {task.habitRule && <Chip>{habitRuleLabel(task.habitRule)}</Chip>}
-      {task.estimatedMinutes ? (
+      {values.showEstimate && task.estimatedMinutes ? (
         <Chip title={t('task.estimatedTitle', { min: task.estimatedMinutes })}>
           ⏱ {t('task.estimatedMinutes', { n: task.estimatedMinutes })}
         </Chip>
@@ -107,7 +112,7 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
       {task.type === 'ONE_TIME' && getOneTimeStatus(task) === 'IN_PROGRESS' && (
         <Chip tone="info">⏳ {t('task.inProgress')}</Chip>
       )}
-      {projects.slice(0, MAX_VISIBLE_PROJECTS).map((project) => (
+      {values.showProjects && projects.slice(0, MAX_VISIBLE_PROJECTS).map((project) => (
         <span key={project.id} className={cn(CHIP_BASE, CHIP_TONES.neutral)} title={project.name}>
           <span
             className="size-2 shrink-0 rounded-full"
@@ -118,7 +123,7 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
           </span>
         </span>
       ))}
-      {hiddenProjects.length > 0 && (
+      {values.showProjects && hiddenProjects.length > 0 && (
         <Chip title={hiddenProjects.map((p) => `${p.emoji} ${p.name}`).join(', ')}>
           +{hiddenProjects.length}
         </Chip>
@@ -128,7 +133,7 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
           {assigneeEmoji ?? ANONYMOUS_AVATAR_EMOJI} {truncateText(task.assigneeName)}
         </Chip>
       )}
-      <Chip>{t(TYPE_LABELS[task.type])}</Chip>
+      {values.showType && <Chip>{t(TYPE_LABELS[task.type])}</Chip>}
     </div>
   );
 };

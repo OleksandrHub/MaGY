@@ -7,6 +7,8 @@ import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf, isString } from '@/utils/uiState';
 import { TaskListCard } from './components/TaskListCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
+import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
+import { TASKS_CUSTOMIZATION } from './customization';
 import { DayCapacity } from './components/DayCapacity';
 import { SleepDayHint } from '@/modules/sleep/components/SleepDayHint';
 import { TaskListActions } from './components/TaskListActions';
@@ -56,7 +58,10 @@ export const TasksModule: React.FC = () => {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-heading text-magy-lime-text">{t('tasks.title')}</h2>
-        <CreateTaskModal />
+        <div className="flex items-center gap-2">
+          <CustomizationPopover schema={TASKS_CUSTOMIZATION} />
+          <CreateTaskModal />
+        </div>
       </div>
 
       {guidedMode && !tipDismissed && (

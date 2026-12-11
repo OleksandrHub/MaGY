@@ -10,6 +10,8 @@ import { TaskBadges } from './task-card/TaskBadges';
 import { TaskCompletionControl } from './task-card/TaskCompletionControl';
 import { TaskFooterActions } from './task-card/TaskFooterActions';
 import { useTaskProjects } from './task-card/useTaskProjects';
+import { useCustomization } from '@/hooks/useCustomization';
+import { TASKS_CUSTOMIZATION } from '../customization';
 
 // #region Component
 
@@ -23,13 +25,14 @@ interface TaskCardProps {
 // bottom action row. Each part lives in ./task-card.
 export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
   const project = useTaskProjects(task)[0];
+  const { values } = useCustomization(TASKS_CUSTOMIZATION);
 
   return (
     <Card
       className={`bg-magy-surface border border-magy-border text-magy-text shadow-md ${
         task.isCompleted ? 'opacity-80' : ''
       }`}
-      style={project ? { borderLeft: `4px solid ${PROJECT_COLOR_HEX[project.color]}` } : undefined}
+      style={project && values.showProjects ? { borderLeft: `4px solid ${PROJECT_COLOR_HEX[project.color]}` } : undefined}
     >
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
@@ -48,8 +51,8 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
       </CardHeader>
 
       <CardContent>
-        <SubtaskList task={task} />
-        <DecomposeHint task={task} />
+        {values.showSubtasks && <SubtaskList task={task} />}
+        {values.showDecomposeHint && <DecomposeHint task={task} />}
         <TaskFooterActions task={task} />
       </CardContent>
 
