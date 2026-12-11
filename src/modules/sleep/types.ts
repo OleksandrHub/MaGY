@@ -16,6 +16,14 @@ export const MAX_HISTORY_DAYS = 14;
 
 export const DEFAULT_HISTORY_DAYS = 7;
 
+export const DEFAULT_MORNING_START_HOUR = 4;
+
+export const DEFAULT_MORNING_END_HOUR = 12;
+
+export const HOURS_PER_DAY = 24;
+
+export const BAR_SCALE_OF_NORM = 1.25;
+
 export const PLUS_SIGN = '+';
 
 export const MINUS_SIGN = '−';
@@ -32,6 +40,12 @@ export const SLEEP_TONE_CLASS: Record<SleepTone, string> = {
   [SleepTone.Good]: 'text-magy-success',
   [SleepTone.Slight]: 'text-magy-warning-text',
   [SleepTone.Poor]: 'text-magy-error-text',
+};
+
+export const SLEEP_TONE_BAR_CLASS: Record<SleepTone, string> = {
+  [SleepTone.Good]: 'bg-magy-success',
+  [SleepTone.Slight]: 'bg-magy-warning',
+  [SleepTone.Poor]: 'bg-magy-error',
 };
 
 export interface SleepNorm {
@@ -75,8 +89,10 @@ export interface SleepWeekRow {
 export interface SleepState {
   norm: SleepNorm;
   log: SleepLog;
+  promptDismissedOn?: string;
   setNorm: (norm: SleepNorm) => void;
   addSegment: (date: string, draft: SleepSegmentDraft) => boolean;
   removeSegment: (date: string, segmentId: string) => void;
   fillWithNorm: (date: string) => void;
+  dismissPrompt: (date: string) => void;
 }

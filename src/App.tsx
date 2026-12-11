@@ -31,6 +31,7 @@ import {
   ChatNotifications,
   TaskDialogs,
   NewDeviceSyncDialog,
+  SleepMorningPrompt,
 } from './modules/registry';
 import { useAppBootstrap } from './hooks/useAppBootstrap';
 import { usePersistedState } from './hooks/usePersistedState';
@@ -202,6 +203,7 @@ function App() {
         {/* One host for every task dialog, instead of four per card. */}
         <TaskDialogs />
         {modules.community && <ChatDock />}
+        {modules.sleep && <SleepMorningPrompt />}
         <ChatNotifications onOpenProjects={() => setActiveView('projects')} />
         {offerNewDeviceSync && (
           <NewDeviceSyncDialog open onClose={dismissNewDeviceSync} />

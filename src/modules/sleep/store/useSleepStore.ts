@@ -25,6 +25,8 @@ export const useSleepStore = create<SleepState>()(
         set({ log: withDay(get().log, date, remaining) });
       },
 
+      dismissPrompt: (date) => set({ promptDismissedOn: date }),
+
       fillWithNorm: (date) => {
         const { norm, log } = get();
         if (segmentMinutes(norm) === 0) return;
@@ -36,7 +38,11 @@ export const useSleepStore = create<SleepState>()(
     {
       name: SLEEP_STORAGE_KEY,
       version: 1,
-      partialize: (state) => ({ norm: state.norm, log: state.log }),
+      partialize: (state) => ({
+        norm: state.norm,
+        log: state.log,
+        promptDismissedOn: state.promptDismissedOn,
+      }),
     }
   )
 );

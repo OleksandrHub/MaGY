@@ -56,6 +56,9 @@ export const ChatNotifications = lazy(() =>
 export const TaskDialogs = lazy(() =>
   import('./tasks/components/TaskDialogs').then((m) => ({ default: m.TaskDialogs }))
 );
+export const SleepMorningPrompt = lazy(() =>
+  import('./sleep/components/SleepMorningPrompt').then((m) => ({ default: m.SleepMorningPrompt }))
+);
 export const NewDeviceSyncDialog = lazy(() =>
   import('./settings/components/NewDeviceSyncDialog').then((m) => ({
     default: m.NewDeviceSyncDialog,

@@ -1,6 +1,7 @@
 import { minutesFromClock } from '@/modules/tasks/utils';
 import { addDays, parseDateString, toDateString } from '@/modules/tasks/dateUtils';
 import {
+  BAR_SCALE_OF_NORM,
   GOOD_SLEEP_TOLERANCE_MINUTES,
   MINUTES_PER_DAY,
   NIGHT_ORIGIN_MINUTES,
@@ -100,6 +101,12 @@ export const summarizeWeek = (rows: SleepWeekRow[]): SleepWeekSummary | null => 
     tone: toneOfDeviation(averageDeviationMinutes),
   };
 };
+
+export const isWithinHours = (hour: number, startHour: number, endHour: number): boolean =>
+  startHour <= endHour ? hour >= startHour && hour < endHour : hour >= startHour || hour < endHour;
+
+export const barShare = (actualMinutes: number, normMinutes: number): number =>
+  normMinutes > 0 ? Math.min(1, actualMinutes / (normMinutes * BAR_SCALE_OF_NORM)) : 0;
 
 export const withDay = (log: SleepLog, date: string, segments: SleepSegment[]): SleepLog => {
   const otherDays = Object.fromEntries(Object.entries(log).filter(([key]) => key !== date));
