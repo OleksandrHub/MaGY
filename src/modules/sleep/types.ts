@@ -24,6 +24,12 @@ export const HOURS_PER_DAY = 24;
 
 export const BAR_SCALE_OF_NORM = 1.25;
 
+export const TIMELINE_START_MINUTES = 18 * MINUTES_PER_HOUR;
+
+export const TIMELINE_SPAN_MINUTES = 18 * MINUTES_PER_HOUR;
+
+export const TIMELINE_TICK_CLOCKS = ['18:00', '00:00', '06:00', '12:00'];
+
 export const PLUS_SIGN = '+';
 
 export const MINUS_SIGN = '−';
@@ -65,6 +71,25 @@ export interface SleepSegment {
 
 export type SleepSegmentDraft = Pick<SleepSegment, 'start' | 'end'>;
 
+export interface SleepAwakening {
+  from: string;
+  to: string;
+}
+
+export interface SleepNightActions {
+  onFillNorm: () => void;
+  onSetBedtime: (clock: string) => boolean;
+  onSetWakeTime: (clock: string) => boolean;
+  onAddAwakening: (awakening: SleepAwakening) => boolean;
+  onRemoveAwakening: (index: number) => void;
+  onClear: () => void;
+}
+
+export interface TimelineSpan {
+  left: number;
+  width: number;
+}
+
 export type SleepLog = Record<string, SleepSegment[]>;
 
 export interface SleepNightSummary {
@@ -93,9 +118,11 @@ export interface SleepState {
   log: SleepLog;
   promptDismissedOn?: string;
   setNorm: (norm: SleepNorm) => void;
-  addSegment: (date: string, draft: SleepSegmentDraft) => boolean;
-  updateSegment: (date: string, segmentId: string, draft: SleepSegmentDraft) => boolean;
-  removeSegment: (date: string, segmentId: string) => void;
+  setBedtime: (date: string, clock: string) => boolean;
+  setWakeTime: (date: string, clock: string) => boolean;
+  addAwakening: (date: string, awakening: SleepAwakening) => boolean;
+  removeAwakening: (date: string, index: number) => void;
+  clearNight: (date: string) => void;
   fillWithNorm: (date: string) => void;
   dismissPrompt: (date: string) => void;
 }

@@ -2,6 +2,8 @@ import { minutesFromClock } from '@/modules/tasks/utils';
 import { addDays, parseDateString, toDateString } from '@/modules/tasks/dateUtils';
 import {
   BAR_SCALE_OF_NORM,
+  TIMELINE_SPAN_MINUTES,
+  TIMELINE_START_MINUTES,
   GOOD_SLEEP_TOLERANCE_MINUTES,
   MINUTES_PER_DAY,
   NIGHT_ORIGIN_MINUTES,
@@ -9,6 +11,7 @@ import {
   SleepTone,
 } from './types';
 import type {
+  SleepAwakening,
   SleepLog,
   SleepNightSummary,
   SleepNorm,
@@ -16,6 +19,7 @@ import type {
   SleepSegmentDraft,
   SleepWeekRow,
   SleepWeekSummary,
+  TimelineSpan,
 } from './types';
 
 const wrapDay = (minutes: number): number =>
@@ -112,6 +116,63 @@ export const averageLoggedMinutes = (log: SleepLog, dates: string[]): number | n
   const nights = dates.flatMap((date) => (log[date]?.length ? [totalSleepMinutes(log[date])] : []));
   return nights.length > 0 ? average(nights) : null;
 };
+
+export const awakeningsOf = (segments: SleepSegmentDraft[]): SleepAwakening[] => {
+  const ordered = sortByNight(segments);
+  return ordered.slice(1).map((segment, index) => ({ from: ordered[index].end, to: segment.start }));
+};
+
+const isValidNight = (segments: SleepSegmentDraft[]): boolean =>
+  segments.every((segment, index) =>
+    segmentMinutes(segment) > 0 && segments.slice(index + 1).every((other) => !segmentsOverlap(segment, other))
+  );
+
+export const withBedtime = <Segment extends SleepSegmentDraft>(segments: Segment[], clock: string): Segment[] | null => {
+  const [first, ...rest] = sortByNight(segments);
+  if (!first) return null;
+  const next = [{ ...first, start: clock }, ...rest];
+  return isValidNight(next) ? next : null;
+};
+
+export const withWakeTime = <Segment extends SleepSegmentDraft>(segments: Segment[], clock: string): Segment[] | null => {
+  const ordered = sortByNight(segments);
+  const last = ordered.at(-1);
+  if (!last) return null;
+  const next = [...ordered.slice(0, -1), { ...last, end: clock }];
+  return isValidNight(next) ? next : null;
+};
+
+const isStrictlyInside = (segment: SleepSegmentDraft, awakening: SleepAwakening): boolean => {
+  const start = nightOffset(segment.start);
+  const end = start + segmentMinutes(segment);
+  const from = nightOffset(awakening.from);
+  const to = nightOffset(awakening.to);
+  return start < from && from < to && to < end;
+};
+
+export const splitByAwakening = (
+  segments: SleepSegmentDraft[],
+  awakening: SleepAwakening
+): { index: number; before: SleepSegmentDraft; after: SleepSegmentDraft } | null => {
+  const index = segments.findIndex((segment) => isStrictlyInside(segment, awakening));
+  if (index === -1) return null;
+  const segment = segments[index];
+  return {
+    index,
+    before: { start: segment.start, end: awakening.from },
+    after: { start: awakening.to, end: segment.end },
+  };
+};
+
+export const timelineSpan = (segment: SleepSegmentDraft): TimelineSpan => {
+  const offset = wrapDay(clockOrZero(segment.start) - TIMELINE_START_MINUTES);
+  const left = Math.min(offset, TIMELINE_SPAN_MINUTES);
+  const right = Math.min(offset + segmentMinutes(segment), TIMELINE_SPAN_MINUTES);
+  return { left: left / TIMELINE_SPAN_MINUTES, width: Math.max(0, right - left) / TIMELINE_SPAN_MINUTES };
+};
+
+export const timelinePosition = (clock: string): number =>
+  Math.min(wrapDay(clockOrZero(clock) - TIMELINE_START_MINUTES), TIMELINE_SPAN_MINUTES) / TIMELINE_SPAN_MINUTES;
 
 export const withDay = (log: SleepLog, date: string, segments: SleepSegment[]): SleepLog => {
   const otherDays = Object.fromEntries(Object.entries(log).filter(([key]) => key !== date));

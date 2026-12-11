@@ -12,12 +12,13 @@ import {
 } from '@/modules/tasks/dateUtils';
 import { SLEEP_CUSTOMIZATION } from './customization';
 import { useSleepStore } from './store/useSleepStore';
+import { useSleepNightActions } from './hooks/useSleepNightActions';
+import { NO_SEGMENTS } from './types';
 import { recentDates, summarizeNight, summarizeWeek, weekRows } from './utils';
 import { SleepDayNav } from './components/SleepDayNav';
+import { SleepNightEditor } from './components/SleepNightEditor';
 import { SleepNightSummary } from './components/SleepNightSummary';
 import { SleepNormEditor } from './components/SleepNormEditor';
-import { SleepSegmentForm } from './components/SleepSegmentForm';
-import { SleepSegmentList } from './components/SleepSegmentList';
 import { SleepWeekSummary } from './components/SleepWeekSummary';
 
 const CARD_CLASS = 'bg-magy-surface border border-magy-border text-magy-text';
@@ -29,15 +30,12 @@ export const SleepModule: React.FC = () => {
   const norm = useSleepStore((state) => state.norm);
   const log = useSleepStore((state) => state.log);
   const setNorm = useSleepStore((state) => state.setNorm);
-  const addSegment = useSleepStore((state) => state.addSegment);
-  const updateSegment = useSleepStore((state) => state.updateSegment);
-  const removeSegment = useSleepStore((state) => state.removeSegment);
-  const fillWithNorm = useSleepStore((state) => state.fillWithNorm);
   const { values } = useCustomization(SLEEP_CUSTOMIZATION);
   const [selectedDate, setSelectedDate] = useState(todayDateString());
+  const actions = useSleepNightActions(selectedDate);
 
   const today = todayDateString();
-  const segments = log[selectedDate] ?? [];
+  const segments = log[selectedDate] ?? NO_SEGMENTS;
   const rows = weekRows(log, recentDates(today, values.sleepHistoryDays), norm);
 
   const dayLabel = (() => {
@@ -61,23 +59,10 @@ export const SleepModule: React.FC = () => {
               onPrevious={() => setSelectedDate(shiftDate(selectedDate, -1))}
               onNext={() => setSelectedDate(shiftDate(selectedDate, 1))}
             />
-            <SleepSegmentList
-              segments={segments}
-              onUpdate={(segmentId, draft) => updateSegment(selectedDate, segmentId, draft)}
-              onRemove={(segmentId) => removeSegment(selectedDate, segmentId)}
-            />
-            <SleepSegmentForm
-              norm={norm}
-              canFillNorm={segments.length === 0}
-              onAdd={(draft) => addSegment(selectedDate, draft)}
-              onFillNorm={() => fillWithNorm(selectedDate)}
-            />
             {segments.length > 0 && (
-              <SleepNightSummary
-                summary={summarizeNight(segments, norm)}
-                showAwakenings={values.sleepShowAwakenings}
-              />
+              <SleepNightSummary summary={summarizeNight(segments, norm)} showAwakenings={values.sleepShowAwakenings} />
             )}
+            <SleepNightEditor key={selectedDate} segments={segments} norm={norm} actions={actions} />
             <SleepNormEditor norm={norm} onChange={setNorm} />
           </CardContent>
         </Card>
@@ -89,12 +74,7 @@ export const SleepModule: React.FC = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <SleepWeekSummary
-                rows={rows}
-                summary={summarizeWeek(rows)}
-                selectedDate={selectedDate}
-                onSelect={setSelectedDate}
-              />
+              <SleepWeekSummary rows={rows} summary={summarizeWeek(rows)} selectedDate={selectedDate} onSelect={setSelectedDate} />
             </CardContent>
           </Card>
         )}
