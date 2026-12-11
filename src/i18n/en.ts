@@ -774,6 +774,7 @@ export const en: Dictionary = {
   'analytics.wheel.sleepMinutes': 'Sleep minutes',
   'analytics.wheel.sleepHoursSuffix': 'h',
   'analytics.wheel.sleepMinutesSuffix': 'min',
+  'analytics.wheel.sleepFromLog': 'average from the sleep log',
   'analytics.wheel.sleepAllHint': 'Sleep is counted in the Week and Month views.',
   'analytics.estimate.title': 'Time estimation reality',
   'analytics.estimate.planned': 'Planned',

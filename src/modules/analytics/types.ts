@@ -168,6 +168,7 @@ export interface SphereSectionProps {
   period: SpherePeriod;
   onPeriodChange: (period: SpherePeriod) => void;
   sleepMinutes: number;
+  loggedSleepMinutes: number | null;
   onSleepChange: (minutes: number) => void;
 }
 

@@ -776,6 +776,7 @@ export const uk: Dictionary = {
   'analytics.wheel.sleepMinutes': 'Хвилини сну',
   'analytics.wheel.sleepHoursSuffix': 'год',
   'analytics.wheel.sleepMinutesSuffix': 'хв',
+  'analytics.wheel.sleepFromLog': 'середнє з журналу сну',
   'analytics.wheel.sleepAllHint': 'Сон враховується в режимах «Тиждень» і «Місяць».',
   'analytics.estimate.title': 'Реалістичність оцінок часу',
   'analytics.estimate.planned': 'Плановано',

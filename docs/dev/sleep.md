@@ -42,7 +42,7 @@ awakenings, how many days to list.
 The dashboard has only a mini widget (`SleepMiniWidget`): today's numbers and a
 button that opens the module.
 
-## Not wired yet
+## Analytics
 
-The analytics wheel still reads the single `sleepMinutes` number from the
-settings store. Feeding it the logged average would remove that second source.
+The analytics wheel uses the average logged sleep over its period when the module
+is on and any night is logged; otherwise it falls back to the manual `sleepMinutes`.

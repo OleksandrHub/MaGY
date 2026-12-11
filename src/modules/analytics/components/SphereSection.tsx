@@ -4,6 +4,7 @@ import { CircleGaugeIcon } from 'lucide-react';
 import { DonutWithLegend } from './Legend';
 import { PeriodSwitch } from './PeriodSwitch';
 import { SleepInput } from './SleepInput';
+import { formatDuration } from '@/utils/duration';
 import { CARD_CLASS, CARD_TITLE_CLASS, HOURS_PER_DAY } from '../types';
 import type { SphereSectionProps } from '../types';
 import {
@@ -25,6 +26,7 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
   period,
   onPeriodChange,
   sleepMinutes,
+  loggedSleepMinutes,
   onSleepChange,
 }) => {
   const t = useT();
@@ -40,8 +42,18 @@ export const SphereSection: React.FC<SphereSectionProps> = ({
       </CardHeader>
       <CardContent>
         <div className="mb-4 rounded-lg border border-magy-border bg-magy-surface-2/50 px-3 py-2">
-          <SleepInput minutes={sleepMinutes} onChange={onSleepChange} />
-          {!summary.isDaily && sleepMinutes > 0 && (
+          {loggedSleepMinutes === null ? (
+            <SleepInput minutes={sleepMinutes} onChange={onSleepChange} />
+          ) : (
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-magy-text">{t('analytics.wheel.sleepLabel')}</span>
+              <span className="tabular-nums text-magy-text">
+                {formatDuration(loggedSleepMinutes)}
+                <span className="ml-2 text-magy-muted">{t('analytics.wheel.sleepFromLog')}</span>
+              </span>
+            </div>
+          )}
+          {!summary.isDaily && (loggedSleepMinutes ?? sleepMinutes) > 0 && (
             <p className="text-xs text-magy-muted mt-1.5">{t('analytics.wheel.sleepAllHint')}</p>
           )}
         </div>

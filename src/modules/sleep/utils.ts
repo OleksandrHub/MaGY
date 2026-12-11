@@ -108,6 +108,11 @@ export const isWithinHours = (hour: number, startHour: number, endHour: number):
 export const barShare = (actualMinutes: number, normMinutes: number): number =>
   normMinutes > 0 ? Math.min(1, actualMinutes / (normMinutes * BAR_SCALE_OF_NORM)) : 0;
 
+export const averageLoggedMinutes = (log: SleepLog, dates: string[]): number | null => {
+  const nights = dates.flatMap((date) => (log[date]?.length ? [totalSleepMinutes(log[date])] : []));
+  return nights.length > 0 ? average(nights) : null;
+};
+
 export const withDay = (log: SleepLog, date: string, segments: SleepSegment[]): SleepLog => {
   const otherDays = Object.fromEntries(Object.entries(log).filter(([key]) => key !== date));
   return segments.length > 0 ? { ...otherDays, [date]: segments } : otherDays;

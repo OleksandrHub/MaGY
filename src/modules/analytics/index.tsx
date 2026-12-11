@@ -7,9 +7,12 @@ import { useGoalStore } from "@/modules/goals/store/useGoalStore";
 import { useModuleStore } from "@/store/useModulesStore";
 import { useBudgetStore } from "@/modules/budget/store/useBudgetStore";
 import { useSettingsStore } from "@/modules/settings/store/useSettingsStore";
+import { useSleepStore } from "@/modules/sleep/store/useSleepStore";
+import { averageLoggedMinutes, recentDates } from "@/modules/sleep/utils";
+import { todayDateString } from "@/modules/tasks/dateUtils";
 import { goalProgress } from "@/lib/progress";
 import { BarChart3Icon } from "lucide-react";
-import { PRIORITY_LABEL_KEY, SpherePeriod } from "./types";
+import { PRIORITY_LABEL_KEY, SPHERE_PERIOD_DAYS, SpherePeriod } from "./types";
 import { CompletionSection } from "./components/CompletionSection";
 import { FocusSection } from "./components/FocusSection";
 import { SphereSection } from "./components/SphereSection";
@@ -53,12 +56,20 @@ export const AnalyticsModule: React.FC = () => {
   const rates = useBudgetStore((state) => state.rates);
   const sleepMinutes = useSettingsStore((state) => state.sleepMinutes);
   const setSleepMinutes = useSettingsStore((state) => state.setSleepMinutes);
+  const sleepLog = useSleepStore((state) => state.log);
 
   const [spherePeriod, setSpherePeriod] = usePersistedState<SpherePeriod>(
     "analytics.spherePeriod",
     SpherePeriod.Week,
     isOneOf(SpherePeriod),
   );
+
+  const loggedSleepMinutes = useMemo(() => {
+    if (!modules.sleep) return null;
+    const periodDays = SPHERE_PERIOD_DAYS[spherePeriod] || SPHERE_PERIOD_DAYS[SpherePeriod.Week];
+    return averageLoggedMinutes(sleepLog, recentDates(todayDateString(), periodDays));
+  }, [modules.sleep, sleepLog, spherePeriod]);
+  const effectiveSleepMinutes = loggedSleepMinutes ?? sleepMinutes;
 
   const days = useMemo(() => lastDays(), []);
   const labels = useMemo(() => dayLabels(days, language), [days, language]);
@@ -72,10 +83,10 @@ export const AnalyticsModule: React.FC = () => {
   const spheres = useMemo(
     () =>
       sphereSummary(tasks, projects, spherePeriod, {
-        minutes: sleepMinutes,
+        minutes: effectiveSleepMinutes,
         label: t("analytics.wheel.sleep"),
       }),
-    [tasks, projects, spherePeriod, sleepMinutes, t],
+    [tasks, projects, spherePeriod, effectiveSleepMinutes, t],
   );
   const estimate = useMemo(() => estimateSummary(tasks, reps), [tasks, reps]);
   const streaks = useMemo(() => streakSummary(tasks, reps), [tasks, reps]);
@@ -165,6 +176,7 @@ export const AnalyticsModule: React.FC = () => {
                 period={spherePeriod}
                 onPeriodChange={setSpherePeriod}
                 sleepMinutes={sleepMinutes}
+                loggedSleepMinutes={loggedSleepMinutes}
                 onSleepChange={setSleepMinutes}
               />
             )}
