@@ -37,7 +37,7 @@ export const TaskFooterActions: React.FC<{ task: Task }> = ({ task }) => {
     task.type === 'ONE_TIME' && !task.isCompleted && !!task.dueDate && task.dueDate <= todayDateString();
 
   return (
-    <div className="mt-3 flex justify-end gap-2">
+    <div className="mt-2 flex justify-end gap-1 [&_button]:h-7 [&_button]:text-xs">
       {canContinueTomorrow && (
         <Button
           variant="ghost"

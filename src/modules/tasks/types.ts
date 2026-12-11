@@ -205,6 +205,18 @@ export const TASK_FILTERS: { value: TaskFilter; labelKey: string }[] = [
   { value: TaskFilter.Archived, labelKey: 'tasks.filter.archived' },
 ];
 
+export const PRIMARY_TASK_FILTERS: { value: TaskFilter; labelKey: string }[] = [
+  { value: TaskFilter.TodayOverdue, labelKey: 'tasks.tab.today' },
+  { value: TaskFilter.All, labelKey: 'tasks.filter.all' },
+  { value: TaskFilter.Archived, labelKey: 'tasks.filter.archived' },
+];
+
+export const SECONDARY_TASK_FILTERS: { value: TaskFilter; labelKey: string }[] = [
+  { value: TaskFilter.Active, labelKey: 'tasks.filter.active' },
+  { value: TaskFilter.Completed, labelKey: 'tasks.filter.completed' },
+  { value: TaskFilter.Unscheduled, labelKey: 'tasks.filter.unscheduled' },
+];
+
 export const TASK_SORTS: { value: TaskSort; labelKey: string }[] = [
   { value: TaskSort.Created, labelKey: 'tasks.sort.created' },
   { value: TaskSort.Alphabetical, labelKey: 'tasks.sort.alphabetical' },

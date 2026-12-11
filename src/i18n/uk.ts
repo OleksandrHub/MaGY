@@ -407,6 +407,7 @@ export const uk: Dictionary = {
   'task.delete.aria': 'Видалити задачу',
   'task.skip': 'Пропустити',
   'task.duplicate.aria': 'Дублювати задачу',
+  'task.more.aria': 'Інші дії',
   'task.subtask.moveUp.aria': 'Перемістити крок «{title}» вище',
   'task.subtask.moveDown.aria': 'Перемістити крок «{title}» нижче',
 
@@ -998,6 +999,9 @@ export const uk: Dictionary = {
   'settings.modules.notes': 'Нотатки',
   'settings.modules.sleep': 'Сон',
   'settings.exit': 'Назад до застосунку',
+  'tasks.tab.today': 'Сьогодні',
+  'tasks.filterMenu.title': 'Фільтри',
+  'tasks.filterMenu.show': 'Показати',
   'task.continueTomorrow': 'Продовжу завтра',
   'task.continueTomorrowHint': 'Сьогодні попрацював, але не закінчив: задача переходить на завтра, а сьогоднішній час зберігається.',
   'toast.taskContinued': 'Задача продовжиться завтра',

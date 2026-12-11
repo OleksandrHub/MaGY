@@ -29,16 +29,22 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
 
   return (
     <Card
-      className={`bg-magy-surface border border-magy-border text-magy-text shadow-md ${
-        task.isCompleted ? 'opacity-80' : ''
+      className={`group bg-magy-surface border border-magy-border text-magy-text shadow-sm gap-0 py-0 ${
+        task.isCompleted ? 'opacity-70' : ''
       }`}
-      style={project && values.showProjects ? { borderLeft: `4px solid ${PROJECT_COLOR_HEX[project.color]}` } : undefined}
     >
-      <CardHeader className="pb-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
+      <CardHeader className="p-4 pb-2">
+        <div className="flex items-start gap-3 min-w-0">
           <TaskCompletionControl task={task} />
+          {project && values.showProjects && (
+            <span
+              className="mt-2 size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: PROJECT_COLOR_HEX[project.color] }}
+              title={project.name}
+            />
+          )}
           <CardTitle
-            className={`text-lg font-body break-words flex-1 min-w-0 ${
+            className={`text-base font-body font-semibold leading-snug break-words flex-1 min-w-0 ${
               task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
             }`}
             title={task.title}
@@ -50,7 +56,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
         <TaskBadges task={task} />
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="px-4 pb-3">
         {values.showSubtasks && <SubtaskList task={task} />}
         {values.showDecomposeHint && <DecomposeHint task={task} />}
         <TaskFooterActions task={task} />

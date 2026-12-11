@@ -12,11 +12,11 @@ import { TASKS_CUSTOMIZATION } from './customization';
 import { DayCapacity } from './components/DayCapacity';
 import { SleepDayHint } from '@/modules/sleep/components/SleepDayHint';
 import { TaskListActions } from './components/TaskListActions';
-import { FilterDropdown, type FilterOption } from '@/components/FilterDropdown';
+import { TaskFilterMenu } from './components/TaskFilterMenu';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { collapseHabitSeries, matchesFilter, sortTasks } from './utils';
-import { getTaskProjectIds, TASK_FILTERS, TASK_SORTS, TaskFilter, TaskSort, TIPS } from './types';
+import { getTaskProjectIds, PRIMARY_TASK_FILTERS, TASK_FILTERS, TaskFilter, TaskSort, TIPS } from './types';
 import { ALL_PROJECTS } from './types';
 import { cn } from '@/lib/utils';
 
@@ -35,6 +35,10 @@ export const TasksModule: React.FC = () => {
   const projects = useProjectStore((state) => state.projects);
   const projectOptions = projects.filter((p) => !p.isArchived);
   const projectFilter = projectOptions.some((p) => p.id === storedProject) ? storedProject : ALL_PROJECTS;
+
+  const isSecondaryFilter = !PRIMARY_TASK_FILTERS.some((option) => option.value === filter);
+  const activeMenuCount =
+    Number(isSecondaryFilter) + Number(sort !== TaskSort.Created) + Number(projectFilter !== ALL_PROJECTS);
 
   const visibleTasks = useMemo(
     () =>
@@ -76,63 +80,39 @@ export const TasksModule: React.FC = () => {
       <SleepDayHint />
       <DayCapacity />
 
-      <div className="flex flex-wrap gap-1 mb-4 border-b border-magy-border">
-        {TASK_FILTERS.map(({ value, labelKey }) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setFilter(value)}
-            className={cn(
-              'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer',
-              filter === value
-                ? 'border-magy-lime-primary text-magy-lime-text font-bold'
-                : 'border-transparent text-magy-muted hover:text-magy-text'
-            )}
-          >
-            {t(labelKey)}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
-        <label className="text-xs text-magy-muted">{t('tasks.sort.label')}</label>
-        <FilterDropdown
-          triggerLabel={t(
-            TASK_SORTS.find((o) => o.value === sort)?.labelKey ?? 'tasks.sort.created'
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-magy-border">
+        <div className="flex flex-wrap gap-1">
+          {PRIMARY_TASK_FILTERS.map(({ value, labelKey }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setFilter(value)}
+              className={cn(
+                'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer',
+                filter === value
+                  ? 'border-magy-lime-primary text-magy-lime-text font-bold'
+                  : 'border-transparent text-magy-muted hover:text-magy-text'
+              )}
+            >
+              {t(labelKey)}
+            </button>
+          ))}
+          {isSecondaryFilter && (
+            <span className="px-3 py-2 text-sm font-bold text-magy-lime-text border-b-2 border-magy-lime-primary -mb-px">
+              {t(TASK_FILTERS.find((option) => option.value === filter)?.labelKey ?? '')}
+            </span>
           )}
-          options={TASK_SORTS.map((option) => ({
-            value: option.value,
-            label: t(option.labelKey),
-          }))}
-          value={sort}
-          onChange={setSort}
+        </div>
+        <TaskFilterMenu
+          filter={filter}
+          sort={sort}
+          projectFilter={projectFilter}
+          projects={projectOptions}
+          activeCount={activeMenuCount}
+          onFilterChange={setFilter}
+          onSortChange={setSort}
+          onProjectChange={setProjectFilter}
         />
-
-        {projectOptions.length > 0 && (
-          <>
-            <label className="text-xs text-magy-muted">{t('tasks.filter.project')}</label>
-            <FilterDropdown
-              triggerLabel={
-                projectFilter === ALL_PROJECTS
-                  ? t('tasks.filter.projectAll')
-                  : (projectOptions.find((p) => p.id === projectFilter)?.emoji ?? '') +
-                    ' ' +
-                    (projectOptions.find((p) => p.id === projectFilter)?.name ?? '')
-              }
-              options={[
-                { value: ALL_PROJECTS, label: t('tasks.filter.projectAll') },
-                ...projectOptions.map((project) => ({
-                  value: project.id,
-                  label: `${project.emoji} ${project.name}`,
-                })),
-              ] satisfies FilterOption<string>[]}
-              value={projectFilter}
-              onChange={setProjectFilter}
-              triggerClassName="w-[200px] justify-between"
-              contentClassName="w-[200px] max-h-64 overflow-y-auto"
-            />
-          </>
-        )}
       </div>
 
       <TaskListActions filter={filter} visibleTasks={visibleTasks} />

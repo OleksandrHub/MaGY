@@ -405,6 +405,7 @@ export const en: Dictionary = {
   'task.delete.aria': 'Delete task',
   'task.skip': 'Skip',
   'task.duplicate.aria': 'Duplicate task',
+  'task.more.aria': 'More actions',
   'task.subtask.moveUp.aria': 'Move step "{title}" up',
   'task.subtask.moveDown.aria': 'Move step "{title}" down',
 
@@ -996,6 +997,9 @@ export const en: Dictionary = {
   'settings.modules.notes': 'Notes',
   'settings.modules.sleep': 'Sleep',
   'settings.exit': 'Back to the app',
+  'tasks.tab.today': 'Today',
+  'tasks.filterMenu.title': 'Filters',
+  'tasks.filterMenu.show': 'Show',
   'task.continueTomorrow': 'Continue tomorrow',
   'task.continueTomorrowHint': 'Worked on it today but not finished: the task moves to tomorrow and today’s time is kept.',
   'toast.taskContinued': 'The task continues tomorrow',
