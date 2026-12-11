@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule, TimeBlock } from '../modules/tasks/types';
+import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule, TimeBlock, BlockFact } from '../modules/tasks/types';
 import { withTaskProjects, getTaskProjectIds } from '../modules/tasks/types';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { useSettingsStore } from '../modules/settings/store/useSettingsStore';
@@ -130,6 +130,7 @@ interface TaskState {
   // Logs actual time spent on a task (called by the Pomodoro timer). Appends
   // to `timeLog` and increments `actualMinutes`. Silent — no toast spam.
   logTime: (taskId: string, minutes: number) => void;
+  recordBlockFact: (taskId: string, blockId: string, fact: BlockFact) => void;
 }
 
 // Celebrates finishing a task faster than estimated (Time Budgeting 🎉).
@@ -333,6 +334,9 @@ export const useTaskStore = create<TaskState>((set, get) => {
       }
       persist(tasks);
     },
+
+    recordBlockFact: (taskId, blockId, fact) =>
+      updateOne(taskId, (task) => ({ ...task, blockFacts: { ...task.blockFacts, [blockId]: fact } })),
 
     logTime: (taskId, minutes) =>
       updateOne(taskId, (task) => ({

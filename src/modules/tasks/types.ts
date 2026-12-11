@@ -89,6 +89,7 @@ export interface Task {
   // Time-spent history (filled in by the Pomodoro timer).
   timeLog?: TimeLogEntry[];
   timeBlocks?: TimeBlock[];
+  blockFacts?: Record<string, BlockFact>;
   // Assigned user (team collaboration) — uid of the assignee.
   assigneeUid?: string;
   // Denormalized display name of the assignee (for offline/local rendering).
@@ -116,6 +117,32 @@ export const withTaskProjects = (projectIds?: string[]): Pick<Task, 'projectId' 
 };
 
 // #region Day capacity
+
+export type BlockFactStatus = (typeof BlockFactStatus)[keyof typeof BlockFactStatus];
+
+export const BlockFactStatus = {
+  AsPlanned: 'asPlanned',
+  Changed: 'changed',
+  Missed: 'missed',
+  Skipped: 'skipped',
+} as const;
+
+export interface BlockFact {
+  status: BlockFactStatus;
+  start: string;
+  minutes: number;
+}
+
+export interface FactCheckRow {
+  id: string;
+  start: string;
+  end: string;
+}
+
+export interface PendingBlockCheck {
+  task: Task;
+  block: TimeBlock;
+}
 
 export interface PlannedBlock {
   taskId: string;

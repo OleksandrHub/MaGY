@@ -34,6 +34,7 @@ import {
   TaskDialogs,
   NewDeviceSyncDialog,
   SleepMorningPrompt,
+  FactCheckPrompt,
 } from './modules/registry';
 import { useAppBootstrap } from './hooks/useAppBootstrap';
 import { usePersistedState } from './hooks/usePersistedState';
@@ -215,6 +216,7 @@ function App() {
         <TaskDialogs />
         {modules.community && !isSettingsPortal && <ChatDock />}
         {modules.sleep && <SleepMorningPrompt />}
+        <FactCheckPrompt />
         <ChatNotifications onOpenProjects={() => setActiveView('projects')} />
         {offerNewDeviceSync && (
           <NewDeviceSyncDialog open onClose={dismissNewDeviceSync} />
