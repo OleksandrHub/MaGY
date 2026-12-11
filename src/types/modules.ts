@@ -12,6 +12,7 @@ export interface ModuleConfig {
   blog: boolean;        // Blog & guides
   community: boolean;   // Community & friends
   support: boolean;     // Support & feedback
+  sleep: boolean;
 }
 
 export type ModuleKey = keyof ModuleConfig;

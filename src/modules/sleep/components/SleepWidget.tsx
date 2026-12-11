@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useT } from '@/i18n/useI18nStore';
 import { useCustomization } from '@/hooks/useCustomization';
-import { DASHBOARD_CUSTOMIZATION } from '@/modules/dashboard/customization';
+import { SLEEP_CUSTOMIZATION } from '../customization';
 import {
   addDays,
   formatShortDateString,
@@ -28,7 +28,7 @@ export const SleepWidget: React.FC = () => {
   const addSegment = useSleepStore((state) => state.addSegment);
   const removeSegment = useSleepStore((state) => state.removeSegment);
   const fillWithNorm = useSleepStore((state) => state.fillWithNorm);
-  const { values } = useCustomization(DASHBOARD_CUSTOMIZATION);
+  const { values } = useCustomization(SLEEP_CUSTOMIZATION);
   const [selectedDate, setSelectedDate] = useState(todayDateString());
 
   const today = todayDateString();

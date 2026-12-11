@@ -12,7 +12,7 @@ import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Masonry } from '@/components/Masonry';
 import { TodayWidget } from './components/TodayWidget';
-import { SleepWidget } from '@/modules/sleep/components/SleepWidget';
+import { SleepMiniWidget } from '@/modules/sleep/components/SleepMiniWidget';
 import {
   ProjectsWidget,
   PomodoroWidget,
@@ -156,7 +156,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
         content = <TeamWidget onNavigateProjects={goTo('projects')} />;
         break;
       case WidgetKey.Sleep:
-        content = <SleepWidget />;
+        content = <SleepMiniWidget onOpen={goTo('sleep')} />;
         break;
     }
 

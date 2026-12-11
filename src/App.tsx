@@ -26,6 +26,7 @@ import {
   SupportModule,
   AdminModule,
   PlaceholderModule,
+  SleepModule,
   ChatDock,
   ChatNotifications,
   TaskDialogs,
@@ -166,6 +167,8 @@ function App() {
           <TasksModule />
         ) : activeView === 'projects' ? (
           <ProjectsModule />
+        ) : activeView === 'sleep' ? (
+          <SleepModule />
         ) : activeView === 'notes' ? (
           <NotesModule />
         ) : activeView === 'calendar' ? (

@@ -14,6 +14,7 @@ import {
   Users,
   ShieldCheck,
   MessageSquareHeart,
+  Moon,
   Settings as SettingsIcon,
 } from 'lucide-react';
 import type { AppView } from '../../App';
@@ -43,6 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
   { view: 'dashboard', moduleKey: 'dashboard', labelKey: 'modules.dashboard', icon: <LayoutDashboard size={18} /> },
   { view: 'projects', moduleKey: 'projects', labelKey: 'modules.projects', icon: <FolderKanban size={18} /> },
   { view: 'tasks', moduleKey: 'tasks', labelKey: 'nav.tasks', icon: <ListTodo size={18} /> },
+  { view: 'sleep', moduleKey: 'sleep', labelKey: 'modules.sleep', icon: <Moon size={18} /> },
   { view: 'calendar', moduleKey: 'calendar', labelKey: 'modules.calendar', icon: <CalendarDays size={18} /> },
   { view: 'pomodoro', moduleKey: 'pomodoro', labelKey: 'modules.pomodoro', icon: <Timer size={18} /> },
   { view: 'notes', moduleKey: 'notes', labelKey: 'modules.notes', icon: <StickyNote size={18} /> },

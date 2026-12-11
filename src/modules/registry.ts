@@ -36,6 +36,7 @@ export const SupportModule = lazy(() =>
   import('./support').then((m) => ({ default: m.SupportModule }))
 );
 export const AdminModule = lazy(() => import('./admin').then((m) => ({ default: m.AdminModule })));
+export const SleepModule = lazy(() => import('./sleep').then((m) => ({ default: m.SleepModule })));
 export const PlaceholderModule = lazy(() =>
   import('./placeholder').then((m) => ({ default: m.PlaceholderModule }))
 );

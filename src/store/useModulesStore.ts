@@ -22,6 +22,7 @@ const defaultModules: ModuleConfig = {
   blog: true,
   community: false,
   support: true,
+  sleep: true,
 };
 
 export const useModuleStore = create<ModuleState>()(

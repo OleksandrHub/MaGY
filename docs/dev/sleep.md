@@ -1,6 +1,6 @@
 # Sleep log
 
-A dashboard widget (`WidgetKey.Sleep`) where the user records when they actually
+A module (`sleep`, own page and nav item) where the user records when they actually
 slept and sees the deviation from their usual schedule.
 
 ## Model
@@ -35,9 +35,12 @@ erase recorded nights. There is no reset scope for the log yet.
 
 ## Customization
 
-Options live in `modules/dashboard/customization.ts` (scope `dashboard`, shown
-under Settings → Modules → Dashboard): show recent days, show awakenings, how
-many days to list.
+Options live in `modules/sleep/customization.ts` (scope `sleep`, under
+Settings → Modules → Sleep and the page header): show recent days, show
+awakenings, how many days to list.
+
+The dashboard has only a mini widget (`SleepMiniWidget`): today's numbers and a
+button that opens the module.
 
 ## Not wired yet
 

@@ -276,6 +276,7 @@ export const MODULES: ModuleOption[] = [
   { key: 'blog', labelKey: 'settings.modules.blog' },
   { key: 'community', labelKey: 'settings.modules.community' },
   { key: 'support', labelKey: 'settings.modules.support' },
+  { key: 'sleep', labelKey: 'settings.modules.sleep' },
 ];
 
 export const COUNT_LABELS: CountLabel[] = [

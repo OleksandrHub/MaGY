@@ -122,7 +122,7 @@ export const WIDGET_META: Record<WidgetKey, WidgetMeta> = {
   [WidgetKey.Goals]: { labelKey: 'dashboard.widget.goals', moduleKey: 'goals' },
   [WidgetKey.Habits]: { labelKey: 'dashboard.widget.habits' },
   [WidgetKey.Team]: { labelKey: 'dashboard.widget.team', moduleKey: 'community' },
-  [WidgetKey.Sleep]: { labelKey: 'dashboard.widget.sleep' },
+  [WidgetKey.Sleep]: { labelKey: 'dashboard.widget.sleep', moduleKey: 'sleep' },
 };
 
 // #endregion
