@@ -29,6 +29,16 @@ const addPlanFact = <Entry extends PlanFact>(entry: Entry, task: Task): Entry =>
   actualMinutes: entry.actualMinutes + actualMinutesOf(task),
 });
 
+const MINUTES_PER_HOUR = 60;
+
+const emptyProjectEntry = (projectId: string, project?: Project): ProjectPlanFact => ({
+  projectId,
+  project,
+  plannedMinutes: 0,
+  actualMinutes: 0,
+  targetMinutes: Math.round((project?.weeklyTargetHours ?? 0) * MINUTES_PER_HOUR),
+});
+
 export const weekDates = (weekStart: string): string[] =>
   Array.from({ length: DAYS_PER_WEEK }, (_, index) => toDateString(addDays(parseDateString(weekStart), index)));
 
@@ -42,20 +52,20 @@ export const weekPlanFact = (tasks: Task[], projects: Project[], weekStart: stri
       .reduce<DayPlanFact>(addPlanFact, { date, plannedMinutes: 0, actualMinutes: 0 })
   );
 
-  const byProject = new Map<string, ProjectPlanFact>();
+  const byProject = new Map<string, ProjectPlanFact>(
+    projects
+      .filter((project) => !project.isArchived && (project.weeklyTargetHours ?? 0) > 0)
+      .map((project) => [project.id, emptyProjectEntry(project.id, project)])
+  );
   for (const task of inWeek) {
     const projectId = getTaskProjectIds(task)[0] ?? NO_PROJECT_ID;
-    const entry = byProject.get(projectId) ?? {
-      projectId,
-      project: projects.find((project) => project.id === projectId),
-      plannedMinutes: 0,
-      actualMinutes: 0,
-    };
+    const entry =
+      byProject.get(projectId) ?? emptyProjectEntry(projectId, projects.find((project) => project.id === projectId));
     byProject.set(projectId, addPlanFact(entry, task));
   }
 
   const projectRows = [...byProject.values()]
-    .filter((row) => row.plannedMinutes > 0 || row.actualMinutes > 0)
+    .filter((row) => row.plannedMinutes > 0 || row.actualMinutes > 0 || row.targetMinutes > 0)
     .sort((a, b) => b.plannedMinutes - a.plannedMinutes);
 
   const total = days.reduce<PlanFact>(
@@ -73,6 +83,11 @@ export const deltaOf = (entry: PlanFact): number => entry.actualMinutes - entry.
 
 export const biggestShortfall = (rows: ProjectPlanFact[]): ProjectPlanFact | undefined =>
   [...rows].filter((row) => deltaOf(row) < 0).sort((a, b) => deltaOf(a) - deltaOf(b))[0];
+
+export const biggestUnderplanned = (rows: ProjectPlanFact[]): ProjectPlanFact | undefined =>
+  [...rows]
+    .filter((row) => row.targetMinutes > row.plannedMinutes)
+    .sort((a, b) => b.targetMinutes - b.plannedMinutes - (a.targetMinutes - a.plannedMinutes))[0];
 
 export const biggestOverrun = (rows: ProjectPlanFact[]): ProjectPlanFact | undefined =>
   [...rows].filter((row) => deltaOf(row) > 0).sort((a, b) => deltaOf(b) - deltaOf(a))[0];

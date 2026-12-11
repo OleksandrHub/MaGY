@@ -8,7 +8,7 @@ import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import { ChartCard } from './ChartCard';
 import { PlanFactRow } from './PlanFactRow';
-import { biggestOverrun, biggestShortfall, deltaOf, weekPlanFact } from '../weekPlanFact';
+import { biggestOverrun, biggestShortfall, biggestUnderplanned, deltaOf, weekPlanFact } from '../weekPlanFact';
 
 interface WeekPlanFactSectionProps {
   tasks: Task[];
@@ -26,10 +26,11 @@ export const WeekPlanFactSection: React.FC<WeekPlanFactSectionProps> = ({ tasks,
 
   const weekStart = toDateString(addDays(parseDateString(startOfWeekDateString()), weekOffset * DAYS_PER_WEEK));
   const week = weekPlanFact(tasks, projects, weekStart);
-  const projectScale = largest(week.projects.flatMap((row) => [row.plannedMinutes, row.actualMinutes]));
+  const projectScale = largest(week.projects.flatMap((row) => [row.plannedMinutes, row.actualMinutes, row.targetMinutes]));
   const dayScale = largest(week.days.flatMap((day) => [day.plannedMinutes, day.actualMinutes]));
   const shortfall = biggestShortfall(week.projects);
   const overrun = biggestOverrun(week.projects);
+  const underplanned = biggestUnderplanned(week.projects);
   const projectName = (row: (typeof week.projects)[number]) =>
     row.project ? `${row.project.emoji} ${row.project.name}` : t('analytics.planFact.noProject');
 
@@ -57,6 +58,15 @@ export const WeekPlanFactSection: React.FC<WeekPlanFactSectionProps> = ({ tasks,
                 planned: formatDuration(week.total.plannedMinutes),
               })}
             </p>
+            {underplanned && (
+              <p className="text-xs text-magy-warning-text">
+                {t('analytics.planFact.underplanned', {
+                  name: projectName(underplanned),
+                  planned: formatDuration(underplanned.plannedMinutes),
+                  target: formatDuration(underplanned.targetMinutes),
+                })}
+              </p>
+            )}
             {(shortfall || overrun) && (
               <p className="text-xs text-magy-muted">
                 {shortfall && t('analytics.planFact.shortfall', { name: projectName(shortfall), time: formatDuration(-deltaOf(shortfall)) })}
@@ -67,7 +77,14 @@ export const WeekPlanFactSection: React.FC<WeekPlanFactSectionProps> = ({ tasks,
             <section className="flex flex-col gap-2">
               <h4 className="text-xs font-semibold uppercase tracking-wide text-magy-muted">{t('analytics.planFact.byProject')}</h4>
               {week.projects.map((row) => (
-                <PlanFactRow key={row.projectId} label={projectName(row)} entry={row} scaleMinutes={projectScale} />
+                <PlanFactRow
+                  key={row.projectId}
+                  label={projectName(row)}
+                  entry={row}
+                  scaleMinutes={projectScale}
+                  targetMinutes={row.targetMinutes}
+                  targetLabel={row.targetMinutes > 0 ? t('analytics.planFact.target', { time: formatDuration(row.targetMinutes) }) : undefined}
+                />
               ))}
             </section>
             <section className="flex flex-col gap-2">

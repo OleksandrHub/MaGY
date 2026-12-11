@@ -6,12 +6,18 @@ import { formatDuration } from '@/utils/duration';
 import { minutesFromClock, timeBlockEnd, timeBlocksOverlap, totalBlockMinutes } from '../utils';
 import { todayDateString } from '../dateUtils';
 import type { PlannedBlock } from '../types';
+import { useCustomization } from '@/hooks/useCustomization';
+import { TASKS_CUSTOMIZATION } from '../customization';
+import { longStretches } from '../planHints';
+
+const MINUTES_PER_HOUR = 60;
 
 // #region Component
 
 export const DayCapacity: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
+  const { values } = useCustomization(TASKS_CUSTOMIZATION);
 
   const today = todayDateString();
 
@@ -53,6 +59,9 @@ export const DayCapacity: React.FC = () => {
   }, [tasks, today]);
 
   const todayWeekday = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
+  const stretches = values.planHints ? longStretches(rows, values.maxStretchHours * MINUTES_PER_HOUR) : [];
+  const capacityMinutes = values.dayCapacityHours * MINUTES_PER_HOUR;
+  const isOverloaded = values.planHints && total + unassigned > capacityMinutes;
 
   return (
     <div className="mb-4 p-4 bg-magy-surface border border-magy-border rounded-xl">
@@ -94,6 +103,24 @@ export const DayCapacity: React.FC = () => {
       {overlaps.length > 0 && (
         <p className="mt-3 text-xs text-magy-error-text font-bold">
           ⚠️ {t('budget.overlap', { pairs: overlaps.slice(0, 3).join('; ') })}
+        </p>
+      )}
+
+      {stretches.map((stretch) => (
+        <p key={stretch.start} className="mt-3 text-xs text-magy-warning-text">
+          {t('tasks.hint.longStretch', {
+            range: `${stretch.start}–${stretch.end}`,
+            time: formatDuration(stretch.minutes),
+          })}
+        </p>
+      ))}
+
+      {isOverloaded && (
+        <p className="mt-3 text-xs text-magy-warning-text">
+          {t('tasks.hint.overloaded', {
+            planned: formatDuration(total + unassigned),
+            capacity: formatDuration(capacityMinutes),
+          })}
         </p>
       )}
 

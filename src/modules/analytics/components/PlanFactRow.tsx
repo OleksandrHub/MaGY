@@ -8,6 +8,8 @@ interface PlanFactRowProps {
   entry: PlanFact;
   scaleMinutes: number;
   extra?: string;
+  targetMinutes?: number;
+  targetLabel?: string;
 }
 
 const MINUS_SIGN = '−';
@@ -17,7 +19,7 @@ const formatDelta = (minutes: number): string =>
 
 const share = (minutes: number, scale: number) => `${scale > 0 ? Math.min(100, (minutes / scale) * 100) : 0}%`;
 
-export const PlanFactRow: React.FC<PlanFactRowProps> = ({ label, entry, scaleMinutes, extra }) => {
+export const PlanFactRow: React.FC<PlanFactRowProps> = ({ label, entry, scaleMinutes, extra, targetMinutes = 0, targetLabel }) => {
   const delta = deltaOf(entry);
 
   return (
@@ -31,6 +33,7 @@ export const PlanFactRow: React.FC<PlanFactRowProps> = ({ label, entry, scaleMin
               {formatDelta(delta)}
             </span>
           )}
+          {targetLabel && <span className="ml-2">{targetLabel}</span>}
           {extra && <span className="ml-2">{extra}</span>}
         </span>
       </div>
@@ -43,6 +46,12 @@ export const PlanFactRow: React.FC<PlanFactRowProps> = ({ label, entry, scaleMin
           className="absolute inset-y-0 left-0 rounded-full bg-magy-violet-primary/70"
           style={{ width: share(entry.actualMinutes, scaleMinutes) }}
         />
+        {targetMinutes > 0 && (
+          <div
+            className="absolute -inset-y-0.5 w-0.5 rounded bg-magy-lime-primary"
+            style={{ left: share(targetMinutes, scaleMinutes) }}
+          />
+        )}
       </div>
     </div>
   );

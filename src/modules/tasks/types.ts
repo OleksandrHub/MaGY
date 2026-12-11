@@ -153,6 +153,12 @@ export interface PlannedBlock {
   minutes: number;
 }
 
+export interface WorkStretch {
+  start: string;
+  end: string;
+  minutes: number;
+}
+
 export interface TimeBlocksFieldProps {
   blocks: TimeBlock[];
   onChange: (blocks: TimeBlock[]) => void;
