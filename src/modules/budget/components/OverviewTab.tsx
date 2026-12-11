@@ -13,6 +13,7 @@ import { TransactionRow } from './TransactionRow';
 import { WalletCard } from './WalletCard';
 import {
   categoryTotals,
+  isSavingsCategory,
   knownCategories,
   mondayKey,
   monthKey,
@@ -59,7 +60,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   const recapFrom = isWeek ? mondayKey() : monthKey();
   const recap = useMemo(() => weekOf(transactions, recapFrom), [transactions, recapFrom]);
-  const recapExpenses = useMemo(() => recap.filter((tx) => tx.amount < 0), [recap]);
+  const recapExpenses = useMemo(
+    () => recap.filter((tx) => tx.amount < 0 && !isSavingsCategory(tx.category)),
+    [recap]
+  );
   const recapIncome = useMemo(() => recap.filter((tx) => tx.amount >= 0), [recap]);
 
   const expenseTotals = useMemo(

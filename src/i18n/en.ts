@@ -1170,6 +1170,8 @@ export const en: Dictionary = {
   'finance.plan.groupTotals': 'Actual {actual} of {planned}',
   'finance.plan.summaryIncome': 'Planned income',
   'finance.plan.summaryExpense': 'Planned expenses',
+  'finance.transaction.saving': 'Save',
+  'finance.transaction.savingHint': 'Money for a deposit, investments or a cushion. Not an expense: it goes to Saving.',
   'finance.plan.summarySavings': 'Saving',
   'finance.plan.savingsTitle': 'Saving (deposits, investments)',
   'finance.plan.savingsEmpty': 'How much do you want to set aside this month? Not an expense, but it comes out of free money.',

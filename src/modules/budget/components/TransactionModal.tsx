@@ -15,7 +15,7 @@ import { FormError } from '@/components/ui/form-error';
 import { DateField } from '@/components/DateField';
 import { toDateString } from '@/modules/tasks/dateUtils';
 import { useBudgetCategoryStore } from '../store/useBudgetCategoryStore';
-import { categoriesFor, categoryEmoji, categoryLabel, isIncomeCategory } from '../utils';
+import { categoriesFor, categoryEmoji, categoryLabel, isIncomeCategory, isSavingsCategory } from '../utils';
 import { PlusIcon } from 'lucide-react';
 import { formatMoney } from '../store/useBudgetStore';
 import {
@@ -26,6 +26,7 @@ import {
   DEFAULT_EXPENSE_CATEGORY,
   DEFAULT_INCOME_CATEGORY,
   INPUT_CLASS,
+  INVESTMENT_CATEGORY,
   SELECT_CLASS,
   TransactionKind,
 } from '../types';
@@ -76,7 +77,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const effectiveAmount = balanceMode ? Math.abs(delta) : amount;
   const effectiveIncome = balanceMode ? delta > 0 : income;
 
-  const offered = categoriesFor(effectiveIncome);
+  const isSaving = !effectiveIncome && isSavingsCategory(category);
+  const offered = categoriesFor(effectiveIncome).filter(
+    (option) => effectiveIncome || !isSavingsCategory(option)
+  );
   const pickerCategories =
     offered.includes(category) || isIncomeCategory(category) !== effectiveIncome
       ? offered
@@ -84,9 +88,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const switchKind = (asIncome: boolean) => {
     setIncome(asIncome);
-    if (isIncomeCategory(category) !== asIncome) {
+    if (isIncomeCategory(category) !== asIncome || isSavingsCategory(category)) {
       setCategory(asIncome ? DEFAULT_INCOME_CATEGORY : DEFAULT_EXPENSE_CATEGORY);
     }
+  };
+
+  const switchToSaving = () => {
+    setIncome(false);
+    setCategory(INVESTMENT_CATEGORY);
   };
 
   const switchMode = (next: AmountModeValue) => {
@@ -233,7 +242,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 type="button"
                 onClick={() => switchKind(isIncome)}
                 className={`flex-1 py-2 text-sm rounded-md cursor-pointer transition-colors ${
-                  income === isIncome
+                  income === isIncome && !isSaving
                     ? isIncome
                       ? "bg-magy-teal-primary text-magy-dark-bg font-bold"
                       : "bg-magy-error text-magy-dark-bg font-bold"
@@ -247,7 +256,21 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 )}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={switchToSaving}
+              className={`flex-1 py-2 text-sm rounded-md cursor-pointer transition-colors ${
+                isSaving
+                  ? "bg-magy-violet-primary text-magy-dark-bg font-bold"
+                  : "text-magy-muted hover:text-magy-text"
+              }`}
+            >
+              {t("finance.transaction.saving")}
+            </button>
           </div>
+          {isSaving && !balanceMode && (
+            <p className="-mt-2 text-xs text-magy-muted">{t("finance.transaction.savingHint")}</p>
+          )}
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
@@ -311,7 +334,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             />
           </div>
 
-          <div>
+          <div className={isSaving ? "hidden" : ""}>
             <label className="text-xs text-magy-muted mb-1 block">
               {t("finance.transaction.category")}
             </label>

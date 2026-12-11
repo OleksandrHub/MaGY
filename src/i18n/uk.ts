@@ -1172,6 +1172,8 @@ export const uk: Dictionary = {
   'finance.plan.groupTotals': 'Факт {actual} із {planned}',
   'finance.plan.summaryIncome': 'Плановий дохід',
   'finance.plan.summaryExpense': 'Планові витрати',
+  'finance.transaction.saving': 'Відкласти',
+  'finance.transaction.savingHint': 'Гроші на вклад, інвестиції чи подушку. Це не витрата: потрапить у «Відкладаю».',
   'finance.plan.summarySavings': 'Відкладаю',
   'finance.plan.savingsTitle': 'Відкладаю (вклади, інвестиції)',
   'finance.plan.savingsEmpty': 'Скільки цього місяця хочеш відкласти? Це не витрата, але з вільних грошей віднімається.',
