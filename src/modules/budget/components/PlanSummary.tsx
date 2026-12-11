@@ -37,7 +37,7 @@ export const PlanSummary: React.FC<PlanSummaryProps> = ({ report, phase }) => {
 
   return (
     <Card className={`${CARD_CLASS} mb-4`}>
-      <CardContent className="pt-5 grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <CardContent className="pt-5 grid grid-cols-2 lg:grid-cols-5 gap-4">
         <Stat
           label={t('finance.plan.summaryIncome')}
           value={moneyUAH(report.incomeTotals.planned)}
@@ -47,6 +47,12 @@ export const PlanSummary: React.FC<PlanSummaryProps> = ({ report, phase }) => {
           label={t('finance.plan.summaryExpense')}
           value={moneyUAH(report.expenseTotals.planned)}
           hint={factHint(report.expenseTotals.actual)}
+        />
+        <Stat
+          label={t('finance.plan.summarySavings')}
+          value={moneyUAH(report.savingsTotals.planned)}
+          valueClass="text-magy-teal-text"
+          hint={factHint(report.savingsTotals.actual)}
         />
         <Stat
           label={t('finance.plan.summaryFree')}

@@ -12,6 +12,9 @@ import type { PlanGroupProps } from '../types';
 
 export const PlanGroup: React.FC<PlanGroupProps> = ({
   kind,
+  titleKey,
+  emptyKey,
+  acceptsCategory,
   month,
   phase,
   rows,
@@ -22,7 +25,7 @@ export const PlanGroup: React.FC<PlanGroupProps> = ({
   const setPlanned = useBudgetPlanStore((state) => state.setPlanned);
   const isIncome = kind === TransactionKind.Income;
   const addable = categoriesFor(isIncome).filter(
-    (category) => !rows.some((row) => row.category === category && row.isPlanned)
+    (category) => acceptsCategory(category) && !rows.some((row) => row.category === category && row.isPlanned)
   );
 
   return (
@@ -32,7 +35,7 @@ export const PlanGroup: React.FC<PlanGroupProps> = ({
           <CardTitle
             className={`text-lg font-heading ${isIncome ? 'text-magy-teal-text' : 'text-magy-lime-text'}`}
           >
-            {t(isIncome ? 'finance.plan.incomeTitle' : 'finance.plan.expenseTitle')}
+            {t(titleKey)}
           </CardTitle>
           <p className="mt-1 text-xs text-magy-muted">
             {phase === MonthPhase.Future
@@ -68,7 +71,7 @@ export const PlanGroup: React.FC<PlanGroupProps> = ({
       <CardContent className={FLUID_GRID_CLASS}>
         {rows.length === 0 ? (
           <p className="text-sm text-magy-muted">
-            {t(isIncome ? 'finance.plan.incomeEmpty' : 'finance.plan.expenseEmpty')}
+            {t(emptyKey)}
           </p>
         ) : (
           rows.map((row) => <PlanLineRow key={row.category} row={row} month={month} phase={phase} />)

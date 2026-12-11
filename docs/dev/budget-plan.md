@@ -76,3 +76,11 @@ Only transfers count. Income entered straight into the wallet (for example as
 salary) is income, and transfers cannot be edited, only deleted.
 
 Code: `collectFacts` in `src/modules/budget/utils.ts`, `WalletModal`.
+
+## Saving is not spending
+
+The investments line (`INVESTMENT_CATEGORY`, see `isSavingsCategory`) is money set
+aside, not spent. `buildPlanReport` keeps it out of `expense` and returns it as
+`savings`, shown in its own group and summary card. It still comes out of free
+money: `plannedFree` and `actualFree` subtract expenses and savings alike, so the
+free amount is what is left to spend, not what is left in total.

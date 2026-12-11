@@ -301,6 +301,8 @@ export const monthPhase = (month: string, current: string = monthId()): MonthPha
 
 export const planItemId = (month: string, category: string): string => `${month}:${category}`;
 
+export const isSavingsCategory = (category: string): boolean => category === INVESTMENT_CATEGORY;
+
 export const buildPlanReport = (
   items: BudgetPlanItem[],
   transactions: Transaction[],
@@ -318,18 +320,23 @@ export const buildPlanReport = (
 
   const facts = collectFacts(transactions, wallets, rates, month);
   const income = buildRows(TransactionKind.Income, knownCategories(true), plannedIncome, facts.income);
-  const expense = buildRows(TransactionKind.Expense, knownCategories(false), plannedExpense, facts.expense);
+  const outgoing = buildRows(TransactionKind.Expense, knownCategories(false), plannedExpense, facts.expense);
+  const expense = outgoing.filter((row) => !isSavingsCategory(row.category));
+  const savings = outgoing.filter((row) => isSavingsCategory(row.category));
   const incomeTotals = groupTotals(income);
   const expenseTotals = groupTotals(expense);
-  const rows = [...income, ...expense];
+  const savingsTotals = groupTotals(savings);
+  const rows = [...income, ...outgoing];
 
   return {
     income,
     expense,
+    savings,
     incomeTotals,
     expenseTotals,
-    plannedFree: incomeTotals.planned - expenseTotals.planned,
-    actualFree: incomeTotals.actual - expenseTotals.actual,
+    savingsTotals,
+    plannedFree: incomeTotals.planned - expenseTotals.planned - savingsTotals.planned,
+    actualFree: incomeTotals.actual - expenseTotals.actual - savingsTotals.actual,
     delta: rows.reduce((sum, row) => sum + row.delta, 0),
     forecastDelta: rows.reduce((sum, row) => sum + forecastOf(row), 0),
   };

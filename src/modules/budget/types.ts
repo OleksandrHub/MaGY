@@ -76,8 +76,10 @@ export interface PlanGroupTotals {
 export interface PlanReport {
   income: PlanRow[];
   expense: PlanRow[];
+  savings: PlanRow[];
   incomeTotals: PlanGroupTotals;
   expenseTotals: PlanGroupTotals;
+  savingsTotals: PlanGroupTotals;
   plannedFree: number;
   actualFree: number;
   // Final deviation, as if the month were already over.
@@ -200,6 +202,9 @@ export interface PlanSummaryProps {
 
 export interface PlanGroupProps {
   kind: TransactionKind;
+  titleKey: string;
+  emptyKey: string;
+  acceptsCategory: (category: string) => boolean;
   month: string;
   phase: MonthPhase;
   rows: PlanRow[];

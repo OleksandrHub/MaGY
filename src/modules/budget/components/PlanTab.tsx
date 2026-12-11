@@ -7,6 +7,7 @@ import { useBudgetStore } from '../store/useBudgetStore';
 import { useBudgetPlanStore } from '../store/useBudgetPlanStore';
 import {
   buildPlanReport,
+  isSavingsCategory,
   isArchivedCategory,
   isMonthId,
   monthId,
@@ -100,6 +101,9 @@ export const PlanTab: React.FC<PlanTabProps> = ({ onManageCategories }) => {
       <div className="flex flex-col gap-4">
         <PlanGroup
           kind={TransactionKind.Expense}
+          titleKey="finance.plan.expenseTitle"
+          emptyKey="finance.plan.expenseEmpty"
+          acceptsCategory={(category) => !isSavingsCategory(category)}
           month={month}
           phase={phase}
           rows={report.expense}
@@ -107,7 +111,21 @@ export const PlanTab: React.FC<PlanTabProps> = ({ onManageCategories }) => {
           onManageCategories={onManageCategories}
         />
         <PlanGroup
+          kind={TransactionKind.Expense}
+          titleKey="finance.plan.savingsTitle"
+          emptyKey="finance.plan.savingsEmpty"
+          acceptsCategory={isSavingsCategory}
+          month={month}
+          phase={phase}
+          rows={report.savings}
+          totals={report.savingsTotals}
+          onManageCategories={onManageCategories}
+        />
+        <PlanGroup
           kind={TransactionKind.Income}
+          titleKey="finance.plan.incomeTitle"
+          emptyKey="finance.plan.incomeEmpty"
+          acceptsCategory={() => true}
           month={month}
           phase={phase}
           rows={report.income}
