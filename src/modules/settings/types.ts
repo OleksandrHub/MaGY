@@ -27,12 +27,6 @@ export interface LocalSummary {
   total: number;
 }
 
-export interface AccentOption {
-  value: AccentColor;
-  labelKey: string;
-  hex: string;
-}
-
 export interface ThemeOption {
   value: ThemeMode;
   labelKey: string;
@@ -244,12 +238,6 @@ export const TASK_CSV_STATUS = {
 // #endregion
 
 // #region UI options
-
-export const ACCENTS: AccentOption[] = [
-  { value: AccentColor.Lime, labelKey: 'settings.appearance.accent.lime', hex: '#C7EA46' },
-  { value: AccentColor.Violet, labelKey: 'settings.appearance.accent.violet', hex: '#BF7CE8' },
-  { value: AccentColor.Teal, labelKey: 'settings.appearance.accent.teal', hex: '#1ABC9C' },
-];
 
 export const THEMES: ThemeOption[] = [
   { value: ThemeMode.Dark, labelKey: 'settings.appearance.theme.dark' },

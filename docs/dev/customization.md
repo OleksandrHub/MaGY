@@ -77,6 +77,7 @@ menu instead of resetting it.
 
 | Scope | Schema | Options |
 | --- | --- | --- |
+| `appearance` | `modules/settings/appearanceCustomization.ts` | accent, page background, card/dialog background (applied by `hooks/useThemeColors.ts`) |
 | `navigation` | `components/layout/navigationCustomization.ts` | desktop position (left/right/top/bottom), width, height, icons only, logo, greeting; phone position (bottom/top), height, labels; item order (Sidebar and MobileNav share it via `hooks/useNavItems.ts`) |
 | `projects` | `modules/projects/customization.ts` | sorting, columns, archived, deadline, progress, task counts |
 
@@ -133,4 +134,49 @@ no padding to clear it.
 Sidebar, MobileNav and `.magy-nav-item` read only these variables, never the
 theme tokens directly, so a new nav colour option is one schema entry plus
 one variable.
+
+## Theme colours
+
+`useThemeColors` (called from `App`) writes the theme variables on `<html>`,
+not on the app's root `div`: dialogs and popovers render in portals outside it.
+`utils/theme.ts` maps each chosen colour onto every variable that carries it —
+the `--magy-*` tokens and their shadcn twins (`--card`, `--popover`,
+`--border`, …), which hold literal values rather than `var()` references.
+
+Only the base colour is picked; the rest is derived with `color-mix` towards
+`--magy-text`, so it follows the light/dark switch:
+
+| Picked | Derived |
+| --- | --- |
+| accent | secondary (80% with black), readable text in light theme (55% with black), note link/accent, `--primary`, `--ring` |
+| card background | raised surface (92%), hover (86%), border (80%) |
+
+The old three accent presets (`settings.accentColor`) are migrated once at
+startup by `migrateLegacyAccentColor`: violet and teal become the matching hex
+in the `appearance` scope, and the old field is reset to lime.
+
+## Contrast
+
+**The theme follows the chosen background.** `isLightThemeFor` decides the
+`light` class on `<html>`: by the card colour if one is picked, else the page
+colour, else the user's light/dark choice. A white card in the "dark" theme
+therefore switches every text token (`.light` block in `index.css`) to its dark
+variant instead of leaving light text on a light card. The colours card says so
+in its hint.
+
+**Navigation text follows the menu background** when only the background is
+picked (`navColorVariablesOf`): a light background gets dark neutral text and
+vice versa.
+
+**Warnings** cover what cannot be fixed automatically — two colours the user
+picked that clash. A schema lists `warnings` (`{ group, messageKey, isActive }`);
+the panel shows the active ones above its options. Current checks, built on
+`utils/color.ts` (WCAG contrast, readable below 3:1):
+
+| Scope | Warning |
+| --- | --- |
+| `navigation` | own text colour vs own background; own accent vs own background |
+| `appearance` | page and card backgrounds of opposite brightness |
+
+Groups can also carry a `hintKey`, shown under the group title.
 

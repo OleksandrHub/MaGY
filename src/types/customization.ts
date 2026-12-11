@@ -79,6 +79,13 @@ export type StoredOptionValues = Record<string, StoredOptionValue>;
 export interface OptionGroup {
   id: string;
   titleKey: string;
+  hintKey?: string;
+}
+
+export interface CustomizationWarning {
+  group?: string;
+  messageKey: string;
+  isActive: (values: StoredOptionValues) => boolean;
 }
 
 export interface CustomizationSchema<
@@ -88,6 +95,7 @@ export interface CustomizationSchema<
   titleKey: string;
   moduleKey?: ModuleKey;
   groups?: readonly OptionGroup[];
+  warnings?: readonly CustomizationWarning[];
   options: Options;
 }
 

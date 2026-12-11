@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { migrateLegacyAccentColor } from '@/modules/settings/migrateLegacyAccentColor';
 import { useAuthStore, AuthStatus } from '../store/useAuthStore';
 import { useTaskStore } from '../store/useTaskStore';
 import { useProjectStore } from '../modules/projects/store/useProjectStore';
@@ -76,6 +77,7 @@ export function useAppBootstrap(): AppBootstrap {
   const resetChat = useChatStore((state) => state.reset);
 
   useEffect(() => {
+    migrateLegacyAccentColor();
     initAuth();
 
     const restored = useAuthStore.getState();

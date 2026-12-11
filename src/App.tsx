@@ -7,6 +7,7 @@ import { NAVIGATION_CUSTOMIZATION } from './components/layout/navigationCustomiz
 import { navStyleOf } from './components/layout/navLayout';
 import { DESKTOP_LAYOUT_DIRECTION_CLASS, MobileNavPosition } from './components/layout/types';
 import { useCustomization } from './hooks/useCustomization';
+import { useThemeColors } from './hooks/useThemeColors';
 import { cn } from './lib/utils';
 import { TasksModule } from './modules/tasks';
 import {
@@ -35,7 +36,6 @@ import { usePersistedState } from './hooks/usePersistedState';
 import { useScrollMemory } from './hooks/useScrollMemory';
 import { useOverflowTitles } from './hooks/useOverflowTitles';
 import { useSettingsStore } from './modules/settings/store/useSettingsStore';
-import type { AccentColor } from './modules/settings/types';
 import { useModuleStore } from './store/useModulesStore';
 import { useI18nStore } from './i18n/useI18nStore';
 import { NAV_ITEMS, isModuleAvailable } from './components/layout/navItems';
@@ -74,12 +74,6 @@ const BootSplash: React.FC = () => {
 
 // #region Constants
 
-const ACCENT_HEXES: Record<AccentColor, { primary: string; secondary: string; text: string; textLight: string }> = {
-  lime: { primary: '#C7EA46', secondary: '#A1C938', text: '#C7EA46', textLight: '#4D7C0F' },
-  violet: { primary: '#BF7CE8', secondary: '#E4B6FF', text: '#BF7CE8', textLight: '#6D28D9' },
-  teal: { primary: '#1ABC9C', secondary: '#48C9B0', text: '#1ABC9C', textLight: '#0F766E' },
-};
-
 const isKnownView = (value: unknown): boolean => NAV_ITEMS.some((item) => item.view === value);
 
 // #endregion
@@ -102,8 +96,8 @@ function App() {
   const [mainElement, setMainElement] = useState<HTMLElement | null>(null);
   const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();
 
-  const accentColor = useSettingsStore((state) => state.accentColor);
   const themeMode = useSettingsStore((state) => state.themeMode);
+  useThemeColors(themeMode === 'light');
   const modules = useModuleStore((state) => state.modules);
   const authStatus = useAuthStore((state) => state.status);
   const authUser = useAuthStore((state) => state.user);
@@ -122,38 +116,6 @@ function App() {
     setActiveView(fallback);
   }
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const isLight = themeMode === 'light';
-    root.classList.toggle('light', isLight);
-
-    const apply = (prop: string, value: string | null) => {
-      if (value === null) root.style.removeProperty(prop);
-      else root.style.setProperty(prop, value);
-    };
-
-    if (accentColor === 'lime') {
-      apply('--color-lime-primary', null);
-      apply('--color-lime-secondary', null);
-      apply('--color-lime-text', null);
-      apply('--primary', null);
-      apply('--ring', null);
-    } else {
-      const accent = ACCENT_HEXES[accentColor];
-      apply('--color-lime-primary', accent.primary);
-      apply('--color-lime-secondary', accent.secondary);
-      apply('--color-lime-text', isLight ? accent.textLight : accent.text);
-      apply('--primary', accent.primary);
-      apply('--ring', accent.primary);
-    }
-
-    return () => {
-      root.classList.remove('light');
-      ['--color-lime-primary', '--color-lime-secondary', '--color-lime-text', '--primary', '--ring'].forEach((prop) =>
-        root.style.removeProperty(prop)
-      );
-    };
-  }, [accentColor, themeMode]);
 
   // Only local data gates the UI. Firebase may still be resolving: tasks live
   // in IndexedDB and must not wait on the network — see docs/dev/startup-gating.md.

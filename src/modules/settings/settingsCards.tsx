@@ -1,7 +1,9 @@
 import { NAVIGATION_CUSTOMIZATION } from '@/components/layout/navigationCustomization';
 import { CUSTOMIZATION_SCHEMAS } from '@/modules/customizationSchemas';
 import { searchKeysOf } from '@/utils/customization';
-import { ACCENTS, LANGUAGES, MODULES, SettingsSection, THEMES } from './types';
+import type { CustomizationSchema } from '@/types/customization';
+import { LANGUAGES, MODULES, SettingsSection, THEMES } from './types';
+import { APPEARANCE_CUSTOMIZATION } from './appearanceCustomization';
 import type { SettingsCardEntry } from './types';
 import { ProfileCard } from './components/ProfileCard';
 import { LanguageCard } from './components/LanguageCard';
@@ -19,12 +21,13 @@ const MODULE_SCHEMA_SEARCH_KEYS = CUSTOMIZATION_SCHEMAS.filter((schema) => schem
   searchKeysOf(schema)
 );
 
-const NAVIGATION_CARDS: SettingsCardEntry[] = (NAVIGATION_CUSTOMIZATION.groups ?? []).map((group) => ({
-  id: `navigation-${group.id}`,
-  section: SettingsSection.Navigation,
-  searchKeys: searchKeysOf(NAVIGATION_CUSTOMIZATION, group.id),
-  Component: () => <CustomizationCard schema={NAVIGATION_CUSTOMIZATION} groupId={group.id} />,
-}));
+const groupCardsOf = (schema: CustomizationSchema, section: SettingsSection): SettingsCardEntry[] =>
+  (schema.groups ?? []).map((group) => ({
+    id: `${schema.scope}-${group.id}`,
+    section,
+    searchKeys: searchKeysOf(schema, group.id),
+    Component: () => <CustomizationCard schema={schema} groupId={group.id} />,
+  }));
 
 export const SETTINGS_CARDS: SettingsCardEntry[] = [
   {
@@ -45,13 +48,12 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
     searchKeys: [
       'settings.appearance.title',
       'settings.appearance.themeLabel',
-      'settings.appearance.accentLabel',
       ...THEMES.map((theme) => theme.labelKey),
-      ...ACCENTS.map((accent) => accent.labelKey),
     ],
     Component: AppearanceCard,
   },
-  ...NAVIGATION_CARDS,
+  ...groupCardsOf(APPEARANCE_CUSTOMIZATION, SettingsSection.Appearance),
+  ...groupCardsOf(NAVIGATION_CUSTOMIZATION, SettingsSection.Navigation),
   {
     id: 'modules',
     section: SettingsSection.Modules,

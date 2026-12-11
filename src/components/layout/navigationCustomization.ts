@@ -1,6 +1,7 @@
 import { defineCustomization } from '@/utils/customization';
 import { ACCENT_PALETTE, OptionKind, SURFACE_PALETTE, TEXT_PALETTE, THEME_COLOR } from '@/types/customization';
 import type { StoredOptionValues } from '@/types/customization';
+import { hasPoorContrast } from '@/utils/color';
 import { NAV_ITEMS } from './navItems';
 import { MobileNavPosition, NavPosition } from './types';
 
@@ -27,6 +28,18 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
     { id: NavigationGroup.Mobile, titleKey: 'navigation.customize.group.mobile' },
     { id: NavigationGroup.Colors, titleKey: 'navigation.customize.group.colors' },
     { id: NavigationGroup.Items, titleKey: 'navigation.customize.group.items' },
+  ],
+  warnings: [
+    {
+      group: NavigationGroup.Colors,
+      messageKey: 'navigation.customize.warning.textContrast',
+      isActive: (values) => hasPoorContrast(values.textColor, values.backgroundColor),
+    },
+    {
+      group: NavigationGroup.Colors,
+      messageKey: 'navigation.customize.warning.accentContrast',
+      isActive: (values) => hasPoorContrast(values.accentColor, values.backgroundColor),
+    },
   ],
   options: {
     desktopPosition: {
