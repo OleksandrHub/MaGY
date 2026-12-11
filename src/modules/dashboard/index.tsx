@@ -13,6 +13,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { Masonry } from '@/components/Masonry';
 import { TodayWidget } from './components/TodayWidget';
 import { SleepMiniWidget } from '@/modules/sleep/components/SleepMiniWidget';
+import { SleepDayHint } from '@/modules/sleep/components/SleepDayHint';
 import {
   ProjectsWidget,
   PomodoroWidget,
@@ -312,6 +313,8 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
       {guidedMode && !tipDismissed && (
         <GuidedTip messageKey="dashboard.tip" onDismiss={() => setTipDismissed(true)} />
       )}
+
+      <SleepDayHint />
 
       {visibleWidgets.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">

@@ -30,6 +30,7 @@ export const SleepModule: React.FC = () => {
   const log = useSleepStore((state) => state.log);
   const setNorm = useSleepStore((state) => state.setNorm);
   const addSegment = useSleepStore((state) => state.addSegment);
+  const updateSegment = useSleepStore((state) => state.updateSegment);
   const removeSegment = useSleepStore((state) => state.removeSegment);
   const fillWithNorm = useSleepStore((state) => state.fillWithNorm);
   const { values } = useCustomization(SLEEP_CUSTOMIZATION);
@@ -60,7 +61,11 @@ export const SleepModule: React.FC = () => {
               onPrevious={() => setSelectedDate(shiftDate(selectedDate, -1))}
               onNext={() => setSelectedDate(shiftDate(selectedDate, 1))}
             />
-            <SleepSegmentList segments={segments} onRemove={(segmentId) => removeSegment(selectedDate, segmentId)} />
+            <SleepSegmentList
+              segments={segments}
+              onUpdate={(segmentId, draft) => updateSegment(selectedDate, segmentId, draft)}
+              onRemove={(segmentId) => removeSegment(selectedDate, segmentId)}
+            />
             <SleepSegmentForm
               norm={norm}
               canFillNorm={segments.length === 0}

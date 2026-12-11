@@ -1,6 +1,7 @@
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { todayDateString } from '@/modules/tasks/dateUtils';
+import { NO_SEGMENTS } from '../types';
 import { useSleepStore } from '../store/useSleepStore';
 import { summarizeNight } from '../utils';
 import { SleepNightSummary } from './SleepNightSummary';
@@ -12,7 +13,7 @@ interface SleepMiniWidgetProps {
 export const SleepMiniWidget: React.FC<SleepMiniWidgetProps> = ({ onOpen }) => {
   const t = useT();
   const norm = useSleepStore((state) => state.norm);
-  const segments = useSleepStore((state) => state.log[todayDateString()] ?? []);
+  const segments = useSleepStore((state) => state.log[todayDateString()] ?? NO_SEGMENTS);
 
   const isLogged = segments.length > 0;
 

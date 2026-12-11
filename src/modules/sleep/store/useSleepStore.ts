@@ -20,6 +20,17 @@ export const useSleepStore = create<SleepState>()(
         return true;
       },
 
+      updateSegment: (date, segmentId, draft) => {
+        const current = get().log[date] ?? [];
+        const others = current.filter((segment) => segment.id !== segmentId);
+        if (!canAddSegment(others, draft)) return false;
+        const updated = current.map((segment) =>
+          segment.id === segmentId ? { ...segment, start: draft.start, end: draft.end } : segment
+        );
+        set({ log: withDay(get().log, date, sortByNight(updated)) });
+        return true;
+      },
+
       removeSegment: (date, segmentId) => {
         const remaining = (get().log[date] ?? []).filter((segment) => segment.id !== segmentId);
         set({ log: withDay(get().log, date, remaining) });

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { todayDateString } from '@/modules/tasks/dateUtils';
 import { SLEEP_CUSTOMIZATION } from '../customization';
+import { NO_SEGMENTS } from '../types';
 import { useSleepStore } from '../store/useSleepStore';
 import { isWithinHours, summarizeNight } from '../utils';
 import { SleepNightSummary } from './SleepNightSummary';
@@ -15,9 +16,10 @@ export const SleepMorningPrompt: React.FC = () => {
   const t = useT();
   const today = todayDateString();
   const norm = useSleepStore((state) => state.norm);
-  const segments = useSleepStore((state) => state.log[today] ?? []);
+  const segments = useSleepStore((state) => state.log[today] ?? NO_SEGMENTS);
   const dismissedOn = useSleepStore((state) => state.promptDismissedOn);
   const addSegment = useSleepStore((state) => state.addSegment);
+  const updateSegment = useSleepStore((state) => state.updateSegment);
   const removeSegment = useSleepStore((state) => state.removeSegment);
   const fillWithNorm = useSleepStore((state) => state.fillWithNorm);
   const dismissPrompt = useSleepStore((state) => state.dismissPrompt);
@@ -43,7 +45,11 @@ export const SleepMorningPrompt: React.FC = () => {
         <DialogHeader>
           <DialogTitle className="text-lg font-heading text-magy-lime-text">{t('sleep.prompt.title')}</DialogTitle>
         </DialogHeader>
-        <SleepSegmentList segments={segments} onRemove={(segmentId) => removeSegment(today, segmentId)} />
+        <SleepSegmentList
+          segments={segments}
+          onUpdate={(segmentId, draft) => updateSegment(today, segmentId, draft)}
+          onRemove={(segmentId) => removeSegment(today, segmentId)}
+        />
         <SleepSegmentForm
           norm={norm}
           canFillNorm={segments.length === 0}

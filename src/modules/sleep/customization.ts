@@ -14,6 +14,11 @@ export const SLEEP_CUSTOMIZATION = defineCustomization({
   moduleKey: 'sleep',
   titleKey: 'sleep.customize.title',
   options: {
+    dayHint: {
+      kind: OptionKind.Toggle,
+      labelKey: 'sleep.customize.dayHint',
+      defaultValue: true,
+    },
     morningPrompt: {
       kind: OptionKind.Toggle,
       labelKey: 'sleep.customize.morningPrompt',

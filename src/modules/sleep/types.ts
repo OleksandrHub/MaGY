@@ -48,6 +48,8 @@ export const SLEEP_TONE_BAR_CLASS: Record<SleepTone, string> = {
   [SleepTone.Poor]: 'bg-magy-error',
 };
 
+export const NO_SEGMENTS: SleepSegment[] = [];
+
 export interface SleepNorm {
   start: string;
   end: string;
@@ -92,6 +94,7 @@ export interface SleepState {
   promptDismissedOn?: string;
   setNorm: (norm: SleepNorm) => void;
   addSegment: (date: string, draft: SleepSegmentDraft) => boolean;
+  updateSegment: (date: string, segmentId: string, draft: SleepSegmentDraft) => boolean;
   removeSegment: (date: string, segmentId: string) => void;
   fillWithNorm: (date: string) => void;
   dismissPrompt: (date: string) => void;

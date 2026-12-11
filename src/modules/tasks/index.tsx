@@ -8,6 +8,7 @@ import { isOneOf, isString } from '@/utils/uiState';
 import { TaskListCard } from './components/TaskListCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { DayCapacity } from './components/DayCapacity';
+import { SleepDayHint } from '@/modules/sleep/components/SleepDayHint';
 import { TaskListActions } from './components/TaskListActions';
 import { FilterDropdown, type FilterOption } from '@/components/FilterDropdown';
 import { Masonry } from '@/components/Masonry';
@@ -67,6 +68,7 @@ export const TasksModule: React.FC = () => {
       )}
 
       {/* Time Budgeting: today's load per free block of the day. */}
+      <SleepDayHint />
       <DayCapacity />
 
       <div className="flex flex-wrap gap-1 mb-4 border-b border-magy-border">
