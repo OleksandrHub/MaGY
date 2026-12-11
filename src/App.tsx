@@ -95,6 +95,12 @@ const ModuleFallback: React.FC = () => (
 function App() {
   useOverflowTitles();
   const [activeView, setActiveView] = usePersistedState<AppView>('app.view', 'tasks', isKnownView);
+  const [returnView, setReturnView] = usePersistedState<AppView>('app.returnView', 'tasks', isKnownView);
+  const isSettingsPortal = activeView === 'settings';
+  const navigate = (view: AppView) => {
+    if (view === 'settings' && !isSettingsPortal) setReturnView(activeView);
+    setActiveView(view);
+  };
   const [mainElement, setMainElement] = useState<HTMLElement | null>(null);
   const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();
 
@@ -153,15 +159,17 @@ function App() {
     <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navStyleOf(navigation)}>
       <OfflineBanner />
       <SyncBanner />
-      {isMobileNavAtTop && <MobileNav activeView={activeView} onNavigate={setActiveView} />}
+      {isMobileNavAtTop && !isSettingsPortal && <MobileNav activeView={activeView} onNavigate={navigate} />}
       <div className={cn('flex flex-1 min-h-0 overflow-hidden', DESKTOP_LAYOUT_DIRECTION_CLASS[navigation.desktopPosition])}>
-        <div className="hidden md:block shrink-0">
-          <Sidebar activeView={activeView} onNavigate={setActiveView} />
-        </div>
+        {!isSettingsPortal && (
+          <div className="hidden md:block shrink-0">
+            <Sidebar activeView={activeView} onNavigate={navigate} />
+          </div>
+        )}
         <main ref={setMainElement} className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-8">
         <Suspense fallback={<ModuleFallback />}>
         {activeView === 'settings' ? (
-          <SettingsModule />
+          <SettingsModule onExit={() => setActiveView(returnView === 'settings' ? 'tasks' : returnView)} />
         ) : activeView === 'dashboard' ? (
           <DashboardModule onNavigate={(view) => setActiveView(view as AppView)} />
         ) : activeView === 'tasks' ? (
@@ -198,7 +206,7 @@ function App() {
         </Suspense>
         </main>
       </div>
-      {!isMobileNavAtTop && <MobileNav activeView={activeView} onNavigate={setActiveView} />}
+      {!isMobileNavAtTop && !isSettingsPortal && <MobileNav activeView={activeView} onNavigate={navigate} />}
       <Suspense fallback={null}>
         {/* One host for every task dialog, instead of four per card. */}
         <TaskDialogs />

@@ -7,9 +7,10 @@ import { CustomizationPanel } from './CustomizationPanel';
 
 interface CustomizationPopoverProps {
   schema: CustomizationSchema;
+  label?: string;
 }
 
-export const CustomizationPopover: React.FC<CustomizationPopoverProps> = ({ schema }) => {
+export const CustomizationPopover: React.FC<CustomizationPopoverProps> = ({ schema, label }) => {
   const t = useT();
 
   return (
@@ -17,12 +18,13 @@ export const CustomizationPopover: React.FC<CustomizationPopoverProps> = ({ sche
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
-          aria-label={t('customization.open')}
+          size={label ? 'sm' : 'icon'}
+          aria-label={label ?? t('customization.open')}
           title={t('customization.open')}
           className="text-magy-muted hover:text-magy-lime-text"
         >
           <SlidersHorizontalIcon />
+          {label}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 bg-magy-surface border border-magy-border text-magy-text">

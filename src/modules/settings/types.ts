@@ -43,9 +43,25 @@ export interface LanguageOption {
   labelKey: string;
 }
 
+export type ModuleGroup = (typeof ModuleGroup)[keyof typeof ModuleGroup];
+
+export const ModuleGroup = {
+  Work: 'work',
+  Personal: 'personal',
+  Community: 'community',
+} as const;
+
+export const MODULE_GROUPS: { value: ModuleGroup; labelKey: string }[] = [
+  { value: ModuleGroup.Work, labelKey: 'settings.modules.group.work' },
+  { value: ModuleGroup.Personal, labelKey: 'settings.modules.group.personal' },
+  { value: ModuleGroup.Community, labelKey: 'settings.modules.group.community' },
+];
+
 export interface ModuleOption {
   key: ModuleKey;
   labelKey: string;
+  descriptionKey: string;
+  group: ModuleGroup;
 }
 
 export interface ResetScopeOption {
@@ -263,20 +279,20 @@ export const LANGUAGES: LanguageOption[] = [
 ];
 
 export const MODULES: ModuleOption[] = [
-  { key: 'dashboard', labelKey: 'settings.modules.dashboard' },
-  { key: 'projects', labelKey: 'settings.modules.projects' },
-  { key: 'tasks', labelKey: 'settings.modules.tasks' },
-  { key: 'calendar', labelKey: 'settings.modules.calendar' },
-  { key: 'pomodoro', labelKey: 'settings.modules.pomodoro' },
-  { key: 'notes', labelKey: 'settings.modules.notes' },
-  { key: 'goals', labelKey: 'settings.modules.goals' },
-  { key: 'budget', labelKey: 'settings.modules.budget' },
-  { key: 'analytics', labelKey: 'settings.modules.analytics' },
-  { key: 'reports', labelKey: 'settings.modules.reports' },
-  { key: 'blog', labelKey: 'settings.modules.blog' },
-  { key: 'community', labelKey: 'settings.modules.community' },
-  { key: 'support', labelKey: 'settings.modules.support' },
-  { key: 'sleep', labelKey: 'settings.modules.sleep' },
+  { key: 'dashboard', labelKey: 'settings.modules.dashboard', descriptionKey: 'settings.modules.desc.dashboard', group: ModuleGroup.Work },
+  { key: 'tasks', labelKey: 'settings.modules.tasks', descriptionKey: 'settings.modules.desc.tasks', group: ModuleGroup.Work },
+  { key: 'projects', labelKey: 'settings.modules.projects', descriptionKey: 'settings.modules.desc.projects', group: ModuleGroup.Work },
+  { key: 'calendar', labelKey: 'settings.modules.calendar', descriptionKey: 'settings.modules.desc.calendar', group: ModuleGroup.Work },
+  { key: 'pomodoro', labelKey: 'settings.modules.pomodoro', descriptionKey: 'settings.modules.desc.pomodoro', group: ModuleGroup.Work },
+  { key: 'notes', labelKey: 'settings.modules.notes', descriptionKey: 'settings.modules.desc.notes', group: ModuleGroup.Work },
+  { key: 'sleep', labelKey: 'settings.modules.sleep', descriptionKey: 'settings.modules.desc.sleep', group: ModuleGroup.Personal },
+  { key: 'goals', labelKey: 'settings.modules.goals', descriptionKey: 'settings.modules.desc.goals', group: ModuleGroup.Personal },
+  { key: 'budget', labelKey: 'settings.modules.budget', descriptionKey: 'settings.modules.desc.budget', group: ModuleGroup.Personal },
+  { key: 'analytics', labelKey: 'settings.modules.analytics', descriptionKey: 'settings.modules.desc.analytics', group: ModuleGroup.Personal },
+  { key: 'reports', labelKey: 'settings.modules.reports', descriptionKey: 'settings.modules.desc.reports', group: ModuleGroup.Personal },
+  { key: 'blog', labelKey: 'settings.modules.blog', descriptionKey: 'settings.modules.desc.blog', group: ModuleGroup.Community },
+  { key: 'community', labelKey: 'settings.modules.community', descriptionKey: 'settings.modules.desc.community', group: ModuleGroup.Community },
+  { key: 'support', labelKey: 'settings.modules.support', descriptionKey: 'settings.modules.desc.support', group: ModuleGroup.Community },
 ];
 
 export const COUNT_LABELS: CountLabel[] = [
@@ -330,5 +346,6 @@ export interface SettingsCardEntry {
   section: SettingsSection;
   searchKeys: readonly string[];
   Component: React.FC;
+  isWide?: boolean;
 }
 

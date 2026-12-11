@@ -60,10 +60,11 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
     searchKeys: [
       'settings.modules.title',
       'settings.modules.description',
-      ...MODULES.map((module) => module.labelKey),
+      ...MODULES.flatMap((module) => [module.labelKey, module.descriptionKey]),
       ...MODULE_SCHEMA_SEARCH_KEYS,
     ],
     Component: ModulesCard,
+    isWide: true,
   },
   {
     id: 'tasks',

@@ -13,7 +13,7 @@ export const SettingsNav: React.FC<SettingsNavProps> = ({ activeSection, onSelec
 
   return (
     <nav aria-label={t('settings.title')}>
-      <ul className="list-none p-0 m-0 flex gap-1 overflow-x-auto">
+      <ul className="list-none p-0 m-0 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
         {SETTINGS_SECTIONS.map(({ value, labelKey, icon: Icon }) => {
           const isActive = value === activeSection;
           return (
@@ -23,7 +23,7 @@ export const SettingsNav: React.FC<SettingsNavProps> = ({ activeSection, onSelec
                 onClick={() => onSelect(value)}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors cursor-pointer',
+                  'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors cursor-pointer',
                   isActive
                     ? 'bg-magy-surface-2 text-magy-lime-text font-semibold'
                     : 'text-magy-muted hover:text-magy-text hover:bg-magy-surface-hover/40'
