@@ -361,7 +361,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             </div>
           )}
 
-          <div className="sticky bottom-0 -mx-6 -mb-6 max-sm:-mx-4 max-sm:-mb-0 border-t border-magy-border bg-magy-surface px-6 max-sm:px-4 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="mt-2 -mx-6 -mb-6 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:-mb-0 border-t border-magy-border bg-magy-surface px-6 max-sm:px-4 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button type="submit" className="w-full bg-magy-lime-primary! text-magy-dark-bg! font-bold">
               {t('create.submit')}
             </Button>

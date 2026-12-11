@@ -90,6 +90,7 @@ export interface Task {
   timeLog?: TimeLogEntry[];
   timeBlocks?: TimeBlock[];
   blockFacts?: Record<string, BlockFact>;
+  progressLog?: TaskTimeContribution[];
   // Assigned user (team collaboration) — uid of the assignee.
   assigneeUid?: string;
   // Denormalized display name of the assignee (for offline/local rendering).
@@ -131,6 +132,12 @@ export interface BlockFact {
   status: BlockFactStatus;
   start: string;
   minutes: number;
+}
+
+export interface TaskTimeContribution {
+  date: string;
+  plannedMinutes: number;
+  actualMinutes: number;
 }
 
 export interface FactCheckRow {

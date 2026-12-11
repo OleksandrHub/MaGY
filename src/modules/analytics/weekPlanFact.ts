@@ -1,32 +1,17 @@
 import { addDays, parseDateString, toDateString } from '@/modules/tasks/dateUtils';
 import { getTaskProjectIds } from '@/modules/tasks/types';
-import type { Task } from '@/modules/tasks/types';
+import type { Task, TaskTimeContribution } from '@/modules/tasks/types';
+import { timeContributionsOf } from '@/modules/tasks/timeAccounting';
 import type { Project } from '@/modules/projects/types';
 import { NO_PROJECT_ID } from './types';
 import type { DayPlanFact, PlanFact, ProjectPlanFact, WeekPlanFact } from './types';
 
 const DAYS_PER_WEEK = 7;
 
-const plannedMinutesOf = (task: Task): number => {
-  const blocks = task.timeBlocks ?? [];
-  if (blocks.length > 0) return blocks.reduce((sum, block) => sum + Math.max(0, block.minutes), 0);
-  return task.estimatedMinutes ?? 0;
-};
-
-const actualMinutesOf = (task: Task): number => {
-  const blocks = task.timeBlocks ?? [];
-  if (blocks.length === 0) return task.actualMinutes ?? (task.isCompleted ? task.estimatedMinutes ?? 0 : 0);
-  return blocks.reduce((sum, block) => {
-    const fact = task.blockFacts?.[block.id];
-    if (fact) return sum + fact.minutes;
-    return sum + (task.isCompleted ? block.minutes : 0);
-  }, 0);
-};
-
-const addPlanFact = <Entry extends PlanFact>(entry: Entry, task: Task): Entry => ({
+const addContribution = <Entry extends PlanFact>(entry: Entry, contribution: TaskTimeContribution): Entry => ({
   ...entry,
-  plannedMinutes: entry.plannedMinutes + plannedMinutesOf(task),
-  actualMinutes: entry.actualMinutes + actualMinutesOf(task),
+  plannedMinutes: entry.plannedMinutes + contribution.plannedMinutes,
+  actualMinutes: entry.actualMinutes + contribution.actualMinutes,
 });
 
 const MINUTES_PER_HOUR = 60;
@@ -44,12 +29,19 @@ export const weekDates = (weekStart: string): string[] =>
 
 export const weekPlanFact = (tasks: Task[], projects: Project[], weekStart: string): WeekPlanFact => {
   const dates = weekDates(weekStart);
-  const inWeek = tasks.filter((task) => !task.skipped && task.dueDate !== undefined && dates.includes(task.dueDate));
+  const contributions = tasks
+    .filter((task) => !task.skipped)
+    .flatMap((task) => timeContributionsOf(task).map((contribution) => ({ task, contribution })))
+    .filter(({ contribution }) => dates.includes(contribution.date));
 
   const days = dates.map((date) =>
-    inWeek
-      .filter((task) => task.dueDate === date)
-      .reduce<DayPlanFact>(addPlanFact, { date, plannedMinutes: 0, actualMinutes: 0 })
+    contributions
+      .filter(({ contribution }) => contribution.date === date)
+      .reduce<DayPlanFact>((day, { contribution }) => addContribution(day, contribution), {
+        date,
+        plannedMinutes: 0,
+        actualMinutes: 0,
+      })
   );
 
   const byProject = new Map<string, ProjectPlanFact>(
@@ -57,11 +49,11 @@ export const weekPlanFact = (tasks: Task[], projects: Project[], weekStart: stri
       .filter((project) => !project.isArchived && (project.weeklyTargetHours ?? 0) > 0)
       .map((project) => [project.id, emptyProjectEntry(project.id, project)])
   );
-  for (const task of inWeek) {
+  for (const { task, contribution } of contributions) {
     const projectId = getTaskProjectIds(task)[0] ?? NO_PROJECT_ID;
     const entry =
       byProject.get(projectId) ?? emptyProjectEntry(projectId, projects.find((project) => project.id === projectId));
-    byProject.set(projectId, addPlanFact(entry, task));
+    byProject.set(projectId, addContribution(entry, contribution));
   }
 
   const projectRows = [...byProject.values()]

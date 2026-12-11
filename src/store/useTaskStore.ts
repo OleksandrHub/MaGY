@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Task, TaskType, TaskPriority, TaskStatus, HabitRule, TimeBlock, BlockFact } from '../modules/tasks/types';
-import { withTaskProjects, getTaskProjectIds } from '../modules/tasks/types';
+import { withTaskProjects, getTaskProjectIds, TaskStatus as TaskStatusValue } from '../modules/tasks/types';
+import { actualMinutesOf, plannedMinutesOf } from '../modules/tasks/timeAccounting';
 import { useI18nStore } from '../i18n/useI18nStore';
 import { useSettingsStore } from '../modules/settings/store/useSettingsStore';
 import {
@@ -10,7 +11,7 @@ import {
   moveSubtaskTo,
   validTimeBlocks,
 } from '../modules/tasks/utils';
-import { todayDateString, toDateString } from '../modules/tasks/dateUtils';
+import { addDays, todayDateString, toDateString } from '../modules/tasks/dateUtils';
 import {
   archiveStoppedSeries,
   backfillSeriesIds,
@@ -51,6 +52,7 @@ interface TaskState {
   // Moves a ONE_TIME task through TODO → IN_PROGRESS → COMPLETED.
   setTaskStatus: (taskId: string, status: TaskStatus) => void;
   postponeTask: (taskId: string, newDueDate?: string) => void;
+  continueTomorrow: (taskId: string) => void;
   completeEventTask: (taskId: string, newDueDate?: string) => void;
   // Skips a habit occurrence: it leaves the active list without breaking anything.
   skipTask: (taskId: string) => void;
@@ -363,6 +365,22 @@ export const useTaskStore = create<TaskState>((set, get) => {
       );
       if (status === 'COMPLETED') tasks = dropIfHistoryOff(tasks, taskId);
       persist(tasks);
+    },
+
+    continueTomorrow: (taskId) => {
+      const today = todayDateString();
+      const tomorrow = toDateString(addDays(new Date(), 1));
+      updateOne(taskId, (task) => ({
+        ...task,
+        progressLog: [
+          ...(task.progressLog ?? []),
+          { date: task.dueDate ?? today, plannedMinutes: plannedMinutesOf(task), actualMinutes: actualMinutesOf(task) },
+        ],
+        blockFacts: undefined,
+        dueDate: tomorrow,
+        status: task.type === 'ONE_TIME' ? TaskStatusValue.InProgress : task.status,
+      }));
+      toast.success(translate('toast.taskContinued'));
     },
 
     postponeTask: (taskId, newDueDate) => {
