@@ -24,6 +24,8 @@ import { FinanceSection } from "./components/FinanceSection";
 import { CategorySection } from "./components/CategorySection";
 import { GoalsSection } from "./components/GoalsSection";
 import { InsightsSection } from "./components/InsightsSection";
+import { WeekPlanFactSection } from "./components/WeekPlanFactSection";
+import { totalSleepMinutes } from "@/modules/sleep/utils";
 import {
   completionByWeekday,
   dayLabels,
@@ -170,6 +172,13 @@ export const AnalyticsModule: React.FC = () => {
             />
           </div>
           <div className="columns-1 md:columns-2 xl:columns-3 gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid">
+            <WeekPlanFactSection
+              tasks={tasks}
+              projects={projects}
+              sleepMinutesOf={(date) =>
+                modules.sleep && sleepLog[date]?.length ? totalSleepMinutes(sleepLog[date]) : null
+              }
+            />
             {modules.projects && (
               <SphereSection
                 summary={spheres}

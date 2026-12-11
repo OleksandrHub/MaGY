@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Task } from '@/modules/tasks/types';
 import type { Goal } from '@/types/schema';
+import type { Project } from '@/modules/projects/types';
 
 // #region Types
 
@@ -336,3 +337,26 @@ export interface InsightsSectionProps {
 }
 
 // #endregion
+
+export const NO_PROJECT_ID = '';
+
+export interface PlanFact {
+  plannedMinutes: number;
+  actualMinutes: number;
+}
+
+export interface ProjectPlanFact extends PlanFact {
+  projectId: string;
+  project?: Project;
+}
+
+export interface DayPlanFact extends PlanFact {
+  date: string;
+}
+
+export interface WeekPlanFact {
+  days: DayPlanFact[];
+  projects: ProjectPlanFact[];
+  total: PlanFact;
+}
+
