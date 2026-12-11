@@ -1,11 +1,10 @@
 import { useSettingsStore } from '../store/useSettingsStore';
-import { ThemeMode } from '../types';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { SegmentedControl } from '@/components/SegmentedControl';
+import { CustomizationPanel } from '@/components/customization/CustomizationPanel';
+import { APPEARANCE_CUSTOMIZATION } from '../appearanceCustomization';
 import { THEMES, CARD_CLASS } from '../types';
-
-// #region Component
 
 export const AppearanceCard: React.FC = () => {
   const t = useT();
@@ -15,39 +14,22 @@ export const AppearanceCard: React.FC = () => {
   return (
     <Card className={CARD_CLASS}>
       <CardHeader>
-        <CardTitle className="text-lg font-heading text-magy-lime-text">
-          {t('settings.appearance.title')}
-        </CardTitle>
+        <CardTitle className="text-lg font-heading text-magy-lime-text">{t('settings.appearance.title')}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <div>
-          <label className="text-xs text-magy-muted mb-2 block">
-            {t('settings.appearance.themeLabel')}
-          </label>
-          <RadioGroup
+      <CardContent className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <span className="text-sm text-magy-text">{t('settings.appearance.themeLabel')}</span>
+          <SegmentedControl
+            label={t('settings.appearance.themeLabel')}
+            options={THEMES.map((theme) => ({ value: theme.value, label: t(theme.labelKey) }))}
             value={themeMode}
-            onValueChange={(value) => setThemeMode(value as ThemeMode)}
-            className="flex flex-col gap-3"
-          >
-            {THEMES.map((theme) => (
-              <label
-                key={theme.value}
-                htmlFor={`theme-${theme.value}`}
-                className="flex items-center gap-3 cursor-pointer"
-              >
-                <RadioGroupItem
-                  id={`theme-${theme.value}`}
-                  value={theme.value}
-                  className="border-magy-border text-magy-lime-text"
-                />
-                <span className="text-sm text-magy-text">{t(theme.labelKey)}</span>
-              </label>
-            ))}
-          </RadioGroup>
+            onChange={setThemeMode}
+          />
+        </div>
+        <div className="border-t border-magy-border pt-5">
+          <CustomizationPanel schema={APPEARANCE_CUSTOMIZATION} />
         </div>
       </CardContent>
     </Card>
   );
 };
-
-// #endregion

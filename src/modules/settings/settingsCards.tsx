@@ -15,6 +15,7 @@ import { HabitsCard } from './components/HabitsCard';
 import { HistoryCard } from './components/HistoryCard';
 import { SyncCard } from './components/SyncCard';
 import { DataCard } from './components/DataCard';
+import { DataResetCard } from './components/DataResetCard';
 import { AccountCard } from './components/AccountCard';
 
 const MODULE_SCHEMA_SEARCH_KEYS = CUSTOMIZATION_SCHEMAS.filter((schema) => schema.moduleKey).flatMap((schema) =>
@@ -49,10 +50,10 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
       'settings.appearance.title',
       'settings.appearance.themeLabel',
       ...THEMES.map((theme) => theme.labelKey),
+      ...searchKeysOf(APPEARANCE_CUSTOMIZATION),
     ],
     Component: AppearanceCard,
   },
-  ...groupCardsOf(APPEARANCE_CUSTOMIZATION, SettingsSection.Appearance),
   ...groupCardsOf(NAVIGATION_CUSTOMIZATION, SettingsSection.Navigation),
   {
     id: 'modules',
@@ -64,7 +65,6 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
       ...MODULE_SCHEMA_SEARCH_KEYS,
     ],
     Component: ModulesCard,
-    isWide: true,
   },
   {
     id: 'tasks',
@@ -115,9 +115,14 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
       'settings.backup.export',
       'settings.backup.exportCsv',
       'settings.backup.import',
-      'settings.backup.reset',
     ],
     Component: DataCard,
+  },
+  {
+    id: 'data-danger',
+    section: SettingsSection.Data,
+    searchKeys: ['settings.danger.title', 'settings.backup.reset'],
+    Component: DataResetCard,
   },
   {
     id: 'account',

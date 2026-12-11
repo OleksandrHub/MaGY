@@ -14,9 +14,9 @@ export const THEME_COLOR = '';
 
 export const ACCENT_PALETTE = ['#C7EA46', '#BF7CE8', '#1ABC9C', '#7DD3FC', '#FDE88A', '#FB923C', '#F472B6', '#FFCACA'] as const;
 
-export const SURFACE_PALETTE = ['#18181B', '#1F1F1F', '#2C2C2C', '#1E293B', '#2E1065', '#052E16', '#F4F4F5', '#FFFFFF'] as const;
+export const SURFACE_PALETTE = ['#18181B', '#1F1F1F', '#2C2C2C', '#1E293B', '#2E1065', '#052E16', '#D4D4D8', '#FFFFFF'] as const;
 
-export const TEXT_PALETTE = ['#FFFFFF', '#F5F5F5', '#D4D4D8', '#A1A1AA', '#71717A', '#3F3F46', '#18181B'] as const;
+export const TEXT_PALETTE = ['#FFFFFF', '#D4D4D8', '#A1A1AA', '#71717A', '#3F3F46', '#18181B'] as const;
 
 interface OptionBase {
   labelKey: string;

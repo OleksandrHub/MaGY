@@ -8,6 +8,8 @@ import { navStyleOf } from './components/layout/navLayout';
 import { DESKTOP_LAYOUT_DIRECTION_CLASS, MobileNavPosition } from './components/layout/types';
 import { useCustomization } from './hooks/useCustomization';
 import { useThemeColors } from './hooks/useThemeColors';
+import { usePrefersLightScheme } from './hooks/usePrefersLightScheme';
+import { ThemeMode } from './modules/settings/types';
 import { cn } from './lib/utils';
 import { TasksModule } from './modules/tasks';
 import {
@@ -105,7 +107,8 @@ function App() {
   const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();
 
   const themeMode = useSettingsStore((state) => state.themeMode);
-  useThemeColors(themeMode === 'light');
+  const prefersLight = usePrefersLightScheme();
+  useThemeColors(themeMode === ThemeMode.Light || (themeMode === ThemeMode.System && prefersLight));
   const modules = useModuleStore((state) => state.modules);
   const authStatus = useAuthStore((state) => state.status);
   const authUser = useAuthStore((state) => state.user);
@@ -210,7 +213,7 @@ function App() {
       <Suspense fallback={null}>
         {/* One host for every task dialog, instead of four per card. */}
         <TaskDialogs />
-        {modules.community && <ChatDock />}
+        {modules.community && !isSettingsPortal && <ChatDock />}
         {modules.sleep && <SleepMorningPrompt />}
         <ChatNotifications onOpenProjects={() => setActiveView('projects')} />
         {offerNewDeviceSync && (

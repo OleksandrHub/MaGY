@@ -1,3 +1,4 @@
+import { DangerZone } from './DangerZone';
 import React, { useState } from 'react';
 import { useAuthStore, AuthStatus } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
@@ -299,9 +300,7 @@ export const AccountCard: React.FC = () => {
           </Button>
         </form>
 
-        <div className="h-px bg-magy-border" />
-
-        <div className="flex flex-col gap-2">
+        <DangerZone>
           <p className="text-xs text-magy-muted">{t('settings.account.deleteHint')}</p>
           <Button
             variant="destructive"
@@ -314,7 +313,7 @@ export const AccountCard: React.FC = () => {
           >
             {t('settings.account.deleteAccount')}
           </Button>
-        </div>
+        </DangerZone>
       </CardContent>
 
       <Dialog open={signOutOpen} onOpenChange={setSignOutOpen}>

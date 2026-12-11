@@ -125,6 +125,7 @@ export const AccentColor = {
 export const ThemeMode = {
   Dark: 'dark',
   Light: 'light',
+  System: 'system',
 } as const;
 
 export const UserLevel = {
@@ -258,6 +259,7 @@ export const TASK_CSV_STATUS = {
 export const THEMES: ThemeOption[] = [
   { value: ThemeMode.Dark, labelKey: 'settings.appearance.theme.dark' },
   { value: ThemeMode.Light, labelKey: 'settings.appearance.theme.light' },
+  { value: ThemeMode.System, labelKey: 'settings.appearance.theme.system' },
 ];
 
 export const USER_LEVELS: UserLevelOption[] = [
@@ -346,6 +348,5 @@ export interface SettingsCardEntry {
   section: SettingsSection;
   searchKeys: readonly string[];
   Component: React.FC;
-  isWide?: boolean;
 }
 

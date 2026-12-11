@@ -4,17 +4,13 @@ import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { matchesSearchFields, normalizeSearchQuery } from '@/utils/search';
-import { Masonry } from '@/components/Masonry';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 import { SettingsSection } from './types';
 import { SETTINGS_SECTIONS } from './settingsSections';
 import type { SettingsCardEntry, SettingsSectionOption } from './types';
 import { isSettingsSection } from './utils';
 import { SETTINGS_CARDS } from './settingsCards';
 import { SettingsNav } from './components/SettingsNav';
-
-const SINGLE_CARD_MAX_WIDTH = 'max-w-2xl';
 
 const STICKY_HEADER_CLASS =
   'sticky z-20 -top-4 -mx-4 -mt-4 mb-6 px-4 pt-4 pb-3 bg-magy-bg border-b border-magy-border md:top-0 md:m-0 md:p-0 md:border-0 md:w-60 md:shrink-0 md:flex md:flex-col md:gap-4 md:max-h-[calc(100dvh-4rem)] md:overflow-y-auto';
@@ -39,10 +35,6 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ onExit }) => {
 
   const visibleCardsOf = (section: SettingsSectionOption) =>
     SETTINGS_CARDS.filter((card) => card.section === section.value && (!isSearching || matchesQuery(card, section)));
-
-  const wideCardsOf = (section: SettingsSectionOption) => visibleCardsOf(section).filter((card) => card.isWide);
-
-  const columnCardsOf = (section: SettingsSectionOption) => visibleCardsOf(section).filter((card) => !card.isWide);
 
   const visibleSections = SETTINGS_SECTIONS.filter((section) =>
     isSearching ? visibleCardsOf(section).length > 0 : section.value === activeSection
@@ -82,24 +74,17 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ onExit }) => {
         <SettingsNav activeSection={isSearching ? null : activeSection} onSelect={selectSection} />
       </header>
 
-      <div className="flex flex-col gap-8 md:flex-1 md:min-w-0">
+      <div className="flex flex-col gap-8 w-full md:flex-1 md:min-w-0">
         {visibleSections.map((section) => {
-          const cards = columnCardsOf(section);
+          const cards = visibleCardsOf(section);
           return (
             <section key={section.value} className="flex flex-col gap-4">
               {isSearching && (
                 <h3 className="text-lg font-heading text-magy-violet-text mb-4">{t(section.labelKey)}</h3>
               )}
-              {wideCardsOf(section).map(({ id, Component }) => (
+              {cards.map(({ id, Component }) => (
                 <Component key={id} />
               ))}
-              {cards.length > 0 && (
-                <Masonry maxColumns={2} className={cn(cards.length === 1 && SINGLE_CARD_MAX_WIDTH)}>
-                  {cards.map(({ id, Component }) => (
-                    <Component key={id} />
-                  ))}
-                </Masonry>
-              )}
             </section>
           );
         })}

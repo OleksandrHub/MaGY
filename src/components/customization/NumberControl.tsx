@@ -17,26 +17,26 @@ export const NumberControl: React.FC<NumberControlProps> = ({ id, label, value, 
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor={id} className="text-sm text-magy-text">
-          {label}
-        </label>
-        <output htmlFor={id} className="text-sm tabular-nums text-magy-muted">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <label htmlFor={id} className="text-sm text-magy-text">
+        {label}
+      </label>
+      <div className="flex items-center gap-3">
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(event) => changeIfInRange(Number(event.target.value))}
+          className="w-40 sm:w-56 accent-magy-lime-primary cursor-pointer"
+        />
+        <output htmlFor={id} className="w-14 text-right text-sm tabular-nums text-magy-muted">
           {value}
           {unit && ` ${unit}`}
         </output>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => changeIfInRange(Number(event.target.value))}
-        className="w-full accent-magy-lime-primary cursor-pointer"
-      />
     </div>
   );
 };
