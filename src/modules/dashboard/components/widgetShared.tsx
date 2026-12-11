@@ -14,6 +14,7 @@ import {
   FlameIcon,
   UsersIcon,
   SunIcon,
+  MoonIcon,
 } from 'lucide-react';
 
 // #region Constants
@@ -55,6 +56,7 @@ export const WidgetHeaderIcons: Record<WidgetKey, React.ReactNode> = {
   goals: <TargetIcon className="size-4 text-magy-violet-text" />,
   habits: <FlameIcon className="size-4 text-magy-teal-text" />,
   team: <UsersIcon className="size-4 text-magy-lime-text" />,
+  sleep: <MoonIcon className="size-4 text-magy-violet-text" />,
 };
 
 // #endregion

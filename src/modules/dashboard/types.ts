@@ -58,6 +58,7 @@ export const WidgetKey = {
   Goals: 'goals',
   Habits: 'habits',
   Team: 'team',
+  Sleep: 'sleep',
 } as const;
 
 export const DashboardColumns = {
@@ -77,6 +78,7 @@ export const COLUMN_OPTIONS: DashboardColumns[] = [
 // Default widget lineup shown on the first run.
 export const DEFAULT_WIDGETS: WidgetKey[] = [
   WidgetKey.Today,
+  WidgetKey.Sleep,
   WidgetKey.Projects,
   WidgetKey.Pomodoro,
   WidgetKey.Weekly,
@@ -101,6 +103,7 @@ export const DEFAULT_WIDTHS: WidgetWidths = {
   [WidgetKey.Goals]: false,
   [WidgetKey.Habits]: false,
   [WidgetKey.Team]: false,
+  [WidgetKey.Sleep]: false,
 };
 
 export const DEFAULT_COLUMNS: DashboardColumns = DashboardColumns.Three;
@@ -119,6 +122,7 @@ export const WIDGET_META: Record<WidgetKey, WidgetMeta> = {
   [WidgetKey.Goals]: { labelKey: 'dashboard.widget.goals', moduleKey: 'goals' },
   [WidgetKey.Habits]: { labelKey: 'dashboard.widget.habits' },
   [WidgetKey.Team]: { labelKey: 'dashboard.widget.team', moduleKey: 'community' },
+  [WidgetKey.Sleep]: { labelKey: 'dashboard.widget.sleep' },
 };
 
 // #endregion
