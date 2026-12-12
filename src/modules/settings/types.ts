@@ -288,6 +288,7 @@ export const MODULES: ModuleOption[] = [
   { key: 'pomodoro', labelKey: 'settings.modules.pomodoro', descriptionKey: 'settings.modules.desc.pomodoro', group: ModuleGroup.Work },
   { key: 'notes', labelKey: 'settings.modules.notes', descriptionKey: 'settings.modules.desc.notes', group: ModuleGroup.Work },
   { key: 'sleep', labelKey: 'settings.modules.sleep', descriptionKey: 'settings.modules.desc.sleep', group: ModuleGroup.Personal },
+  { key: 'schedule', labelKey: 'settings.modules.schedule', descriptionKey: 'settings.modules.desc.schedule', group: ModuleGroup.Personal },
   { key: 'goals', labelKey: 'settings.modules.goals', descriptionKey: 'settings.modules.desc.goals', group: ModuleGroup.Personal },
   { key: 'budget', labelKey: 'settings.modules.budget', descriptionKey: 'settings.modules.desc.budget', group: ModuleGroup.Personal },
   { key: 'analytics', labelKey: 'settings.modules.analytics', descriptionKey: 'settings.modules.desc.analytics', group: ModuleGroup.Personal },

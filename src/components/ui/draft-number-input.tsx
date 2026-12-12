@@ -19,8 +19,8 @@ interface DraftNumberInputProps {
 //
 // The field keeps its own draft string while focused; the parent value only
 // syncs back into the draft when it changes externally. When the field loses
-// focus while empty (or out of the allowed range), the last committed value
-// is restored.
+// focus while empty, the last committed value is restored; a value outside
+// min/max is never committed while typing and is clamped on blur.
 export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
   value,
   onChange,
@@ -40,16 +40,18 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
     setDraft(String(value));
   }
 
-  // Reports the raw typed number without clamping it to `min`/`max` — silently
-  // rewriting the user's input (e.g. typing 3 into a min=5 field to get 5) is
-  // confusing. `min`/`max` stay as native browser attributes, so out-of-range
-  // values are flagged by the browser on form submit instead of being changed.
+  const isInRange = (num: number) => (min === undefined || num >= min) && (max === undefined || num <= max);
+  const clamp = (num: number) => Math.min(max ?? num, Math.max(min ?? num, num));
+
   const commit = (raw: string) => {
     if (raw === '') return;
     const num = Number(raw);
-    if (Number.isNaN(num)) return;
+    if (Number.isNaN(num) || !isInRange(num)) return;
     onChange(num);
   };
+
+  const draftNumber = Number(draft);
+  const isInvalid = draft !== '' && (Number.isNaN(draftNumber) || !isInRange(draftNumber));
 
   return (
     <Input
@@ -66,10 +68,16 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
       onBlur={() => {
         const num = Number(draft);
         if (draft === '' || Number.isNaN(num)) {
-          // Restore the last committed value when the field is left empty.
           setDraft(String(value));
+          return;
+        }
+        if (!isInRange(num)) {
+          const clamped = clamp(num);
+          setDraft(String(clamped));
+          onChange(clamped);
         }
       }}
+      aria-invalid={isInvalid}
       placeholder={placeholder}
       aria-label={ariaLabel}
       className={className}

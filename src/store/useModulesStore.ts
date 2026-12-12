@@ -23,6 +23,7 @@ const defaultModules: ModuleConfig = {
   community: false,
   support: true,
   sleep: true,
+  schedule: true,
 };
 
 export const useModuleStore = create<ModuleState>()(
