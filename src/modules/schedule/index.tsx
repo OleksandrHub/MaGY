@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeftIcon, ChevronRightIcon, EraserIcon, PlusIcon } from 'lucide-react';
+import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon, EraserIcon, PlusIcon, WandSparklesIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -15,11 +16,23 @@ import { WeekTargetsPanel } from './components/WeekTargetsPanel';
 import { useSlotDrag } from './hooks';
 import { SlotDialog } from './components/SlotDialog';
 import { ClearWeekDialog } from './components/ClearWeekDialog';
-import type { SlotDialogState, SlotLayer } from './types';
+import type { AutoPlanResult, Slot, SlotDialogState, SlotLayer } from './types';
+import { PREVIEW_SLOT_PREFIX } from './types';
+import { autoPlan } from './autoPlan';
+import { fixedSlotsOf, planCandidates } from './candidates';
+import { AutoPlanBar } from './components/AutoPlanBar';
+import { TransferWeekDialog } from './components/TransferWeekDialog';
+import { planTransfer } from './transfer';
+import type { TransferPlan } from './transfer';
+import { SCHEDULE_CUSTOMIZATION } from './customization';
+import { useCustomization } from '@/hooks/useCustomization';
+import { useSleepStore } from '@/modules/sleep/store/useSleepStore';
+import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
 
 const NO_TASKS = new Map<string, Task[]>();
 const MISSING_COLOR = '#888888';
 const DAYS_PER_WEEK = 7;
+const MINUTES_PER_HOUR = 60;
 
 export const ScheduleModule: React.FC = () => {
   const t = useT();
@@ -37,6 +50,11 @@ export const ScheduleModule: React.FC = () => {
   const [dialog, setDialog] = useState<SlotDialogState | null>(null);
   const [isClearOpen, setIsClearOpen] = useState(false);
   const { onDragStart, onDrop } = useSlotDrag();
+  const [plan, setPlan] = useState<AutoPlanResult | null>(null);
+  const [transfer, setTransfer] = useState<TransferPlan | null>(null);
+  const applySchedule = useTaskStore((state) => state.applySchedule);
+  const sleepNorm = useSleepStore((state) => state.norm);
+  const { values } = useCustomization(SCHEDULE_CUSTOMIZATION);
 
   const days = useMemo(() => weekDays(anchor), [anchor]);
   const weekDates = days.map(toDateString);
@@ -45,15 +63,45 @@ export const ScheduleModule: React.FC = () => {
   const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const projectsById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
 
+  const previewSlots: Slot[] = (plan?.proposals ?? []).map((proposal, index) => ({ ...proposal, id: `${PREVIEW_SLOT_PREFIX}${index}` }));
+  const isPreviewSlot = (slot: Slot) => slot.id.startsWith(PREVIEW_SLOT_PREFIX);
+
+  const proposeWeek = () =>
+    setPlan(
+      autoPlan({
+        weekStart: weekDates[0],
+        candidates: planCandidates(targets, tasks, projects, plannedByKey, slots.filter((slot) => slot.date < weekDates[0])),
+        fixedSlots: fixedSlotsOf(weekSlots),
+        sleep: sleepNorm,
+        limits: {
+          dayCapacityMinutes: values.dayCapacityHours * MINUTES_PER_HOUR,
+          maxStretchMinutes: values.maxStretchHours * MINUTES_PER_HOUR,
+          weeklyBufferMinutes: values.weeklyBufferHours * MINUTES_PER_HOUR,
+        },
+      })
+    );
+
+  const dropProposal = (slot: Slot) => {
+    if (!plan) return;
+    const index = Number(slot.id.slice(PREVIEW_SLOT_PREFIX.length));
+    setPlan({ ...plan, proposals: plan.proposals.filter((_, i) => i !== index) });
+  };
+
+  const acceptPlan = () => {
+    plan?.proposals.forEach(addSlot);
+    setPlan(null);
+  };
+
   const slotLayer: SlotLayer = {
-    byDate: slotsByDate(slots),
+    byDate: slotsByDate([...slots, ...previewSlots]),
     titleOf: (slot) => tasksById.get(slot.taskId)?.title ?? t('slot.missingTask'),
     colorOf: (slot) => {
       const task = tasksById.get(slot.taskId);
       return task ? taskColorHex(task, projectsById) : MISSING_COLOR;
     },
     onDragStart,
-    onEdit: (slot) => setDialog({ mode: 'edit', slot }),
+    onEdit: (slot) => (isPreviewSlot(slot) ? dropProposal(slot) : setDialog({ mode: 'edit', slot })),
+    isPreview: isPreviewSlot,
   };
 
   const weekLabel = `${formatShortDateString(weekDates[0])} – ${formatShortDateString(weekDates[DAYS_PER_WEEK - 1])}`;
@@ -79,15 +127,33 @@ export const ScheduleModule: React.FC = () => {
 
         <div className="ml-auto flex items-center gap-2">
           {weekSlots.length > 0 && (
+            <Button variant="outline" onClick={() => setTransfer(planTransfer(weekSlots, tasks))} className="border-magy-border text-magy-text">
+              <CalendarCheckIcon /> {t('schedule.transfer.button')}
+            </Button>
+          )}
+          {weekSlots.length > 0 && (
             <Button variant="ghost" onClick={() => setIsClearOpen(true)} className="text-magy-muted hover:text-magy-error-text">
               <EraserIcon /> {t('slot.clearWeek')}
             </Button>
           )}
-          <Button onClick={() => setDialog({ mode: 'create', date: defaultDate })} className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold">
+          <Button onClick={proposeWeek} disabled={targets.length === 0} className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
+            <WandSparklesIcon /> {t('schedule.autoPlan.button')}
+          </Button>
+          <Button variant="outline" onClick={() => setDialog({ mode: 'create', date: defaultDate })} className="border-magy-border text-magy-text">
             <PlusIcon /> {t('slot.add')}
           </Button>
+          <CustomizationPopover schema={SCHEDULE_CUSTOMIZATION} />
         </div>
       </div>
+
+      {plan && (
+        <AutoPlanBar
+          result={plan}
+          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
+          onAccept={acceptPlan}
+          onCancel={() => setPlan(null)}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -124,6 +190,19 @@ export const ScheduleModule: React.FC = () => {
           onSave={(draft) => (dialog.mode === 'edit' ? updateSlot(dialog.slot.id, draft) : addSlot(draft))}
           onDelete={dialog.mode === 'edit' ? () => removeSlot(dialog.slot.id) : undefined}
           onClose={() => setDialog(null)}
+        />
+      )}
+
+      {transfer && (
+        <TransferWeekDialog
+          plan={transfer}
+          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
+          onConfirm={() => {
+            const count = applySchedule(transfer.assignments);
+            setTransfer(null);
+            toast.success(t('schedule.transfer.done', { n: count }));
+          }}
+          onClose={() => setTransfer(null)}
         />
       )}
 

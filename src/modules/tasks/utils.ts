@@ -1,5 +1,6 @@
 import { todayDateString } from './dateUtils';
-import { PRIORITY_RANK, TaskFilter, TaskSort } from './types';
+import { TaskFilter, TaskSort } from './types';
+import { importanceOf } from './importance';
 import type { Subtask, Task, TimeBlock } from './types';
 
 // #region Internal helpers
@@ -83,7 +84,7 @@ export const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
       case TaskSort.DueDate:
         return compareDueDates(a, b);
       case TaskSort.Priority: {
-        const rankDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+        const rankDiff = importanceOf(b) - importanceOf(a);
         if (rankDiff !== 0) return rankDiff;
         const dateDiff = compareDueDates(a, b);
         if (dateDiff !== 0) return dateDiff;

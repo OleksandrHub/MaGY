@@ -89,6 +89,7 @@ export interface Task {
   // Time-spent history (filled in by the Pomodoro timer).
   timeLog?: TimeLogEntry[];
   timeBlocks?: TimeBlock[];
+  importance?: 0 | 1 | 2 | 3 | 4 | 5;
   blockFacts?: Record<string, BlockFact>;
   progressLog?: TaskTimeContribution[];
   // Assigned user (team collaboration) — uid of the assignee.

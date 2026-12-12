@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import type { Task, HabitRule, TaskPriority, TimeBlock } from '../types';
+import type { Task, HabitRule, TimeBlock } from '../types';
+import { importanceOf, priorityOfImportance } from '../importance';
+import type { Importance } from '../importance';
+import { ImportanceField } from './ImportanceField';
 import { getTaskProjectIds } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
@@ -45,7 +48,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
   const [projectIds, setProjectIds] = useState<string[]>(getTaskProjectIds(task));
-  const [priority, setPriority] = useState<TaskPriority>(task.priority);
+  const [importance, setImportance] = useState<Importance>(importanceOf(task));
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
@@ -89,7 +92,8 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
     const templateUpdates = {
       title: title.trim(),
       description: description.trim() || undefined,
-      priority,
+      priority: priorityOfImportance(importance),
+      importance,
       projectIds,
       timeBlocks,
       estimatedMinutes,
@@ -179,20 +183,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             />
           </div>
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('create.priorityLabel')}
-            </label>
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as TaskPriority)}
-              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-            >
-              <option value="LOW">{t('create.priority.low')}</option>
-              <option value="MEDIUM">{t('create.priority.medium')}</option>
-              <option value="HIGH">{t('create.priority.high')}</option>
-            </select>
-          </div>
+          <ImportanceField value={importance} onChange={setImportance} />
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">

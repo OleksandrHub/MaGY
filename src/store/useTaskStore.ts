@@ -44,7 +44,8 @@ interface TaskState {
     habitRule?: HabitRule,
     projectIds?: string[],
     estimatedMinutes?: number,
-    timeBlocks?: TimeBlock[]
+    timeBlocks?: TimeBlock[],
+    importance?: Task['importance']
   ) => void;
   // `completedOn` back-dates the completion (calendar retrospective of a past day).
   toggleTask: (taskId: string, completedOn?: string) => void;
@@ -85,6 +86,7 @@ interface TaskState {
         | 'dueDate'
         | 'habitRule'
         | 'priority'
+        | 'importance'
         | 'projectIds'
         | 'estimatedMinutes'
         | 'timeBlocks'
@@ -93,6 +95,7 @@ interface TaskState {
       >
     >
   ) => void;
+  applySchedule: (assignments: { taskId: string; dueDate: string; timeBlocks: TimeBlock[] }[]) => number;
   // Applies template edits (title, project, duration, rule, assignee, steps) to
   // every occurrence of a habit series. Per-occurrence state (due date, own
   // subtask copies, completion/streak data) is preserved.
@@ -106,6 +109,7 @@ interface TaskState {
         | 'subtasks'
         | 'habitRule'
         | 'priority'
+        | 'importance'
         | 'projectIds'
         | 'estimatedMinutes'
         | 'timeBlocks'
@@ -221,13 +225,14 @@ export const useTaskStore = create<TaskState>((set, get) => {
       localStorage.removeItem('magy-tasks-storage');
     },
 
-    addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks) => {
+    addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, importance) => {
       const blocks = validTimeBlocks(timeBlocks) ?? [];
       const newTask: Task = {
         id: crypto.randomUUID(),
         title,
         type,
         priority,
+        importance,
         ...withTaskProjects(projectIds),
         dueDate,
         estimatedMinutes,
@@ -521,6 +526,21 @@ export const useTaskStore = create<TaskState>((set, get) => {
           : {}),
       }));
       toast.success(translate('toast.taskUpdated'));
+    },
+
+    applySchedule: (assignments) => {
+      const byId = new Map(assignments.map((assignment) => [assignment.taskId, assignment]));
+      const changed: Task[] = [];
+      const tasks = get().tasks.map((task) => {
+        const assignment = byId.get(task.id);
+        const blocks = assignment && validTimeBlocks(assignment.timeBlocks);
+        if (!assignment || !blocks) return task;
+        const updated = { ...task, dueDate: assignment.dueDate, timeBlocks: blocks, scheduledTime: earliestBlockStart(blocks) };
+        changed.push(updated);
+        return updated;
+      });
+      persistChanged(tasks, changed);
+      return changed.length;
     },
 
     updateTaskSeries: (seriesId, updates) => {

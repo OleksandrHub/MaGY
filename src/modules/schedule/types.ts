@@ -44,8 +44,60 @@ export interface SlotLayer {
   colorOf: (slot: Slot) => string;
   onDragStart: (event: React.DragEvent, slot: Slot) => void;
   onEdit: (slot: Slot) => void;
+  isPreview?: (slot: Slot) => boolean;
 }
 
 export type SlotDialogState =
   | { mode: 'create'; date: string; start?: string }
   | { mode: 'edit'; slot: Slot };
+
+export interface DayPattern {
+  start: number;
+  span: number;
+  breaks: { offset: number; minutes: number }[];
+}
+
+export interface PlanCandidate {
+  taskId: string;
+  importance: number;
+  isRest: boolean;
+  remainingMinutes: number;
+  remainingTimes: number;
+  allowedWindow?: { start: string; end: string };
+  pattern?: DayPattern;
+  usesBuffer?: boolean;
+  isFiller?: boolean;
+}
+
+export interface FixedSlot {
+  date: string;
+  start: string;
+  minutes: number;
+  isRest: boolean;
+  breaks?: SlotBreak[];
+  usesBuffer?: boolean;
+}
+
+export interface AutoPlanInput {
+  weekStart: string;
+  candidates: PlanCandidate[];
+  fixedSlots: FixedSlot[];
+  sleep: { start: string; end: string };
+  limits: { dayCapacityMinutes: number; maxStretchMinutes: number; weeklyBufferMinutes: number };
+}
+
+export interface WeekCapacity {
+  awakeMinutes: number;
+  bufferMinutes: number;
+  availableMinutes: number;
+  requestedMinutes: number;
+}
+
+export interface AutoPlanResult {
+  proposals: SlotDraft[];
+  unplaced: { taskId: string; minutes: number }[];
+  unfilled: { taskId: string; minutes: number }[];
+  capacity: WeekCapacity;
+}
+
+export const PREVIEW_SLOT_PREFIX = 'preview-';

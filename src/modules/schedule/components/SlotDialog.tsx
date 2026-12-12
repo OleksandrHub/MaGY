@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { TaskPicker } from '@/components/TaskPicker';
 import { DateField } from '@/components/DateField';
 import { bindableTasks } from '@/utils/taskPicker';
-import { PRIORITY_RANK } from '@/modules/tasks/types';
+import { importanceOf } from '@/modules/tasks/importance';
 import type { Project } from '@/modules/projects/types';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -35,7 +35,7 @@ export const SlotDialog: React.FC<SlotDialogProps> = ({ state, tasks, slots, pro
   const [draft, setDraft] = useState<Partial<SlotDraft>>(initialDraft(state));
 
   const pickable = bindableTasks(tasks.filter((task) => !task.isArchived), projects).sort(
-    (a, b) => PRIORITY_RANK[a.task.priority] - PRIORITY_RANK[b.task.priority] || a.task.title.localeCompare(b.task.title)
+    (a, b) => importanceOf(b.task) - importanceOf(a.task) || a.task.title.localeCompare(b.task.title)
   );
   const isComplete = !!draft.taskId && !!draft.date && !!draft.start && isValidSlot({ start: draft.start, minutes: draft.minutes ?? 0 });
 

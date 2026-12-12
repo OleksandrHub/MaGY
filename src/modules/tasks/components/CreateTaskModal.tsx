@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import type { TaskType, TaskPriority, HabitRule, TimeBlock } from '../types';
+import type { TaskType, HabitRule, TimeBlock } from '../types';
+import { DEFAULT_IMPORTANCE, priorityOfImportance } from '../importance';
+import type { Importance } from '../importance';
+import { ImportanceField } from './ImportanceField';
 import { toDateString, formatDateString } from '../dateUtils';
 import { timeBlocksOverlap, totalBlockMinutes } from '../utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -15,14 +18,8 @@ import { HabitRuleField } from './HabitRuleField';
 import { ProjectPicker } from './ProjectPicker';
 import { TimeBlocksField } from './TimeBlocksField';
 import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
-import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
 import { cn } from '@/lib/utils';
 
-const PRIORITY_OPTIONS: { value: TaskPriority; labelKey: string }[] = [
-  { value: 'LOW', labelKey: 'create.priority.low' },
-  { value: 'MEDIUM', labelKey: 'create.priority.medium' },
-  { value: 'HIGH', labelKey: 'create.priority.high' },
-];
 
 interface CreateTaskModalProps {
   open?: boolean;
@@ -44,7 +41,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   };
   const [title, setTitle] = useState('');
   const [type, setType] = useState<TaskType>('ONE_TIME');
-  const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
+  const [importance, setImportance] = useState<Importance>(DEFAULT_IMPORTANCE);
   const [subtasks, setSubtasks] = useState<string[]>(['']);
   const [dueDate, setDueDate] = useState<string | undefined>(initialDueDate);
   const [wasOpen, setWasOpen] = useState(false);
@@ -97,11 +94,11 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks);
+    addTask(title, type, priorityOfImportance(importance), filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, importance);
 
     setTitle('');
     setType('ONE_TIME');
-    setPriority('MEDIUM');
+    setImportance(DEFAULT_IMPORTANCE);
     setSubtasks(['']);
     setDueDate(undefined);
     setHabitRule(undefined);
@@ -214,16 +211,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
               </Popover>
             </div>
 
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">{t('create.priorityLabel')}</label>
-              <SegmentedControl
-                options={PRIORITY_OPTIONS}
-                value={priority}
-                onChange={setPriority}
-                stretch
-                activeClassName="bg-magy-surface-hover! text-magy-text!"
-              />
-            </div>
+            <ImportanceField value={importance} onChange={setImportance} />
           </div>
 
           <div>
