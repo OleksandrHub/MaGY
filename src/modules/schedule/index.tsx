@@ -53,7 +53,7 @@ export const ScheduleModule: React.FC = () => {
   const { onDragStart, onDrop } = useSlotDrag();
   const [plan, setPlan] = useState<AutoPlanResult | null>(null);
   const [transfer, setTransfer] = useState<TransferPlan | null>(null);
-  const applySchedule = useTaskStore((state) => state.applySchedule);
+  const saveScheduledTasks = useTaskStore((state) => state.saveScheduledTasks);
   const sleepNorm = useSleepStore((state) => state.norm);
   const { values } = useCustomization(SCHEDULE_CUSTOMIZATION);
 
@@ -201,9 +201,10 @@ export const ScheduleModule: React.FC = () => {
           plan={transfer}
           titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
           onConfirm={() => {
-            const count = applySchedule(transfer.assignments);
+            const fresh = planTransfer(weekSlots, useTaskStore.getState().tasks);
+            saveScheduledTasks(fresh.tasks, fresh.changed);
             setTransfer(null);
-            toast.success(t('schedule.transfer.done', { n: count }));
+            toast.success(t('schedule.transfer.done', { n: fresh.changed.length }));
           }}
           onClose={() => setTransfer(null)}
         />

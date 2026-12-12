@@ -21,6 +21,7 @@ export interface TimeBlock {
   id: string;
   start: string;
   minutes: number;
+  isBreak?: boolean;
 }
 
 export type HabitFormulaType = 'EVERY_N_DAYS' | 'PROGRESSIVE_2N' | 'WEEKDAYS' | 'MONTHLY';

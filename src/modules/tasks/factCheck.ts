@@ -44,7 +44,7 @@ const isCheckable = (task: Task, today: string): boolean =>
   task.dueDate === today && !task.isArchived && !task.skipped;
 
 const uncheckedBlocks = (task: Task): TimeBlock[] =>
-  (task.timeBlocks ?? []).filter((block) => block.minutes > 0 && !task.blockFacts?.[block.id]);
+  (task.timeBlocks ?? []).filter((block) => block.minutes > 0 && !block.isBreak && !task.blockFacts?.[block.id]);
 
 export const pendingBlockChecks = (
   tasks: Task[],

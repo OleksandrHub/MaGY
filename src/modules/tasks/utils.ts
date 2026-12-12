@@ -176,6 +176,8 @@ export const moveBlocksToTime = (
 // #endregion
 
 // Keeps only time blocks that have a start and a positive length.
+export const workBlocks = (blocks: TimeBlock[]): TimeBlock[] => blocks.filter((block) => !block.isBreak);
+
 export const validTimeBlocks = (blocks: TimeBlock[] | undefined): TimeBlock[] | undefined =>
   blocks?.filter((block) => block.start && block.minutes > 0);
 

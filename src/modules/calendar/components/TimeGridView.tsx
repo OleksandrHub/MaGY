@@ -2,7 +2,7 @@ import React from 'react';
 import type { Task } from '@/modules/tasks/types';
 import { useT } from '@/i18n/useI18nStore';
 import { toDateString, todayDateString } from '@/modules/tasks/dateUtils';
-import { HOURS, WEEKDAY_KEYS, dayIndexOf, parseTime, allowDrop } from '../calendarUtils';
+import { HOURS, WEEKDAY_KEYS, dayIndexOf, parseTime, allowDrop, blockChains } from '../calendarUtils';
 import { TaskChip, TaskChipList, taskColorHex } from './TaskChip';
 import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { SlotChip } from '@/modules/schedule/components/SlotChip';
@@ -12,6 +12,7 @@ import type { SlotLayer } from '@/modules/schedule/types';
 
 // Grid row height in px — one hour of the time grid.
 const HOUR_HEIGHT = 64;
+const MIN_BLOCK_HEIGHT = 20;
 
 interface TimeGridViewProps {
   // The days to render: 7 for week view, 1 for day view.
@@ -112,44 +113,40 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                     style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
                   />
                 ))}
-                {/* Task blocks: one chip per time block, start + duration. */}
                 {dayTasks.flatMap((task) => {
-                  const blocks =
+                  const chains =
                     task.timeBlocks && task.timeBlocks.length > 0
-                      ? task.timeBlocks.map((block) => ({
-                          start: block.start,
-                          minutes: block.minutes,
-                        }))
+                      ? blockChains(task.timeBlocks)
                       : task.scheduledTime
-                        ? [{ start: task.scheduledTime, minutes: task.estimatedMinutes ?? 60 }]
+                        ? blockChains([{ start: task.scheduledTime, minutes: task.estimatedMinutes ?? 60 }])
                         : [];
-                  return blocks.map((block, index) => {
-                    const start = (parseTime(block.start) ?? 0) * HOUR_HEIGHT;
+                  return chains.map((chain, index) => {
+                    const start = (parseTime(chain.start) ?? 0) * HOUR_HEIGHT;
                     const pxPerMin = HOUR_HEIGHT / 60;
-                    const height = Math.min(
-                      Math.max(block.minutes * pxPerMin, 40),
-                      HOURS.length * HOUR_HEIGHT - start
-                    );
+                    const height = Math.min(Math.max(chain.minutes * pxPerMin, MIN_BLOCK_HEIGHT), HOURS.length * HOUR_HEIGHT - start);
                     return (
-                      <div
-                        key={`${task.id}:${index}`}
-                        className="absolute left-1 right-1"
-                        style={{ top: start, height }}
-                      >
+                      <div key={`${task.id}:${index}`} className="absolute left-1 right-1" style={{ top: start, height }}>
                         <TaskChip
                           block
-                          task={{ ...task, scheduledTime: block.start, estimatedMinutes: block.minutes }}
+                          task={{ ...task, scheduledTime: chain.start, estimatedMinutes: chain.workMinutes }}
                           colorHex={taskColorHex(task, projectsById)}
-                          onDragStart={(e) => onDragStart(e, task.id, block.start)}
+                          onDragStart={(e) => onDragStart(e, task.id, chain.start)}
                           onEdit={onEdit}
                         />
+                        {chain.breaks.map((pause) => (
+                          <span
+                            key={pause.offset}
+                            className="pointer-events-none absolute inset-x-0 border-y border-dashed border-magy-border bg-[repeating-linear-gradient(45deg,transparent_0_4px,rgb(255_255_255/0.08)_4px_8px)]"
+                            style={{ top: `${(pause.offset / chain.minutes) * 100}%`, height: `${(pause.minutes / chain.minutes) * 100}%` }}
+                          />
+                        ))}
                       </div>
                     );
                   });
                 })}
                 {(slotLayer?.byDate.get(key) ?? []).map((slot) => {
                   const top = (parseTime(slot.start) ?? 0) * HOUR_HEIGHT;
-                  const height = Math.min(Math.max((slot.minutes * HOUR_HEIGHT) / 60, 36), HOURS.length * HOUR_HEIGHT - top);
+                  const height = Math.min(Math.max((slot.minutes * HOUR_HEIGHT) / 60, MIN_BLOCK_HEIGHT), HOURS.length * HOUR_HEIGHT - top);
                   return (
                     <div key={slot.id} className="absolute left-1 right-1" style={{ top, height }}>
                       <SlotChip

@@ -3,7 +3,8 @@ import { Input } from '@/components/ui/input';
 import { TimeInput } from '@/components/TimeInput';
 import { useT } from '@/i18n/useI18nStore';
 import { formatDuration } from '@/utils/duration';
-import { totalBlockMinutes } from '../utils';
+import { totalBlockMinutes, workBlocks } from '../utils';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { TimeBlocksFieldProps } from '../types';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 
@@ -15,7 +16,7 @@ export const TimeBlocksField: React.FC<TimeBlocksFieldProps> = ({
   estimatedMinutes,
 }) => {
   const t = useT();
-  const total = totalBlockMinutes(blocks);
+  const total = totalBlockMinutes(workBlocks(blocks));
 
   return (
     <div>
@@ -54,6 +55,16 @@ export const TimeBlocksField: React.FC<TimeBlocksFieldProps> = ({
             placeholder="240"
             className="bg-magy-surface-2 border-magy-border text-magy-text text-sm w-24"
           />
+          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-magy-muted">
+            <Checkbox
+              checked={!!block.isBreak}
+              onCheckedChange={(checked) =>
+                onChange(blocks.map((item) => (item.id === block.id ? { ...item, isBreak: checked === true || undefined } : item)))
+              }
+              aria-label={t('blocks.isBreak')}
+            />
+            {t('blocks.isBreak')}
+          </label>
           <Button
             type="button"
             variant="ghost"

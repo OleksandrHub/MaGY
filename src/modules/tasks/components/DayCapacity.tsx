@@ -28,7 +28,7 @@ export const DayCapacity: React.FC = () => {
     const rows: PlannedBlock[] = [];
     let unassigned = 0;
     for (const task of todays) {
-      const blocks = (task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0);
+      const blocks = (task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0 && !block.isBreak);
       if (blocks.length === 0) {
         unassigned += task.estimatedMinutes ?? 0;
         continue;

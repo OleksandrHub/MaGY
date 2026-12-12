@@ -66,3 +66,31 @@ export const parseTime = (value?: string): number | undefined => {
 // Renders a Date in "dd.mm" form for compact day labels.
 export const formatDayLabel = (date: Date): string =>
   `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+export interface BlockChain {
+  start: string;
+  minutes: number;
+  workMinutes: number;
+  breaks: { offset: number; minutes: number }[];
+}
+
+const clockToMinutes = (clock: string): number => {
+  const [hours, minutes] = clock.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+export const blockChains = (blocks: { start: string; minutes: number; isBreak?: boolean }[]): BlockChain[] => {
+  const ordered = [...blocks].filter((block) => block.start && block.minutes > 0).sort((a, b) => clockToMinutes(a.start) - clockToMinutes(b.start));
+  const chains: BlockChain[] = [];
+  for (const block of ordered) {
+    const from = clockToMinutes(block.start);
+    const last = chains.at(-1);
+    const joins = last && clockToMinutes(last.start) + last.minutes === from && (block.isBreak || last.breaks.length > 0 || ordered.some((item) => item.isBreak));
+    const chain = joins ? last : { start: block.start, minutes: 0, workMinutes: 0, breaks: [] };
+    if (block.isBreak) chain.breaks.push({ offset: from - clockToMinutes(chain.start), minutes: block.minutes });
+    else chain.workMinutes += block.minutes;
+    chain.minutes = from - clockToMinutes(chain.start) + block.minutes;
+    if (!joins) chains.push(chain);
+  }
+  return chains;
+};

@@ -13,6 +13,8 @@ export const taskColorHex = (task: Task, projectsById: Map<string, { color: keyo
   return project ? PROJECT_COLOR_HEX[project.color] : '#BF7CE8';
 };
 
+const COMPACT_BLOCK_MINUTES = 60;
+
 // A compact colored task chip used in month cells and week/day strips.
 // Clicking a chip opens the edit modal for that exact occurrence, so each
 // date of a habit series keeps its own subtasks.
@@ -24,30 +26,29 @@ export const TaskChip: React.FC<{
   block?: boolean;
 }> = ({ task, colorHex, onDragStart, onEdit, block }) => {
   const t = useT();
+  const isCompact = block && (task.estimatedMinutes ?? COMPACT_BLOCK_MINUTES) < COMPACT_BLOCK_MINUTES;
+  const time = task.scheduledTime
+    ? `${task.scheduledTime}${task.estimatedMinutes ? ` · ${task.estimatedMinutes} ${t('calendar.min')}` : ''}`
+    : '';
   return (
     <div
       draggable
       onDragStart={onDragStart}
       onClick={() => onEdit(task)}
-      title={task.title}
+      title={time ? `${task.title} · ${time}` : task.title}
       className={`group flex items-center gap-1 rounded px-1.5 text-xs leading-tight cursor-pointer active:cursor-grabbing select-none border-l-2 hover:brightness-125 transition-[filter] ${
         task.isCompleted || task.skipped ? 'opacity-50' : ''
-      } ${block ? 'h-full w-full flex-col items-start justify-start gap-0.5 overflow-hidden whitespace-normal py-1' : 'truncate py-0.5'}`}
+      } ${isCompact ? 'h-full w-full overflow-hidden whitespace-nowrap' : block ? 'h-full w-full flex-col items-start justify-start gap-0.5 overflow-hidden whitespace-normal py-1' : 'truncate py-0.5'}`}
       style={{ borderColor: colorHex, backgroundColor: `${colorHex}1A` }}
     >
       {task.isCompleted && <span>✓</span>}
       {task.skipped && !task.isCompleted && <span title={t('calendar.taskView.status.skipped')}>⏭</span>}
       <span
-        className={`${block ? 'line-clamp-2 break-words font-medium' : 'truncate'} ${task.isCompleted || task.skipped ? 'line-through' : ''}`}
+        className={`${isCompact ? 'max-w-full shrink-0 truncate font-medium' : block ? 'line-clamp-2 break-words font-medium' : 'truncate'} ${task.isCompleted || task.skipped ? 'line-through' : ''}`}
       >
         {block ? task.title : truncateText(task.title)}
       </span>
-      {block && task.scheduledTime && (
-        <span className="text-[0.6875rem] opacity-70">
-          {task.scheduledTime}
-          {task.estimatedMinutes ? ` · ${task.estimatedMinutes} ${t('calendar.min')}` : ''}
-        </span>
-      )}
+      {block && time && <span className={`text-[0.6875rem] opacity-70 ${isCompact ? 'min-w-0 truncate' : ''}`}>{time}</span>}
       <PencilIcon className="size-3 opacity-0 group-hover:opacity-70 shrink-0" />
     </div>
   );
