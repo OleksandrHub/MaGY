@@ -12,8 +12,8 @@ interface ProjectState {
   projects: Project[];
   // Loads projects from IndexedDB (migrating legacy localStorage on first run).
   init: () => Promise<void>;
-  addProject: (name: string, emoji: string, color: ProjectColor, deadline?: string, weeklyTargetHours?: number) => void;
-  updateProject: (id: string, updates: Partial<Pick<Project, 'name' | 'emoji' | 'color' | 'deadline' | 'weeklyTargetHours'>>) => void;
+  addProject: (name: string, emoji: string, color: ProjectColor, deadline?: string) => void;
+  updateProject: (id: string, updates: Partial<Pick<Project, 'name' | 'emoji' | 'color' | 'deadline'>>) => void;
   deleteProject: (id: string) => void;
   toggleArchive: (id: string) => void;
   moveProject: (draggedId: string, targetId: string) => void;
@@ -94,7 +94,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     localStorage.removeItem('magy-projects-storage');
   },
 
-  addProject: (name, emoji, color, deadline, weeklyTargetHours) => {
+  addProject: (name, emoji, color, deadline) => {
     const projects = [
       ...get().projects,
       {
@@ -103,7 +103,6 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         emoji,
         color,
         deadline,
-        weeklyTargetHours,
         isArchived: false,
         createdAt: new Date().toISOString(),
         order: get().projects.length,

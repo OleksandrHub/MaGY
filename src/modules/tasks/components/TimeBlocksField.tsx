@@ -3,7 +3,8 @@ import { Input } from '@/components/ui/input';
 import { TimeInput } from '@/components/TimeInput';
 import { useT } from '@/i18n/useI18nStore';
 import { formatDuration } from '@/utils/duration';
-import { totalBlockMinutes } from '../utils';
+import { Checkbox } from '@/components/ui/checkbox';
+import { breakBlocks, totalBlockMinutes, workBlocks } from '../utils';
 import type { TimeBlocksFieldProps } from '../types';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 
@@ -15,7 +16,11 @@ export const TimeBlocksField: React.FC<TimeBlocksFieldProps> = ({
   estimatedMinutes,
 }) => {
   const t = useT();
-  const total = totalBlockMinutes(blocks);
+  const total = totalBlockMinutes(workBlocks(blocks));
+  const breakTotal = totalBlockMinutes(breakBlocks(blocks));
+
+  const changeBlock = (blockId: string, changes: Partial<(typeof blocks)[number]>) =>
+    onChange(blocks.map((item) => (item.id === blockId ? { ...item, ...changes } : item)));
 
   return (
     <div>
@@ -24,6 +29,7 @@ export const TimeBlocksField: React.FC<TimeBlocksFieldProps> = ({
         {estimatedMinutes !== undefined && blocks.length > 0 && (
           <span className="text-xs text-magy-muted tabular-nums">
             {t('blocks.total', { sum: formatDuration(total), est: formatDuration(estimatedMinutes) })}
+            {breakTotal > 0 && ` · ${t('blocks.breakTotal', { time: formatDuration(breakTotal) })}`}
           </span>
         )}
       </div>
@@ -54,6 +60,14 @@ export const TimeBlocksField: React.FC<TimeBlocksFieldProps> = ({
             placeholder="240"
             className="bg-magy-surface-2 border-magy-border text-magy-text text-sm w-24"
           />
+          <label className="flex items-center gap-1.5 text-xs text-magy-muted cursor-pointer shrink-0">
+            <Checkbox
+              checked={!!block.isBreak}
+              onCheckedChange={(checked) => changeBlock(block.id, { isBreak: checked === true || undefined })}
+              aria-label={t('blocks.isBreak')}
+            />
+            {t('blocks.isBreak')}
+          </label>
           <Button
             type="button"
             variant="ghost"

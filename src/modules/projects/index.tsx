@@ -170,7 +170,9 @@ export const ProjectsModule: React.FC = () => {
         </>
       )}
 
-      <ProjectModal open={isEditorOpen} onOpenChange={setIsEditorOpen} project={editing} />
+      {isEditorOpen && (
+        <ProjectModal key={editing?.id ?? 'new'} open onOpenChange={setIsEditorOpen} project={editing} />
+      )}
       {communityEnabled && (
         <ShareDialog
           open={shareTarget !== undefined}

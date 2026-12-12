@@ -17,6 +17,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { HabitRuleField } from './HabitRuleField';
 import { ProjectPicker } from './ProjectPicker';
 import { TaskComments } from './TaskComments';
+import { WorkloadKindField } from './WorkloadKindField';
 import { TimeBlocksField } from './TimeBlocksField';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
@@ -50,6 +51,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
   const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(task.estimatedMinutes);
+  const [isRest, setIsRest] = useState(task.isRest ?? false);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
@@ -93,6 +95,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       projectIds,
       timeBlocks,
       estimatedMinutes,
+      isRest,
       habitRule: task.type === 'HABIT' ? habitRule : undefined,
       assigneeUid: assignee ? assignee.uid : undefined,
       assigneeName: assignee
@@ -253,6 +256,8 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               />
             </div>
           </div>
+
+          <WorkloadKindField isRest={isRest} onChange={setIsRest} />
 
           <TimeBlocksField
             blocks={timeBlocks}

@@ -30,12 +30,14 @@ export const DayCapacity: React.FC = () => {
     for (const task of todays) {
       const blocks = (task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0);
       if (blocks.length === 0) {
-        unassigned += task.estimatedMinutes ?? 0;
+        if (!task.isRest) unassigned += task.estimatedMinutes ?? 0;
         continue;
       }
       for (const block of blocks) {
         rows.push({
           taskId: task.id,
+          isRest: !!task.isRest || !!block.isBreak,
+          isBreak: !!block.isBreak,
           title: task.title,
           blockId: block.id,
           start: block.start,
@@ -59,9 +61,11 @@ export const DayCapacity: React.FC = () => {
   }, [tasks, today]);
 
   const todayWeekday = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
-  const stretches = values.planHints ? longStretches(rows, values.maxStretchHours * MINUTES_PER_HOUR) : [];
+  const workRows = rows.filter((row) => !row.isRest);
+  const workMinutes = totalBlockMinutes(workRows) + unassigned;
+  const stretches = values.planHints ? longStretches(workRows, values.maxStretchHours * MINUTES_PER_HOUR) : [];
   const capacityMinutes = values.dayCapacityHours * MINUTES_PER_HOUR;
-  const isOverloaded = values.planHints && total + unassigned > capacityMinutes;
+  const isOverloaded = values.planHints && workMinutes > capacityMinutes;
 
   return (
     <div className="mb-4 p-4 bg-magy-surface border border-magy-border rounded-xl">
@@ -91,7 +95,9 @@ export const DayCapacity: React.FC = () => {
               <span className="tabular-nums font-bold text-magy-text shrink-0">
                 {row.start}–{row.end}
               </span>
-              <span className="flex-1 truncate text-magy-text">{row.title}</span>
+              <span className={`flex-1 truncate ${row.isBreak ? 'text-magy-muted italic' : 'text-magy-text'}`}>
+                {row.isBreak ? t('blocks.breakOf', { title: row.title }) : row.title}
+              </span>
               <span className="tabular-nums text-magy-muted shrink-0">
                 {formatDuration(row.minutes)}
               </span>
@@ -118,7 +124,7 @@ export const DayCapacity: React.FC = () => {
       {isOverloaded && (
         <p className="mt-3 text-xs text-magy-warning-text">
           {t('tasks.hint.overloaded', {
-            planned: formatDuration(total + unassigned),
+            planned: formatDuration(workMinutes),
             capacity: formatDuration(capacityMinutes),
           })}
         </p>

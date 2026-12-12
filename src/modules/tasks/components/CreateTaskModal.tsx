@@ -17,6 +17,7 @@ import { TimeBlocksField } from './TimeBlocksField';
 import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
 import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
 import { cn } from '@/lib/utils';
+import { WorkloadKindField } from './WorkloadKindField';
 
 const PRIORITY_OPTIONS: { value: TaskPriority; labelKey: string }[] = [
   { value: 'LOW', labelKey: 'create.priority.low' },
@@ -62,6 +63,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const [overloadWarning, setOverloadWarning] = useState(false);
   const [titleError, setTitleError] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [isRest, setIsRest] = useState(false);
 
   const { addTask } = useTaskStore();
   const allTasks = useTaskStore((state) => state.tasks);
@@ -97,7 +99,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks);
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, isRest);
 
     setTitle('');
     setType('ONE_TIME');
@@ -278,6 +280,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   />
                 </div>
               </div>
+
+              <WorkloadKindField isRest={isRest} onChange={setIsRest} />
 
               {type === 'HABIT' && <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />}
 

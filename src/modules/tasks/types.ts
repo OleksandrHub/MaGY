@@ -21,6 +21,7 @@ export interface TimeBlock {
   id: string;
   start: string;
   minutes: number;
+  isBreak?: boolean;
 }
 
 export type HabitFormulaType = 'EVERY_N_DAYS' | 'PROGRESSIVE_2N' | 'WEEKDAYS' | 'MONTHLY';
@@ -90,6 +91,7 @@ export interface Task {
   timeLog?: TimeLogEntry[];
   timeBlocks?: TimeBlock[];
   blockFacts?: Record<string, BlockFact>;
+  isRest?: boolean;
   progressLog?: TaskTimeContribution[];
   // Assigned user (team collaboration) — uid of the assignee.
   assigneeUid?: string;
@@ -151,8 +153,17 @@ export interface PendingBlockCheck {
   block: TimeBlock;
 }
 
+export type WorkloadKind = (typeof WorkloadKind)[keyof typeof WorkloadKind];
+
+export const WorkloadKind = {
+  Work: 'work',
+  Rest: 'rest',
+} as const;
+
 export interface PlannedBlock {
   taskId: string;
+  isRest: boolean;
+  isBreak: boolean;
   title: string;
   blockId: string;
   start: string;
