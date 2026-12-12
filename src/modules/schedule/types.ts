@@ -20,10 +20,31 @@ export interface Slot {
 
 export type SlotDraft = Omit<Slot, 'id'>;
 
+export interface TimeWindow {
+  start: string;
+  end: string;
+}
+
+export interface SessionBreak {
+  offset: number;
+  minutes: number;
+}
+
 export interface WeekTarget {
   taskKey: string;
   weeklyMinutes: number;
+  timesPerWeek?: number;
+  isOptional?: boolean;
+  usesBuffer?: boolean;
+  window?: TimeWindow;
+  breaks?: SessionBreak[];
+  isRest?: boolean;
 }
+
+export type WeekTargetChanges = Partial<Omit<WeekTarget, 'taskKey'>>;
+
+export const MAX_TIMES_PER_WEEK = 14;
+
 
 export const MAX_WEEKLY_MINUTES = 7 * 24 * 60;
 
@@ -35,6 +56,7 @@ export interface ScheduleState {
   removeSlotsOn: (dates: string[]) => number;
   targets: WeekTarget[];
   setTarget: (taskKey: string, weeklyMinutes: number) => void;
+  updateTarget: (taskKey: string, changes: WeekTargetChanges) => void;
   removeTarget: (taskKey: string) => void;
 }
 

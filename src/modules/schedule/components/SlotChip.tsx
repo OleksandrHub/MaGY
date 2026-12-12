@@ -19,14 +19,22 @@ const breakStyle = (slot: Slot, pause: NonNullable<Slot['breaks']>[number]): Rea
   return { top: `${(offset / slot.minutes) * 100}%`, height: `${(pause.minutes / slot.minutes) * 100}%` };
 };
 
-export const SlotChip: React.FC<SlotChipProps> = ({ slot, title, colorHex, onDragStart, onEdit, isPreview }) => (
+const COMPACT_SLOT_MINUTES = 60;
+
+export const SlotChip: React.FC<SlotChipProps> = ({ slot, title, colorHex, onDragStart, onEdit, isPreview }) => {
+  const time = `${slot.start}–${slotEnd(slot)} · ${formatDuration(slotWorkMinutes(slot))}`;
+  const isCompact = slot.minutes < COMPACT_SLOT_MINUTES;
+
+  return (
   <button
     type="button"
     draggable={!isPreview}
     onDragStart={onDragStart}
     onClick={onEdit}
+    title={`${title} · ${time}`}
     className={cn(
-      'relative flex h-full w-full flex-col items-start overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs cursor-pointer hover:brightness-110',
+      'relative flex h-full w-full overflow-hidden rounded-md border px-1.5 text-left text-xs cursor-pointer hover:brightness-110',
+      isCompact ? 'flex-row items-center gap-1' : 'flex-col items-start py-1',
       isPreview ? 'border-2 border-dashed animate-pulse hover:animate-none hover:line-through' : 'border-dashed'
     )}
     style={{ borderColor: colorHex, backgroundColor: `${colorHex}${isPreview ? '11' : '22'}` }}
@@ -39,9 +47,8 @@ export const SlotChip: React.FC<SlotChipProps> = ({ slot, title, colorHex, onDra
         title={pause.start}
       />
     ))}
-    <span className="relative w-full truncate font-semibold text-magy-text">{title}</span>
-    <span className="relative tabular-nums text-magy-muted">
-      {slot.start}–{slotEnd(slot)} · {formatDuration(slotWorkMinutes(slot))}
-    </span>
+    <span className={cn('relative truncate font-semibold text-magy-text', isCompact ? 'shrink-0 max-w-full' : 'w-full')}>{title}</span>
+    <span className="relative min-w-0 truncate tabular-nums text-magy-muted">{time}</span>
   </button>
-);
+  );
+};

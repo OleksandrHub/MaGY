@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { MAX_WEEKLY_MINUTES, SCHEDULE_STORAGE_KEY } from '../types';
+import { MAX_TIMES_PER_WEEK, MAX_WEEKLY_MINUTES, SCHEDULE_STORAGE_KEY } from '../types';
+
+const clampWeekly = (minutes: number) => Math.min(MAX_WEEKLY_MINUTES, Math.max(0, minutes));
 import type { ScheduleState } from '../types';
 import { isValidSlot } from '../utils';
 
@@ -25,9 +27,26 @@ export const useScheduleStore = create<ScheduleState>()(
       removeSlot: (slotId) => set({ slots: get().slots.filter((slot) => slot.id !== slotId) }),
 
       setTarget: (taskKey, weeklyMinutes) => {
-        const others = get().targets.filter((target) => target.taskKey !== taskKey);
-        set({ targets: [...others, { taskKey, weeklyMinutes: Math.min(MAX_WEEKLY_MINUTES, Math.max(0, weeklyMinutes)) }] });
+        if (get().targets.some((target) => target.taskKey === taskKey)) {
+          get().updateTarget(taskKey, { weeklyMinutes });
+          return;
+        }
+        set({ targets: [...get().targets, { taskKey, weeklyMinutes: clampWeekly(weeklyMinutes) }] });
       },
+
+      updateTarget: (taskKey, changes) =>
+        set({
+          targets: get().targets.map((target) =>
+            target.taskKey === taskKey
+              ? {
+                  ...target,
+                  ...changes,
+                  weeklyMinutes: clampWeekly(changes.weeklyMinutes ?? target.weeklyMinutes),
+                  timesPerWeek: Math.min(MAX_TIMES_PER_WEEK, Math.max(0, changes.timesPerWeek ?? target.timesPerWeek ?? 0)) || undefined,
+                }
+              : target
+          ),
+        }),
 
       removeTarget: (taskKey) => set({ targets: get().targets.filter((target) => target.taskKey !== taskKey) }),
 

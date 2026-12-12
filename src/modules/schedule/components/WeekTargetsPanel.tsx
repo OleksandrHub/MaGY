@@ -1,21 +1,21 @@
 import { useState } from 'react';
-import { PlusIcon, XIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
-import { cn } from '@/lib/utils';
 import { formatDuration } from '@/utils/duration';
 import { Button } from '@/components/ui/button';
-import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TaskPicker } from '@/components/TaskPicker';
+import { Pagination } from '@/components/ui/pagination';
+import { usePagination } from '@/hooks/usePagination';
 import { bindableTasks } from '@/utils/taskPicker';
 import type { Project } from '@/modules/projects/types';
 import type { Task } from '@/modules/tasks/types';
-import { MAX_WEEKLY_MINUTES } from '../types';
-import type { WeekTarget } from '../types';
+import type { WeekTarget, WeekTargetChanges } from '../types';
+import { WeekTargetRow } from './WeekTargetRow';
 import { taskKeyOf } from '../utils';
 
-const MINUTES_PER_HOUR = 60;
-const DEFAULT_TARGET_MINUTES = 2 * MINUTES_PER_HOUR;
+const DEFAULT_TARGET_MINUTES = 120;
+const TARGETS_PAGE_SIZE = 5;
 
 interface WeekTargetsPanelProps {
   targets: WeekTarget[];
@@ -23,6 +23,7 @@ interface WeekTargetsPanelProps {
   tasks: Task[];
   projects: Project[];
   onSetTarget: (taskKey: string, weeklyMinutes: number) => void;
+  onUpdateTarget: (taskKey: string, changes: WeekTargetChanges) => void;
   onRemoveTarget: (taskKey: string) => void;
 }
 
@@ -32,10 +33,12 @@ export const WeekTargetsPanel: React.FC<WeekTargetsPanelProps> = ({
   tasks,
   projects,
   onSetTarget,
+  onUpdateTarget,
   onRemoveTarget,
 }) => {
   const t = useT();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const pages = usePagination(targets, TARGETS_PAGE_SIZE);
   const titleByKey = new Map(tasks.map((task) => [taskKeyOf(task), task.title]));
   const targetKeys = new Set(targets.map((target) => target.taskKey));
   const pickable = bindableTasks(tasks.filter((task) => !task.isArchived), projects).filter(
@@ -55,41 +58,18 @@ export const WeekTargetsPanel: React.FC<WeekTargetsPanelProps> = ({
         </p>
       </div>
 
-      {targets.map((target) => {
-        const planned = plannedByKey.get(target.taskKey) ?? 0;
-        const ratio = target.weeklyMinutes > 0 ? Math.min(1, planned / target.weeklyMinutes) : 0;
-        return (
-          <div key={target.taskKey} className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-sm text-magy-text">
-                {titleByKey.get(target.taskKey) ?? t('slot.missingTask')}
-              </span>
-              <DraftNumberInput
-                value={target.weeklyMinutes / MINUTES_PER_HOUR}
-                onChange={(hours) => onSetTarget(target.taskKey, Math.round(hours * MINUTES_PER_HOUR))}
-                min={0}
-                max={MAX_WEEKLY_MINUTES / MINUTES_PER_HOUR}
-                step={0.5}
-                aria-label={t('schedule.targets.hours')}
-                className="h-7 w-16 bg-magy-surface-2 border-magy-border text-magy-text text-xs text-center"
-              />
-              <span className="text-xs text-magy-muted">{t('schedule.targets.hoursShort')}</span>
-              <Button variant="ghost" size="icon-xs" onClick={() => onRemoveTarget(target.taskKey)} aria-label={t('schedule.targets.remove')} className="text-magy-muted hover:text-magy-error-text">
-                <XIcon />
-              </Button>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-magy-surface-2">
-              <div
-                className={cn('h-full rounded-full', ratio >= 1 ? 'bg-magy-lime-primary' : 'bg-magy-violet-primary')}
-                style={{ width: `${ratio * 100}%` }}
-              />
-            </div>
-            <span className="text-xs tabular-nums text-magy-muted">
-              {t('schedule.targets.progress', { planned: formatDuration(planned), target: formatDuration(target.weeklyMinutes) })}
-            </span>
-          </div>
-        );
-      })}
+      {pages.items.map((target) => (
+        <WeekTargetRow
+          key={target.taskKey}
+          target={target}
+          title={titleByKey.get(target.taskKey) ?? t('slot.missingTask')}
+          plannedMinutes={plannedByKey.get(target.taskKey) ?? 0}
+          onChange={(changes) => onUpdateTarget(target.taskKey, changes)}
+          onRemove={() => onRemoveTarget(target.taskKey)}
+        />
+      ))}
+
+      {pages.hasPages && <Pagination {...pages.props} />}
 
       <Popover open={isPickerOpen} onOpenChange={setIsPickerOpen}>
         <PopoverTrigger asChild>

@@ -51,12 +51,28 @@ export const shiftedBreaks = (template: Slot, start: string): SlotBreak[] | unde
 
 export const taskKeyOf = (task: Pick<Task, 'id' | 'seriesId'>): string => task.seriesId ?? task.id;
 
-export const plannedMinutesByKey = (slots: Slot[], tasks: Task[]): Map<string, number> => {
+export const plannedMinutesByKey = (
+  slots: Slot[],
+  tasks: Task[],
+  breaksCountedKeys: ReadonlySet<string> = new Set()
+): Map<string, number> => {
   const keyById = new Map(tasks.map((task) => [task.id, taskKeyOf(task)]));
   const totals = new Map<string, number>();
   for (const slot of slots) {
     const key = keyById.get(slot.taskId);
-    if (key) totals.set(key, (totals.get(key) ?? 0) + slotWorkMinutes(slot));
+    if (!key) continue;
+    const minutes = breaksCountedKeys.has(key) ? slot.minutes : slotWorkMinutes(slot);
+    totals.set(key, (totals.get(key) ?? 0) + minutes);
   }
   return totals;
+};
+
+export const plannedDaysByKey = (slots: Slot[], tasks: Task[]): Map<string, number> => {
+  const keyById = new Map(tasks.map((task) => [task.id, taskKeyOf(task)]));
+  const days = new Map<string, Set<string>>();
+  for (const slot of slots) {
+    const key = keyById.get(slot.taskId);
+    if (key) days.set(key, (days.get(key) ?? new Set()).add(slot.date));
+  }
+  return new Map([...days].map(([key, dates]) => [key, dates.size]));
 };

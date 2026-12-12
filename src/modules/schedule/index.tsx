@@ -11,7 +11,7 @@ import { weekDays } from '@/modules/calendar/calendarUtils';
 import { addDays, formatShortDateString, toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import type { Task } from '@/modules/tasks/types';
 import { useScheduleStore } from './store/useScheduleStore';
-import { plannedMinutesByKey, slotsByDate, slotsOnDates } from './utils';
+import { plannedDaysByKey, plannedMinutesByKey, slotsByDate, slotsOnDates } from './utils';
 import { WeekTargetsPanel } from './components/WeekTargetsPanel';
 import { useSlotDrag } from './hooks';
 import { SlotDialog } from './components/SlotDialog';
@@ -45,6 +45,7 @@ export const ScheduleModule: React.FC = () => {
   const removeSlotsOn = useScheduleStore((state) => state.removeSlotsOn);
   const targets = useScheduleStore((state) => state.targets);
   const setTarget = useScheduleStore((state) => state.setTarget);
+  const updateTarget = useScheduleStore((state) => state.updateTarget);
   const removeTarget = useScheduleStore((state) => state.removeTarget);
   const [anchor, setAnchor] = useState(() => new Date());
   const [dialog, setDialog] = useState<SlotDialogState | null>(null);
@@ -59,7 +60,8 @@ export const ScheduleModule: React.FC = () => {
   const days = useMemo(() => weekDays(anchor), [anchor]);
   const weekDates = days.map(toDateString);
   const weekSlots = slotsOnDates(slots, weekDates);
-  const plannedByKey = plannedMinutesByKey(weekSlots, tasks);
+  const breaksCountedKeys = new Set(targets.filter((target) => target.breaks?.length).map((target) => target.taskKey));
+  const plannedByKey = plannedMinutesByKey(weekSlots, tasks, breaksCountedKeys);
   const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const projectsById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
 
@@ -70,8 +72,8 @@ export const ScheduleModule: React.FC = () => {
     setPlan(
       autoPlan({
         weekStart: weekDates[0],
-        candidates: planCandidates(targets, tasks, projects, plannedByKey, slots.filter((slot) => slot.date < weekDates[0])),
-        fixedSlots: fixedSlotsOf(weekSlots),
+        candidates: planCandidates(targets, tasks, projects, plannedByKey, plannedDaysByKey(weekSlots, tasks), slots.filter((slot) => slot.date < weekDates[0])),
+        fixedSlots: fixedSlotsOf(weekSlots, tasks, targets),
         sleep: sleepNorm,
         limits: {
           dayCapacityMinutes: values.dayCapacityHours * MINUTES_PER_HOUR,
@@ -175,6 +177,7 @@ export const ScheduleModule: React.FC = () => {
             tasks={tasks}
             projects={projects}
             onSetTarget={setTarget}
+            onUpdateTarget={updateTarget}
             onRemoveTarget={removeTarget}
           />
         </div>
