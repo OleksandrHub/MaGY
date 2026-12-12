@@ -408,6 +408,8 @@ export const uk: Dictionary = {
   'task.skip': 'Пропустити',
   'task.duplicate.aria': 'Дублювати задачу',
   'task.more.aria': 'Інші дії',
+  'task.weekProgress': 'Цього тижня зроблено {done} з {target}',
+  'task.finishRecurring': 'Завершити задачу зовсім',
   'task.subtask.moveUp.aria': 'Перемістити крок «{title}» вище',
   'task.subtask.moveDown.aria': 'Перемістити крок «{title}» нижче',
 

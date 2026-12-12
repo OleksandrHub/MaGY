@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import type { TaskType, HabitRule, TaskPlanning, TimeBlock } from '../types';
+import type { TaskPlanning, TimeBlock } from '../types';
 import { DEFAULT_IMPORTANCE, priorityOfImportance } from '../importance';
 import type { Importance } from '../importance';
 import { ImportanceField } from './ImportanceField';
@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input';
 import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { HabitRuleField } from './HabitRuleField';
 import { ProjectPicker } from './ProjectPicker';
 import { TimeBlocksField } from './TimeBlocksField';
 import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
@@ -42,7 +41,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     else setInternalOpen(value);
   };
   const [title, setTitle] = useState('');
-  const [type, setType] = useState<TaskType>('ONE_TIME');
   const [importance, setImportance] = useState<Importance>(DEFAULT_IMPORTANCE);
   const [planning, setPlanning] = useState<TaskPlanning>({});
   const [subtasks, setSubtasks] = useState<string[]>(['']);
@@ -54,7 +52,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   } else if (!open && wasOpen) {
     setWasOpen(false);
   }
-  const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
   const [projectIds, setProjectIds] = useState<string[]>([]);
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -85,11 +82,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setSubtasks(updated);
   };
 
-  const handleTypeChange = (value: TaskType) => {
-    setType(value);
-    if (value === 'HABIT') setMoreOpen(true);
-    if (value !== 'HABIT') setHabitRule(undefined);
-  };
+
 
   const toggleProject = (id: string) => {
     setProjectIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
@@ -97,15 +90,13 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priorityOfImportance(importance), filteredSubtasks, dueDate, habitRule, projectIds, undefined, timeBlocks, isRest, { importance, ...planning });
+    addTask(title, 'ONE_TIME', priorityOfImportance(importance), filteredSubtasks, dueDate, undefined, projectIds, undefined, timeBlocks, isRest, { importance, ...planning });
 
     setTitle('');
-    setType('ONE_TIME');
     setImportance(DEFAULT_IMPORTANCE);
     setPlanning({});
     setSubtasks(['']);
     setDueDate(undefined);
-    setHabitRule(undefined);
     setProjectIds([]);
     setTimeBlocks([]);
     setOverloadWarning(false);
@@ -238,27 +229,9 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
           {moreOpen && (
             <div className="flex flex-col gap-5 rounded-xl border border-magy-border bg-magy-surface-2/40 p-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs text-magy-muted mb-1 block">{t('create.typeLabel')}</label>
-                  <select
-                    value={type}
-                    onChange={(e) => handleTypeChange(e.target.value as TaskType)}
-                    className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-                  >
-                    <option value="ONE_TIME">{t('create.type.oneTime')}</option>
-                    <option value="EVENT_TRIGGERED">{t('create.type.event')}</option>
-                    <option value="HABIT">{t('create.type.habit')}</option>
-                  </select>
-                </div>
-
-              </div>
-
               <PlanningFields value={planning} onChange={setPlanning} />
 
               <WorkloadKindField isRest={isRest} onChange={setIsRest} />
-
-              {type === 'HABIT' && <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />}
 
               <TimeBlocksField
                 blocks={timeBlocks}

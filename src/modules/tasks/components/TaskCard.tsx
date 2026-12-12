@@ -8,6 +8,8 @@ import { SubtaskList } from './task-card/SubtaskList';
 import { TaskActions } from './task-card/TaskActions';
 import { TaskBadges } from './task-card/TaskBadges';
 import { TaskCompletionControl } from './task-card/TaskCompletionControl';
+import { WeeklyProgressBadge } from './task-card/WeeklyProgressBadge';
+import { isRecurringTask } from '../recurring';
 import { TaskFooterActions } from './task-card/TaskFooterActions';
 import { useTaskProjects } from './task-card/useTaskProjects';
 import { useCustomization } from '@/hooks/useCustomization';
@@ -35,7 +37,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
     >
       <CardHeader className="p-4 pb-2">
         <div className="flex items-start gap-3 min-w-0">
-          <TaskCompletionControl task={task} />
+          {isRecurringTask(task) ? <WeeklyProgressBadge task={task} /> : <TaskCompletionControl task={task} />}
           {project && values.showProjects && (
             <span
               className="mt-2 size-2 shrink-0 rounded-full"

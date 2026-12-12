@@ -406,6 +406,8 @@ export const en: Dictionary = {
   'task.skip': 'Skip',
   'task.duplicate.aria': 'Duplicate task',
   'task.more.aria': 'More actions',
+  'task.weekProgress': 'This week done {done} of {target}',
+  'task.finishRecurring': 'Finish the task for good',
   'task.subtask.moveUp.aria': 'Move step "{title}" up',
   'task.subtask.moveDown.aria': 'Move step "{title}" down',
 
