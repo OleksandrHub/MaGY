@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { SLOT_STORAGE_KEY } from '../types';
+import { BlockFactStatus } from '@/modules/tasks/types';
 import type { SlotState } from '../types';
 
 export const useSlotStore = create<SlotState>()(
@@ -9,6 +10,18 @@ export const useSlotStore = create<SlotState>()(
       slots: [],
 
       addSlot: (draft) => set({ slots: [...get().slots, { id: crypto.randomUUID(), ...draft }] }),
+
+      logSession: (draft) =>
+        set({
+          slots: [
+            ...get().slots,
+            {
+              id: crypto.randomUUID(),
+              ...draft,
+              fact: { status: BlockFactStatus.AsPlanned, start: draft.start, minutes: draft.minutes },
+            },
+          ],
+        }),
 
       updateSlot: (slotId, changes) =>
         set({ slots: get().slots.map((slot) => (slot.id === slotId ? { ...slot, ...changes } : slot)) }),

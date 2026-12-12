@@ -24,6 +24,7 @@ export type SlotDraft = Omit<Slot, 'id' | 'fact'>;
 export interface SlotState {
   slots: Slot[];
   addSlot: (draft: SlotDraft) => void;
+  logSession: (draft: SlotDraft) => void;
   updateSlot: (slotId: string, changes: Partial<SlotDraft>) => void;
   removeSlot: (slotId: string) => void;
   removeSlotsOn: (dates: string[]) => number;

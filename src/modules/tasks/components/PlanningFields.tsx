@@ -20,18 +20,11 @@ const EMPTY_WINDOW: TimeWindow = { start: '', end: '' };
 
 const orUndefined = (value: number) => (value > 0 ? value : undefined);
 
-export const PlanningFields: React.FC<PlanningFieldsProps> = ({ value, onChange }) => {
+export const WeeklyAmountFields: React.FC<PlanningFieldsProps> = ({ value, onChange }) => {
   const t = useT();
-  const window = value.allowedWindow ?? EMPTY_WINDOW;
-
-  const changeWindow = (changes: Partial<TimeWindow>) => {
-    const next = { ...window, ...changes };
-    onChange({ ...value, allowedWindow: next.start || next.end ? next : undefined });
-  };
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-magy-border p-3">
-      <span className="text-xs font-semibold uppercase tracking-wide text-magy-muted">{t('planning.title')}</span>
+    <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex flex-col gap-1 text-xs text-magy-muted">
           {t('planning.hoursPerWeek')}
@@ -55,7 +48,22 @@ export const PlanningFields: React.FC<PlanningFieldsProps> = ({ value, onChange 
           />
         </label>
       </div>
-      <span className="-mt-2 text-[0.6875rem] text-magy-muted/80">{t('planning.timesAutoHint')}</span>
+      <span className="max-w-72 text-[0.6875rem] text-magy-muted/80">{t('planning.timesAutoHint')}</span>
+    </div>
+  );
+};
+
+export const PlanningExtras: React.FC<PlanningFieldsProps> = ({ value, onChange }) => {
+  const t = useT();
+  const window = value.allowedWindow ?? EMPTY_WINDOW;
+
+  const changeWindow = (changes: Partial<TimeWindow>) => {
+    const next = { ...window, ...changes };
+    onChange({ ...value, allowedWindow: next.start || next.end ? next : undefined });
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <span className="text-xs text-magy-muted">{t('planning.allowedWindow')}</span>
         <div className="flex items-center gap-2">
@@ -68,7 +76,6 @@ export const PlanningFields: React.FC<PlanningFieldsProps> = ({ value, onChange 
             </Button>
           )}
         </div>
-        <span className="text-[0.6875rem] text-magy-muted/80">{t('planning.allowedWindowHint')}</span>
       </div>
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <span className="flex flex-col">
@@ -84,6 +91,18 @@ export const PlanningFields: React.FC<PlanningFieldsProps> = ({ value, onChange 
         </span>
         <Switch checked={!!value.usesBuffer} onCheckedChange={(checked) => onChange({ ...value, usesBuffer: checked || undefined })} />
       </label>
+    </div>
+  );
+};
+
+export const PlanningFields: React.FC<PlanningFieldsProps> = (props) => {
+  const t = useT();
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-magy-border p-3">
+      <span className="text-xs font-semibold uppercase tracking-wide text-magy-muted">{t('planning.title')}</span>
+      <WeeklyAmountFields {...props} />
+      <PlanningExtras {...props} />
     </div>
   );
 };

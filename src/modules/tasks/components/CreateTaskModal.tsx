@@ -3,19 +3,15 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import type { TaskPlanning } from '../types';
+import { TaskRhythm } from '../types';
 import { DEFAULT_IMPORTANCE, priorityOfImportance } from '../importance';
 import type { Importance } from '../importance';
-import { ImportanceField } from './ImportanceField';
-import { PlanningFields } from './PlanningFields';
-import { toDateString, formatDateString } from '../dateUtils';
+import { PlanningExtras } from './PlanningFields';
+import { TaskQuickChips } from './TaskQuickChips';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormError } from '@/components/ui/form-error';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { ProjectPicker } from './ProjectPicker';
-import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WorkloadKindField } from './WorkloadKindField';
 
@@ -51,10 +47,16 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setWasOpen(false);
   }
   const [projectIds, setProjectIds] = useState<string[]>([]);
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [titleError, setTitleError] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [isRest, setIsRest] = useState(false);
+  const [rhythm, setRhythm] = useState<TaskRhythm>(TaskRhythm.Once);
+
+  const changeRhythm = (next: TaskRhythm) => {
+    setRhythm(next);
+    if (next === TaskRhythm.Weekly) setDueDate(undefined);
+    else setPlanning({ ...planning, weeklyMinutes: undefined, timesPerWeek: undefined });
+  };
 
   const { addTask } = useTaskStore();
   const projects = useProjectStore((state) => state.projects);
@@ -81,6 +83,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setTitle('');
     setImportance(DEFAULT_IMPORTANCE);
     setPlanning({});
+    setRhythm(TaskRhythm.Once);
+    setIsRest(false);
     setSubtasks(['']);
     setDueDate(undefined);
     setProjectIds([]);
@@ -117,7 +121,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5 mt-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
           <div>
             <Input
               autoFocus
@@ -137,77 +141,24 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <FormError message={titleError ? t('create.titleRequired') : undefined} />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
-              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
-                  >
-                    <CalendarIcon className="text-magy-lime-text" />
-                    {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="start"
-                  className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
-                >
-                  <Calendar
-                    mode="single"
-                    selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
-                    onSelect={(date) => {
-                      if (date) {
-                        setDueDate(toDateString(date));
-                        setCalendarOpen(false);
-                      }
-                    }}
-                  />
-                  {dueDate && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDueDate(undefined)}
-                      className="w-full text-magy-teal-text hover:text-magy-teal-text"
-                    >
-                      {t('create.clearDate')}
-                    </Button>
-                  )}
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <ImportanceField value={importance} onChange={setImportance} />
-          </div>
-
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
-            <ProjectPicker
-              projects={activeProjects}
-              selectedIds={projectIds}
-              onToggle={toggleProject}
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMoreOpen((current) => !current)}
-            aria-expanded={moreOpen}
-            className="flex cursor-pointer items-center gap-1.5 self-start text-sm font-semibold text-magy-muted hover:text-magy-text"
-          >
-            <ChevronDownIcon className={cn('size-4 transition-transform', moreOpen && 'rotate-180')} />
-            {t('create.moreOptions')}
-          </button>
+          <TaskQuickChips
+            rhythm={rhythm}
+            onRhythmChange={changeRhythm}
+            planning={planning}
+            onPlanningChange={setPlanning}
+            dueDate={dueDate}
+            onDueDateChange={setDueDate}
+            importance={importance}
+            onImportanceChange={setImportance}
+            projects={activeProjects}
+            projectIds={projectIds}
+            onToggleProject={toggleProject}
+            isMoreOpen={moreOpen}
+            onToggleMore={() => setMoreOpen((current) => !current)}
+          />
 
           {moreOpen && (
-            <div className="flex flex-col gap-5 rounded-xl border border-magy-border bg-magy-surface-2/40 p-4">
-              <PlanningFields value={planning} onChange={setPlanning} />
-
-              <WorkloadKindField isRest={isRest} onChange={setIsRest} />
-
+            <div className="flex flex-col gap-5 border-t border-magy-border pt-4">
               <div>
                 <label className="text-xs text-magy-muted mb-1 block">
                   {t('create.subtasksLabel')}
@@ -230,6 +181,15 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 >
                   {t('create.addStep')}
                 </Button>
+              </div>
+
+              <div className="flex flex-col gap-3 border-t border-magy-border pt-4">
+                <div>
+                  <p className="text-sm font-semibold text-magy-text">{t('create.autoPlan.title')}</p>
+                  <p className="text-[0.6875rem] text-magy-muted/80">{t('create.autoPlan.hint')}</p>
+                </div>
+                <PlanningExtras value={planning} onChange={setPlanning} />
+                <WorkloadKindField isRest={isRest} onChange={setIsRest} />
               </div>
             </div>
           )}

@@ -170,6 +170,13 @@ export type TaskPlanning = Pick<Task, 'weeklyMinutes' | 'timesPerWeek' | 'allowe
 
 export type WorkloadKind = (typeof WorkloadKind)[keyof typeof WorkloadKind];
 
+export type TaskRhythm = (typeof TaskRhythm)[keyof typeof TaskRhythm];
+
+export const TaskRhythm = {
+  Once: 'once',
+  Weekly: 'weekly',
+} as const;
+
 export const WorkloadKind = {
   Work: 'work',
   Rest: 'rest',
