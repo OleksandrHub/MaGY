@@ -1,6 +1,7 @@
 import { clockFromMinutes, minutesFromClock } from '@/modules/tasks/utils';
 import { MAX_SLOT_MINUTES, MIN_SLOT_MINUTES } from './types';
 import type { Slot, SlotBreak, SlotDraft } from './types';
+import type { Task } from '@/modules/tasks/types';
 
 export const slotsByDate = (slots: Slot[]): Map<string, Slot[]> => {
   const map = new Map<string, Slot[]>();
@@ -46,4 +47,16 @@ export const shiftedBreaks = (template: Slot, start: string): SlotBreak[] | unde
     ...pause,
     start: clockFromMinutes((minutesFromClock(pause.start) ?? 0) + delta),
   }));
+};
+
+export const taskKeyOf = (task: Pick<Task, 'id' | 'seriesId'>): string => task.seriesId ?? task.id;
+
+export const plannedMinutesByKey = (slots: Slot[], tasks: Task[]): Map<string, number> => {
+  const keyById = new Map(tasks.map((task) => [task.id, taskKeyOf(task)]));
+  const totals = new Map<string, number>();
+  for (const slot of slots) {
+    const key = keyById.get(slot.taskId);
+    if (key) totals.set(key, (totals.get(key) ?? 0) + slotWorkMinutes(slot));
+  }
+  return totals;
 };

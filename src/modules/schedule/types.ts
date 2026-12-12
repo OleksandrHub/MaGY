@@ -20,12 +20,22 @@ export interface Slot {
 
 export type SlotDraft = Omit<Slot, 'id'>;
 
+export interface WeekTarget {
+  taskKey: string;
+  weeklyMinutes: number;
+}
+
+export const MAX_WEEKLY_MINUTES = 7 * 24 * 60;
+
 export interface ScheduleState {
   slots: Slot[];
   addSlot: (draft: SlotDraft) => void;
   updateSlot: (slotId: string, changes: Partial<SlotDraft>) => void;
   removeSlot: (slotId: string) => void;
   removeSlotsOn: (dates: string[]) => number;
+  targets: WeekTarget[];
+  setTarget: (taskKey: string, weeklyMinutes: number) => void;
+  removeTarget: (taskKey: string) => void;
 }
 
 export interface SlotLayer {

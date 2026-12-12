@@ -10,7 +10,8 @@ import { weekDays } from '@/modules/calendar/calendarUtils';
 import { addDays, formatShortDateString, toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import type { Task } from '@/modules/tasks/types';
 import { useScheduleStore } from './store/useScheduleStore';
-import { slotsByDate, slotsOnDates } from './utils';
+import { plannedMinutesByKey, slotsByDate, slotsOnDates } from './utils';
+import { WeekTargetsPanel } from './components/WeekTargetsPanel';
 import { useSlotDrag } from './hooks';
 import { SlotDialog } from './components/SlotDialog';
 import { ClearWeekDialog } from './components/ClearWeekDialog';
@@ -29,6 +30,9 @@ export const ScheduleModule: React.FC = () => {
   const updateSlot = useScheduleStore((state) => state.updateSlot);
   const removeSlot = useScheduleStore((state) => state.removeSlot);
   const removeSlotsOn = useScheduleStore((state) => state.removeSlotsOn);
+  const targets = useScheduleStore((state) => state.targets);
+  const setTarget = useScheduleStore((state) => state.setTarget);
+  const removeTarget = useScheduleStore((state) => state.removeTarget);
   const [anchor, setAnchor] = useState(() => new Date());
   const [dialog, setDialog] = useState<SlotDialogState | null>(null);
   const [isClearOpen, setIsClearOpen] = useState(false);
@@ -37,6 +41,7 @@ export const ScheduleModule: React.FC = () => {
   const days = useMemo(() => weekDays(anchor), [anchor]);
   const weekDates = days.map(toDateString);
   const weekSlots = slotsOnDates(slots, weekDates);
+  const plannedByKey = plannedMinutesByKey(weekSlots, tasks);
   const tasksById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const projectsById = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
 
@@ -84,16 +89,30 @@ export const ScheduleModule: React.FC = () => {
         </div>
       </div>
 
-      <TimeGridView
-        days={days}
-        tasksByDate={NO_TASKS}
-        projectsById={projectsById}
-        onMinuteDrop={onDrop}
-        onCreate={(date) => setDialog({ mode: 'create', date: toDateString(date) })}
-        onDragStart={() => undefined}
-        onEdit={() => undefined}
-        slotLayer={slotLayer}
-      />
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <TimeGridView
+            days={days}
+            tasksByDate={NO_TASKS}
+            projectsById={projectsById}
+            onMinuteDrop={onDrop}
+            onCreate={(date) => setDialog({ mode: 'create', date: toDateString(date) })}
+            onDragStart={() => undefined}
+            onEdit={() => undefined}
+            slotLayer={slotLayer}
+          />
+        </div>
+        <div className="flex min-h-0 lg:w-72 lg:shrink-0">
+          <WeekTargetsPanel
+            targets={targets}
+            plannedByKey={plannedByKey}
+            tasks={tasks}
+            projects={projects}
+            onSetTarget={setTarget}
+            onRemoveTarget={removeTarget}
+          />
+        </div>
+      </div>
 
       {dialog && (
         <SlotDialog
