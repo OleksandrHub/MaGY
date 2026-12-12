@@ -2,7 +2,6 @@ import { toast } from 'sonner';
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
-  CheckCheckIcon,
   CopyIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -24,7 +23,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useTaskDialogStore } from '../../store/useTaskDialogStore';
 import type { Task } from '../../types';
-import { isRecurringTask } from '../../recurring';
 
 const ITEM_CLASS = 'cursor-pointer gap-2';
 const HOVER_REVEAL_CLASS = 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 transition-opacity';
@@ -33,7 +31,6 @@ export const TaskActions: React.FC<{ task: Task }> = ({ task }) => {
   const t = useT();
   const setTaskArchived = useTaskStore((state) => state.setTaskArchived);
   const duplicateTask = useTaskStore((state) => state.duplicateTask);
-  const setTaskStatus = useTaskStore((state) => state.setTaskStatus);
   const isPinned = useDashboardStore((state) => state.pinnedTaskIds.includes(task.id));
   const pinTask = useDashboardStore((state) => state.pinTask);
   const unpinTask = useDashboardStore((state) => state.unpinTask);
@@ -74,12 +71,6 @@ export const TaskActions: React.FC<{ task: Task }> = ({ task }) => {
           }
         />
         <DropdownMenuContent align="end" className="bg-magy-surface border border-magy-border text-magy-text min-w-48">
-          {isRecurringTask(task) && (
-            <DropdownMenuItem onClick={() => setTaskStatus(task.id, 'COMPLETED')} className={ITEM_CLASS}>
-              <CheckCheckIcon className="size-4" />
-              {t('task.finishRecurring')}
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem onClick={togglePin} className={ITEM_CLASS}>
             <PinIcon className="size-4" />
             {t(isPinned ? 'dashboard.today.unpin' : 'dashboard.today.pin')}

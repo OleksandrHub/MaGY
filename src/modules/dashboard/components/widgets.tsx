@@ -2,9 +2,6 @@ import React, { useMemo, useState } from 'react';
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { collapseHabitSeries } from '@/modules/tasks/utils';
-import { isRecurringTask } from '@/modules/tasks/recurring';
-import { importanceOf } from '@/modules/tasks/importance';
-import { WeeklyProgressBadge } from '@/modules/tasks/components/task-card/WeeklyProgressBadge';
 import type { Project } from '@/modules/projects/types';
 import type { Goal, Note, TaxEntry } from '@/types';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -37,6 +34,7 @@ import {
 } from '@/modules/tasks/dateUtils';
 import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
 import { MONTH_KEYS, NOTE_DOT_CLASS, activeDays } from './widgetShared';
 import {
@@ -616,31 +614,52 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({ goals, tasks, onNaviga
 
 // #region Habits widget
 
-const MAX_RECURRING_SHOWN = 6;
-
 export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   const t = useT();
-  const recurring = useMemo(
-    () =>
-      tasks
-        .filter((task) => !task.isArchived && isRecurringTask(task))
-        .sort((a, b) => importanceOf(b) - importanceOf(a))
-        .slice(0, MAX_RECURRING_SHOWN),
-    [tasks]
-  );
+  const toggleTask = useTaskStore((state) => state.toggleTask);
+  const today = todayDateString();
 
-  if (recurring.length === 0) {
+  const habits = useMemo(() => {
+    const active = collapseHabitSeries(tasks.filter((task) => !task.isArchived)).filter(
+      (task) => task.type === 'HABIT' && !task.isCompleted && !task.skipped
+    );
+    const score = (task: Task) =>
+      task.dueDate && task.dueDate < today ? 0 : task.dueDate === today ? 1 : 2;
+    return [...active]
+      .sort((a, b) => score(a) - score(b) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
+      .slice(0, 6);
+  }, [tasks, today]);
+
+  if (habits.length === 0) {
     return <p className="text-sm text-magy-muted py-2">{t('dashboard.habits.empty')}</p>;
   }
 
   return (
     <div className="flex flex-col gap-1.5">
-      {recurring.map((task) => (
-        <div key={task.id} className="flex items-center gap-2 py-1">
+      {habits.map((task) => (
+        <div key={task.id} className="flex items-center gap-2 rounded-md px-1 -mx-1 py-1">
+          <Checkbox
+            checked={false}
+            onCheckedChange={() => toggleTask(task.id)}
+            aria-label={task.title}
+            className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
+          />
           <span className="flex-1 text-sm text-magy-text truncate min-w-0" title={task.title}>
             {truncateText(task.title)}
           </span>
-          <WeeklyProgressBadge task={task} />
+          <span
+            className={cn(
+              'text-xs font-bold tabular-nums shrink-0',
+              (task.streak ?? 0) > 0 ? 'text-magy-warning-text' : 'text-magy-muted opacity-60'
+            )}
+          >
+            🔥 {task.streak ?? 0}
+          </span>
+          {task.dueDate && task.dueDate < today && (
+            <span className="text-xs text-magy-error-text shrink-0">
+              {formatShortDateString(task.dueDate)}
+            </span>
+          )}
         </div>
       ))}
     </div>

@@ -11,6 +11,7 @@ export interface Project {
   emoji: string;
   color: ProjectColor;
   deadline?: IsoDateString;
+  weeklyTargetHours?: number;
   isArchived: boolean;
   createdAt: string;
   order?: number;

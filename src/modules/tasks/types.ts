@@ -21,7 +21,6 @@ export interface TimeBlock {
   id: string;
   start: string;
   minutes: number;
-  isBreak?: boolean;
 }
 
 export type HabitFormulaType = 'EVERY_N_DAYS' | 'PROGRESSIVE_2N' | 'WEEKDAYS' | 'MONTHLY';
@@ -91,13 +90,6 @@ export interface Task {
   timeLog?: TimeLogEntry[];
   timeBlocks?: TimeBlock[];
   blockFacts?: Record<string, BlockFact>;
-  isRest?: boolean;
-  importance?: 0 | 1 | 2 | 3 | 4 | 5;
-  weeklyMinutes?: number;
-  timesPerWeek?: number;
-  allowedWindow?: TimeWindow;
-  usesBuffer?: boolean;
-  isFiller?: boolean;
   progressLog?: TaskTimeContribution[];
   // Assigned user (team collaboration) — uid of the assignee.
   assigneeUid?: string;
@@ -157,35 +149,10 @@ export interface FactCheckRow {
 export interface PendingBlockCheck {
   task: Task;
   block: TimeBlock;
-  slotId?: string;
-  plannedWorkMinutes?: number;
 }
-
-export interface TimeWindow {
-  start: string;
-  end: string;
-}
-
-export type TaskPlanning = Pick<Task, 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer' | 'isFiller'>;
-
-export type WorkloadKind = (typeof WorkloadKind)[keyof typeof WorkloadKind];
-
-export type TaskRhythm = (typeof TaskRhythm)[keyof typeof TaskRhythm];
-
-export const TaskRhythm = {
-  Once: 'once',
-  Weekly: 'weekly',
-} as const;
-
-export const WorkloadKind = {
-  Work: 'work',
-  Rest: 'rest',
-} as const;
 
 export interface PlannedBlock {
   taskId: string;
-  isRest: boolean;
-  isBreak: boolean;
   title: string;
   blockId: string;
   start: string;
@@ -197,6 +164,12 @@ export interface WorkStretch {
   start: string;
   end: string;
   minutes: number;
+}
+
+export interface TimeBlocksFieldProps {
+  blocks: TimeBlock[];
+  onChange: (blocks: TimeBlock[]) => void;
+  estimatedMinutes?: number;
 }
 
 // #endregion
@@ -251,6 +224,7 @@ export const TASK_SORTS: { value: TaskSort; labelKey: string }[] = [
   { value: TaskSort.Priority, labelKey: 'tasks.sort.priority' },
 ];
 
+export const PRIORITY_RANK: Record<TaskPriority, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
 export const ALL_PROJECTS = 'all';
 
@@ -259,6 +233,13 @@ export const TIPS: string[] = ['tasks.tip', 'tasks.tip2', 'tasks.tip3'];
 export interface TaskListActionsProps {
   filter: TaskFilter;
   visibleTasks: Task[];
+}
+
+export interface ExtendHabitsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: (endDate: string) => void;
+  descriptionKey?: string;
 }
 
 export interface ArchiveAllDialogProps {
@@ -285,6 +266,7 @@ export interface TaskDialogState {
 export const TaskDialogKind = {
   Edit: 'edit',
   Delete: 'delete',
+  EventComplete: 'eventComplete',
   Share: 'share',
 } as const;
 

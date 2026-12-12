@@ -43,14 +43,6 @@ export const TASKS_CUSTOMIZATION = defineCustomization({
       defaultValue: 4,
       isHidden: (values) => !values.planHints,
     },
-    weeklyBufferHours: {
-      group: TasksGroup.Planning,
-      kind: OptionKind.Number,
-      labelKey: 'tasks.customize.weeklyBufferHours',
-      min: 0,
-      max: 70,
-      defaultValue: 14,
-    },
     dayCapacityHours: {
       group: TasksGroup.Planning,
       kind: OptionKind.Number,

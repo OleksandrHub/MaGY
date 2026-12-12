@@ -6,6 +6,7 @@ import { toDateString, formatDateString } from '@/modules/tasks/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -30,6 +31,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
   const [emoji, setEmoji] = useState(project?.emoji ?? '📁');
   const [color, setColor] = useState<ProjectColor>(project?.color ?? 'violet');
   const [deadline, setDeadline] = useState<string | undefined>(project?.deadline);
+  const [weeklyTargetHours, setWeeklyTargetHours] = useState(project?.weeklyTargetHours ?? 0);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [nameError, setNameError] = useState(false);
 
@@ -41,9 +43,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
     }
     setNameError(false);
     if (project) {
-      updateProject(project.id, { name: name.trim(), emoji: emoji.trim() || '📁', color, deadline });
+      updateProject(project.id, { name: name.trim(), emoji: emoji.trim() || '📁', color, deadline, weeklyTargetHours });
     } else {
-      addProject(name.trim(), emoji.trim() || '📁', color, deadline);
+      addProject(name.trim(), emoji.trim() || '📁', color, deadline, weeklyTargetHours);
     }
     onOpenChange(false);
   };
@@ -102,6 +104,22 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
                   style={{ backgroundColor: PROJECT_COLOR_HEX[option] }}
                 />
               ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('projects.weeklyTarget')}</label>
+            <div className="flex items-center gap-2">
+              <DraftNumberInput
+                value={weeklyTargetHours}
+                onChange={setWeeklyTargetHours}
+                min={0}
+                max={168}
+                step={0.5}
+                aria-label={t('projects.weeklyTarget')}
+                className="w-24 bg-magy-surface-2 border-magy-border text-magy-text"
+              />
+              <span className="text-xs text-magy-muted">{t('projects.weeklyTargetHint')}</span>
             </div>
           </div>
 

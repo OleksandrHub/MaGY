@@ -17,10 +17,6 @@ import {
   rowMinutes,
 } from '../factCheck';
 import { FactCheckRowEditor } from './FactCheckRowEditor';
-import { useSlotStore } from '@/modules/planner/store/useSlotStore';
-import { pendingSlotChecks } from '@/modules/planner/slotFactCheck';
-import { scheduledKeysOn, taskKeyOf } from '@/modules/planner/slotQueries';
-import { todayDateString } from '../dateUtils';
 
 const TICK_MS = 60_000;
 
@@ -28,8 +24,6 @@ export const FactCheckPrompt: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
   const recordBlockFact = useTaskStore((state) => state.recordBlockFact);
-  const slots = useSlotStore((state) => state.slots);
-  const setSlotFact = useSlotStore((state) => state.setSlotFact);
   const [now, setNow] = useState(nowInMinutes);
   const [forcedTaskIds, setForcedTaskIds] = useState<ReadonlySet<string>>(new Set());
   const [editedRow, setEditedRow] = useState<FactCheckRow | null>(null);
@@ -48,18 +42,7 @@ export const FactCheckPrompt: React.FC = () => {
     []
   );
 
-  const today = todayDateString();
-  const tasksById = new Map(tasks.map((task) => [task.id, task]));
-  const forcedKeys = new Set([...forcedTaskIds].flatMap((id) => { const task = tasksById.get(id); return task ? [taskKeyOf(task)] : []; }));
-  const scheduledToday = scheduledKeysOn(slots, tasks, today);
-  const queue = [
-    ...pendingSlotChecks(tasks, slots, now, forcedKeys, today),
-    ...pendingBlockChecks(
-      tasks.filter((task) => !scheduledToday.has(taskKeyOf(task))),
-      now,
-      forcedTaskIds
-    ),
-  ].sort((a, b) => a.block.start.localeCompare(b.block.start));
+  const queue = pendingBlockChecks(tasks, now, forcedTaskIds);
   const current = queue[0];
 
   if (!current) return null;
@@ -68,8 +51,7 @@ export const FactCheckPrompt: React.FC = () => {
   const planned = rowFromBlock(block);
 
   const answer = (fact: BlockFact) => {
-    if (current.slotId) setSlotFact(current.slotId, fact);
-    else recordBlockFact(task.id, block.id, fact);
+    recordBlockFact(task.id, block.id, fact);
     setEditedRow(null);
   };
 
@@ -116,7 +98,7 @@ export const FactCheckPrompt: React.FC = () => {
               <Button variant="outline" onClick={() => setEditedRow(planned)}>
                 {t('factCheck.edit')}
               </Button>
-              <Button onClick={() => answer({ ...factAsPlanned(block), minutes: current.plannedWorkMinutes ?? block.minutes })}>{t('factCheck.asPlanned')}</Button>
+              <Button onClick={() => answer(factAsPlanned(block))}>{t('factCheck.asPlanned')}</Button>
             </>
           )}
         </DialogFooter>

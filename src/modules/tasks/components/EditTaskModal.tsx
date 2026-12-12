@@ -1,9 +1,5 @@
 import React, { useState } from 'react';
-import type { Task, TaskPlanning } from '../types';
-import { importanceOf, priorityOfImportance } from '../importance';
-import type { Importance } from '../importance';
-import { ImportanceField } from './ImportanceField';
-import { PlanningFields } from './PlanningFields';
+import type { Task, HabitRule, TaskPriority, TimeBlock } from '../types';
 import { getTaskProjectIds } from '../types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
@@ -18,9 +14,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { HabitRuleField } from './HabitRuleField';
 import { ProjectPicker } from './ProjectPicker';
 import { TaskComments } from './TaskComments';
-import { WorkloadKindField } from './WorkloadKindField';
+import { TimeBlocksField } from './TimeBlocksField';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
 interface EditTaskModalProps {
@@ -38,7 +35,6 @@ interface SubtaskDraft {
 export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpenChange }) => {
   const updateTask = useTaskStore((state) => state.updateTask);
   const updateTaskSeries = useTaskStore((state) => state.updateTaskSeries);
-  const updateSeriesPlanning = useTaskStore((state) => state.updateSeriesPlanning);
   const t = useT();
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
@@ -49,17 +45,12 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
   const [projectIds, setProjectIds] = useState<string[]>(getTaskProjectIds(task));
-  const [importance, setImportance] = useState<Importance>(importanceOf(task));
-  const [planning, setPlanning] = useState<TaskPlanning>({
-    weeklyMinutes: task.weeklyMinutes,
-    timesPerWeek: task.timesPerWeek,
-    allowedWindow: task.allowedWindow,
-    usesBuffer: task.usesBuffer,
-    isFiller: task.isFiller,
-  });
+  const [priority, setPriority] = useState<TaskPriority>(task.priority);
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [isRest, setIsRest] = useState(task.isRest ?? false);
+  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
+  const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(task.estimatedMinutes);
+  const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
@@ -98,11 +89,11 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
     const templateUpdates = {
       title: title.trim(),
       description: description.trim() || undefined,
-      priority: priorityOfImportance(importance),
-      importance,
-      ...planning,
+      priority,
       projectIds,
-      isRest,
+      timeBlocks,
+      estimatedMinutes,
+      habitRule: task.type === 'HABIT' ? habitRule : undefined,
       assigneeUid: assignee ? assignee.uid : undefined,
       assigneeName: assignee
         ? (assignee.displayName || assignee.email?.split('@')[0] || 'User')
@@ -113,7 +104,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       updateTaskSeries(task.seriesId!, { ...templateUpdates, subtasks: filteredSubtasks });
     } else {
       updateTask(task.id, { ...templateUpdates, dueDate, subtasks: filteredSubtasks });
-      if (isSeries) updateSeriesPlanning(task.seriesId!, templateUpdates);
     }
 
     onOpenChange(false);
@@ -189,7 +179,20 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             />
           </div>
 
-          <ImportanceField value={importance} onChange={setImportance} />
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">
+              {t('create.priorityLabel')}
+            </label>
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as TaskPriority)}
+              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+            >
+              <option value="LOW">{t('create.priority.low')}</option>
+              <option value="MEDIUM">{t('create.priority.medium')}</option>
+              <option value="HIGH">{t('create.priority.high')}</option>
+            </select>
+          </div>
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">
@@ -203,6 +206,10 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text focus:border-magy-violet-primary resize-y"
             />
           </div>
+
+          {task.type === 'HABIT' && (
+            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
+          )}
 
           {communityEnabled && (
             <div>
@@ -229,9 +236,29 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             </div>
           )}
 
-          <PlanningFields value={planning} onChange={setPlanning} />
+          <div>
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">
+                {t('edit.durationLabel')}
+              </label>
+              <Input
+                type="number"
+                min={1}
+                value={estimatedMinutes ?? ''}
+                onChange={(e) =>
+                  setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
+                }
+                placeholder="480"
+                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
+              />
+            </div>
+          </div>
 
-          <WorkloadKindField isRest={isRest} onChange={setIsRest} />
+          <TimeBlocksField
+            blocks={timeBlocks}
+            onChange={setTimeBlocks}
+            estimatedMinutes={estimatedMinutes}
+          />
 
           {scope !== 'SERIES' && (
             <div>

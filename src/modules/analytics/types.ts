@@ -348,6 +348,7 @@ export interface PlanFact {
 export interface ProjectPlanFact extends PlanFact {
   projectId: string;
   project?: Project;
+  targetMinutes: number;
 }
 
 export interface DayPlanFact extends PlanFact {

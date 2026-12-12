@@ -2,19 +2,27 @@ import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import type { TaskPlanning } from '../types';
-import { TaskRhythm } from '../types';
-import { DEFAULT_IMPORTANCE, priorityOfImportance } from '../importance';
-import type { Importance } from '../importance';
-import { PlanningExtras } from './PlanningFields';
-import { TaskQuickChips } from './TaskQuickChips';
+import type { TaskType, TaskPriority, HabitRule, TimeBlock } from '../types';
+import { toDateString, formatDateString } from '../dateUtils';
+import { timeBlocksOverlap, totalBlockMinutes } from '../utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormError } from '@/components/ui/form-error';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { HabitRuleField } from './HabitRuleField';
+import { ProjectPicker } from './ProjectPicker';
+import { TimeBlocksField } from './TimeBlocksField';
+import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
+import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
 import { cn } from '@/lib/utils';
-import { WorkloadKindField } from './WorkloadKindField';
 
+const PRIORITY_OPTIONS: { value: TaskPriority; labelKey: string }[] = [
+  { value: 'LOW', labelKey: 'create.priority.low' },
+  { value: 'MEDIUM', labelKey: 'create.priority.medium' },
+  { value: 'HIGH', labelKey: 'create.priority.high' },
+];
 
 interface CreateTaskModalProps {
   open?: boolean;
@@ -35,8 +43,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     else setInternalOpen(value);
   };
   const [title, setTitle] = useState('');
-  const [importance, setImportance] = useState<Importance>(DEFAULT_IMPORTANCE);
-  const [planning, setPlanning] = useState<TaskPlanning>({});
+  const [type, setType] = useState<TaskType>('ONE_TIME');
+  const [priority, setPriority] = useState<TaskPriority>('MEDIUM');
   const [subtasks, setSubtasks] = useState<string[]>(['']);
   const [dueDate, setDueDate] = useState<string | undefined>(initialDueDate);
   const [wasOpen, setWasOpen] = useState(false);
@@ -46,19 +54,26 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   } else if (!open && wasOpen) {
     setWasOpen(false);
   }
+  const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
   const [projectIds, setProjectIds] = useState<string[]>([]);
+  const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
+  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [overloadWarning, setOverloadWarning] = useState(false);
   const [titleError, setTitleError] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [isRest, setIsRest] = useState(false);
-  const [rhythm, setRhythm] = useState<TaskRhythm>(TaskRhythm.Once);
-
-  const changeRhythm = (next: TaskRhythm) => {
-    setRhythm(next);
-    if (next === TaskRhythm.Weekly) setDueDate(undefined);
-    else setPlanning({ ...planning, weeklyMinutes: undefined, timesPerWeek: undefined });
-  };
 
   const { addTask } = useTaskStore();
+  const allTasks = useTaskStore((state) => state.tasks);
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const todaysBlocks = allTasks
+    .filter((task) => task.dueDate === todayStr && !task.isArchived && !task.skipped)
+    .flatMap((task) =>
+      (task.timeBlocks ?? [])
+        .filter((block) => block.start && block.minutes > 0)
+        .map((block) => ({ title: task.title, start: block.start, minutes: block.minutes }))
+    );
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
 
@@ -70,7 +85,11 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setSubtasks(updated);
   };
 
-
+  const handleTypeChange = (value: TaskType) => {
+    setType(value);
+    if (value === 'HABIT') setMoreOpen(true);
+    if (value !== 'HABIT') setHabitRule(undefined);
+  };
 
   const toggleProject = (id: string) => {
     setProjectIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
@@ -78,18 +97,25 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, priorityOfImportance(importance), filteredSubtasks, dueDate, projectIds, undefined, isRest, { importance, ...planning });
+    addTask(title, type, priority, filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks);
 
     setTitle('');
-    setImportance(DEFAULT_IMPORTANCE);
-    setPlanning({});
-    setRhythm(TaskRhythm.Once);
-    setIsRest(false);
+    setType('ONE_TIME');
+    setPriority('MEDIUM');
     setSubtasks(['']);
     setDueDate(undefined);
+    setHabitRule(undefined);
     setProjectIds([]);
+    setEstimatedMinutes(undefined);
+    setTimeBlocks([]);
+    setOverloadWarning(false);
     setOpen(false);
   };
+
+  const newBlocks = timeBlocks.filter((block) => block.start && block.minutes > 0);
+  const conflicts = newBlocks.filter((block) =>
+    todaysBlocks.some((existing) => timeBlocksOverlap(block, existing))
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,6 +125,10 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     }
     setTitleError(false);
 
+    if (dueDate === todayStr && conflicts.length > 0) {
+      setOverloadWarning(true);
+      return;
+    }
     doSubmit();
   };
 
@@ -121,7 +151,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5 mt-2">
           <div>
             <Input
               autoFocus
@@ -141,24 +171,122 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <FormError message={titleError ? t('create.titleRequired') : undefined} />
           </div>
 
-          <TaskQuickChips
-            rhythm={rhythm}
-            onRhythmChange={changeRhythm}
-            planning={planning}
-            onPlanningChange={setPlanning}
-            dueDate={dueDate}
-            onDueDateChange={setDueDate}
-            importance={importance}
-            onImportanceChange={setImportance}
-            projects={activeProjects}
-            projectIds={projectIds}
-            onToggleProject={toggleProject}
-            isMoreOpen={moreOpen}
-            onToggleMore={() => setMoreOpen((current) => !current)}
-          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
+                  >
+                    <CalendarIcon className="text-magy-lime-text" />
+                    {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
+                >
+                  <Calendar
+                    mode="single"
+                    selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
+                    onSelect={(date) => {
+                      if (date) {
+                        setDueDate(toDateString(date));
+                        setCalendarOpen(false);
+                      }
+                    }}
+                  />
+                  {dueDate && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDueDate(undefined)}
+                      className="w-full text-magy-teal-text hover:text-magy-teal-text"
+                    >
+                      {t('create.clearDate')}
+                    </Button>
+                  )}
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">{t('create.priorityLabel')}</label>
+              <SegmentedControl
+                options={PRIORITY_OPTIONS}
+                value={priority}
+                onChange={setPriority}
+                stretch
+                activeClassName="bg-magy-surface-hover! text-magy-text!"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
+            <ProjectPicker
+              projects={activeProjects}
+              selectedIds={projectIds}
+              onToggle={toggleProject}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMoreOpen((current) => !current)}
+            aria-expanded={moreOpen}
+            className="flex cursor-pointer items-center gap-1.5 self-start text-sm font-semibold text-magy-muted hover:text-magy-text"
+          >
+            <ChevronDownIcon className={cn('size-4 transition-transform', moreOpen && 'rotate-180')} />
+            {t('create.moreOptions')}
+          </button>
 
           {moreOpen && (
-            <div className="flex flex-col gap-5 border-t border-magy-border pt-4">
+            <div className="flex flex-col gap-5 rounded-xl border border-magy-border bg-magy-surface-2/40 p-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs text-magy-muted mb-1 block">{t('create.typeLabel')}</label>
+                  <select
+                    value={type}
+                    onChange={(e) => handleTypeChange(e.target.value as TaskType)}
+                    className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
+                  >
+                    <option value="ONE_TIME">{t('create.type.oneTime')}</option>
+                    <option value="EVENT_TRIGGERED">{t('create.type.event')}</option>
+                    <option value="HABIT">{t('create.type.habit')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs text-magy-muted mb-1 block">
+                    {t('create.estimatedLabel')}
+                  </label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={estimatedMinutes ?? ''}
+                    onChange={(e) =>
+                      setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
+                    }
+                    placeholder="60"
+                    title={t('create.estimatedHint')}
+                    className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
+                  />
+                </div>
+              </div>
+
+              {type === 'HABIT' && <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />}
+
+              <TimeBlocksField
+                blocks={timeBlocks}
+                onChange={setTimeBlocks}
+                estimatedMinutes={estimatedMinutes}
+              />
+
               <div>
                 <label className="text-xs text-magy-muted mb-1 block">
                   {t('create.subtasksLabel')}
@@ -182,18 +310,56 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   {t('create.addStep')}
                 </Button>
               </div>
-
-              <div className="flex flex-col gap-3 border-t border-magy-border pt-4">
-                <div>
-                  <p className="text-sm font-semibold text-magy-text">{t('create.autoPlan.title')}</p>
-                  <p className="text-[0.6875rem] text-magy-muted/80">{t('create.autoPlan.hint')}</p>
-                </div>
-                <PlanningExtras value={planning} onChange={setPlanning} />
-                <WorkloadKindField isRest={isRest} onChange={setIsRest} />
-              </div>
             </div>
           )}
 
+          {overloadWarning && (
+            <div className="p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text">
+              <p className="font-bold mb-2">⚠️ {t('budget.softBarrier.title')}</p>
+              <p className="mb-3">
+                {t('budget.softBarrier.overlap', {
+                  n: conflicts.length,
+                  time: totalBlockMinutes(conflicts),
+                })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={doSubmit}
+                  className="bg-magy-warning! text-magy-dark-bg! hover:bg-yellow-400! font-bold"
+                >
+                  {t('budget.softBarrier.addAnyway')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    const tomorrow = new Date();
+                    tomorrow.setDate(tomorrow.getDate() + 1);
+                    setDueDate(
+                      `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+                    );
+                    setOverloadWarning(false);
+                    doSubmit();
+                  }}
+                  className="text-magy-warning-text hover:text-magy-text"
+                >
+                  {t('budget.softBarrier.moveToTomorrow')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setOverloadWarning(false)}
+                  className="text-magy-muted hover:text-magy-text"
+                >
+                  {t('budget.softBarrier.cancel')}
+                </Button>
+              </div>
+            </div>
+          )}
 
           <div className="mt-2 -mx-6 -mb-6 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:-mb-0 border-t border-magy-border bg-magy-surface px-6 max-sm:px-4 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button type="submit" className="w-full bg-magy-lime-primary! text-magy-dark-bg! font-bold">

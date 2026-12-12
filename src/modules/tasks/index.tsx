@@ -16,8 +16,6 @@ import { TaskFilterMenu } from './components/TaskFilterMenu';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { collapseHabitSeries, matchesFilter, sortTasks } from './utils';
-import { useSlotStore } from '@/modules/planner/store/useSlotStore';
-import { todayDateString } from './dateUtils';
 import { getTaskProjectIds, PRIMARY_TASK_FILTERS, TASK_FILTERS, TaskFilter, TaskSort, TIPS } from './types';
 import { ALL_PROJECTS } from './types';
 import { cn } from '@/lib/utils';
@@ -42,19 +40,13 @@ export const TasksModule: React.FC = () => {
   const activeMenuCount =
     Number(isSecondaryFilter) + Number(sort !== TaskSort.Created) + Number(projectFilter !== ALL_PROJECTS);
 
-  const slots = useSlotStore((state) => state.slots);
-  const scheduledToday = useMemo(() => {
-    const today = todayDateString();
-    return new Set(slots.filter((slot) => slot.date === today).map((slot) => slot.taskId));
-  }, [slots]);
-
   const visibleTasks = useMemo(
     () =>
       sortTasks(
         collapseHabitSeries(
           tasks.filter(
             (task) =>
-              matchesFilter(task, filter, scheduledToday) &&
+              matchesFilter(task, filter) &&
               (projectFilter === ALL_PROJECTS ||
                 getTaskProjectIds(task).includes(projectFilter)) &&
               // Auto-archive: completed tasks are hidden everywhere except the «Completed» tab.
@@ -63,7 +55,7 @@ export const TasksModule: React.FC = () => {
         ),
         sort
       ),
-    [tasks, filter, sort, projectFilter, autoArchiveCompleted, scheduledToday]
+    [tasks, filter, sort, projectFilter, autoArchiveCompleted]
   );
 
   return (

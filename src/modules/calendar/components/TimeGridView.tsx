@@ -5,8 +5,6 @@ import { toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { HOURS, WEEKDAY_KEYS, dayIndexOf, parseTime, allowDrop } from '../calendarUtils';
 import { TaskChip, TaskChipList, taskColorHex } from './TaskChip';
 import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
-import { SlotChip } from '@/modules/planner/components/SlotChip';
-import type { SlotLayer } from '@/modules/planner/types';
 
 // #region Types
 
@@ -24,7 +22,6 @@ interface TimeGridViewProps {
   // around the block the user holds — see docs/dev/task-time-blocks.md.
   onDragStart: (e: React.DragEvent, taskId: string, blockStart?: string) => void;
   onEdit: (task: Task) => void;
-  slotLayer: SlotLayer;
 }
 
 // #endregion
@@ -47,7 +44,6 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
   onCreate,
   onDragStart,
   onEdit,
-  slotLayer,
 }) => {
   const t = useT();
   const today = todayDateString();
@@ -95,7 +91,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
           </div>
           {days.map((date) => {
             const key = toDateString(date);
-            const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => task.scheduledTime && !slotLayer.hidesTask(task, key));
+            const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => task.scheduledTime);
             return (
               <div
                 key={key}
@@ -147,25 +143,6 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                     );
                   });
                 })}
-                {(slotLayer.byDate.get(key) ?? []).map((slot) => {
-                  const top = (parseTime(slot.start) ?? 0) * HOUR_HEIGHT;
-                  const height = Math.min(
-                    Math.max((slot.minutes * HOUR_HEIGHT) / 60, 36),
-                    HOURS.length * HOUR_HEIGHT - top
-                  );
-                  return (
-                    <div key={slot.id} className="absolute left-1 right-1" style={{ top, height }}>
-                      <SlotChip
-                        slot={slot}
-                        title={slotLayer.titleOf(slot)}
-                        colorHex={slotLayer.colorOf(slot)}
-                        onDragStart={(event) => slotLayer.onDragStart(event, slot)}
-                        onEdit={() => slotLayer.onEdit(slot)}
-                        isPreview={slotLayer.isPreview?.(slot)}
-                      />
-                    </div>
-                  );
-                })}
               </div>
             );
           })}
@@ -177,7 +154,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
         <div className="text-[0.625rem] sm:text-[0.6875rem] text-magy-muted pr-1 sm:pr-2 pt-1 text-right leading-tight">{t('calendar.noTime')}</div>
         {days.map((date) => {
           const key = toDateString(date);
-          const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => !task.scheduledTime && !slotLayer.hidesTask(task, key));
+          const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => !task.scheduledTime);
           return (
             <div key={key} className="flex flex-col gap-0.5 border-l border-magy-border/60 pl-0.5 sm:pl-1 min-w-0">
               <TaskChipList

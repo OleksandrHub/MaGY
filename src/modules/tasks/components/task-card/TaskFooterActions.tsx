@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRightIcon } from 'lucide-react';
+import { ArrowRightIcon, SkipForwardIcon } from 'lucide-react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { addDays, todayDateString, toDateString } from '../../dateUtils';
 import type { Task } from '../../types';
-import { isRecurringTask } from '../../recurring';
 
 // #region Constants
 
@@ -21,8 +20,10 @@ const QUICK_POSTPONE_OPTIONS: { labelKey: string; days: number }[] = [
 
 // #region Component
 
+// «Skip» (habits only) and «Postpone» with quick options and a date picker.
 export const TaskFooterActions: React.FC<{ task: Task }> = ({ task }) => {
   const t = useT();
+  const skipTask = useTaskStore((state) => state.skipTask);
   const postponeTask = useTaskStore((state) => state.postponeTask);
   const continueTomorrow = useTaskStore((state) => state.continueTomorrow);
   const [open, setOpen] = useState(false);
@@ -34,8 +35,6 @@ export const TaskFooterActions: React.FC<{ task: Task }> = ({ task }) => {
 
   const canContinueTomorrow =
     task.type === 'ONE_TIME' && !task.isCompleted && !!task.dueDate && task.dueDate <= todayDateString();
-
-  if (isRecurringTask(task)) return null;
 
   return (
     <div className="mt-2 flex justify-end gap-1 [&_button]:h-7 [&_button]:text-xs">
@@ -49,6 +48,18 @@ export const TaskFooterActions: React.FC<{ task: Task }> = ({ task }) => {
         >
           <ArrowRightIcon className="size-4" />
           {t('task.continueTomorrow')}
+        </Button>
+      )}
+      {task.type === 'HABIT' && !task.isCompleted && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => skipTask(task.id)}
+          aria-label={t('task.skip')}
+          className="text-magy-muted hover:text-magy-warning-text"
+        >
+          <SkipForwardIcon className="size-4" />
+          {t('task.skip')}
         </Button>
       )}
       <Popover open={open} onOpenChange={setOpen}>

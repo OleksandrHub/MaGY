@@ -1,6 +1,5 @@
 import { todayDateString } from './dateUtils';
-import { TaskFilter, TaskSort } from './types';
-import { importanceOf } from './importance';
+import { PRIORITY_RANK, TaskFilter, TaskSort } from './types';
 import type { Subtask, Task, TimeBlock } from './types';
 
 // #region Internal helpers
@@ -26,13 +25,7 @@ const compareTitles = (a: Task, b: Task): number =>
 
 // #region Public API
 
-const NOTHING_SCHEDULED: ReadonlySet<string> = new Set();
-
-export const matchesFilter = (
-  task: Task,
-  filter: TaskFilter,
-  scheduledToday: ReadonlySet<string> = NOTHING_SCHEDULED
-): boolean => {
+export const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
   // The archive is a separate view: archived tasks appear nowhere else.
   if (filter === TaskFilter.Archived) return task.isArchived === true;
   if (task.isArchived) return false;
@@ -46,10 +39,7 @@ export const matchesFilter = (
     case TaskFilter.Completed:
       return task.isCompleted;
     case TaskFilter.TodayOverdue:
-      return (
-        !task.isCompleted &&
-        ((task.dueDate !== undefined && task.dueDate <= todayDateString()) || scheduledToday.has(task.id))
-      );
+      return !task.isCompleted && task.dueDate !== undefined && task.dueDate <= todayDateString();
     case TaskFilter.Unscheduled:
       return !task.isCompleted && task.dueDate === undefined;
     case TaskFilter.All:
@@ -93,7 +83,7 @@ export const sortTasks = (tasks: Task[], sort: TaskSort): Task[] => {
       case TaskSort.DueDate:
         return compareDueDates(a, b);
       case TaskSort.Priority: {
-        const rankDiff = importanceOf(b) - importanceOf(a);
+        const rankDiff = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
         if (rankDiff !== 0) return rankDiff;
         const dateDiff = compareDueDates(a, b);
         if (dateDiff !== 0) return dateDiff;
@@ -127,7 +117,7 @@ export const clockFromMinutes = (total: number): string => {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 };
 
-export const timeBlockEnd = (block: Pick<TimeBlock, 'start' | 'minutes'>): string =>
+export const timeBlockEnd = (block: TimeBlock): string =>
   clockFromMinutes((minutesFromClock(block.start) ?? 0) + Math.max(0, block.minutes));
 
 export const totalBlockMinutes = (blocks: { minutes: number }[]): number =>
@@ -185,10 +175,6 @@ export const moveBlocksToTime = (
 // #endregion
 
 // Keeps only time blocks that have a start and a positive length.
-export const workBlocks = (blocks: TimeBlock[]): TimeBlock[] => blocks.filter((block) => !block.isBreak);
-
-export const breakBlocks = (blocks: TimeBlock[]): TimeBlock[] => blocks.filter((block) => block.isBreak);
-
 export const validTimeBlocks = (blocks: TimeBlock[] | undefined): TimeBlock[] | undefined =>
   blocks?.filter((block) => block.start && block.minutes > 0);
 

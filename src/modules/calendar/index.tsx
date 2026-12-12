@@ -14,24 +14,9 @@ import { weekDays, addMonths, formatMonthLabel } from './calendarUtils';
 import { SegmentedControl } from './components/SegmentedControl';
 import { MonthView } from './components/MonthView';
 import { TimeGridView } from './components/TimeGridView';
-import { taskColorHex } from './components/TaskChip';
-import { useSlotStore } from '@/modules/planner/store/useSlotStore';
-import { slotsByDate } from '@/modules/planner/utils';
-import { scheduledKeysOn, taskKeyOf } from '@/modules/planner/slotQueries';
-import { SlotDialog } from '@/modules/planner/components/SlotDialog';
-import type { AutoPlanResult, Slot, SlotDialogState, SlotLayer } from '@/modules/planner/types';
-import { PREVIEW_SLOT_PREFIX } from '@/modules/planner/types';
-import { AutoPlanBar } from '@/modules/planner/components/AutoPlanBar';
-import { ClearWeekDialog } from '@/modules/planner/components/ClearWeekDialog';
-import { autoPlan } from '@/modules/planner/autoPlan';
-import { fixedSlotsOf, planCandidates, slotsInWeek } from '@/modules/planner/candidates';
-import { usePlanningContext } from '@/modules/planner/hooks/usePlanningContext';
-import { ConflictDialog } from '@/modules/planner/components/ConflictDialog';
-import { useSlotMover } from '@/modules/planner/hooks/useSlotMover';
-import { EraserIcon, WandSparklesIcon } from 'lucide-react';
 
 type CalendarView = 'month' | 'week' | 'day';
-type RetroFilter = 'all' | 'completed';
+type RetroFilter = 'all' | 'completed' | 'habits';
 
 const VIEW_OPTIONS = [
   { value: 'month' as const, labelKey: 'calendar.view.month' },
@@ -42,6 +27,7 @@ const VIEW_OPTIONS = [
 const FILTER_OPTIONS = [
   { value: 'all' as const, labelKey: 'calendar.filter.all' },
   { value: 'completed' as const, labelKey: 'calendar.filter.archive' },
+  { value: 'habits' as const, labelKey: 'calendar.filter.habits' },
 ];
 
 // A day browsed earlier today is restored; the next day opens on today again.
@@ -74,16 +60,6 @@ export const CalendarModule: React.FC = () => {
   // Task being dragged across the calendar, with the grabbed block's start so
   // the whole plan shifts around the block the user holds.
   const draggedTask = React.useRef<{ id: string; anchorStart?: string } | null>(null);
-  const draggedSlot = React.useRef<Slot | null>(null);
-  const slots = useSlotStore((state) => state.slots);
-  const addSlot = useSlotStore((state) => state.addSlot);
-  const removeSlot = useSlotStore((state) => state.removeSlot);
-  const removeSlotsOn = useSlotStore((state) => state.removeSlotsOn);
-  const [isClearWeekOpen, setIsClearWeekOpen] = useState(false);
-  const [slotDialog, setSlotDialog] = useState<SlotDialogState | null>(null);
-  const [autoPlanResult, setAutoPlanResult] = useState<AutoPlanResult | null>(null);
-  const planningContext = usePlanningContext();
-  const { moveSlot, conflict, applyMoves, keepOverlap, undoMove } = useSlotMover();
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
@@ -99,6 +75,7 @@ export const CalendarModule: React.FC = () => {
       const key = task.dueDate ?? (task.isCompleted ? task.completedAt : undefined);
       if (!key) continue;
       if (filter === 'completed' && !task.isCompleted) continue;
+      if (filter === 'habits' && task.type !== 'HABIT') continue;
       const list = map.get(key) ?? [];
       list.push(task);
       map.set(key, list);
@@ -123,10 +100,8 @@ export const CalendarModule: React.FC = () => {
   const handleMinuteDrop = (e: React.DragEvent, targetDate: Date, hour: number) => {
     e.preventDefault();
     const dragged = draggedTask.current;
-    const slot = draggedSlot.current;
     draggedTask.current = null;
-    draggedSlot.current = null;
-    if (!dragged && !slot) return;
+    if (!dragged) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const raw = Math.min(59, Math.max(0, ((e.clientY - rect.top) / rect.height) * 60));
     const snapped = Math.round(raw / 30) * 30;
@@ -137,11 +112,7 @@ export const CalendarModule: React.FC = () => {
       dropMinute = 30;
     }
     const time = `${String(dropHour).padStart(2, '0')}:${String(dropMinute).padStart(2, '0')}`;
-    if (slot) {
-      moveSlot(slot, { date: toDateString(targetDate), start: time });
-      return;
-    }
-    if (dragged) moveTaskDate(dragged.id, toDateString(targetDate), time, dragged.anchorStart);
+    moveTaskDate(dragged.id, toDateString(targetDate), time, dragged.anchorStart);
   };
 
   const onDragStart = (e: React.DragEvent, taskId: string, blockStart?: string) => {
@@ -158,61 +129,6 @@ export const CalendarModule: React.FC = () => {
 
   // Week / day views share the hour grid; day = single column.
   const days = useMemo(() => (view === 'week' ? weekDays(anchor) : [anchor]), [view, anchor]);
-
-  const tasksById = new Map(tasks.map((task) => [task.id, task]));
-
-  const proposeWeek = () => {
-    const weekDates = weekDays(anchor).map(toDateString);
-    const weekSlots = slotsInWeek(slots, weekDates);
-    setAutoPlanResult(
-      autoPlan({
-        weekStart: weekDates[0],
-        candidates: planCandidates(tasks, weekSlots, slots.filter((slot) => slot.date < weekDates[0])),
-        fixedSlots: fixedSlotsOf(weekSlots, tasks),
-        ...planningContext,
-      })
-    );
-  };
-
-  const visibleWeekDates = weekDays(anchor).map(toDateString);
-  const visibleWeekSlotCount = slotsInWeek(slots, visibleWeekDates).length;
-
-  const clearWeek = () => {
-    removeSlotsOn(visibleWeekDates);
-    setIsClearWeekOpen(false);
-  };
-
-  const previewSlots: Slot[] = (autoPlanResult?.proposals ?? []).map((proposal, index) => ({
-    ...proposal,
-    id: `${PREVIEW_SLOT_PREFIX}${index}`,
-  }));
-  const isPreviewSlot = (slot: Slot) => slot.id.startsWith(PREVIEW_SLOT_PREFIX);
-
-  const dropProposal = (slot: Slot) => {
-    if (!autoPlanResult) return;
-    const index = Number(slot.id.slice(PREVIEW_SLOT_PREFIX.length));
-    setAutoPlanResult({ ...autoPlanResult, proposals: autoPlanResult.proposals.filter((_, i) => i !== index) });
-  };
-
-  const acceptAutoPlan = () => {
-    autoPlanResult?.proposals.forEach(addSlot);
-    setAutoPlanResult(null);
-  };
-  const slotLayer: SlotLayer = {
-    byDate: slotsByDate([...slots, ...previewSlots]),
-    titleOf: (slot) => tasksById.get(slot.taskId)?.title ?? t('slot.missingTask'),
-    colorOf: (slot) => {
-      const task = tasksById.get(slot.taskId);
-      return task ? taskColorHex(task, projectsById) : '#888888';
-    },
-    onDragStart: (event, slot) => {
-      draggedSlot.current = slot;
-      event.dataTransfer.effectAllowed = 'move';
-    },
-    onEdit: (slot) => (isPreviewSlot(slot) ? dropProposal(slot) : setSlotDialog({ mode: 'edit', slot })),
-    isPreview: isPreviewSlot,
-    hidesTask: (task, date) => scheduledKeysOn(slots, tasks, date).has(taskKeyOf(task)),
-  };
 
   const goPrev = () => {
     if (view === 'month') setAnchor(addMonths(anchor, -1));
@@ -261,29 +177,6 @@ export const CalendarModule: React.FC = () => {
             onChange={setFilter}
             activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
           />
-          {view === 'week' && (
-            <Button onClick={proposeWeek} className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
-              <WandSparklesIcon /> {t('autoPlan.button')}
-            </Button>
-          )}
-          {view === 'week' && visibleWeekSlotCount > 0 && (
-            <Button
-              variant="ghost"
-              onClick={() => setIsClearWeekOpen(true)}
-              className="text-magy-muted hover:text-magy-error-text"
-            >
-              <EraserIcon /> {t('slot.clearWeek')}
-            </Button>
-          )}
-          {view !== 'month' && (
-            <Button
-              variant="outline"
-              onClick={() => setSlotDialog({ mode: 'create', date: toDateString(view === 'day' ? anchor : new Date()) })}
-              className="border-dashed border-magy-border text-magy-text"
-            >
-              <PlusIcon /> {t('slot.add')}
-            </Button>
-          )}
           <Button
             onClick={() => openCreateOn(undefined)}
             className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
@@ -292,15 +185,6 @@ export const CalendarModule: React.FC = () => {
           </Button>
         </div>
       </div>
-
-      {autoPlanResult && (
-        <AutoPlanBar
-          result={autoPlanResult}
-          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
-          onAccept={acceptAutoPlan}
-          onCancel={() => setAutoPlanResult(null)}
-        />
-      )}
 
       {view === 'month' ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -323,35 +207,6 @@ export const CalendarModule: React.FC = () => {
           onCreate={openCreateOn}
           onDragStart={onDragStart}
           onEdit={setEditTask}
-          slotLayer={slotLayer}
-        />
-      )}
-
-      {conflict && (
-        <ConflictDialog
-          conflict={conflict}
-          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
-          onApply={applyMoves}
-          onKeep={keepOverlap}
-          onUndo={undoMove}
-        />
-      )}
-
-      {isClearWeekOpen && (
-        <ClearWeekDialog count={visibleWeekSlotCount} onConfirm={clearWeek} onClose={() => setIsClearWeekOpen(false)} />
-      )}
-
-
-      {slotDialog && (
-        <SlotDialog
-          key={slotDialog.mode === 'edit' ? slotDialog.slot.id : 'create'}
-          state={slotDialog}
-          tasks={tasks}
-          slots={slots}
-          projects={projects}
-          onSave={(draft) => (slotDialog.mode === 'edit' ? moveSlot(slotDialog.slot, draft) : addSlot(draft))}
-          onDelete={slotDialog.mode === 'edit' ? () => removeSlot(slotDialog.slot.id) : undefined}
-          onClose={() => setSlotDialog(null)}
         />
       )}
 

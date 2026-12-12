@@ -3,10 +3,9 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { WEEKDAY_KEYS } from '@/modules/settings/types';
 import { useT } from '@/i18n/useI18nStore';
 import { formatDuration } from '@/utils/duration';
-import { timeBlocksOverlap, totalBlockMinutes } from '../utils';
-import { useSlotStore } from '@/modules/planner/store/useSlotStore';
-import { dayPlan } from '@/modules/planner/dayPlan';
+import { minutesFromClock, timeBlockEnd, timeBlocksOverlap, totalBlockMinutes } from '../utils';
 import { todayDateString } from '../dateUtils';
+import type { PlannedBlock } from '../types';
 import { useCustomization } from '@/hooks/useCustomization';
 import { TASKS_CUSTOMIZATION } from '../customization';
 import { longStretches } from '../planHints';
@@ -18,30 +17,51 @@ const MINUTES_PER_HOUR = 60;
 export const DayCapacity: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
-  const slots = useSlotStore((state) => state.slots);
   const { values } = useCustomization(TASKS_CUSTOMIZATION);
 
   const today = todayDateString();
 
   const { rows, total, unassigned, overlaps } = useMemo(() => {
-    const plan = dayPlan(tasks, slots, today, t('slot.missingTask'));
-    const rows = plan.rows;
-    const timed = rows.filter((row) => !row.isBreak);
-    const overlaps: string[] = [];
-    for (let i = 0; i < timed.length; i += 1) {
-      for (let j = i + 1; j < timed.length; j += 1) {
-        if (timeBlocksOverlap(timed[i], timed[j])) overlaps.push(`${timed[i].title} × ${timed[j].title}`);
+    const todays = tasks.filter(
+      (task) => task.dueDate === today && !task.isArchived && !task.skipped
+    );
+    const rows: PlannedBlock[] = [];
+    let unassigned = 0;
+    for (const task of todays) {
+      const blocks = (task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0);
+      if (blocks.length === 0) {
+        unassigned += task.estimatedMinutes ?? 0;
+        continue;
+      }
+      for (const block of blocks) {
+        rows.push({
+          taskId: task.id,
+          title: task.title,
+          blockId: block.id,
+          start: block.start,
+          end: timeBlockEnd(block),
+          minutes: block.minutes,
+        });
       }
     }
-    return { rows, total: totalBlockMinutes(timed), unassigned: plan.unassignedMinutes, overlaps };
-  }, [tasks, slots, today, t]);
+    rows.sort(
+      (a, b) => (minutesFromClock(a.start) ?? 0) - (minutesFromClock(b.start) ?? 0)
+    );
+    const overlaps: string[] = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      for (let j = i + 1; j < rows.length; j += 1) {
+        if (timeBlocksOverlap(rows[i], rows[j])) {
+          overlaps.push(`${rows[i].title} × ${rows[j].title}`);
+        }
+      }
+    }
+    return { rows, total: totalBlockMinutes(rows), unassigned, overlaps };
+  }, [tasks, today]);
 
   const todayWeekday = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
-  const workRows = rows.filter((row) => !row.isRest);
-  const workMinutes = totalBlockMinutes(workRows) + unassigned;
-  const stretches = values.planHints ? longStretches(workRows, values.maxStretchHours * MINUTES_PER_HOUR) : [];
+  const stretches = values.planHints ? longStretches(rows, values.maxStretchHours * MINUTES_PER_HOUR) : [];
   const capacityMinutes = values.dayCapacityHours * MINUTES_PER_HOUR;
-  const isOverloaded = values.planHints && workMinutes > capacityMinutes;
+  const isOverloaded = values.planHints && total + unassigned > capacityMinutes;
 
   return (
     <div className="mb-4 p-4 bg-magy-surface border border-magy-border rounded-xl">
@@ -71,9 +91,7 @@ export const DayCapacity: React.FC = () => {
               <span className="tabular-nums font-bold text-magy-text shrink-0">
                 {row.start}–{row.end}
               </span>
-              <span className={`flex-1 truncate ${row.isBreak ? 'text-magy-muted italic' : 'text-magy-text'}`}>
-                {row.isBreak ? t('blocks.breakOf', { title: row.title }) : row.title}
-              </span>
+              <span className="flex-1 truncate text-magy-text">{row.title}</span>
               <span className="tabular-nums text-magy-muted shrink-0">
                 {formatDuration(row.minutes)}
               </span>
@@ -100,7 +118,7 @@ export const DayCapacity: React.FC = () => {
       {isOverloaded && (
         <p className="mt-3 text-xs text-magy-warning-text">
           {t('tasks.hint.overloaded', {
-            planned: formatDuration(workMinutes),
+            planned: formatDuration(total + unassigned),
             capacity: formatDuration(capacityMinutes),
           })}
         </p>
