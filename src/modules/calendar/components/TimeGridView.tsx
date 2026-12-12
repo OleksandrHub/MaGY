@@ -161,6 +161,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                         colorHex={slotLayer.colorOf(slot)}
                         onDragStart={(event) => slotLayer.onDragStart(event, slot)}
                         onEdit={() => slotLayer.onEdit(slot)}
+                        isPreview={slotLayer.isPreview?.(slot)}
                       />
                     </div>
                   );

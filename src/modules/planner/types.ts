@@ -32,6 +32,8 @@ export interface SlotState {
   remapTaskIds: (taskIdMap: ReadonlyMap<string, string>) => void;
 }
 
+export const PREVIEW_SLOT_PREFIX = 'preview-';
+
 export interface SlotLayer {
   byDate: Map<string, Slot[]>;
   titleOf: (slot: Slot) => string;
@@ -39,6 +41,7 @@ export interface SlotLayer {
   onDragStart: (event: React.DragEvent, slot: Slot) => void;
   onEdit: (slot: Slot) => void;
   hidesTask: (task: { id: string; seriesId?: string }, date: string) => boolean;
+  isPreview?: (slot: Slot) => boolean;
 }
 
 export type SlotDialogState =

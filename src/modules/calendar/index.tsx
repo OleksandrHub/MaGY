@@ -20,15 +20,15 @@ import { slotsByDate } from '@/modules/planner/utils';
 import { scheduledKeysOn, taskKeyOf } from '@/modules/planner/slotQueries';
 import { SlotDialog } from '@/modules/planner/components/SlotDialog';
 import type { AutoPlanResult, Slot, SlotDialogState, SlotLayer } from '@/modules/planner/types';
-import { AutoPlanDialog } from '@/modules/planner/components/AutoPlanDialog';
+import { PREVIEW_SLOT_PREFIX } from '@/modules/planner/types';
+import { AutoPlanBar } from '@/modules/planner/components/AutoPlanBar';
 import { ClearWeekDialog } from '@/modules/planner/components/ClearWeekDialog';
 import { autoPlan } from '@/modules/planner/autoPlan';
 import { fixedSlotsOf, planCandidates, slotsInWeek } from '@/modules/planner/candidates';
 import { usePlanningContext } from '@/modules/planner/hooks/usePlanningContext';
-import { WeekWizard } from '@/modules/planner/components/WeekWizard';
 import { ConflictDialog } from '@/modules/planner/components/ConflictDialog';
 import { useSlotMover } from '@/modules/planner/hooks/useSlotMover';
-import { CalendarCheckIcon, EraserIcon, WandSparklesIcon } from 'lucide-react';
+import { EraserIcon, WandSparklesIcon } from 'lucide-react';
 
 type CalendarView = 'month' | 'week' | 'day';
 type RetroFilter = 'all' | 'completed';
@@ -83,7 +83,6 @@ export const CalendarModule: React.FC = () => {
   const [slotDialog, setSlotDialog] = useState<SlotDialogState | null>(null);
   const [autoPlanResult, setAutoPlanResult] = useState<AutoPlanResult | null>(null);
   const planningContext = usePlanningContext();
-  const [isWizardOpen, setIsWizardOpen] = useState(false);
   const { moveSlot, conflict, applyMoves, keepOverlap, undoMove } = useSlotMover();
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
@@ -183,12 +182,24 @@ export const CalendarModule: React.FC = () => {
     setIsClearWeekOpen(false);
   };
 
+  const previewSlots: Slot[] = (autoPlanResult?.proposals ?? []).map((proposal, index) => ({
+    ...proposal,
+    id: `${PREVIEW_SLOT_PREFIX}${index}`,
+  }));
+  const isPreviewSlot = (slot: Slot) => slot.id.startsWith(PREVIEW_SLOT_PREFIX);
+
+  const dropProposal = (slot: Slot) => {
+    if (!autoPlanResult) return;
+    const index = Number(slot.id.slice(PREVIEW_SLOT_PREFIX.length));
+    setAutoPlanResult({ ...autoPlanResult, proposals: autoPlanResult.proposals.filter((_, i) => i !== index) });
+  };
+
   const acceptAutoPlan = () => {
     autoPlanResult?.proposals.forEach(addSlot);
     setAutoPlanResult(null);
   };
   const slotLayer: SlotLayer = {
-    byDate: slotsByDate(slots),
+    byDate: slotsByDate([...slots, ...previewSlots]),
     titleOf: (slot) => tasksById.get(slot.taskId)?.title ?? t('slot.missingTask'),
     colorOf: (slot) => {
       const task = tasksById.get(slot.taskId);
@@ -198,7 +209,8 @@ export const CalendarModule: React.FC = () => {
       draggedSlot.current = slot;
       event.dataTransfer.effectAllowed = 'move';
     },
-    onEdit: (slot) => setSlotDialog({ mode: 'edit', slot }),
+    onEdit: (slot) => (isPreviewSlot(slot) ? dropProposal(slot) : setSlotDialog({ mode: 'edit', slot })),
+    isPreview: isPreviewSlot,
     hidesTask: (task, date) => scheduledKeysOn(slots, tasks, date).has(taskKeyOf(task)),
   };
 
@@ -250,12 +262,7 @@ export const CalendarModule: React.FC = () => {
             activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
           />
           {view === 'week' && (
-            <Button onClick={() => setIsWizardOpen(true)} className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
-              <CalendarCheckIcon /> {t('wizard.button')}
-            </Button>
-          )}
-          {view === 'week' && (
-            <Button variant="outline" onClick={proposeWeek} className="border-magy-border text-magy-text">
+            <Button onClick={proposeWeek} className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
               <WandSparklesIcon /> {t('autoPlan.button')}
             </Button>
           )}
@@ -285,6 +292,15 @@ export const CalendarModule: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {autoPlanResult && (
+        <AutoPlanBar
+          result={autoPlanResult}
+          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
+          onAccept={acceptAutoPlan}
+          onCancel={() => setAutoPlanResult(null)}
+        />
+      )}
 
       {view === 'month' ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -321,20 +337,10 @@ export const CalendarModule: React.FC = () => {
         />
       )}
 
-      {isWizardOpen && <WeekWizard weekDates={visibleWeekDates} onClose={() => setIsWizardOpen(false)} />}
-
       {isClearWeekOpen && (
         <ClearWeekDialog count={visibleWeekSlotCount} onConfirm={clearWeek} onClose={() => setIsClearWeekOpen(false)} />
       )}
 
-      {autoPlanResult && (
-        <AutoPlanDialog
-          result={autoPlanResult}
-          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
-          onAccept={acceptAutoPlan}
-          onClose={() => setAutoPlanResult(null)}
-        />
-      )}
 
       {slotDialog && (
         <SlotDialog
