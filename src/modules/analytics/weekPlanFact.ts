@@ -2,6 +2,8 @@ import { addDays, parseDateString, toDateString } from '@/modules/tasks/dateUtil
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import type { Task, TaskTimeContribution } from '@/modules/tasks/types';
 import { timeContributionsOf } from '@/modules/tasks/timeAccounting';
+import { scheduledKeysOn, slotWorkMinutes, taskKeyOf } from '@/modules/planner/slotQueries';
+import type { Slot } from '@/modules/planner/types';
 import type { Project } from '@/modules/projects/types';
 import { NO_PROJECT_ID } from './types';
 import type { DayPlanFact, PlanFact, ProjectPlanFact, WeekPlanFact } from './types';
@@ -24,12 +26,23 @@ const emptyProjectEntry = (projectId: string, project?: Project): ProjectPlanFac
 export const weekDates = (weekStart: string): string[] =>
   Array.from({ length: DAYS_PER_WEEK }, (_, index) => toDateString(addDays(parseDateString(weekStart), index)));
 
-export const weekPlanFact = (tasks: Task[], projects: Project[], weekStart: string): WeekPlanFact => {
+export const weekPlanFact = (tasks: Task[], projects: Project[], weekStart: string, slots: Slot[] = []): WeekPlanFact => {
   const dates = weekDates(weekStart);
-  const contributions = tasks
+  const tasksById = new Map(tasks.map((task) => [task.id, task]));
+  const scheduledByDate = new Map(dates.map((date) => [date, scheduledKeysOn(slots, tasks, date)]));
+  const taskContributions = tasks
     .filter((task) => !task.skipped)
     .flatMap((task) => timeContributionsOf(task).map((contribution) => ({ task, contribution })))
-    .filter(({ contribution }) => dates.includes(contribution.date));
+    .filter(({ task, contribution }) => dates.includes(contribution.date) && !scheduledByDate.get(contribution.date)?.has(taskKeyOf(task)));
+  const slotContributions = slots
+    .filter((slot) => dates.includes(slot.date) && tasksById.has(slot.taskId))
+    .map((slot) => {
+      const task = tasksById.get(slot.taskId) as Task;
+      const plannedMinutes = slotWorkMinutes(slot);
+      const actualMinutes = slot.fact ? slot.fact.minutes : task.isCompleted ? plannedMinutes : 0;
+      return { task, contribution: { date: slot.date, plannedMinutes, actualMinutes } };
+    });
+  const contributions = [...taskContributions, ...slotContributions];
 
   const days = dates.map((date) =>
     contributions

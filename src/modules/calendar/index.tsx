@@ -17,6 +17,7 @@ import { TimeGridView } from './components/TimeGridView';
 import { taskColorHex } from './components/TaskChip';
 import { useSlotStore } from '@/modules/planner/store/useSlotStore';
 import { slotsByDate } from '@/modules/planner/utils';
+import { scheduledKeysOn, taskKeyOf } from '@/modules/planner/slotQueries';
 import { SlotDialog } from '@/modules/planner/components/SlotDialog';
 import type { AutoPlanResult, Slot, SlotDialogState, SlotLayer } from '@/modules/planner/types';
 import { AutoPlanDialog } from '@/modules/planner/components/AutoPlanDialog';
@@ -200,6 +201,7 @@ export const CalendarModule: React.FC = () => {
       event.dataTransfer.effectAllowed = 'move';
     },
     onEdit: (slot) => setSlotDialog({ mode: 'edit', slot }),
+    hidesTask: (task, date) => scheduledKeysOn(slots, tasks, date).has(taskKeyOf(task)),
   };
 
   const goPrev = () => {

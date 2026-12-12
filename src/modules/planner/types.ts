@@ -1,3 +1,5 @@
+import type { BlockFact } from '@/modules/tasks/types';
+
 export const SLOT_STORAGE_KEY = 'magy-slots-storage';
 
 export const DEFAULT_SLOT_MINUTES = 60;
@@ -14,9 +16,10 @@ export interface Slot {
   start: string;
   minutes: number;
   breaks?: SlotBreak[];
+  fact?: BlockFact;
 }
 
-export type SlotDraft = Omit<Slot, 'id'>;
+export type SlotDraft = Omit<Slot, 'id' | 'fact'>;
 
 export interface SlotState {
   slots: Slot[];
@@ -24,6 +27,7 @@ export interface SlotState {
   updateSlot: (slotId: string, changes: Partial<SlotDraft>) => void;
   removeSlot: (slotId: string) => void;
   removeSlotsOn: (dates: string[]) => number;
+  setSlotFact: (slotId: string, fact: BlockFact) => void;
 }
 
 export interface SlotLayer {
@@ -32,6 +36,7 @@ export interface SlotLayer {
   colorOf: (slot: Slot) => string;
   onDragStart: (event: React.DragEvent, slot: Slot) => void;
   onEdit: (slot: Slot) => void;
+  hidesTask: (task: { id: string; seriesId?: string }, date: string) => boolean;
 }
 
 export type SlotDialogState =

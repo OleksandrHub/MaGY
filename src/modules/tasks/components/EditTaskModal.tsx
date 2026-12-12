@@ -62,7 +62,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
-  const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(task.estimatedMinutes);
   const [isRest, setIsRest] = useState(task.isRest ?? false);
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
@@ -108,7 +107,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       ...planning,
       projectIds,
       timeBlocks,
-      estimatedMinutes,
       isRest,
       habitRule: task.type === 'HABIT' ? habitRule : undefined,
       assigneeUid: assignee ? assignee.uid : undefined,
@@ -241,24 +239,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
             </div>
           )}
 
-          <div>
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">
-                {t('edit.durationLabel')}
-              </label>
-              <Input
-                type="number"
-                min={1}
-                value={estimatedMinutes ?? ''}
-                onChange={(e) =>
-                  setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
-                }
-                placeholder="480"
-                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
-              />
-            </div>
-          </div>
-
           <PlanningFields value={planning} onChange={setPlanning} />
 
           <WorkloadKindField isRest={isRest} onChange={setIsRest} />
@@ -266,7 +246,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
           <TimeBlocksField
             blocks={timeBlocks}
             onChange={setTimeBlocks}
-            estimatedMinutes={estimatedMinutes}
           />
 
           {scope !== 'SERIES' && (

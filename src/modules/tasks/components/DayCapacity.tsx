@@ -3,9 +3,10 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { WEEKDAY_KEYS } from '@/modules/settings/types';
 import { useT } from '@/i18n/useI18nStore';
 import { formatDuration } from '@/utils/duration';
-import { minutesFromClock, timeBlockEnd, timeBlocksOverlap, totalBlockMinutes } from '../utils';
+import { timeBlocksOverlap, totalBlockMinutes } from '../utils';
+import { useSlotStore } from '@/modules/planner/store/useSlotStore';
+import { dayPlan } from '@/modules/planner/dayPlan';
 import { todayDateString } from '../dateUtils';
-import type { PlannedBlock } from '../types';
 import { useCustomization } from '@/hooks/useCustomization';
 import { TASKS_CUSTOMIZATION } from '../customization';
 import { longStretches } from '../planHints';
@@ -17,48 +18,23 @@ const MINUTES_PER_HOUR = 60;
 export const DayCapacity: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
+  const slots = useSlotStore((state) => state.slots);
   const { values } = useCustomization(TASKS_CUSTOMIZATION);
 
   const today = todayDateString();
 
   const { rows, total, unassigned, overlaps } = useMemo(() => {
-    const todays = tasks.filter(
-      (task) => task.dueDate === today && !task.isArchived && !task.skipped
-    );
-    const rows: PlannedBlock[] = [];
-    let unassigned = 0;
-    for (const task of todays) {
-      const blocks = (task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0);
-      if (blocks.length === 0) {
-        if (!task.isRest) unassigned += task.estimatedMinutes ?? 0;
-        continue;
-      }
-      for (const block of blocks) {
-        rows.push({
-          taskId: task.id,
-          isRest: !!task.isRest || !!block.isBreak,
-          isBreak: !!block.isBreak,
-          title: task.title,
-          blockId: block.id,
-          start: block.start,
-          end: timeBlockEnd(block),
-          minutes: block.minutes,
-        });
-      }
-    }
-    rows.sort(
-      (a, b) => (minutesFromClock(a.start) ?? 0) - (minutesFromClock(b.start) ?? 0)
-    );
+    const plan = dayPlan(tasks, slots, today, t('slot.missingTask'));
+    const rows = plan.rows;
+    const timed = rows.filter((row) => !row.isBreak);
     const overlaps: string[] = [];
-    for (let i = 0; i < rows.length; i += 1) {
-      for (let j = i + 1; j < rows.length; j += 1) {
-        if (timeBlocksOverlap(rows[i], rows[j])) {
-          overlaps.push(`${rows[i].title} × ${rows[j].title}`);
-        }
+    for (let i = 0; i < timed.length; i += 1) {
+      for (let j = i + 1; j < timed.length; j += 1) {
+        if (timeBlocksOverlap(timed[i], timed[j])) overlaps.push(`${timed[i].title} × ${timed[j].title}`);
       }
     }
-    return { rows, total: totalBlockMinutes(rows), unassigned, overlaps };
-  }, [tasks, today]);
+    return { rows, total: totalBlockMinutes(timed), unassigned: plan.unassignedMinutes, overlaps };
+  }, [tasks, slots, today, t]);
 
   const todayWeekday = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
   const workRows = rows.filter((row) => !row.isRest);

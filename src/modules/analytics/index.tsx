@@ -8,6 +8,7 @@ import { useModuleStore } from "@/store/useModulesStore";
 import { useBudgetStore } from "@/modules/budget/store/useBudgetStore";
 import { useSettingsStore } from "@/modules/settings/store/useSettingsStore";
 import { useSleepStore } from "@/modules/sleep/store/useSleepStore";
+import { useSlotStore } from "@/modules/planner/store/useSlotStore";
 import { averageLoggedMinutes, recentDates } from "@/modules/sleep/utils";
 import { todayDateString } from "@/modules/tasks/dateUtils";
 import { goalProgress } from "@/lib/progress";
@@ -59,6 +60,7 @@ export const AnalyticsModule: React.FC = () => {
   const sleepMinutes = useSettingsStore((state) => state.sleepMinutes);
   const setSleepMinutes = useSettingsStore((state) => state.setSleepMinutes);
   const sleepLog = useSleepStore((state) => state.log);
+  const slots = useSlotStore((state) => state.slots);
 
   const [spherePeriod, setSpherePeriod] = usePersistedState<SpherePeriod>(
     "analytics.spherePeriod",
@@ -175,6 +177,7 @@ export const AnalyticsModule: React.FC = () => {
             <WeekPlanFactSection
               tasks={tasks}
               projects={projects}
+              slots={slots}
               sleepMinutesOf={(date) =>
                 modules.sleep && sleepLog[date]?.length ? totalSleepMinutes(sleepLog[date]) : null
               }

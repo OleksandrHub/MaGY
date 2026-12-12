@@ -157,6 +157,8 @@ export interface FactCheckRow {
 export interface PendingBlockCheck {
   task: Task;
   block: TimeBlock;
+  slotId?: string;
+  plannedWorkMinutes?: number;
 }
 
 export interface TimeWindow {

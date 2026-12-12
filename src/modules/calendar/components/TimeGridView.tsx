@@ -95,7 +95,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
           </div>
           {days.map((date) => {
             const key = toDateString(date);
-            const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => task.scheduledTime);
+            const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => task.scheduledTime && !slotLayer.hidesTask(task, key));
             return (
               <div
                 key={key}
@@ -176,7 +176,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
         <div className="text-[0.625rem] sm:text-[0.6875rem] text-magy-muted pr-1 sm:pr-2 pt-1 text-right leading-tight">{t('calendar.noTime')}</div>
         {days.map((date) => {
           const key = toDateString(date);
-          const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => !task.scheduledTime);
+          const dayTasks = (tasksByDate.get(key) ?? []).filter((task) => !task.scheduledTime && !slotLayer.hidesTask(task, key));
           return (
             <div key={key} className="flex flex-col gap-0.5 border-l border-magy-border/60 pl-0.5 sm:pl-1 min-w-0">
               <TaskChipList

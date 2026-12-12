@@ -56,7 +56,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   }
   const [habitRule, setHabitRule] = useState<HabitRule | undefined>(undefined);
   const [projectIds, setProjectIds] = useState<string[]>([]);
-  const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [overloadWarning, setOverloadWarning] = useState(false);
@@ -98,7 +97,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, type, priorityOfImportance(importance), filteredSubtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, isRest, { importance, ...planning });
+    addTask(title, type, priorityOfImportance(importance), filteredSubtasks, dueDate, habitRule, projectIds, undefined, timeBlocks, isRest, { importance, ...planning });
 
     setTitle('');
     setType('ONE_TIME');
@@ -108,7 +107,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setDueDate(undefined);
     setHabitRule(undefined);
     setProjectIds([]);
-    setEstimatedMinutes(undefined);
     setTimeBlocks([]);
     setOverloadWarning(false);
     setOpen(false);
@@ -254,22 +252,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   </select>
                 </div>
 
-                <div>
-                  <label className="text-xs text-magy-muted mb-1 block">
-                    {t('create.estimatedLabel')}
-                  </label>
-                  <Input
-                    type="number"
-                    min={1}
-                    value={estimatedMinutes ?? ''}
-                    onChange={(e) =>
-                      setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
-                    }
-                    placeholder="60"
-                    title={t('create.estimatedHint')}
-                    className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
-                  />
-                </div>
               </div>
 
               <PlanningFields value={planning} onChange={setPlanning} />
@@ -281,7 +263,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
               <TimeBlocksField
                 blocks={timeBlocks}
                 onChange={setTimeBlocks}
-                estimatedMinutes={estimatedMinutes}
               />
 
               <div>

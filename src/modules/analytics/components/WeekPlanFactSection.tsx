@@ -6,6 +6,7 @@ import { formatDuration } from '@/utils/duration';
 import { addDays, formatShortDateString, parseDateString, startOfWeekDateString, toDateString } from '@/modules/tasks/dateUtils';
 import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
+import type { Slot } from '@/modules/planner/types';
 import { ChartCard } from './ChartCard';
 import { PlanFactRow } from './PlanFactRow';
 import { biggestOverrun, biggestShortfall, deltaOf, weekPlanFact } from '../weekPlanFact';
@@ -14,18 +15,19 @@ interface WeekPlanFactSectionProps {
   tasks: Task[];
   projects: Project[];
   sleepMinutesOf: (date: string) => number | null;
+  slots: Slot[];
 }
 
 const DAYS_PER_WEEK = 7;
 
 const largest = (values: number[]) => Math.max(1, ...values);
 
-export const WeekPlanFactSection: React.FC<WeekPlanFactSectionProps> = ({ tasks, projects, sleepMinutesOf }) => {
+export const WeekPlanFactSection: React.FC<WeekPlanFactSectionProps> = ({ tasks, projects, sleepMinutesOf, slots }) => {
   const t = useT();
   const [weekOffset, setWeekOffset] = useState(0);
 
   const weekStart = toDateString(addDays(parseDateString(startOfWeekDateString()), weekOffset * DAYS_PER_WEEK));
-  const week = weekPlanFact(tasks, projects, weekStart);
+  const week = weekPlanFact(tasks, projects, weekStart, slots);
   const projectScale = largest(week.projects.flatMap((row) => [row.plannedMinutes, row.actualMinutes]));
   const dayScale = largest(week.days.flatMap((day) => [day.plannedMinutes, day.actualMinutes]));
   const shortfall = biggestShortfall(week.projects);
