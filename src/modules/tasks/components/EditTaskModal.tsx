@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Task, TaskPlanning, TimeBlock } from '../types';
+import type { Task, TaskPlanning } from '../types';
 import { importanceOf, priorityOfImportance } from '../importance';
 import type { Importance } from '../importance';
 import { ImportanceField } from './ImportanceField';
@@ -21,7 +21,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { ProjectPicker } from './ProjectPicker';
 import { TaskComments } from './TaskComments';
 import { WorkloadKindField } from './WorkloadKindField';
-import { TimeBlocksField } from './TimeBlocksField';
 import { Trash2Icon, CalendarIcon } from 'lucide-react';
 
 interface EditTaskModalProps {
@@ -60,7 +59,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   });
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
   const [isRest, setIsRest] = useState(task.isRest ?? false);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
@@ -104,7 +102,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       importance,
       ...planning,
       projectIds,
-      timeBlocks,
       isRest,
       assigneeUid: assignee ? assignee.uid : undefined,
       assigneeName: assignee
@@ -235,11 +232,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
           <PlanningFields value={planning} onChange={setPlanning} />
 
           <WorkloadKindField isRest={isRest} onChange={setIsRest} />
-
-          <TimeBlocksField
-            blocks={timeBlocks}
-            onChange={setTimeBlocks}
-          />
 
           {scope !== 'SERIES' && (
             <div>

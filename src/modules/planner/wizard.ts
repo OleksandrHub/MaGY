@@ -5,8 +5,8 @@ import type { AutoPlanInput, AutoPlanResult, PlanCandidate, Slot } from './types
 
 const isConstrained = (candidate: PlanCandidate) => !!candidate.allowedWindow || !!candidate.pattern;
 
-export const wizardQueue = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[] =>
-  planCandidates(tasks, weekSlots)
+export const wizardQueue = (tasks: Task[], weekSlots: Slot[], history: Slot[] = []): PlanCandidate[] =>
+  planCandidates(tasks, weekSlots, history)
     .filter((candidate) => !candidate.isFiller)
     .sort(
       (a, b) =>
@@ -15,8 +15,8 @@ export const wizardQueue = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[] =
         b.remainingMinutes - a.remainingMinutes
     );
 
-export const wizardFillers = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[] =>
-  planCandidates(tasks, weekSlots).filter((candidate) => candidate.isFiller);
+export const wizardFillers = (tasks: Task[], weekSlots: Slot[], history: Slot[] = []): PlanCandidate[] =>
+  planCandidates(tasks, weekSlots, history).filter((candidate) => candidate.isFiller);
 
 export const proposeFor = (
   candidates: PlanCandidate[],

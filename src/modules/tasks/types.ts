@@ -192,12 +192,6 @@ export interface WorkStretch {
   minutes: number;
 }
 
-export interface TimeBlocksFieldProps {
-  blocks: TimeBlock[];
-  onChange: (blocks: TimeBlock[]) => void;
-  estimatedMinutes?: number;
-}
-
 // #endregion
 
 // #region List filtering and sorting

@@ -2,6 +2,7 @@ import type { Task } from '@/modules/tasks/types';
 import { importanceOf } from '@/modules/tasks/importance';
 import type { DayPattern, FixedSlot, PlanCandidate, Slot } from './types';
 import { minutesFromClock } from '@/modules/tasks/utils';
+import { lastSlotOf, patternOfSlot } from './slotShape';
 
 const taskKey = (task: Task) => task.seriesId ?? task.id;
 
@@ -28,13 +29,18 @@ export const dayPatternOf = (task: Task): DayPattern | undefined => {
 const patternWorkMinutes = (pattern: DayPattern) =>
   pattern.span - pattern.breaks.reduce((sum, pause) => sum + pause.minutes, 0);
 
-const weeklyMinutesOf = (task: Task): number => {
+const weeklyMinutesOf = (task: Task, pattern?: DayPattern): number => {
   if (task.weeklyMinutes) return task.weeklyMinutes;
-  const pattern = dayPatternOf(task);
   return pattern ? patternWorkMinutes(pattern) * (task.timesPerWeek ?? 1) : 0;
 };
 
-const isPlannable = (task: Task) => (task.weeklyMinutes ?? 0) > 0 || ((task.timesPerWeek ?? 0) > 0 && !!dayPatternOf(task));
+const isPlannable = (task: Task, pattern?: DayPattern) =>
+  (task.weeklyMinutes ?? 0) > 0 || ((task.timesPerWeek ?? 0) > 0 && !!pattern);
+
+export const learnedPatternOf = (task: Task, tasks: Task[], history: Slot[]): DayPattern | undefined => {
+  const last = lastSlotOf(task, tasks, history);
+  return (last && patternOfSlot(last)) ?? dayPatternOf(task);
+};
 
 const AUTO_SESSION_MINUTES = 120;
 const MAX_TIMES_PER_WEEK = 7;
@@ -64,7 +70,7 @@ const timesPerWeekOf = (task: Task, weeklyMinutes: number, pattern?: DayPattern)
   return task.timesPerWeek ? Math.min(task.timesPerWeek, timesByHours) : timesByHours;
 };
 
-export const planCandidates = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[] => {
+export const planCandidates = (tasks: Task[], weekSlots: Slot[], history: Slot[] = []): PlanCandidate[] => {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const plannedByKey = new Map<string, { minutes: number; times: number }>();
   for (const slot of weekSlots) {
@@ -79,11 +85,11 @@ export const planCandidates = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[
 
   return [...groups.values()]
     .map(representativeOf)
-    .filter(isPlannable)
-    .map((task) => {
+    .map((task) => ({ task, pattern: learnedPatternOf(task, tasks, history) }))
+    .filter(({ task, pattern }) => isPlannable(task, pattern))
+    .map(({ task, pattern }) => {
       const planned = plannedByKey.get(taskKey(task)) ?? { minutes: 0, times: 0 };
-      const weeklyMinutes = weeklyMinutesOf(task);
-      const pattern = dayPatternOf(task);
+      const weeklyMinutes = weeklyMinutesOf(task, pattern);
       const timesPerWeek = timesPerWeekOf(task, weeklyMinutes, pattern);
       return {
         taskId: task.id,

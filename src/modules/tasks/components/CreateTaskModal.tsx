@@ -2,13 +2,12 @@ import React, { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import type { TaskPlanning, TimeBlock } from '../types';
+import type { TaskPlanning } from '../types';
 import { DEFAULT_IMPORTANCE, priorityOfImportance } from '../importance';
 import type { Importance } from '../importance';
 import { ImportanceField } from './ImportanceField';
 import { PlanningFields } from './PlanningFields';
 import { toDateString, formatDateString } from '../dateUtils';
-import { timeBlocksOverlap, totalBlockMinutes } from '../utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +15,6 @@ import { FormError } from '@/components/ui/form-error';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { ProjectPicker } from './ProjectPicker';
-import { TimeBlocksField } from './TimeBlocksField';
 import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { WorkloadKindField } from './WorkloadKindField';
@@ -53,24 +51,12 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setWasOpen(false);
   }
   const [projectIds, setProjectIds] = useState<string[]>([]);
-  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [overloadWarning, setOverloadWarning] = useState(false);
   const [titleError, setTitleError] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [isRest, setIsRest] = useState(false);
 
   const { addTask } = useTaskStore();
-  const allTasks = useTaskStore((state) => state.tasks);
-  const today = new Date();
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  const todaysBlocks = allTasks
-    .filter((task) => task.dueDate === todayStr && !task.isArchived && !task.skipped)
-    .flatMap((task) =>
-      (task.timeBlocks ?? [])
-        .filter((block) => block.start && block.minutes > 0)
-        .map((block) => ({ title: task.title, start: block.start, minutes: block.minutes }))
-    );
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
 
@@ -90,7 +76,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, priorityOfImportance(importance), filteredSubtasks, dueDate, projectIds, undefined, timeBlocks, isRest, { importance, ...planning });
+    addTask(title, priorityOfImportance(importance), filteredSubtasks, dueDate, projectIds, undefined, isRest, { importance, ...planning });
 
     setTitle('');
     setImportance(DEFAULT_IMPORTANCE);
@@ -98,15 +84,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     setSubtasks(['']);
     setDueDate(undefined);
     setProjectIds([]);
-    setTimeBlocks([]);
-    setOverloadWarning(false);
     setOpen(false);
   };
-
-  const newBlocks = timeBlocks.filter((block) => block.start && block.minutes > 0);
-  const conflicts = newBlocks.filter((block) =>
-    todaysBlocks.some((existing) => timeBlocksOverlap(block, existing))
-  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,10 +95,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
     }
     setTitleError(false);
 
-    if (dueDate === todayStr && conflicts.length > 0) {
-      setOverloadWarning(true);
-      return;
-    }
     doSubmit();
   };
 
@@ -233,11 +208,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
               <WorkloadKindField isRest={isRest} onChange={setIsRest} />
 
-              <TimeBlocksField
-                blocks={timeBlocks}
-                onChange={setTimeBlocks}
-              />
-
               <div>
                 <label className="text-xs text-magy-muted mb-1 block">
                   {t('create.subtasksLabel')}
@@ -264,53 +234,6 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             </div>
           )}
 
-          {overloadWarning && (
-            <div className="p-3 bg-magy-warning/10 border border-magy-warning rounded-lg text-xs text-magy-warning-text">
-              <p className="font-bold mb-2">⚠️ {t('budget.softBarrier.title')}</p>
-              <p className="mb-3">
-                {t('budget.softBarrier.overlap', {
-                  n: conflicts.length,
-                  time: totalBlockMinutes(conflicts),
-                })}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={doSubmit}
-                  className="bg-magy-warning! text-magy-dark-bg! hover:bg-yellow-400! font-bold"
-                >
-                  {t('budget.softBarrier.addAnyway')}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    const tomorrow = new Date();
-                    tomorrow.setDate(tomorrow.getDate() + 1);
-                    setDueDate(
-                      `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
-                    );
-                    setOverloadWarning(false);
-                    doSubmit();
-                  }}
-                  className="text-magy-warning-text hover:text-magy-text"
-                >
-                  {t('budget.softBarrier.moveToTomorrow')}
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setOverloadWarning(false)}
-                  className="text-magy-muted hover:text-magy-text"
-                >
-                  {t('budget.softBarrier.cancel')}
-                </Button>
-              </div>
-            </div>
-          )}
 
           <div className="mt-2 -mx-6 -mb-6 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:-mb-0 border-t border-magy-border bg-magy-surface px-6 max-sm:px-4 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button type="submit" className="w-full bg-magy-lime-primary! text-magy-dark-bg! font-bold">

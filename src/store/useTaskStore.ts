@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import type { Task, TaskPriority, TaskStatus, TimeBlock, BlockFact } from '../modules/tasks/types';
+import type { Task, TaskPriority, TaskStatus, BlockFact } from '../modules/tasks/types';
 import { withTaskProjects, getTaskProjectIds, TaskStatus as TaskStatusValue } from '../modules/tasks/types';
 import { actualMinutesOf, plannedMinutesOf } from '../modules/tasks/timeAccounting';
 import { useI18nStore } from '../i18n/useI18nStore';
@@ -36,7 +36,6 @@ interface TaskState {
     dueDate?: string,
     projectIds?: string[],
     estimatedMinutes?: number,
-    timeBlocks?: TimeBlock[],
     isRest?: boolean,
     extras?: Pick<Task, 'importance' | 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer' | 'isFiller'>
   ) => void;
@@ -222,8 +221,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
       localStorage.removeItem('magy-tasks-storage');
     },
 
-    addTask: (title, priority, subtaskTitles = [], dueDate, projectIds, estimatedMinutes, timeBlocks, isRest, extras) => {
-      const blocks = validTimeBlocks(timeBlocks) ?? [];
+    addTask: (title, priority, subtaskTitles = [], dueDate, projectIds, estimatedMinutes, isRest, extras) => {
       const newTask: Task = {
         id: crypto.randomUUID(),
         title,
@@ -235,8 +233,6 @@ export const useTaskStore = create<TaskState>((set, get) => {
         estimatedMinutes,
         isRest: isRest || undefined,
         ...extras,
-        timeBlocks: blocks,
-        scheduledTime: earliestBlockStart(blocks),
         isCompleted: false,
         postponeCount: 0,
         createdAt: new Date().toISOString(),

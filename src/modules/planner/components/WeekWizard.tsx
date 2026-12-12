@@ -33,17 +33,19 @@ export const WeekWizard: React.FC<WeekWizardProps> = ({ weekDates, onClose }) =>
   const addSlot = useSlotStore((state) => state.addSlot);
   const context = usePlanningContext();
   const [stage, setStage] = useState<WizardStage>(WizardStage.Intro);
-  const [queue, setQueue] = useState(() => wizardQueue(tasks, slots.filter((slot) => weekDates.includes(slot.date))));
+  const weekSlots = slots.filter((slot) => weekDates.includes(slot.date));
+  const history = slots.filter((slot) => slot.date < weekDates[0]);
+  const [queue, setQueue] = useState(() => wizardQueue(tasks, weekSlots, history));
   const [index, setIndex] = useState(0);
   const [acceptedCount, setAcceptedCount] = useState(0);
 
   const titleOf = (taskId: string) => tasks.find((task) => task.id === taskId)?.title ?? t('slot.missingTask');
   const current = queue[index];
   const proposal = current ? proposeFor([current], tasks, slots, weekDates, context) : null;
-  const fillerProposal = stage === WizardStage.Fillers ? proposeFor(wizardFillers(tasks, slots), tasks, slots, weekDates, context) : null;
+  const fillerProposal = stage === WizardStage.Fillers ? proposeFor(wizardFillers(tasks, weekSlots, history), tasks, slots, weekDates, context) : null;
 
   const start = () => {
-    const freshQueue = wizardQueue(useTaskStore.getState().tasks, slots.filter((slot) => weekDates.includes(slot.date)));
+    const freshQueue = wizardQueue(useTaskStore.getState().tasks, weekSlots, history);
     setQueue(freshQueue);
     setStage(freshQueue.length > 0 ? WizardStage.Tasks : WizardStage.Fillers);
   };

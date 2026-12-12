@@ -168,7 +168,7 @@ export const CalendarModule: React.FC = () => {
     setAutoPlanResult(
       autoPlan({
         weekStart: weekDates[0],
-        candidates: planCandidates(tasks, weekSlots),
+        candidates: planCandidates(tasks, weekSlots, slots.filter((slot) => slot.date < weekDates[0])),
         fixedSlots: fixedSlotsOf(weekSlots, tasks),
         ...planningContext,
       })
@@ -341,6 +341,7 @@ export const CalendarModule: React.FC = () => {
           key={slotDialog.mode === 'edit' ? slotDialog.slot.id : 'create'}
           state={slotDialog}
           tasks={tasks}
+          slots={slots}
           projects={projects}
           onSave={(draft) => (slotDialog.mode === 'edit' ? moveSlot(slotDialog.slot, draft) : addSlot(draft))}
           onDelete={slotDialog.mode === 'edit' ? () => removeSlot(slotDialog.slot.id) : undefined}
