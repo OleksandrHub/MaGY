@@ -46,7 +46,7 @@ interface TaskState {
     estimatedMinutes?: number,
     timeBlocks?: TimeBlock[],
     isRest?: boolean,
-    extras?: Pick<Task, 'importance' | 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer'>
+    extras?: Pick<Task, 'importance' | 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer' | 'isFiller'>
   ) => void;
   // `completedOn` back-dates the completion (calendar retrospective of a past day).
   toggleTask: (taskId: string, completedOn?: string) => void;
@@ -95,6 +95,7 @@ interface TaskState {
         | 'timesPerWeek'
         | 'allowedWindow'
         | 'usesBuffer'
+        | 'isFiller'
         | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'
@@ -122,6 +123,7 @@ interface TaskState {
         | 'timesPerWeek'
         | 'allowedWindow'
         | 'usesBuffer'
+        | 'isFiller'
         | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'
@@ -168,7 +170,7 @@ const celebrateIfEarly = (task: Task) => {
 // Task store backed by the Dexie `tasks` table.
 // In-memory state powers the UI (hooks stay unchanged); every mutation is
 // written through to IndexedDB so the app works fully offline.
-const PLANNING_KEYS = ['importance', 'priority', 'weeklyMinutes', 'timesPerWeek', 'allowedWindow', 'usesBuffer', 'isRest'] as const;
+const PLANNING_KEYS = ['importance', 'priority', 'weeklyMinutes', 'timesPerWeek', 'allowedWindow', 'usesBuffer', 'isFiller', 'isRest'] as const;
 
 const planningFieldsOf = (updates: Partial<Task>): Partial<Task> =>
   Object.fromEntries(PLANNING_KEYS.filter((key) => key in updates).map((key) => [key, updates[key]]));

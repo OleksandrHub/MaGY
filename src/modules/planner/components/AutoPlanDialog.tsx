@@ -66,6 +66,13 @@ export const AutoPlanDialog: React.FC<AutoPlanDialogProps> = ({ result, titleOf,
             <p className="mt-1 text-magy-muted">{t('autoPlan.unplacedHint')}</p>
           </div>
         )}
+        {result.unfilled.length > 0 && (
+          <p className="text-xs text-magy-muted">
+            {t('autoPlan.unfilled', {
+              list: result.unfilled.map((item) => `${titleOf(item.taskId)} (${formatDuration(item.minutes)})`).join(', '),
+            })}
+          </p>
+        )}
         <DialogFooter className="mt-2 gap-2">
           <Button variant="ghost" onClick={onClose} className="text-magy-muted">
             {t('slot.cancel')}

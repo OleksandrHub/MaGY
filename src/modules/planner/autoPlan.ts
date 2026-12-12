@@ -196,7 +196,7 @@ const capacityOf = ({ candidates, fixedSlots, sleep, limits }: AutoPlanInput): W
   const awake = awakeRange(sleep);
   const awakeMinutes = (awake.end - awake.start) * DAYS_PER_WEEK;
   const requestedMinutes =
-    candidates.filter((candidate) => !candidate.usesBuffer).reduce((sum, candidate) => sum + requestedMinutesOf(candidate), 0) +
+    candidates.filter((candidate) => !candidate.usesBuffer && !candidate.isFiller).reduce((sum, candidate) => sum + requestedMinutesOf(candidate), 0) +
     fixedSlots.filter((slot) => !slot.usesBuffer).reduce((sum, slot) => sum + slot.minutes, 0);
   return {
     awakeMinutes,
@@ -204,6 +204,59 @@ const capacityOf = ({ candidates, fixedSlots, sleep, limits }: AutoPlanInput): W
     availableMinutes: Math.max(0, awakeMinutes - limits.weeklyBufferMinutes),
     requestedMinutes,
   };
+};
+
+const FILLER_MIN_MINUTES = 30;
+const FILLER_MAX_MINUTES = 120;
+
+interface FillGapsInput {
+  fillers: PlanCandidate[];
+  dates: string[];
+  busyByDate: Map<string, Interval[]>;
+  awake: TimeRange;
+  limits: AutoPlanInput['limits'];
+  dayPlannableMinutes: number;
+  proposals: SlotDraft[];
+}
+
+const placeFillerOnDay = (context: DayContext, remaining: number): Interval[] | null => {
+  for (let minutes = Math.min(remaining, FILLER_MAX_MINUTES); minutes >= FILLER_MIN_MINUTES; minutes -= GRID_MINUTES) {
+    const pieces = placeShape(context, { minutes, breaks: [] });
+    if (pieces) return pieces;
+  }
+  return null;
+};
+
+const fillGaps = ({ fillers, dates, busyByDate, awake, limits, dayPlannableMinutes, proposals }: FillGapsInput) => {
+  const unfilled: AutoPlanResult['unfilled'] = [];
+  for (const filler of [...fillers].sort((a, b) => b.importance - a.importance)) {
+    let remaining = filler.remainingMinutes;
+    let placedInPass = true;
+    while (remaining >= FILLER_MIN_MINUTES && placedInPass) {
+      placedInPass = false;
+      const dayOrder = [...dates].sort((a, b) => plannedMinutesOf(busyByDate.get(a) ?? []) - plannedMinutesOf(busyByDate.get(b) ?? []));
+      for (const date of dayOrder) {
+        if (remaining < FILLER_MIN_MINUTES) break;
+        const context: DayContext = {
+          busy: busyByDate.get(date) ?? [],
+          window: windowOf(filler, awake),
+          isWork: !filler.isRest,
+          limits,
+          dayPlannableMinutes,
+          checkStretch: true,
+          usesBuffer: !!filler.usesBuffer,
+        };
+        const pieces = placeFillerOnDay(context, remaining);
+        if (!pieces) continue;
+        context.busy.push(...pieces);
+        proposals.push(draftOf(filler.taskId, date, pieces));
+        remaining -= sumMinutes(pieces);
+        placedInPass = true;
+      }
+    }
+    if (remaining >= FILLER_MIN_MINUTES) unfilled.push({ taskId: filler.taskId, minutes: remaining });
+  }
+  return unfilled;
 };
 
 export const autoPlan = (input: AutoPlanInput): AutoPlanResult => {
@@ -226,7 +279,7 @@ export const autoPlan = (input: AutoPlanInput): AutoPlanResult => {
   const proposals: SlotDraft[] = [];
   const unplaced: AutoPlanResult['unplaced'] = [];
   const isConstrained = (candidate: PlanCandidate) => !!candidate.allowedWindow || !!candidate.pattern;
-  const ordered = [...candidates].sort(
+  const ordered = candidates.filter((candidate) => !candidate.isFiller).sort(
     (a, b) =>
       Number(isConstrained(b)) - Number(isConstrained(a)) ||
       b.importance - a.importance ||
@@ -275,5 +328,15 @@ export const autoPlan = (input: AutoPlanInput): AutoPlanResult => {
     if (missingMinutes > 0) unplaced.push({ taskId: candidate.taskId, minutes: missingMinutes });
   }
 
-  return { proposals: mergeAdjacent(proposals), unplaced, capacity: capacityOf(input) };
+  const unfilled = fillGaps({
+    fillers: candidates.filter((candidate) => candidate.isFiller),
+    dates,
+    busyByDate,
+    awake,
+    limits,
+    dayPlannableMinutes,
+    proposals,
+  });
+
+  return { proposals: mergeAdjacent(proposals), unplaced, unfilled, capacity: capacityOf(input) };
 };

@@ -1,6 +1,6 @@
 import { useT } from '@/i18n/useI18nStore';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { IMPORTANCE_LABEL_KEY, IMPORTANCE_LEVELS } from '../importance';
+import { IMPORTANCE_LABEL_KEY, IMPORTANCE_LEVELS, NO_IMPORTANCE } from '../importance';
 import type { Importance } from '../importance';
 
 interface ImportanceFieldProps {
@@ -16,7 +16,7 @@ export const ImportanceField: React.FC<ImportanceFieldProps> = ({ value, onChang
       <label className="text-xs text-magy-muted">{t('importance.label')}</label>
       <SegmentedControl
         label={t('importance.label')}
-        options={IMPORTANCE_LEVELS.map((level) => ({ value: String(level), label: String(level) }))}
+        options={IMPORTANCE_LEVELS.map((level) => ({ value: String(level), label: level === NO_IMPORTANCE ? '—' : String(level) }))}
         value={String(value)}
         onChange={(level) => onChange(Number(level) as Importance)}
         className="self-start"

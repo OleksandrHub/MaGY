@@ -14,6 +14,13 @@ export const useSlotStore = create<SlotState>()(
         set({ slots: get().slots.map((slot) => (slot.id === slotId ? { ...slot, ...changes } : slot)) }),
 
       removeSlot: (slotId) => set({ slots: get().slots.filter((slot) => slot.id !== slotId) }),
+
+      removeSlotsOn: (dates) => {
+        const kept = get().slots.filter((slot) => !dates.includes(slot.date));
+        const removed = get().slots.length - kept.length;
+        set({ slots: kept });
+        return removed;
+      },
     }),
     { name: SLOT_STORAGE_KEY, version: 1 }
   )

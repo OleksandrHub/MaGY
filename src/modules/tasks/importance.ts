@@ -1,12 +1,15 @@
 import type { Task, TaskPriority } from './types';
 
-export type Importance = 1 | 2 | 3 | 4 | 5;
+export type Importance = 0 | 1 | 2 | 3 | 4 | 5;
 
-export const IMPORTANCE_LEVELS: readonly Importance[] = [1, 2, 3, 4, 5];
+export const NO_IMPORTANCE: Importance = 0;
+
+export const IMPORTANCE_LEVELS: readonly Importance[] = [0, 1, 2, 3, 4, 5];
 
 export const DEFAULT_IMPORTANCE: Importance = 3;
 
 export const IMPORTANCE_LABEL_KEY: Record<Importance, string> = {
+  0: 'importance.0',
   1: 'importance.1',
   2: 'importance.2',
   3: 'importance.3',
@@ -15,6 +18,7 @@ export const IMPORTANCE_LABEL_KEY: Record<Importance, string> = {
 };
 
 export const IMPORTANCE_DOT_CLASS: Record<Importance, string> = {
+  0: 'bg-transparent',
   1: 'bg-magy-muted/60',
   2: 'bg-magy-muted',
   3: 'bg-magy-warning',

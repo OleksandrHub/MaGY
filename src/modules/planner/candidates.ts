@@ -94,6 +94,7 @@ export const planCandidates = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[
         allowedWindow: task.allowedWindow,
         pattern,
         usesBuffer: task.usesBuffer,
+        isFiller: task.isFiller,
       };
     })
     .filter((candidate) => candidate.remainingMinutes > 0);

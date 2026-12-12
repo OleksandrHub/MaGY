@@ -20,12 +20,13 @@ import { slotsByDate } from '@/modules/planner/utils';
 import { SlotDialog } from '@/modules/planner/components/SlotDialog';
 import type { AutoPlanResult, Slot, SlotDialogState, SlotLayer } from '@/modules/planner/types';
 import { AutoPlanDialog } from '@/modules/planner/components/AutoPlanDialog';
+import { ClearWeekDialog } from '@/modules/planner/components/ClearWeekDialog';
 import { autoPlan } from '@/modules/planner/autoPlan';
 import { fixedSlotsOf, planCandidates, slotsInWeek } from '@/modules/planner/candidates';
 import { useSleepStore } from '@/modules/sleep/store/useSleepStore';
 import { useCustomization } from '@/hooks/useCustomization';
 import { TASKS_CUSTOMIZATION } from '@/modules/tasks/customization';
-import { WandSparklesIcon } from 'lucide-react';
+import { EraserIcon, WandSparklesIcon } from 'lucide-react';
 
 type CalendarView = 'month' | 'week' | 'day';
 type RetroFilter = 'all' | 'completed' | 'habits';
@@ -77,6 +78,8 @@ export const CalendarModule: React.FC = () => {
   const addSlot = useSlotStore((state) => state.addSlot);
   const updateSlot = useSlotStore((state) => state.updateSlot);
   const removeSlot = useSlotStore((state) => state.removeSlot);
+  const removeSlotsOn = useSlotStore((state) => state.removeSlotsOn);
+  const [isClearWeekOpen, setIsClearWeekOpen] = useState(false);
   const [slotDialog, setSlotDialog] = useState<SlotDialogState | null>(null);
   const [autoPlanResult, setAutoPlanResult] = useState<AutoPlanResult | null>(null);
   const sleepNorm = useSleepStore((state) => state.norm);
@@ -177,6 +180,14 @@ export const CalendarModule: React.FC = () => {
     );
   };
 
+  const visibleWeekDates = weekDays(anchor).map(toDateString);
+  const visibleWeekSlotCount = slotsInWeek(slots, visibleWeekDates).length;
+
+  const clearWeek = () => {
+    removeSlotsOn(visibleWeekDates);
+    setIsClearWeekOpen(false);
+  };
+
   const acceptAutoPlan = () => {
     autoPlanResult?.proposals.forEach(addSlot);
     setAutoPlanResult(null);
@@ -247,6 +258,15 @@ export const CalendarModule: React.FC = () => {
               <WandSparklesIcon /> {t('autoPlan.button')}
             </Button>
           )}
+          {view === 'week' && visibleWeekSlotCount > 0 && (
+            <Button
+              variant="ghost"
+              onClick={() => setIsClearWeekOpen(true)}
+              className="text-magy-muted hover:text-magy-error-text"
+            >
+              <EraserIcon /> {t('slot.clearWeek')}
+            </Button>
+          )}
           {view !== 'month' && (
             <Button
               variant="outline"
@@ -288,6 +308,10 @@ export const CalendarModule: React.FC = () => {
           onEdit={setEditTask}
           slotLayer={slotLayer}
         />
+      )}
+
+      {isClearWeekOpen && (
+        <ClearWeekDialog count={visibleWeekSlotCount} onConfirm={clearWeek} onClose={() => setIsClearWeekOpen(false)} />
       )}
 
       {autoPlanResult && (

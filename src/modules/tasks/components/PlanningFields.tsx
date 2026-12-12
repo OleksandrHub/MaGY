@@ -72,6 +72,13 @@ export const PlanningFields: React.FC<PlanningFieldsProps> = ({ value, onChange 
       </div>
       <label className="flex items-center justify-between gap-3 cursor-pointer">
         <span className="flex flex-col">
+          <span className="text-sm text-magy-text">{t('planning.isFiller')}</span>
+          <span className="text-[0.6875rem] text-magy-muted/80">{t('planning.isFillerHint')}</span>
+        </span>
+        <Switch checked={!!value.isFiller} onCheckedChange={(checked) => onChange({ ...value, isFiller: checked || undefined })} />
+      </label>
+      <label className="flex items-center justify-between gap-3 cursor-pointer">
+        <span className="flex flex-col">
           <span className="text-sm text-magy-text">{t('planning.usesBuffer')}</span>
           <span className="text-[0.6875rem] text-magy-muted/80">{t('planning.usesBufferHint')}</span>
         </span>

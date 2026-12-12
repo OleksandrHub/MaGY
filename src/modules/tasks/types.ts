@@ -92,11 +92,12 @@ export interface Task {
   timeBlocks?: TimeBlock[];
   blockFacts?: Record<string, BlockFact>;
   isRest?: boolean;
-  importance?: 1 | 2 | 3 | 4 | 5;
+  importance?: 0 | 1 | 2 | 3 | 4 | 5;
   weeklyMinutes?: number;
   timesPerWeek?: number;
   allowedWindow?: TimeWindow;
   usesBuffer?: boolean;
+  isFiller?: boolean;
   progressLog?: TaskTimeContribution[];
   // Assigned user (team collaboration) — uid of the assignee.
   assigneeUid?: string;
@@ -163,7 +164,7 @@ export interface TimeWindow {
   end: string;
 }
 
-export type TaskPlanning = Pick<Task, 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer'>;
+export type TaskPlanning = Pick<Task, 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer' | 'isFiller'>;
 
 export type WorkloadKind = (typeof WorkloadKind)[keyof typeof WorkloadKind];
 

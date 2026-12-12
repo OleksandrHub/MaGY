@@ -5,7 +5,7 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { ANONYMOUS_AVATAR_EMOJI } from '@/utils/ui';
 import { truncateText } from '@/utils/format';
 import { useT } from '@/i18n/useI18nStore';
-import { IMPORTANCE_DOT_CLASS, IMPORTANCE_LABEL_KEY, importanceOf } from '../../importance';
+import { IMPORTANCE_DOT_CLASS, IMPORTANCE_LABEL_KEY, importanceOf, NO_IMPORTANCE } from '../../importance';
 import { useCustomization } from '@/hooks/useCustomization';
 import { TASKS_CUSTOMIZATION } from '../../customization';
 import { cn } from '@/lib/utils';
@@ -87,7 +87,7 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      {values.showPriority && (
+      {values.showPriority && importance !== NO_IMPORTANCE && (
         <span className={cn(CHIP_BASE, CHIP_TONES.neutral)} title={t(IMPORTANCE_LABEL_KEY[importance])}>
           <span className={cn('size-2 rounded-full', IMPORTANCE_DOT_CLASS[importance])} />
           {importance} · {t(IMPORTANCE_LABEL_KEY[importance])}

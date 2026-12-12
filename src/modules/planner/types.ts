@@ -23,6 +23,7 @@ export interface SlotState {
   addSlot: (draft: SlotDraft) => void;
   updateSlot: (slotId: string, changes: Partial<SlotDraft>) => void;
   removeSlot: (slotId: string) => void;
+  removeSlotsOn: (dates: string[]) => number;
 }
 
 export interface SlotLayer {
@@ -46,6 +47,7 @@ export interface PlanCandidate {
   allowedWindow?: { start: string; end: string };
   pattern?: DayPattern;
   usesBuffer?: boolean;
+  isFiller?: boolean;
 }
 
 export interface DayPattern {
@@ -81,5 +83,6 @@ export interface WeekCapacity {
 export interface AutoPlanResult {
   proposals: SlotDraft[];
   unplaced: { taskId: string; minutes: number }[];
+  unfilled: { taskId: string; minutes: number }[];
   capacity: WeekCapacity;
 }

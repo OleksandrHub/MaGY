@@ -56,6 +56,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
     timesPerWeek: task.timesPerWeek,
     allowedWindow: task.allowedWindow,
     usesBuffer: task.usesBuffer,
+    isFiller: task.isFiller,
   });
   const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
   const [calendarOpen, setCalendarOpen] = useState(false);
