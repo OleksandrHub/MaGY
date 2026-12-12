@@ -18,7 +18,14 @@ import { taskColorHex } from './components/TaskChip';
 import { useSlotStore } from '@/modules/planner/store/useSlotStore';
 import { slotsByDate } from '@/modules/planner/utils';
 import { SlotDialog } from '@/modules/planner/components/SlotDialog';
-import type { Slot, SlotDialogState, SlotLayer } from '@/modules/planner/types';
+import type { AutoPlanResult, Slot, SlotDialogState, SlotLayer } from '@/modules/planner/types';
+import { AutoPlanDialog } from '@/modules/planner/components/AutoPlanDialog';
+import { autoPlan } from '@/modules/planner/autoPlan';
+import { fixedSlotsOf, planCandidates, slotsInWeek } from '@/modules/planner/candidates';
+import { useSleepStore } from '@/modules/sleep/store/useSleepStore';
+import { useCustomization } from '@/hooks/useCustomization';
+import { TASKS_CUSTOMIZATION } from '@/modules/tasks/customization';
+import { WandSparklesIcon } from 'lucide-react';
 
 type CalendarView = 'month' | 'week' | 'day';
 type RetroFilter = 'all' | 'completed' | 'habits';
@@ -71,6 +78,9 @@ export const CalendarModule: React.FC = () => {
   const updateSlot = useSlotStore((state) => state.updateSlot);
   const removeSlot = useSlotStore((state) => state.removeSlot);
   const [slotDialog, setSlotDialog] = useState<SlotDialogState | null>(null);
+  const [autoPlanResult, setAutoPlanResult] = useState<AutoPlanResult | null>(null);
+  const sleepNorm = useSleepStore((state) => state.norm);
+  const { values: taskSettings } = useCustomization(TASKS_CUSTOMIZATION);
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
@@ -148,6 +158,29 @@ export const CalendarModule: React.FC = () => {
   const days = useMemo(() => (view === 'week' ? weekDays(anchor) : [anchor]), [view, anchor]);
 
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
+
+  const proposeWeek = () => {
+    const weekDates = weekDays(anchor).map(toDateString);
+    const weekSlots = slotsInWeek(slots, weekDates);
+    setAutoPlanResult(
+      autoPlan({
+        weekStart: weekDates[0],
+        candidates: planCandidates(tasks, weekSlots),
+        fixedSlots: fixedSlotsOf(weekSlots, tasks),
+        sleep: sleepNorm,
+        limits: {
+          dayCapacityMinutes: taskSettings.dayCapacityHours * 60,
+          maxStretchMinutes: taskSettings.maxStretchHours * 60,
+          weeklyBufferMinutes: taskSettings.weeklyBufferHours * 60,
+        },
+      })
+    );
+  };
+
+  const acceptAutoPlan = () => {
+    autoPlanResult?.proposals.forEach(addSlot);
+    setAutoPlanResult(null);
+  };
   const slotLayer: SlotLayer = {
     byDate: slotsByDate(slots),
     titleOf: (slot) => tasksById.get(slot.taskId)?.title ?? t('slot.missingTask'),
@@ -209,6 +242,11 @@ export const CalendarModule: React.FC = () => {
             onChange={setFilter}
             activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
           />
+          {view === 'week' && (
+            <Button variant="outline" onClick={proposeWeek} className="border-magy-border text-magy-text">
+              <WandSparklesIcon /> {t('autoPlan.button')}
+            </Button>
+          )}
           {view !== 'month' && (
             <Button
               variant="outline"
@@ -249,6 +287,15 @@ export const CalendarModule: React.FC = () => {
           onDragStart={onDragStart}
           onEdit={setEditTask}
           slotLayer={slotLayer}
+        />
+      )}
+
+      {autoPlanResult && (
+        <AutoPlanDialog
+          result={autoPlanResult}
+          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
+          onAccept={acceptAutoPlan}
+          onClose={() => setAutoPlanResult(null)}
         />
       )}
 

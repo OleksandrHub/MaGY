@@ -3,6 +3,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { TimeInput } from '@/components/TimeInput';
+import { Switch } from '@/components/ui/switch';
 import type { TaskPlanning, TimeWindow } from '../types';
 
 interface PlanningFieldsProps {
@@ -68,6 +69,13 @@ export const PlanningFields: React.FC<PlanningFieldsProps> = ({ value, onChange 
         </div>
         <span className="text-[0.6875rem] text-magy-muted/80">{t('planning.allowedWindowHint')}</span>
       </div>
+      <label className="flex items-center justify-between gap-3 cursor-pointer">
+        <span className="flex flex-col">
+          <span className="text-sm text-magy-text">{t('planning.usesBuffer')}</span>
+          <span className="text-[0.6875rem] text-magy-muted/80">{t('planning.usesBufferHint')}</span>
+        </span>
+        <Switch checked={!!value.usesBuffer} onCheckedChange={(checked) => onChange({ ...value, usesBuffer: checked || undefined })} />
+      </label>
     </div>
   );
 };

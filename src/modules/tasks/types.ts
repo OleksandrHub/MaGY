@@ -96,6 +96,7 @@ export interface Task {
   weeklyMinutes?: number;
   timesPerWeek?: number;
   allowedWindow?: TimeWindow;
+  usesBuffer?: boolean;
   progressLog?: TaskTimeContribution[];
   // Assigned user (team collaboration) — uid of the assignee.
   assigneeUid?: string;
@@ -162,7 +163,7 @@ export interface TimeWindow {
   end: string;
 }
 
-export type TaskPlanning = Pick<Task, 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow'>;
+export type TaskPlanning = Pick<Task, 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer'>;
 
 export type WorkloadKind = (typeof WorkloadKind)[keyof typeof WorkloadKind];
 

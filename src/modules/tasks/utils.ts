@@ -118,7 +118,7 @@ export const clockFromMinutes = (total: number): string => {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 };
 
-export const timeBlockEnd = (block: TimeBlock): string =>
+export const timeBlockEnd = (block: Pick<TimeBlock, 'start' | 'minutes'>): string =>
   clockFromMinutes((minutesFromClock(block.start) ?? 0) + Math.max(0, block.minutes));
 
 export const totalBlockMinutes = (blocks: { minutes: number }[]): number =>

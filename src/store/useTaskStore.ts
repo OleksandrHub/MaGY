@@ -46,7 +46,7 @@ interface TaskState {
     estimatedMinutes?: number,
     timeBlocks?: TimeBlock[],
     isRest?: boolean,
-    extras?: Pick<Task, 'importance' | 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow'>
+    extras?: Pick<Task, 'importance' | 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow' | 'usesBuffer'>
   ) => void;
   // `completedOn` back-dates the completion (calendar retrospective of a past day).
   toggleTask: (taskId: string, completedOn?: string) => void;
@@ -94,6 +94,7 @@ interface TaskState {
         | 'weeklyMinutes'
         | 'timesPerWeek'
         | 'allowedWindow'
+        | 'usesBuffer'
         | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'
@@ -120,6 +121,7 @@ interface TaskState {
         | 'weeklyMinutes'
         | 'timesPerWeek'
         | 'allowedWindow'
+        | 'usesBuffer'
         | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'

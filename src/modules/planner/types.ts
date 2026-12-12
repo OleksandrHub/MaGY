@@ -2,12 +2,18 @@ export const SLOT_STORAGE_KEY = 'magy-slots-storage';
 
 export const DEFAULT_SLOT_MINUTES = 60;
 
+export interface SlotBreak {
+  start: string;
+  minutes: number;
+}
+
 export interface Slot {
   id: string;
   taskId: string;
   date: string;
   start: string;
   minutes: number;
+  breaks?: SlotBreak[];
 }
 
 export type SlotDraft = Omit<Slot, 'id'>;
@@ -30,3 +36,42 @@ export interface SlotLayer {
 export type SlotDialogState =
   | { mode: 'create'; date: string; start?: string }
   | { mode: 'edit'; slot: Slot };
+
+export interface PlanCandidate {
+  taskId: string;
+  importance: number;
+  isRest: boolean;
+  remainingMinutes: number;
+  remainingTimes: number;
+  allowedWindow?: { start: string; end: string };
+  pattern?: DayPattern;
+  usesBuffer?: boolean;
+}
+
+export interface DayPattern {
+  start: number;
+  span: number;
+  breaks: { offset: number; minutes: number }[];
+}
+
+export interface FixedSlot {
+  date: string;
+  start: string;
+  minutes: number;
+  isRest: boolean;
+  breaks?: SlotBreak[];
+  usesBuffer?: boolean;
+}
+
+export interface AutoPlanInput {
+  weekStart: string;
+  candidates: PlanCandidate[];
+  fixedSlots: FixedSlot[];
+  sleep: { start: string; end: string };
+  limits: { dayCapacityMinutes: number; maxStretchMinutes: number; weeklyBufferMinutes: number };
+}
+
+export interface AutoPlanResult {
+  proposals: SlotDraft[];
+  unplaced: { taskId: string; minutes: number }[];
+}
