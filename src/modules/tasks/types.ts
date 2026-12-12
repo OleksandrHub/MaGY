@@ -260,13 +260,6 @@ export interface TaskListActionsProps {
   visibleTasks: Task[];
 }
 
-export interface ExtendHabitsDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: (endDate: string) => void;
-  descriptionKey?: string;
-}
-
 export interface ArchiveAllDialogProps {
   open: boolean;
   count: number;
@@ -291,7 +284,6 @@ export interface TaskDialogState {
 export const TaskDialogKind = {
   Edit: 'edit',
   Delete: 'delete',
-  EventComplete: 'eventComplete',
   Share: 'share',
 } as const;
 

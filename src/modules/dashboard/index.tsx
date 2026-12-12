@@ -83,7 +83,6 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
     return !dep || modules[dep];
   });
 
-  const habitsShown = visibleWidgets.includes(WidgetKey.Habits);
 
   const goTo = (view: string) => () => onNavigate(view);
 
@@ -115,7 +114,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
       case WidgetKey.Today:
         content = (
           <TodayWidget
-            tasks={habitsShown ? tasks.filter((task) => task.type !== 'HABIT') : tasks}
+            tasks={tasks}
             pinnedTaskIds={pinnedTaskIds}
             onPin={pinTask}
             onUnpin={unpinTask}

@@ -31,7 +31,7 @@ import { useSlotMover } from '@/modules/planner/hooks/useSlotMover';
 import { CalendarCheckIcon, EraserIcon, WandSparklesIcon } from 'lucide-react';
 
 type CalendarView = 'month' | 'week' | 'day';
-type RetroFilter = 'all' | 'completed' | 'habits';
+type RetroFilter = 'all' | 'completed';
 
 const VIEW_OPTIONS = [
   { value: 'month' as const, labelKey: 'calendar.view.month' },
@@ -42,7 +42,6 @@ const VIEW_OPTIONS = [
 const FILTER_OPTIONS = [
   { value: 'all' as const, labelKey: 'calendar.filter.all' },
   { value: 'completed' as const, labelKey: 'calendar.filter.archive' },
-  { value: 'habits' as const, labelKey: 'calendar.filter.habits' },
 ];
 
 // A day browsed earlier today is restored; the next day opens on today again.
@@ -101,7 +100,6 @@ export const CalendarModule: React.FC = () => {
       const key = task.dueDate ?? (task.isCompleted ? task.completedAt : undefined);
       if (!key) continue;
       if (filter === 'completed' && !task.isCompleted) continue;
-      if (filter === 'habits' && task.type !== 'HABIT') continue;
       const list = map.get(key) ?? [];
       list.push(task);
       map.set(key, list);

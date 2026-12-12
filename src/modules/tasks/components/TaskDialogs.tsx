@@ -2,15 +2,13 @@ import React from 'react';
 import { useTaskDialogStore } from '../store/useTaskDialogStore';
 import { EditTaskModal } from './EditTaskModal';
 import { DeleteTaskDialog } from './DeleteTaskDialog';
-import { EventCompleteDialog } from './EventCompleteDialog';
 import { ShareEntityDialog } from '@/modules/community/components/ShareEntityDialog';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { ShareEntityType } from '@/types';
 
 // #region Internal helpers
 
-const taskEmoji = (type: string): string =>
-  type === 'HABIT' ? '🔄' : type === 'EVENT_TRIGGERED' ? '🔁' : '✅';
+const taskEmoji = (type: string): string => (type === 'HABIT' ? '🔄' : '✅');
 
 // #endregion
 
@@ -33,8 +31,6 @@ export const TaskDialogs: React.FC = () => {
       return <EditTaskModal key={task.id} task={task} open onOpenChange={onOpenChange} />;
     case 'delete':
       return <DeleteTaskDialog key={task.id} task={task} open onOpenChange={onOpenChange} />;
-    case 'eventComplete':
-      return <EventCompleteDialog key={task.id} task={task} open onOpenChange={onOpenChange} />;
     case 'share':
       if (!communityEnabled) return null;
       return (

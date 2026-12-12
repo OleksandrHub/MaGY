@@ -10,7 +10,6 @@ import { useCustomization } from '@/hooks/useCustomization';
 import { TASKS_CUSTOMIZATION } from '../../customization';
 import { cn } from '@/lib/utils';
 import { formatShortDateString, todayDateString } from '../../dateUtils';
-import { habitRuleLabel } from '../../habitRule';
 import type { Task } from '../../types';
 import { getOneTimeStatus } from './oneTimeStatus';
 import { useTaskProjects } from './useTaskProjects';
@@ -94,12 +93,6 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
         </span>
       )}
       {task.dueDate && <DueDateBadge task={task} dueDate={task.dueDate} />}
-      {task.streak && task.streak >= 1 ? (
-        <Chip tone="warning" title={t('task.streak.title', { count: task.streak })}>
-          🔥 {task.streak}
-        </Chip>
-      ) : null}
-      {task.habitRule && <Chip>{habitRuleLabel(task.habitRule)}</Chip>}
       {values.showEstimate && task.estimatedMinutes ? (
         <Chip title={t('task.estimatedTitle', { min: task.estimatedMinutes })}>
           ⏱ {t('task.estimatedMinutes', { n: task.estimatedMinutes })}

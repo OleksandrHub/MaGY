@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Task, HabitRule, TaskPlanning, TimeBlock } from '../types';
+import type { Task, TaskPlanning, TimeBlock } from '../types';
 import { importanceOf, priorityOfImportance } from '../importance';
 import type { Importance } from '../importance';
 import { ImportanceField } from './ImportanceField';
@@ -18,7 +18,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { HabitRuleField } from './HabitRuleField';
 import { ProjectPicker } from './ProjectPicker';
 import { TaskComments } from './TaskComments';
 import { WorkloadKindField } from './WorkloadKindField';
@@ -63,7 +62,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
   const [isRest, setIsRest] = useState(task.isRest ?? false);
-  const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
     task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
   );
@@ -108,7 +106,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       projectIds,
       timeBlocks,
       isRest,
-      habitRule: task.type === 'HABIT' ? habitRule : undefined,
       assigneeUid: assignee ? assignee.uid : undefined,
       assigneeName: assignee
         ? (assignee.displayName || assignee.email?.split('@')[0] || 'User')
@@ -209,10 +206,6 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
               className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text focus:border-magy-violet-primary resize-y"
             />
           </div>
-
-          {task.type === 'HABIT' && (
-            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
-          )}
 
           {communityEnabled && (
             <div>

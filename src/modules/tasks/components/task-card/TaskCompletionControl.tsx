@@ -4,7 +4,6 @@ import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useTaskDialogStore } from '../../store/useTaskDialogStore';
 import type { Task } from '../../types';
 import { getOneTimeStatus } from './oneTimeStatus';
 
@@ -16,21 +15,12 @@ export const TaskCompletionControl: React.FC<{ task: Task }> = ({ task }) => {
   const t = useT();
   const toggleTask = useTaskStore((state) => state.toggleTask);
   const setTaskStatus = useTaskStore((state) => state.setTaskStatus);
-  const openDialog = useTaskDialogStore((state) => state.open);
 
   if (task.type !== 'ONE_TIME') {
-    const handleToggle = () => {
-      // Completing an event asks when the next occurrence happens.
-      if (task.type === 'EVENT_TRIGGERED' && !task.isCompleted) {
-        openDialog('eventComplete', task);
-        return;
-      }
-      toggleTask(task.id);
-    };
     return (
       <Checkbox
         checked={task.isCompleted}
-        onCheckedChange={handleToggle}
+        onCheckedChange={() => toggleTask(task.id)}
         className="border-magy-violet-primary! data-[state=checked]:bg-magy-lime-primary! data-[state=checked]:text-magy-dark-bg! shrink-0"
       />
     );

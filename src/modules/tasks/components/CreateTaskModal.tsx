@@ -90,7 +90,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
   const doSubmit = () => {
     const filteredSubtasks = subtasks.filter((st) => st.trim() !== '');
-    addTask(title, 'ONE_TIME', priorityOfImportance(importance), filteredSubtasks, dueDate, undefined, projectIds, undefined, timeBlocks, isRest, { importance, ...planning });
+    addTask(title, priorityOfImportance(importance), filteredSubtasks, dueDate, projectIds, undefined, timeBlocks, isRest, { importance, ...planning });
 
     setTitle('');
     setImportance(DEFAULT_IMPORTANCE);

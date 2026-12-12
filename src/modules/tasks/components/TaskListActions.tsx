@@ -3,9 +3,8 @@ import { toast } from 'sonner';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
-import { ArchiveIcon, ArchiveRestoreIcon, CalendarPlusIcon } from 'lucide-react';
+import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react';
 import { ArchiveAllDialog } from './ArchiveAllDialog';
-import { ExtendHabitsDialog } from './ExtendHabitsDialog';
 import { TaskFilter } from '../types';
 import type { TaskListActionsProps } from '../types';
 
@@ -15,36 +14,13 @@ export const TaskListActions: React.FC<TaskListActionsProps> = ({ filter, visibl
   const t = useT();
   const archiveAll = useTaskStore((state) => state.archiveAll);
   const unarchiveAll = useTaskStore((state) => state.unarchiveAll);
-  const extendHabits = useTaskStore((state) => state.extendHabits);
   const [confirming, setConfirming] = useState(false);
-  const [extending, setExtending] = useState(false);
 
   const archivable = visibleTasks.filter((task) => !task.isArchived);
   const isArchiveView = filter === TaskFilter.Archived;
 
-  const handleExtend = (endDate: string) => {
-    const added = extendHabits(endDate);
-    setExtending(false);
-    toast[added > 0 ? 'success' : 'info'](
-      added > 0
-        ? t('tasks.habits.extended', { n: added })
-        : t('tasks.habits.alreadyExtended')
-    );
-  };
-
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setExtending(true)}
-        className="text-xs border-magy-border text-magy-text"
-        title={t('tasks.habits.extendHint')}
-      >
-        <CalendarPlusIcon className="size-3.5 mr-1.5" />
-        {t('tasks.habits.extend')}
-      </Button>
-
       {/* The archive view itself has nothing left to archive. */}
       {!isArchiveView && archivable.length > 0 && (
         <Button
@@ -72,11 +48,6 @@ export const TaskListActions: React.FC<TaskListActionsProps> = ({ filter, visibl
           <ArchiveRestoreIcon className="size-3.5 mr-1.5" />
           {t('tasks.unarchiveAll', { n: visibleTasks.length })}
         </Button>
-      )}
-
-      {/* Mounted only while open — the calendar chunk is lazy. */}
-      {extending && (
-        <ExtendHabitsDialog open onOpenChange={setExtending} onConfirm={handleExtend} />
       )}
 
       {/* One dialog for the whole list, never one per task (RULES.md rule 5). */}

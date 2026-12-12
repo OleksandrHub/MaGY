@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTaskStore } from '@/store/useTaskStore';
 import { formatDuration } from '@/utils/duration';
@@ -30,12 +29,10 @@ type WizardStage = (typeof WizardStage)[keyof typeof WizardStage];
 export const WeekWizard: React.FC<WeekWizardProps> = ({ weekDates, onClose }) => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
-  const extendHabits = useTaskStore((state) => state.extendHabits);
   const slots = useSlotStore((state) => state.slots);
   const addSlot = useSlotStore((state) => state.addSlot);
   const context = usePlanningContext();
   const [stage, setStage] = useState<WizardStage>(WizardStage.Intro);
-  const [shouldExtendHabits, setShouldExtendHabits] = useState(true);
   const [queue, setQueue] = useState(() => wizardQueue(tasks, slots.filter((slot) => weekDates.includes(slot.date))));
   const [index, setIndex] = useState(0);
   const [acceptedCount, setAcceptedCount] = useState(0);
@@ -46,7 +43,6 @@ export const WeekWizard: React.FC<WeekWizardProps> = ({ weekDates, onClose }) =>
   const fillerProposal = stage === WizardStage.Fillers ? proposeFor(wizardFillers(tasks, slots), tasks, slots, weekDates, context) : null;
 
   const start = () => {
-    if (shouldExtendHabits) extendHabits(weekDates[weekDates.length - 1]);
     const freshQueue = wizardQueue(useTaskStore.getState().tasks, slots.filter((slot) => weekDates.includes(slot.date)));
     setQueue(freshQueue);
     setStage(freshQueue.length > 0 ? WizardStage.Tasks : WizardStage.Fillers);
@@ -80,10 +76,6 @@ export const WeekWizard: React.FC<WeekWizardProps> = ({ weekDates, onClose }) =>
         {stage === WizardStage.Intro && (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-magy-muted">{t('wizard.intro', { n: queue.length })}</p>
-            <label className="flex items-center justify-between gap-3 text-sm cursor-pointer">
-              {t('wizard.extendHabits')}
-              <Switch checked={shouldExtendHabits} onCheckedChange={setShouldExtendHabits} />
-            </label>
           </div>
         )}
 

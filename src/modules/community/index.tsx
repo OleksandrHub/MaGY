@@ -114,7 +114,7 @@ export const CommunityModule: React.FC<CommunityModuleProps> = ({ onNavigate }) 
     const title =
       share.entityTitle || t('community.shares.task', { id: share.entityId.slice(0, 8) });
     if (share.entityType === ShareEntityType.Task) {
-      addTask(title, 'ONE_TIME', 'MEDIUM', [], undefined, undefined, undefined, undefined, undefined);
+      addTask(title, 'MEDIUM');
       toast.success(t('toast.taskImported'));
       return;
     }
