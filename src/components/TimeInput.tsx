@@ -14,6 +14,7 @@ interface TimeInputProps {
   'aria-label'?: string;
 }
 
+const COMPLETE_TIME_PATTERN = /^\d{2}:\d{2}$/;
 const FIRST_HOUR_TENS_LIMIT = 2;
 const LAST_HOUR_IN_TWENTIES = 3;
 
@@ -63,11 +64,11 @@ export const TimeInput: React.FC<TimeInputProps> = ({
         const raw = e.target.value;
         if (raw === '') {
           onChange?.(undefined);
-          setDraft(null);
+          setDraft('');
           return;
         }
         const parsed = normalizeTime24(raw);
-        if (parsed !== undefined && raw.trim().length >= 4) {
+        if (parsed !== undefined && COMPLETE_TIME_PATTERN.test(raw.trim())) {
           onChange?.(parsed);
           setDraft(null);
           return;

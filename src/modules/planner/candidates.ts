@@ -36,6 +36,34 @@ const weeklyMinutesOf = (task: Task): number => {
 
 const isPlannable = (task: Task) => (task.weeklyMinutes ?? 0) > 0 || ((task.timesPerWeek ?? 0) > 0 && !!dayPatternOf(task));
 
+const AUTO_SESSION_MINUTES = 120;
+const MAX_TIMES_PER_WEEK = 7;
+
+export const autoTimesPerWeek = (weeklyMinutes: number): number =>
+  Math.min(MAX_TIMES_PER_WEEK, Math.max(1, Math.ceil(weeklyMinutes / AUTO_SESSION_MINUTES)));
+
+const isOpen = (task: Task) => !task.isArchived && (!!task.seriesId || !task.isCompleted);
+
+const PLANNING_FIELDS = ['importance', 'weeklyMinutes', 'timesPerWeek', 'allowedWindow', 'usesBuffer', 'isRest', 'timeBlocks'] as const;
+
+const hasValue = (value: unknown) => value !== undefined && !(Array.isArray(value) && value.length === 0);
+
+const representativeOf = (occurrences: Task[]): Task => {
+  const ordered = [...occurrences].sort(
+    (a, b) => Number(!b.isCompleted) - Number(!a.isCompleted) || (b.dueDate ?? '').localeCompare(a.dueDate ?? '')
+  );
+  const merged = Object.fromEntries(
+    PLANNING_FIELDS.map((field) => [field, ordered.find((task) => hasValue(task[field]))?.[field]])
+  );
+  return { ...ordered[0], ...merged };
+};
+
+const timesPerWeekOf = (task: Task, weeklyMinutes: number, pattern?: DayPattern): number => {
+  if (!pattern || !task.weeklyMinutes) return task.timesPerWeek || autoTimesPerWeek(weeklyMinutes);
+  const timesByHours = Math.max(1, Math.ceil(task.weeklyMinutes / patternWorkMinutes(pattern)));
+  return task.timesPerWeek ? Math.min(task.timesPerWeek, timesByHours) : timesByHours;
+};
+
 export const planCandidates = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[] => {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const plannedByKey = new Map<string, { minutes: number; times: number }>();
@@ -46,24 +74,25 @@ export const planCandidates = (tasks: Task[], weekSlots: Slot[]): PlanCandidate[
     plannedByKey.set(taskKey(task), { minutes: entry.minutes + slot.minutes, times: entry.times + 1 });
   }
 
-  const seen = new Set<string>();
-  return tasks
-    .filter((task) => !task.isArchived && !task.isCompleted && isPlannable(task))
-    .filter((task) => {
-      if (seen.has(taskKey(task))) return false;
-      seen.add(taskKey(task));
-      return true;
-    })
+  const groups = new Map<string, Task[]>();
+  for (const task of tasks.filter(isOpen)) groups.set(taskKey(task), [...(groups.get(taskKey(task)) ?? []), task]);
+
+  return [...groups.values()]
+    .map(representativeOf)
+    .filter(isPlannable)
     .map((task) => {
       const planned = plannedByKey.get(taskKey(task)) ?? { minutes: 0, times: 0 };
+      const weeklyMinutes = weeklyMinutesOf(task);
+      const pattern = dayPatternOf(task);
+      const timesPerWeek = timesPerWeekOf(task, weeklyMinutes, pattern);
       return {
         taskId: task.id,
         importance: importanceOf(task),
         isRest: !!task.isRest,
-        remainingMinutes: Math.max(0, weeklyMinutesOf(task) - planned.minutes),
-        remainingTimes: Math.max(1, (task.timesPerWeek ?? 1) - planned.times),
+        remainingMinutes: Math.max(0, weeklyMinutes - planned.minutes),
+        remainingTimes: Math.max(1, timesPerWeek - planned.times),
         allowedWindow: task.allowedWindow,
-        pattern: dayPatternOf(task),
+        pattern,
         usesBuffer: task.usesBuffer,
       };
     })

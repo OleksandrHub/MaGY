@@ -16,6 +16,7 @@ interface AutoPlanDialogProps {
 export const AutoPlanDialog: React.FC<AutoPlanDialogProps> = ({ result, titleOf, onAccept, onClose }) => {
   const t = useT();
   const dates = [...new Set(result.proposals.map((proposal) => proposal.date))].sort();
+  const isOverbooked = result.capacity.requestedMinutes > result.capacity.availableMinutes;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -23,6 +24,15 @@ export const AutoPlanDialog: React.FC<AutoPlanDialogProps> = ({ result, titleOf,
         <DialogHeader>
           <DialogTitle className="text-lg font-heading text-magy-lime-text">{t('autoPlan.title')}</DialogTitle>
         </DialogHeader>
+        <p className={`text-xs ${isOverbooked ? 'text-magy-warning-text' : 'text-magy-muted'}`}>
+          {t('autoPlan.capacity', {
+            requested: formatDuration(result.capacity.requestedMinutes),
+            available: formatDuration(result.capacity.availableMinutes),
+            awake: formatDuration(result.capacity.awakeMinutes),
+            buffer: formatDuration(result.capacity.bufferMinutes),
+          })}
+          {isOverbooked && ` ${t('autoPlan.overbooked', { time: formatDuration(result.capacity.requestedMinutes - result.capacity.availableMinutes) })}`}
+        </p>
         {result.proposals.length === 0 ? (
           <p className="text-sm text-magy-muted">{t('autoPlan.empty')}</p>
         ) : (

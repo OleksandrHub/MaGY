@@ -55,6 +55,7 @@ export const PlanningFields: React.FC<PlanningFieldsProps> = ({ value, onChange 
           />
         </label>
       </div>
+      <span className="-mt-2 text-[0.6875rem] text-magy-muted/80">{t('planning.timesAutoHint')}</span>
       <div className="flex flex-col gap-1">
         <span className="text-xs text-magy-muted">{t('planning.allowedWindow')}</span>
         <div className="flex items-center gap-2">

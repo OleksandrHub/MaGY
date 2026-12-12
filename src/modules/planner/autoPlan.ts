@@ -1,6 +1,6 @@
 import { addDays, parseDateString, toDateString } from '@/modules/tasks/dateUtils';
 import { clockFromMinutes, minutesFromClock } from '@/modules/tasks/utils';
-import type { AutoPlanInput, AutoPlanResult, DayPattern, PlanCandidate, SlotBreak, SlotDraft } from './types';
+import type { AutoPlanInput, AutoPlanResult, DayPattern, PlanCandidate, SlotBreak, SlotDraft, WeekCapacity } from './types';
 
 const DAYS_PER_WEEK = 7;
 const MINUTES_PER_DAY = 24 * 60;
@@ -62,7 +62,7 @@ const overlaps = (a: TimeRange, b: TimeRange) => a.start < b.end && b.start < a.
 
 const sumMinutes = (intervals: Interval[]) => intervals.reduce((sum, item) => sum + item.end - item.start, 0);
 
-const workMinutesOf = (busy: Interval[]) => sumMinutes(busy.filter((item) => item.isWork));
+const workMinutesOf = (busy: Interval[]) => sumMinutes(busy.filter((item) => item.isWork && !item.isBuffer));
 
 const plannedMinutesOf = (busy: Interval[]) => sumMinutes(busy.filter((item) => !item.isSleep && !item.isBuffer));
 
@@ -105,7 +105,7 @@ const fits = (context: DayContext, pieces: Interval[]): boolean => {
   if (span.start < context.window.start || span.end > context.window.end) return false;
   if (pieces.some((piece) => context.busy.some((item) => overlaps(item, piece)))) return false;
   const addedWork = sumMinutes(pieces.filter((piece) => piece.isWork));
-  if (context.isWork && workMinutesOf(context.busy) + addedWork > context.limits.dayCapacityMinutes) return false;
+  if (context.isWork && !context.usesBuffer && workMinutesOf(context.busy) + addedWork > context.limits.dayCapacityMinutes) return false;
   if (!context.usesBuffer && plannedMinutesOf(context.busy) + sumMinutes(pieces) > context.dayPlannableMinutes) return false;
   if (context.checkStretch && longestWorkRun(context.busy, pieces) > context.limits.maxStretchMinutes) return false;
   return true;
@@ -174,7 +174,40 @@ const shapeOfPattern = (pattern: DayPattern): PlacementShape => ({
   preferredStart: pattern.start,
 });
 
-export const autoPlan = ({ weekStart, candidates, fixedSlots, sleep, limits }: AutoPlanInput): AutoPlanResult => {
+const slotEnd = (draft: SlotDraft) => clock(draft.start, 0) + draft.minutes;
+
+export const mergeAdjacent = (drafts: SlotDraft[]): SlotDraft[] => {
+  const ordered = [...drafts].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.taskId.localeCompare(b.taskId) || clock(a.start, 0) - clock(b.start, 0)
+  );
+  return ordered.reduce<SlotDraft[]>((merged, draft) => {
+    const last = merged.at(-1);
+    const canMerge =
+      last && last.taskId === draft.taskId && last.date === draft.date && !last.breaks && !draft.breaks && slotEnd(last) === clock(draft.start, 0);
+    if (!canMerge) return [...merged, draft];
+    return [...merged.slice(0, -1), { ...last, minutes: last.minutes + draft.minutes }];
+  }, []);
+};
+
+const requestedMinutesOf = (candidate: PlanCandidate) =>
+  candidate.pattern ? candidate.pattern.span * Math.max(1, candidate.remainingTimes) : candidate.remainingMinutes;
+
+const capacityOf = ({ candidates, fixedSlots, sleep, limits }: AutoPlanInput): WeekCapacity => {
+  const awake = awakeRange(sleep);
+  const awakeMinutes = (awake.end - awake.start) * DAYS_PER_WEEK;
+  const requestedMinutes =
+    candidates.filter((candidate) => !candidate.usesBuffer).reduce((sum, candidate) => sum + requestedMinutesOf(candidate), 0) +
+    fixedSlots.filter((slot) => !slot.usesBuffer).reduce((sum, slot) => sum + slot.minutes, 0);
+  return {
+    awakeMinutes,
+    bufferMinutes: limits.weeklyBufferMinutes,
+    availableMinutes: Math.max(0, awakeMinutes - limits.weeklyBufferMinutes),
+    requestedMinutes,
+  };
+};
+
+export const autoPlan = (input: AutoPlanInput): AutoPlanResult => {
+  const { weekStart, candidates, fixedSlots, sleep, limits } = input;
   const dates = Array.from({ length: DAYS_PER_WEEK }, (_, index) =>
     toDateString(addDays(parseDateString(weekStart), index))
   );
@@ -192,7 +225,13 @@ export const autoPlan = ({ weekStart, candidates, fixedSlots, sleep, limits }: A
 
   const proposals: SlotDraft[] = [];
   const unplaced: AutoPlanResult['unplaced'] = [];
-  const ordered = [...candidates].sort((a, b) => b.importance - a.importance || b.remainingMinutes - a.remainingMinutes);
+  const isConstrained = (candidate: PlanCandidate) => !!candidate.allowedWindow || !!candidate.pattern;
+  const ordered = [...candidates].sort(
+    (a, b) =>
+      Number(isConstrained(b)) - Number(isConstrained(a)) ||
+      b.importance - a.importance ||
+      b.remainingMinutes - a.remainingMinutes
+  );
 
   for (const candidate of ordered) {
     const times = Math.max(1, candidate.remainingTimes);
@@ -236,5 +275,5 @@ export const autoPlan = ({ weekStart, candidates, fixedSlots, sleep, limits }: A
     if (missingMinutes > 0) unplaced.push({ taskId: candidate.taskId, minutes: missingMinutes });
   }
 
-  return { proposals, unplaced };
+  return { proposals: mergeAdjacent(proposals), unplaced, capacity: capacityOf(input) };
 };

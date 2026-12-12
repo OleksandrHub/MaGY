@@ -168,6 +168,11 @@ const celebrateIfEarly = (task: Task) => {
 // Task store backed by the Dexie `tasks` table.
 // In-memory state powers the UI (hooks stay unchanged); every mutation is
 // written through to IndexedDB so the app works fully offline.
+const PLANNING_KEYS = ['importance', 'priority', 'weeklyMinutes', 'timesPerWeek', 'allowedWindow', 'usesBuffer', 'isRest'] as const;
+
+const planningFieldsOf = (updates: Partial<Task>): Partial<Task> =>
+  Object.fromEntries(PLANNING_KEYS.filter((key) => key in updates).map((key) => [key, updates[key]]));
+
 export const useTaskStore = create<TaskState>((set, get) => {
   // Replaces the list and writes the whole list through to IndexedDB.
   const persist = (tasks: Task[]) => {
@@ -542,8 +547,8 @@ export const useTaskStore = create<TaskState>((set, get) => {
     updateTaskSeries: (seriesId, updates) => {
       const blocks = validTimeBlocks(updates.timeBlocks);
       const tasks = get().tasks.map((task) => {
-        // Completed and skipped dates are history — template edits skip them.
-        if (task.seriesId !== seriesId || task.isCompleted || task.skipped) return task;
+        if (task.seriesId !== seriesId) return task;
+        if (task.isCompleted || task.skipped) return { ...task, ...planningFieldsOf(updates) };
         return {
           ...task,
           ...updates,

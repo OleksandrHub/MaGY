@@ -71,7 +71,15 @@ export interface AutoPlanInput {
   limits: { dayCapacityMinutes: number; maxStretchMinutes: number; weeklyBufferMinutes: number };
 }
 
+export interface WeekCapacity {
+  awakeMinutes: number;
+  bufferMinutes: number;
+  availableMinutes: number;
+  requestedMinutes: number;
+}
+
 export interface AutoPlanResult {
   proposals: SlotDraft[];
   unplaced: { taskId: string; minutes: number }[];
+  capacity: WeekCapacity;
 }
