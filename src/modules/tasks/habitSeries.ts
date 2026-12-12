@@ -10,12 +10,12 @@ const byDueDate = (a: Task, b: Task): number => (a.dueDate ?? '').localeCompare(
 
 const isOpen = (task: Task): boolean => !task.isCompleted && !task.skipped;
 
-const pickTemplate = (rows: Task[]): Task | undefined => {
+export const pickTemplate = (rows: Task[]): Task | undefined => {
   const withRule = rows.filter((task) => task.habitRule).sort(byDueDate);
   return withRule.filter(isOpen).at(-1) ?? withRule.at(-1);
 };
 
-const buildOccurrence = (template: Task, dueDate: string, completionCount: number): Task => ({
+export const buildOccurrence = (template: Task, dueDate: string, completionCount: number): Task => ({
   ...template,
   id: crypto.randomUUID(),
   dueDate,

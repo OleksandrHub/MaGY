@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import type { Task } from '@/modules/tasks/types';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
-import { useCalendarScheduleLayer } from '@/modules/schedule/useCalendarScheduleLayer';
 import { useT } from '@/i18n/useI18nStore';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf } from '@/utils/uiState';
@@ -45,7 +44,6 @@ const isStoredAnchor = (value: unknown): boolean => {
 export const CalendarModule: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
-  const schedule = useCalendarScheduleLayer(tasks);
   const moveTaskDate = useTaskStore((state) => state.moveTaskDate);
   const projects = useProjectStore((state) => state.projects);
   const [view, setView] = usePersistedState<CalendarView>('calendar.view', 'month', isOneOf(VIEW_OPTIONS.map((o) => o.value)));
@@ -101,7 +99,6 @@ export const CalendarModule: React.FC = () => {
   // A snap past the last cell clamps to 23:30 instead of rolling into 24:00.
   const handleMinuteDrop = (e: React.DragEvent, targetDate: Date, hour: number) => {
     e.preventDefault();
-    if (schedule.onSlotDrop(e, targetDate, hour)) return;
     const dragged = draggedTask.current;
     draggedTask.current = null;
     if (!dragged) return;
@@ -210,11 +207,8 @@ export const CalendarModule: React.FC = () => {
           onCreate={openCreateOn}
           onDragStart={onDragStart}
           onEdit={setEditTask}
-          slotLayer={schedule.layer}
         />
       )}
-
-      {schedule.dialog}
 
       {/* Controlled create modal — preset with the clicked calendar day. */}
       <CreateTaskModal open={createOpen} onOpenChange={setCreateOpen} initialDueDate={createDate} />
