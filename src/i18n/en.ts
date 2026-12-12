@@ -1016,6 +1016,7 @@ export const en: Dictionary = {
   'tasks.customize.showSubtasks': 'Subtasks',
   'tasks.customize.showDecomposeHint': 'Suggestion to split the task',
   'tasks.customize.planHints': 'Workload hints',
+  'tasks.customize.factCheck': 'Ask "did it go as planned?" after a block',
   'tasks.customize.maxStretchHours': 'Longest stretch without a break (hours)',
   'tasks.customize.dayCapacityHours': 'Comfortable hours per day',
   'tasks.hint.longStretch': '{range}: {time} in a row. Maybe add a break?',

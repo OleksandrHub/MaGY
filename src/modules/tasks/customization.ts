@@ -28,6 +28,12 @@ export const TASKS_CUSTOMIZATION = defineCustomization({
     showType: cardToggle('tasks.customize.showType', false),
     showSubtasks: cardToggle('tasks.customize.showSubtasks'),
     showDecomposeHint: cardToggle('tasks.customize.showDecomposeHint'),
+    factCheck: {
+      group: TasksGroup.Planning,
+      kind: OptionKind.Toggle,
+      labelKey: 'tasks.customize.factCheck',
+      defaultValue: false,
+    },
     planHints: {
       group: TasksGroup.Planning,
       kind: OptionKind.Toggle,

@@ -17,10 +17,12 @@ import {
   rowMinutes,
 } from '../factCheck';
 import { FactCheckRowEditor } from './FactCheckRowEditor';
+import { useCustomization } from '@/hooks/useCustomization';
+import { TASKS_CUSTOMIZATION } from '../customization';
 
 const TICK_MS = 60_000;
 
-export const FactCheckPrompt: React.FC = () => {
+const FactCheckDialog: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
   const recordBlockFact = useTaskStore((state) => state.recordBlockFact);
@@ -105,4 +107,9 @@ export const FactCheckPrompt: React.FC = () => {
       </DialogContent>
     </Dialog>
   );
+};
+
+export const FactCheckPrompt: React.FC = () => {
+  const { values } = useCustomization(TASKS_CUSTOMIZATION);
+  return values.factCheck ? <FactCheckDialog /> : null;
 };

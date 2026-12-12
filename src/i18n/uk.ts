@@ -1018,6 +1018,7 @@ export const uk: Dictionary = {
   'tasks.customize.showSubtasks': 'Підзадачі',
   'tasks.customize.showDecomposeHint': 'Порада розбити задачу',
   'tasks.customize.planHints': 'Підказки щодо навантаження',
+  'tasks.customize.factCheck': 'Питати «так і було?» після блоку',
   'tasks.customize.maxStretchHours': 'Найдовше підряд без перерви (год)',
   'tasks.customize.dayCapacityHours': 'Скільки годин на день комфортно (год)',
   'tasks.hint.longStretch': '{range}: {time} підряд. Може, додати перерву?',
