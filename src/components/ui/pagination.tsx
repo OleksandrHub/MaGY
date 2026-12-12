@@ -36,6 +36,7 @@ export const Pagination: React.FC<PaginationProps> = ({
     <div
       className={`flex flex-wrap items-center justify-between gap-2 text-xs text-magy-muted ${className ?? ''}`}
     >
+      {pageSizes.length > 1 && (
       <div className="flex items-center gap-1.5">
         <select
           value={pageSize}
@@ -51,6 +52,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         </select>
         <span>{t('pagination.perPage')}</span>
       </div>
+      )}
       <div className="flex items-center gap-1.5">
         <span className="tabular-nums whitespace-nowrap">
           {from}–{to} {t('pagination.of')} {total}

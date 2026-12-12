@@ -48,6 +48,9 @@ export const useScheduleStore = create<ScheduleState>()(
           ),
         }),
 
+      remapTargetKeys: (keyMap) =>
+        set({ targets: get().targets.map((target) => ({ ...target, taskKey: keyMap.get(target.taskKey) ?? target.taskKey })) }),
+
       removeTarget: (taskKey) => set({ targets: get().targets.filter((target) => target.taskKey !== taskKey) }),
 
       removeSlotsOn: (dates) => {

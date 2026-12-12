@@ -20,7 +20,7 @@ export const useSlotDrag = () => {
     event.preventDefault();
     const slot = dragged.current;
     dragged.current = null;
-    if (!slot) return;
+    if (!slot) return false;
     const rect = event.currentTarget.getBoundingClientRect();
     const minuteInHour = Math.min(59, Math.max(0, ((event.clientY - rect.top) / rect.height) * 60));
     const start = Math.min(LAST_START_MINUTES, hour * 60 + Math.round(minuteInHour / SNAP_MINUTES) * SNAP_MINUTES);
@@ -30,6 +30,7 @@ export const useSlotDrag = () => {
       start: clockFromMinutes(start),
       breaks: slot.breaks?.map((pause) => ({ ...pause, start: clockFromMinutes((minutesFromClock(pause.start) ?? 0) + delta) })),
     });
+    return true;
   };
 
   return { onDragStart, onDrop };

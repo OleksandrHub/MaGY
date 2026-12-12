@@ -76,3 +76,8 @@ export const plannedDaysByKey = (slots: Slot[], tasks: Task[]): Map<string, numb
   }
   return new Map([...days].map(([key, dates]) => [key, dates.size]));
 };
+
+export const staleTargetKeys = (targetKeys: string[], tasks: Task[]): Map<string, string> => {
+  const seriesById = new Map(tasks.filter((task) => task.seriesId).map((task) => [task.id, task.seriesId as string]));
+  return new Map(targetKeys.flatMap((key) => (seriesById.has(key) ? [[key, seriesById.get(key) as string] as const] : [])));
+};

@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react';
-import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon, EraserIcon, PlusIcon, WandSparklesIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeftIcon, ChevronRightIcon, EraserIcon, PlusIcon, WandSparklesIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { useTaskStore } from '@/store/useTaskStore';
@@ -11,7 +10,7 @@ import { weekDays } from '@/modules/calendar/calendarUtils';
 import { addDays, formatShortDateString, toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import type { Task } from '@/modules/tasks/types';
 import { useScheduleStore } from './store/useScheduleStore';
-import { plannedDaysByKey, plannedMinutesByKey, slotsByDate, slotsOnDates } from './utils';
+import { plannedDaysByKey, plannedMinutesByKey, slotsByDate, slotsOnDates, staleTargetKeys } from './utils';
 import { WeekTargetsPanel } from './components/WeekTargetsPanel';
 import { useSlotDrag } from './hooks';
 import { SlotDialog } from './components/SlotDialog';
@@ -21,9 +20,6 @@ import { PREVIEW_SLOT_PREFIX } from './types';
 import { autoPlan } from './autoPlan';
 import { fixedSlotsOf, planCandidates } from './candidates';
 import { AutoPlanBar } from './components/AutoPlanBar';
-import { TransferWeekDialog } from './components/TransferWeekDialog';
-import { planTransfer } from './transfer';
-import type { TransferPlan } from './transfer';
 import { SCHEDULE_CUSTOMIZATION } from './customization';
 import { useCustomization } from '@/hooks/useCustomization';
 import { useSleepStore } from '@/modules/sleep/store/useSleepStore';
@@ -47,15 +43,19 @@ export const ScheduleModule: React.FC = () => {
   const setTarget = useScheduleStore((state) => state.setTarget);
   const updateTarget = useScheduleStore((state) => state.updateTarget);
   const removeTarget = useScheduleStore((state) => state.removeTarget);
+  const remapTargetKeys = useScheduleStore((state) => state.remapTargetKeys);
   const [anchor, setAnchor] = useState(() => new Date());
   const [dialog, setDialog] = useState<SlotDialogState | null>(null);
   const [isClearOpen, setIsClearOpen] = useState(false);
   const { onDragStart, onDrop } = useSlotDrag();
   const [plan, setPlan] = useState<AutoPlanResult | null>(null);
-  const [transfer, setTransfer] = useState<TransferPlan | null>(null);
-  const saveScheduledTasks = useTaskStore((state) => state.saveScheduledTasks);
   const sleepNorm = useSleepStore((state) => state.norm);
   const { values } = useCustomization(SCHEDULE_CUSTOMIZATION);
+
+  useEffect(() => {
+    const keyMap = staleTargetKeys(targets.map((target) => target.taskKey), tasks);
+    if (keyMap.size > 0) remapTargetKeys(keyMap);
+  }, [targets, tasks, remapTargetKeys]);
 
   const days = useMemo(() => weekDays(anchor), [anchor]);
   const weekDates = days.map(toDateString);
@@ -129,11 +129,6 @@ export const ScheduleModule: React.FC = () => {
 
         <div className="ml-auto flex items-center gap-2">
           {weekSlots.length > 0 && (
-            <Button variant="outline" onClick={() => setTransfer(planTransfer(weekSlots, tasks))} className="border-magy-border text-magy-text">
-              <CalendarCheckIcon /> {t('schedule.transfer.button')}
-            </Button>
-          )}
-          {weekSlots.length > 0 && (
             <Button variant="ghost" onClick={() => setIsClearOpen(true)} className="text-magy-muted hover:text-magy-error-text">
               <EraserIcon /> {t('slot.clearWeek')}
             </Button>
@@ -193,20 +188,6 @@ export const ScheduleModule: React.FC = () => {
           onSave={(draft) => (dialog.mode === 'edit' ? updateSlot(dialog.slot.id, draft) : addSlot(draft))}
           onDelete={dialog.mode === 'edit' ? () => removeSlot(dialog.slot.id) : undefined}
           onClose={() => setDialog(null)}
-        />
-      )}
-
-      {transfer && (
-        <TransferWeekDialog
-          plan={transfer}
-          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
-          onConfirm={() => {
-            const fresh = planTransfer(weekSlots, useTaskStore.getState().tasks);
-            saveScheduledTasks(fresh.tasks, fresh.changed);
-            setTransfer(null);
-            toast.success(t('schedule.transfer.done', { n: fresh.changed.length }));
-          }}
-          onClose={() => setTransfer(null)}
         />
       )}
 

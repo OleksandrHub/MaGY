@@ -40,6 +40,9 @@ export const WeekTargetsPanel: React.FC<WeekTargetsPanelProps> = ({
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const pages = usePagination(targets, TARGETS_PAGE_SIZE);
   const titleByKey = new Map(tasks.map((task) => [taskKeyOf(task), task.title]));
+  const representatives = new Map(
+    bindableTasks(tasks.filter((task) => !task.isArchived), projects).map((item) => [taskKeyOf(item.task), item.task])
+  );
   const targetKeys = new Set(targets.map((target) => target.taskKey));
   const pickable = bindableTasks(tasks.filter((task) => !task.isArchived), projects).filter(
     (item) => !targetKeys.has(taskKeyOf(item.task))
@@ -63,13 +66,14 @@ export const WeekTargetsPanel: React.FC<WeekTargetsPanelProps> = ({
           key={target.taskKey}
           target={target}
           title={titleByKey.get(target.taskKey) ?? t('slot.missingTask')}
+          task={representatives.get(target.taskKey)}
           plannedMinutes={plannedByKey.get(target.taskKey) ?? 0}
           onChange={(changes) => onUpdateTarget(target.taskKey, changes)}
           onRemove={() => onRemoveTarget(target.taskKey)}
         />
       ))}
 
-      {pages.hasPages && <Pagination {...pages.props} />}
+      {pages.hasPages && <Pagination {...pages.props} pageSizes={[TARGETS_PAGE_SIZE]} />}
 
       <Popover open={isPickerOpen} onOpenChange={setIsPickerOpen}>
         <PopoverTrigger asChild>

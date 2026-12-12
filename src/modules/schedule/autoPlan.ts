@@ -281,8 +281,8 @@ export const autoPlan = (input: AutoPlanInput): AutoPlanResult => {
   const isConstrained = (candidate: PlanCandidate) => !!candidate.allowedWindow || !!candidate.pattern;
   const ordered = candidates.filter((candidate) => !candidate.isFiller).sort(
     (a, b) =>
-      Number(isConstrained(b)) - Number(isConstrained(a)) ||
       b.importance - a.importance ||
+      Number(isConstrained(b)) - Number(isConstrained(a)) ||
       b.remainingMinutes - a.remainingMinutes
   );
 

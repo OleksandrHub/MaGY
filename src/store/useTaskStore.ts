@@ -95,7 +95,6 @@ interface TaskState {
       >
     >
   ) => void;
-  saveScheduledTasks: (tasks: Task[], changed: Task[]) => void;
   // Applies template edits (title, project, duration, rule, assignee, steps) to
   // every occurrence of a habit series. Per-occurrence state (due date, own
   // subtask copies, completion/streak data) is preserved.
@@ -527,8 +526,6 @@ export const useTaskStore = create<TaskState>((set, get) => {
       }));
       toast.success(translate('toast.taskUpdated'));
     },
-
-    saveScheduledTasks: (tasks, changed) => persistChanged(tasks, changed),
 
     updateTaskSeries: (seriesId, updates) => {
       const blocks = validTimeBlocks(updates.timeBlocks);

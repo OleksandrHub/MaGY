@@ -58,6 +58,7 @@ export interface ScheduleState {
   setTarget: (taskKey: string, weeklyMinutes: number) => void;
   updateTarget: (taskKey: string, changes: WeekTargetChanges) => void;
   removeTarget: (taskKey: string) => void;
+  remapTargetKeys: (keyMap: ReadonlyMap<string, string>) => void;
 }
 
 export interface SlotLayer {

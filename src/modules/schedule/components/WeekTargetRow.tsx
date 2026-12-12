@@ -9,6 +9,8 @@ import { TimeInput } from '@/components/TimeInput';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { MAX_TIMES_PER_WEEK, MAX_WEEKLY_MINUTES } from '../types';
 import { SessionBreaksField } from './SessionBreaksField';
+import type { Task } from '@/modules/tasks/types';
+import { IMPORTANCE_DOT_CLASS, IMPORTANCE_LABEL_KEY, NO_IMPORTANCE, importanceOf } from '@/modules/tasks/importance';
 import { sessionMinutesOf } from '../candidates';
 import type { TimeWindow, WeekTarget, WeekTargetChanges } from '../types';
 
@@ -21,11 +23,12 @@ interface WeekTargetRowProps {
   target: WeekTarget;
   title: string;
   plannedMinutes: number;
+  task?: Task;
   onChange: (changes: WeekTargetChanges) => void;
   onRemove: () => void;
 }
 
-export const WeekTargetRow: React.FC<WeekTargetRowProps> = ({ target, title, plannedMinutes, onChange, onRemove }) => {
+export const WeekTargetRow: React.FC<WeekTargetRowProps> = ({ target, title, task, plannedMinutes, onChange, onRemove }) => {
   const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const ratio = target.weeklyMinutes > 0 ? Math.min(1, plannedMinutes / target.weeklyMinutes) : 0;
@@ -46,6 +49,12 @@ export const WeekTargetRow: React.FC<WeekTargetRowProps> = ({ target, title, pla
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-left text-sm text-magy-text"
         >
           <ChevronDownIcon className={cn('size-3.5 shrink-0 text-magy-muted transition-transform', isOpen && 'rotate-180')} />
+          {task && importanceOf(task) !== NO_IMPORTANCE && (
+            <span className="flex shrink-0 items-center gap-0.5 text-xs text-magy-muted" title={t(IMPORTANCE_LABEL_KEY[importanceOf(task)])}>
+              <span className={cn('size-2 rounded-full', IMPORTANCE_DOT_CLASS[importanceOf(task)])} />
+              {importanceOf(task)}
+            </span>
+          )}
           <span className="truncate">{title}</span>
         </button>
         <DraftNumberInput
