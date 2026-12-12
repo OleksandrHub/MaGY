@@ -40,6 +40,7 @@ interface SubtaskDraft {
 export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpenChange }) => {
   const updateTask = useTaskStore((state) => state.updateTask);
   const updateTaskSeries = useTaskStore((state) => state.updateTaskSeries);
+  const updateSeriesPlanning = useTaskStore((state) => state.updateSeriesPlanning);
   const t = useT();
   const projects = useProjectStore((state) => state.projects);
   const activeProjects = projects.filter((p) => !p.isArchived);
@@ -120,6 +121,7 @@ export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpen
       updateTaskSeries(task.seriesId!, { ...templateUpdates, subtasks: filteredSubtasks });
     } else {
       updateTask(task.id, { ...templateUpdates, dueDate, subtasks: filteredSubtasks });
+      if (isSeries) updateSeriesPlanning(task.seriesId!, templateUpdates);
     }
 
     onOpenChange(false);

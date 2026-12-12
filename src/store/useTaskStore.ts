@@ -149,6 +149,7 @@ interface TaskState {
   // to `timeLog` and increments `actualMinutes`. Silent — no toast spam.
   logTime: (taskId: string, minutes: number) => void;
   recordBlockFact: (taskId: string, blockId: string, fact: BlockFact) => void;
+  updateSeriesPlanning: (seriesId: string, updates: Partial<Task>) => void;
 }
 
 // Celebrates finishing a task faster than estimated (Time Budgeting 🎉).
@@ -359,6 +360,11 @@ export const useTaskStore = create<TaskState>((set, get) => {
       }
       persist(tasks);
     },
+
+    updateSeriesPlanning: (seriesId, updates) =>
+      persist(
+        get().tasks.map((task) => (task.seriesId === seriesId ? { ...task, ...planningFieldsOf(updates) } : task))
+      ),
 
     recordBlockFact: (taskId, blockId, fact) =>
       updateOne(taskId, (task) => ({ ...task, blockFacts: { ...task.blockFacts, [blockId]: fact } })),

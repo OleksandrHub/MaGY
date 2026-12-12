@@ -86,3 +86,14 @@ export interface AutoPlanResult {
   unfilled: { taskId: string; minutes: number }[];
   capacity: WeekCapacity;
 }
+
+export interface SlotMove {
+  slot: Slot;
+  to: { date: string; start: string } | null;
+}
+
+export interface SlotConflict {
+  moved: Slot;
+  previous: { date: string; start: string };
+  moves: SlotMove[];
+}

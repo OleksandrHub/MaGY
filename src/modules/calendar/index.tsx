@@ -23,10 +23,11 @@ import { AutoPlanDialog } from '@/modules/planner/components/AutoPlanDialog';
 import { ClearWeekDialog } from '@/modules/planner/components/ClearWeekDialog';
 import { autoPlan } from '@/modules/planner/autoPlan';
 import { fixedSlotsOf, planCandidates, slotsInWeek } from '@/modules/planner/candidates';
-import { useSleepStore } from '@/modules/sleep/store/useSleepStore';
-import { useCustomization } from '@/hooks/useCustomization';
-import { TASKS_CUSTOMIZATION } from '@/modules/tasks/customization';
-import { EraserIcon, WandSparklesIcon } from 'lucide-react';
+import { usePlanningContext } from '@/modules/planner/hooks/usePlanningContext';
+import { WeekWizard } from '@/modules/planner/components/WeekWizard';
+import { ConflictDialog } from '@/modules/planner/components/ConflictDialog';
+import { useSlotMover } from '@/modules/planner/hooks/useSlotMover';
+import { CalendarCheckIcon, EraserIcon, WandSparklesIcon } from 'lucide-react';
 
 type CalendarView = 'month' | 'week' | 'day';
 type RetroFilter = 'all' | 'completed' | 'habits';
@@ -76,14 +77,14 @@ export const CalendarModule: React.FC = () => {
   const draggedSlot = React.useRef<Slot | null>(null);
   const slots = useSlotStore((state) => state.slots);
   const addSlot = useSlotStore((state) => state.addSlot);
-  const updateSlot = useSlotStore((state) => state.updateSlot);
   const removeSlot = useSlotStore((state) => state.removeSlot);
   const removeSlotsOn = useSlotStore((state) => state.removeSlotsOn);
   const [isClearWeekOpen, setIsClearWeekOpen] = useState(false);
   const [slotDialog, setSlotDialog] = useState<SlotDialogState | null>(null);
   const [autoPlanResult, setAutoPlanResult] = useState<AutoPlanResult | null>(null);
-  const sleepNorm = useSleepStore((state) => state.norm);
-  const { values: taskSettings } = useCustomization(TASKS_CUSTOMIZATION);
+  const planningContext = usePlanningContext();
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const { moveSlot, conflict, applyMoves, keepOverlap, undoMove } = useSlotMover();
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
@@ -139,7 +140,7 @@ export const CalendarModule: React.FC = () => {
     }
     const time = `${String(dropHour).padStart(2, '0')}:${String(dropMinute).padStart(2, '0')}`;
     if (slot) {
-      updateSlot(slot.id, { date: toDateString(targetDate), start: time });
+      moveSlot(slot, { date: toDateString(targetDate), start: time });
       return;
     }
     if (dragged) moveTaskDate(dragged.id, toDateString(targetDate), time, dragged.anchorStart);
@@ -170,12 +171,7 @@ export const CalendarModule: React.FC = () => {
         weekStart: weekDates[0],
         candidates: planCandidates(tasks, weekSlots),
         fixedSlots: fixedSlotsOf(weekSlots, tasks),
-        sleep: sleepNorm,
-        limits: {
-          dayCapacityMinutes: taskSettings.dayCapacityHours * 60,
-          maxStretchMinutes: taskSettings.maxStretchHours * 60,
-          weeklyBufferMinutes: taskSettings.weeklyBufferHours * 60,
-        },
+        ...planningContext,
       })
     );
   };
@@ -254,6 +250,11 @@ export const CalendarModule: React.FC = () => {
             activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
           />
           {view === 'week' && (
+            <Button onClick={() => setIsWizardOpen(true)} className="bg-magy-violet-primary! text-magy-dark-bg! font-bold">
+              <CalendarCheckIcon /> {t('wizard.button')}
+            </Button>
+          )}
+          {view === 'week' && (
             <Button variant="outline" onClick={proposeWeek} className="border-magy-border text-magy-text">
               <WandSparklesIcon /> {t('autoPlan.button')}
             </Button>
@@ -310,6 +311,18 @@ export const CalendarModule: React.FC = () => {
         />
       )}
 
+      {conflict && (
+        <ConflictDialog
+          conflict={conflict}
+          titleOf={(taskId) => tasksById.get(taskId)?.title ?? t('slot.missingTask')}
+          onApply={applyMoves}
+          onKeep={keepOverlap}
+          onUndo={undoMove}
+        />
+      )}
+
+      {isWizardOpen && <WeekWizard weekDates={visibleWeekDates} onClose={() => setIsWizardOpen(false)} />}
+
       {isClearWeekOpen && (
         <ClearWeekDialog count={visibleWeekSlotCount} onConfirm={clearWeek} onClose={() => setIsClearWeekOpen(false)} />
       )}
@@ -329,7 +342,7 @@ export const CalendarModule: React.FC = () => {
           state={slotDialog}
           tasks={tasks}
           projects={projects}
-          onSave={(draft) => (slotDialog.mode === 'edit' ? updateSlot(slotDialog.slot.id, draft) : addSlot(draft))}
+          onSave={(draft) => (slotDialog.mode === 'edit' ? moveSlot(slotDialog.slot, draft) : addSlot(draft))}
           onDelete={slotDialog.mode === 'edit' ? () => removeSlot(slotDialog.slot.id) : undefined}
           onClose={() => setSlotDialog(null)}
         />
