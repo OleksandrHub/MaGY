@@ -28,6 +28,7 @@ export interface SlotState {
   removeSlot: (slotId: string) => void;
   removeSlotsOn: (dates: string[]) => number;
   setSlotFact: (slotId: string, fact: BlockFact) => void;
+  remapTaskIds: (taskIdMap: ReadonlyMap<string, string>) => void;
 }
 
 export interface SlotLayer {

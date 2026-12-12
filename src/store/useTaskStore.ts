@@ -22,6 +22,8 @@ import {
   isSeriesStopped,
 } from '../modules/tasks/habitSeries';
 import { changeArchiveState } from '../modules/tasks/taskArchive';
+import { migrateHabits } from '../modules/tasks/habitMigration';
+import { useSlotStore } from '../modules/planner/store/useSlotStore';
 import { compactOldCompleted, normalizeTask, readLegacyTasks } from '../modules/tasks/taskStorage';
 import { db } from '../lib/db';
 
@@ -150,6 +152,7 @@ interface TaskState {
   logTime: (taskId: string, minutes: number) => void;
   recordBlockFact: (taskId: string, blockId: string, fact: BlockFact) => void;
   updateSeriesPlanning: (seriesId: string, updates: Partial<Task>) => void;
+  convertHabits: () => number;
 }
 
 // Celebrates finishing a task faster than estimated (Time Budgeting 🎉).
@@ -672,6 +675,14 @@ export const useTaskStore = create<TaskState>((set, get) => {
       if (changed.length === 0) return 0;
       persistChanged(tasks, changed);
       return changed.length;
+    },
+
+    convertHabits: () => {
+      const { tasks, changed, taskIdMap, converted } = migrateHabits(get().tasks, () => crypto.randomUUID());
+      if (converted === 0) return 0;
+      persistChanged(tasks, changed);
+      useSlotStore.getState().remapTaskIds(taskIdMap);
+      return converted;
     },
 
     // Deletes every completed task (clears the archive/history).

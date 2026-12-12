@@ -26,7 +26,13 @@ const compareTitles = (a: Task, b: Task): number =>
 
 // #region Public API
 
-export const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
+const NOTHING_SCHEDULED: ReadonlySet<string> = new Set();
+
+export const matchesFilter = (
+  task: Task,
+  filter: TaskFilter,
+  scheduledToday: ReadonlySet<string> = NOTHING_SCHEDULED
+): boolean => {
   // The archive is a separate view: archived tasks appear nowhere else.
   if (filter === TaskFilter.Archived) return task.isArchived === true;
   if (task.isArchived) return false;
@@ -40,7 +46,10 @@ export const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
     case TaskFilter.Completed:
       return task.isCompleted;
     case TaskFilter.TodayOverdue:
-      return !task.isCompleted && task.dueDate !== undefined && task.dueDate <= todayDateString();
+      return (
+        !task.isCompleted &&
+        ((task.dueDate !== undefined && task.dueDate <= todayDateString()) || scheduledToday.has(task.id))
+      );
     case TaskFilter.Unscheduled:
       return !task.isCompleted && task.dueDate === undefined;
     case TaskFilter.All:

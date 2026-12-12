@@ -18,6 +18,9 @@ export const useSlotStore = create<SlotState>()(
       setSlotFact: (slotId, fact) =>
         set({ slots: get().slots.map((slot) => (slot.id === slotId ? { ...slot, fact } : slot)) }),
 
+      remapTaskIds: (taskIdMap) =>
+        set({ slots: get().slots.map((slot) => ({ ...slot, taskId: taskIdMap.get(slot.taskId) ?? slot.taskId })) }),
+
       removeSlotsOn: (dates) => {
         const kept = get().slots.filter((slot) => !dates.includes(slot.date));
         const removed = get().slots.length - kept.length;

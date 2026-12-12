@@ -48,7 +48,7 @@ const PLANNING_FIELDS = ['importance', 'weeklyMinutes', 'timesPerWeek', 'allowed
 
 const hasValue = (value: unknown) => value !== undefined && !(Array.isArray(value) && value.length === 0);
 
-const representativeOf = (occurrences: Task[]): Task => {
+export const representativeOf = (occurrences: Task[]): Task => {
   const ordered = [...occurrences].sort(
     (a, b) => Number(!b.isCompleted) - Number(!a.isCompleted) || (b.dueDate ?? '').localeCompare(a.dueDate ?? '')
   );
