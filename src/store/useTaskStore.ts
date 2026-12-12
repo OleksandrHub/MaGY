@@ -45,7 +45,8 @@ interface TaskState {
     projectIds?: string[],
     estimatedMinutes?: number,
     timeBlocks?: TimeBlock[],
-    isRest?: boolean
+    isRest?: boolean,
+    extras?: Pick<Task, 'importance' | 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow'>
   ) => void;
   // `completedOn` back-dates the completion (calendar retrospective of a past day).
   toggleTask: (taskId: string, completedOn?: string) => void;
@@ -89,6 +90,10 @@ interface TaskState {
         | 'projectIds'
         | 'estimatedMinutes'
         | 'isRest'
+        | 'importance'
+        | 'weeklyMinutes'
+        | 'timesPerWeek'
+        | 'allowedWindow'
         | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'
@@ -111,6 +116,10 @@ interface TaskState {
         | 'projectIds'
         | 'estimatedMinutes'
         | 'isRest'
+        | 'importance'
+        | 'weeklyMinutes'
+        | 'timesPerWeek'
+        | 'allowedWindow'
         | 'timeBlocks'
         | 'assigneeUid'
         | 'assigneeName'
@@ -224,7 +233,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
       localStorage.removeItem('magy-tasks-storage');
     },
 
-    addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, isRest) => {
+    addTask: (title, type, priority, subtaskTitles = [], dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, isRest, extras) => {
       const blocks = validTimeBlocks(timeBlocks) ?? [];
       const newTask: Task = {
         id: crypto.randomUUID(),
@@ -235,6 +244,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
         dueDate,
         estimatedMinutes,
         isRest: isRest || undefined,
+        ...extras,
         timeBlocks: blocks,
         scheduledTime: earliestBlockStart(blocks),
         habitRule: type === 'HABIT' ? habitRule : undefined,

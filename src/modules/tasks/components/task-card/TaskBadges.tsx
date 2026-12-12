@@ -5,12 +5,13 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { ANONYMOUS_AVATAR_EMOJI } from '@/utils/ui';
 import { truncateText } from '@/utils/format';
 import { useT } from '@/i18n/useI18nStore';
+import { IMPORTANCE_DOT_CLASS, IMPORTANCE_LABEL_KEY, importanceOf } from '../../importance';
 import { useCustomization } from '@/hooks/useCustomization';
 import { TASKS_CUSTOMIZATION } from '../../customization';
 import { cn } from '@/lib/utils';
 import { formatShortDateString, todayDateString } from '../../dateUtils';
 import { habitRuleLabel } from '../../habitRule';
-import type { Task, TaskPriority } from '../../types';
+import type { Task } from '../../types';
 import { getOneTimeStatus } from './oneTimeStatus';
 import { useTaskProjects } from './useTaskProjects';
 
@@ -22,11 +23,6 @@ const TYPE_LABELS: Record<Task['type'], string> = {
   HABIT: 'create.type.habit',
 };
 
-const PRIORITY_CHIPS: Record<TaskPriority, { labelKey: string; dot: string }> = {
-  HIGH: { labelKey: 'create.priority.high', dot: 'bg-magy-error' },
-  MEDIUM: { labelKey: 'create.priority.medium', dot: 'bg-magy-warning' },
-  LOW: { labelKey: 'create.priority.low', dot: 'bg-magy-muted' },
-};
 
 const MAX_VISIBLE_PROJECTS = 2;
 
@@ -87,14 +83,14 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
     return profile?.avatarEmoji;
   });
   const hiddenProjects = projects.slice(MAX_VISIBLE_PROJECTS);
-  const priority = PRIORITY_CHIPS[task.priority];
+  const importance = importanceOf(task);
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       {values.showPriority && (
-        <span className={cn(CHIP_BASE, CHIP_TONES.neutral)}>
-          <span className={cn('size-2 rounded-full', priority.dot)} />
-          {t(priority.labelKey)}
+        <span className={cn(CHIP_BASE, CHIP_TONES.neutral)} title={t(IMPORTANCE_LABEL_KEY[importance])}>
+          <span className={cn('size-2 rounded-full', IMPORTANCE_DOT_CLASS[importance])} />
+          {importance} · {t(IMPORTANCE_LABEL_KEY[importance])}
         </span>
       )}
       {task.dueDate && <DueDateBadge task={task} dueDate={task.dueDate} />}

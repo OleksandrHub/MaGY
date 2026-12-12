@@ -92,6 +92,10 @@ export interface Task {
   timeBlocks?: TimeBlock[];
   blockFacts?: Record<string, BlockFact>;
   isRest?: boolean;
+  importance?: 1 | 2 | 3 | 4 | 5;
+  weeklyMinutes?: number;
+  timesPerWeek?: number;
+  allowedWindow?: TimeWindow;
   progressLog?: TaskTimeContribution[];
   // Assigned user (team collaboration) — uid of the assignee.
   assigneeUid?: string;
@@ -152,6 +156,13 @@ export interface PendingBlockCheck {
   task: Task;
   block: TimeBlock;
 }
+
+export interface TimeWindow {
+  start: string;
+  end: string;
+}
+
+export type TaskPlanning = Pick<Task, 'weeklyMinutes' | 'timesPerWeek' | 'allowedWindow'>;
 
 export type WorkloadKind = (typeof WorkloadKind)[keyof typeof WorkloadKind];
 
@@ -235,7 +246,6 @@ export const TASK_SORTS: { value: TaskSort; labelKey: string }[] = [
   { value: TaskSort.Priority, labelKey: 'tasks.sort.priority' },
 ];
 
-export const PRIORITY_RANK: Record<TaskPriority, number> = { HIGH: 0, MEDIUM: 1, LOW: 2 };
 
 export const ALL_PROJECTS = 'all';
 
