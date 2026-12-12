@@ -14,6 +14,18 @@ interface TimeInputProps {
   'aria-label'?: string;
 }
 
+const FIRST_HOUR_TENS_LIMIT = 2;
+const LAST_HOUR_IN_TWENTIES = 3;
+
+const padImpossibleHour = (digits: string): string => {
+  const [first, second] = digits;
+  if (first === undefined) return digits;
+  const isSingleHourDigit =
+    Number(first) > FIRST_HOUR_TENS_LIMIT ||
+    (Number(first) === FIRST_HOUR_TENS_LIMIT && second !== undefined && Number(second) > LAST_HOUR_IN_TWENTIES);
+  return isSingleHourDigit ? `0${digits}` : digits;
+};
+
 // #region Component
 
 export const TimeInput: React.FC<TimeInputProps> = ({
@@ -60,8 +72,8 @@ export const TimeInput: React.FC<TimeInputProps> = ({
           setDraft(null);
           return;
         }
-        const digits = raw.replace(/[^\d]/g, '').slice(0, 4);
-        if (digits.length > 0 && digits.length === raw.length && raw.length <= 4) {
+        const digits = padImpossibleHour(raw.replace(/[^\d]/g, '')).slice(0, 4);
+        if (digits.length > 0 && /^\d+$/.test(raw) && raw.length <= 4) {
           const shaped = digits.length <= 2 ? digits : `${digits.slice(0, 2)}:${digits.slice(2)}`;
           if (normalizeTime24(shaped) !== undefined && digits.length === 4) {
             onChange?.(shaped);

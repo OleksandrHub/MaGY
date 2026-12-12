@@ -14,6 +14,11 @@ import { weekDays, addMonths, formatMonthLabel } from './calendarUtils';
 import { SegmentedControl } from './components/SegmentedControl';
 import { MonthView } from './components/MonthView';
 import { TimeGridView } from './components/TimeGridView';
+import { taskColorHex } from './components/TaskChip';
+import { useSlotStore } from '@/modules/planner/store/useSlotStore';
+import { slotsByDate } from '@/modules/planner/utils';
+import { SlotDialog } from '@/modules/planner/components/SlotDialog';
+import type { Slot, SlotDialogState, SlotLayer } from '@/modules/planner/types';
 
 type CalendarView = 'month' | 'week' | 'day';
 type RetroFilter = 'all' | 'completed' | 'habits';
@@ -60,6 +65,12 @@ export const CalendarModule: React.FC = () => {
   // Task being dragged across the calendar, with the grabbed block's start so
   // the whole plan shifts around the block the user holds.
   const draggedTask = React.useRef<{ id: string; anchorStart?: string } | null>(null);
+  const draggedSlot = React.useRef<Slot | null>(null);
+  const slots = useSlotStore((state) => state.slots);
+  const addSlot = useSlotStore((state) => state.addSlot);
+  const updateSlot = useSlotStore((state) => state.updateSlot);
+  const removeSlot = useSlotStore((state) => state.removeSlot);
+  const [slotDialog, setSlotDialog] = useState<SlotDialogState | null>(null);
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
@@ -100,8 +111,10 @@ export const CalendarModule: React.FC = () => {
   const handleMinuteDrop = (e: React.DragEvent, targetDate: Date, hour: number) => {
     e.preventDefault();
     const dragged = draggedTask.current;
+    const slot = draggedSlot.current;
     draggedTask.current = null;
-    if (!dragged) return;
+    draggedSlot.current = null;
+    if (!dragged && !slot) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const raw = Math.min(59, Math.max(0, ((e.clientY - rect.top) / rect.height) * 60));
     const snapped = Math.round(raw / 30) * 30;
@@ -112,7 +125,11 @@ export const CalendarModule: React.FC = () => {
       dropMinute = 30;
     }
     const time = `${String(dropHour).padStart(2, '0')}:${String(dropMinute).padStart(2, '0')}`;
-    moveTaskDate(dragged.id, toDateString(targetDate), time, dragged.anchorStart);
+    if (slot) {
+      updateSlot(slot.id, { date: toDateString(targetDate), start: time });
+      return;
+    }
+    if (dragged) moveTaskDate(dragged.id, toDateString(targetDate), time, dragged.anchorStart);
   };
 
   const onDragStart = (e: React.DragEvent, taskId: string, blockStart?: string) => {
@@ -129,6 +146,21 @@ export const CalendarModule: React.FC = () => {
 
   // Week / day views share the hour grid; day = single column.
   const days = useMemo(() => (view === 'week' ? weekDays(anchor) : [anchor]), [view, anchor]);
+
+  const tasksById = new Map(tasks.map((task) => [task.id, task]));
+  const slotLayer: SlotLayer = {
+    byDate: slotsByDate(slots),
+    titleOf: (slot) => tasksById.get(slot.taskId)?.title ?? t('slot.missingTask'),
+    colorOf: (slot) => {
+      const task = tasksById.get(slot.taskId);
+      return task ? taskColorHex(task, projectsById) : '#888888';
+    },
+    onDragStart: (event, slot) => {
+      draggedSlot.current = slot;
+      event.dataTransfer.effectAllowed = 'move';
+    },
+    onEdit: (slot) => setSlotDialog({ mode: 'edit', slot }),
+  };
 
   const goPrev = () => {
     if (view === 'month') setAnchor(addMonths(anchor, -1));
@@ -177,6 +209,15 @@ export const CalendarModule: React.FC = () => {
             onChange={setFilter}
             activeClassName="bg-magy-violet-primary! text-magy-dark-bg!"
           />
+          {view !== 'month' && (
+            <Button
+              variant="outline"
+              onClick={() => setSlotDialog({ mode: 'create', date: toDateString(view === 'day' ? anchor : new Date()) })}
+              className="border-dashed border-magy-border text-magy-text"
+            >
+              <PlusIcon /> {t('slot.add')}
+            </Button>
+          )}
           <Button
             onClick={() => openCreateOn(undefined)}
             className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-bold"
@@ -207,6 +248,19 @@ export const CalendarModule: React.FC = () => {
           onCreate={openCreateOn}
           onDragStart={onDragStart}
           onEdit={setEditTask}
+          slotLayer={slotLayer}
+        />
+      )}
+
+      {slotDialog && (
+        <SlotDialog
+          key={slotDialog.mode === 'edit' ? slotDialog.slot.id : 'create'}
+          state={slotDialog}
+          tasks={tasks}
+          projects={projects}
+          onSave={(draft) => (slotDialog.mode === 'edit' ? updateSlot(slotDialog.slot.id, draft) : addSlot(draft))}
+          onDelete={slotDialog.mode === 'edit' ? () => removeSlot(slotDialog.slot.id) : undefined}
+          onClose={() => setSlotDialog(null)}
         />
       )}
 

@@ -5,6 +5,8 @@ import { toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { HOURS, WEEKDAY_KEYS, dayIndexOf, parseTime, allowDrop } from '../calendarUtils';
 import { TaskChip, TaskChipList, taskColorHex } from './TaskChip';
 import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { SlotChip } from '@/modules/planner/components/SlotChip';
+import type { SlotLayer } from '@/modules/planner/types';
 
 // #region Types
 
@@ -22,6 +24,7 @@ interface TimeGridViewProps {
   // around the block the user holds — see docs/dev/task-time-blocks.md.
   onDragStart: (e: React.DragEvent, taskId: string, blockStart?: string) => void;
   onEdit: (task: Task) => void;
+  slotLayer: SlotLayer;
 }
 
 // #endregion
@@ -44,6 +47,7 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
   onCreate,
   onDragStart,
   onEdit,
+  slotLayer,
 }) => {
   const t = useT();
   const today = todayDateString();
@@ -142,6 +146,24 @@ export const TimeGridView: React.FC<TimeGridViewProps> = ({
                       </div>
                     );
                   });
+                })}
+                {(slotLayer.byDate.get(key) ?? []).map((slot) => {
+                  const top = (parseTime(slot.start) ?? 0) * HOUR_HEIGHT;
+                  const height = Math.min(
+                    Math.max((slot.minutes * HOUR_HEIGHT) / 60, 36),
+                    HOURS.length * HOUR_HEIGHT - top
+                  );
+                  return (
+                    <div key={slot.id} className="absolute left-1 right-1" style={{ top, height }}>
+                      <SlotChip
+                        slot={slot}
+                        title={slotLayer.titleOf(slot)}
+                        colorHex={slotLayer.colorOf(slot)}
+                        onDragStart={(event) => slotLayer.onDragStart(event, slot)}
+                        onEdit={() => slotLayer.onEdit(slot)}
+                      />
+                    </div>
+                  );
                 })}
               </div>
             );

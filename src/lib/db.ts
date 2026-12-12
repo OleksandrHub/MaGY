@@ -6,6 +6,7 @@ import type { TaxEntry } from '@/types';
 import { markLocalChange, settleBaseline } from './syncMarkers';
 import { CUSTOMIZATION_STORAGE_KEY } from '@/store/types/customization';
 import { SLEEP_STORAGE_KEY } from '@/modules/sleep/types';
+import { SLOT_STORAGE_KEY } from '@/modules/planner/types';
 
 // MaGY local database (Local-First, offline-first).
 //
@@ -298,5 +299,6 @@ export const APP_CONFIG_KEYS = [
   'magy-budget-storage',
   'magy-tax-storage',
   SLEEP_STORAGE_KEY,
+  SLOT_STORAGE_KEY,
   CUSTOMIZATION_STORAGE_KEY,
 ];
