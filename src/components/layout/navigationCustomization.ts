@@ -115,6 +115,14 @@ export const NAVIGATION_CUSTOMIZATION = defineCustomization({
       unit: 'px',
       defaultValue: 64,
     },
+    mobileMaxItems: {
+      group: NavigationGroup.Mobile,
+      kind: OptionKind.Number,
+      labelKey: 'navigation.customize.mobileMaxItems',
+      min: 2,
+      max: 6,
+      defaultValue: 4,
+    },
     showBottomNavLabels: {
       group: NavigationGroup.Mobile,
       kind: OptionKind.Toggle,

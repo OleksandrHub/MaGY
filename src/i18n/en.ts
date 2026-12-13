@@ -358,6 +358,8 @@ export const en: Dictionary = {
   'appearance.customize.warning.mixedBrightness': 'The page and card backgrounds differ in brightness: text follows the cards, so it may be hard to read on the page.',
   'appearance.customize.themeFollowsBackground': 'Light or dark text is picked automatically from the brightness of the chosen background.',
   'navigation.customize.title': 'Navigation',
+  'navigation.customize.mobileMaxItems': 'Items on the bar (the rest go to «Menu»)',
+  'navigation.mobileMenu': 'Menu',
   'navigation.groups.title': 'Menu groups',
   'navigation.groups.hint': 'Drag items between groups, and a group by ⋮⋮ next to its name to put it between others. A group in the menu can be collapsed and expanded.',
   'navigation.groups.add': 'Group',

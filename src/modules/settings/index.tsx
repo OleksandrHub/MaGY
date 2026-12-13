@@ -1,46 +1,29 @@
-import { useEffect, useState } from 'react';
-import { useModuleSettingsView } from './store/useModuleSettingsView';
+import { useEffect } from 'react';
+import { useSettingsNavStore } from './store/useSettingsNavStore';
 import { ModuleSettingsPage } from './components/ModuleSettingsPage';
 import { CUSTOMIZATION_SCHEMAS } from '@/modules/customizationSchemas';
 import { MODULES } from './types';
-import { takeFocusedModule } from '@/utils/settingsLink';
-import { ArrowLeftIcon, SearchIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { SearchIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
-import { usePersistedState } from '@/hooks/usePersistedState';
 import { matchesSearchFields, normalizeSearchQuery } from '@/utils/search';
 import { Input } from '@/components/ui/input';
 import { SettingsSection } from './types';
 import { SETTINGS_SECTIONS } from './settingsSections';
 import type { SettingsCardEntry, SettingsSectionOption } from './types';
-import { isSettingsSection } from './utils';
 import { SETTINGS_CARDS } from './settingsCards';
-import { SettingsNav } from './components/SettingsNav';
 
-const STICKY_HEADER_CLASS =
-  'sticky z-20 -top-4 -mx-4 -mt-4 mb-6 px-4 pt-4 pb-3 bg-magy-bg border-b border-magy-border md:top-0 md:m-0 md:p-0 md:border-0 md:w-60 md:shrink-0 md:flex md:flex-col md:gap-4 md:max-h-[calc(100dvh-4rem)] md:overflow-y-auto';
+const MOBILE_HEADER_CLASS =
+  'md:hidden sticky z-20 -top-4 -mx-4 -mt-4 mb-6 px-4 pt-4 pb-3 bg-magy-bg border-b border-magy-border';
 
-interface SettingsModuleProps {
-  onExit: () => void;
-}
-
-export const SettingsModule: React.FC<SettingsModuleProps> = ({ onExit }) => {
+export const SettingsModule: React.FC = () => {
   const t = useT();
-  const [activeSection, setActiveSection] = usePersistedState<SettingsSection>(
-    'settings.section',
-    SettingsSection.General,
-    isSettingsSection
-  );
-  const [query, setQuery] = useState('');
-  const moduleKey = useModuleSettingsView((state) => state.moduleKey);
-  const openModule = useModuleSettingsView((state) => state.open);
-  const closeModule = useModuleSettingsView((state) => state.close);
+  const activeSection = useSettingsNavStore((state) => state.section);
+  const query = useSettingsNavStore((state) => state.query);
+  const setQuery = useSettingsNavStore((state) => state.setQuery);
+  const moduleKey = useSettingsNavStore((state) => state.moduleKey);
+  const closeModule = useSettingsNavStore((state) => state.closeModule);
 
-  useEffect(() => {
-    const focused = takeFocusedModule();
-    if (focused) openModule(focused);
-    return closeModule;
-  }, [openModule, closeModule]);
+  useEffect(() => closeModule, [closeModule]);
 
   const moduleSchema = CUSTOMIZATION_SCHEMAS.find((schema) => schema.moduleKey === moduleKey);
   const moduleOption = MODULES.find((module) => module.key === moduleKey);
@@ -58,39 +41,22 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ onExit }) => {
     isSearching ? visibleCardsOf(section).length > 0 : section.value === activeSection
   );
 
-  const selectSection = (section: SettingsSection) => {
-    setActiveSection(section);
-    setQuery('');
-    closeModule();
-  };
 
   return (
-    <div className="font-body md:flex md:gap-8 md:items-start">
-      <header className={STICKY_HEADER_CLASS}>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onExit}
-          className="mb-2 -ml-2 self-start text-magy-muted hover:text-magy-lime-text md:mb-0"
-        >
-          <ArrowLeftIcon className="size-4" />
-          {t('settings.exit')}
-        </Button>
-        <div className="flex items-center justify-between gap-4 flex-wrap mb-3 md:flex-col md:items-stretch md:mb-0">
-          <h2 className="text-2xl font-heading text-magy-lime-text">{t('settings.title')}</h2>
-          <div className="relative w-full sm:w-72 md:w-full">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-magy-muted pointer-events-none" />
-            <Input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('settings.search.placeholder')}
-              aria-label={t('settings.search.placeholder')}
-              className="pl-9 bg-magy-surface border-magy-border text-magy-text"
-            />
-          </div>
+    <div className="font-body">
+      <header className={MOBILE_HEADER_CLASS}>
+        <h2 className="text-2xl font-heading text-magy-lime-text mb-3">{t('settings.title')}</h2>
+        <div className="relative w-full">
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-magy-muted pointer-events-none" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('settings.search.placeholder')}
+            aria-label={t('settings.search.placeholder')}
+            className="pl-9 bg-magy-surface border-magy-border text-magy-text"
+          />
         </div>
-        <SettingsNav activeSection={isSearching ? null : activeSection} onSelect={selectSection} />
       </header>
 
       <div className="flex flex-col gap-8 w-full md:flex-1 md:min-w-0">

@@ -1,3 +1,5 @@
+import type React from 'react';
+
 export type NavPosition = (typeof NavPosition)[keyof typeof NavPosition];
 
 export const NavPosition = {
@@ -79,3 +81,11 @@ export const DEFAULT_NAV_GROUPS: NavGroup[] = [
 ];
 
 export const DEFAULT_COLLAPSED_NAV_GROUPS: string[] = ['more'];
+
+export interface NavEntry {
+  key: string;
+  label: string;
+  icon: React.ReactNode;
+  isActive: boolean;
+  onClick: () => void;
+}

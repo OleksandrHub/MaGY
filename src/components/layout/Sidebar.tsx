@@ -13,9 +13,10 @@ import { SidebarNavGroup, SidebarNavList } from './SidebarNavGroup';
 interface SidebarProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
+  renderPanel?: (layout: { showLabels: boolean; isHorizontal: boolean }) => React.ReactNode;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate, renderPanel }) => {
   const t = useT();
   const userName = useSettingsStore((state) => state.userName);
   const { ungrouped, groups, footer } = useNavSections();
@@ -23,7 +24,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
 
   const isHorizontal = isHorizontalNavPosition(navigation.desktopPosition);
   const showLabels = !navigation.iconsOnly;
-  const showGreeting = navigation.showGreeting && showLabels && !isHorizontal;
+  const showGreeting = navigation.showGreeting && showLabels && !isHorizontal && !renderPanel;
   const showHeader = navigation.showLogo || showGreeting;
   const listProps = { activeView, showLabels, isHorizontal, onNavigate };
   const sizeStyle: React.CSSProperties = isHorizontal
@@ -53,6 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
           )}
         </div>
       )}
+      {renderPanel ? renderPanel({ showLabels, isHorizontal }) : (
       <nav className={cn(isHorizontal && 'flex-1 min-w-0')}>
         <ul className={cn('list-none p-0 m-0 flex gap-0.5', isHorizontal ? 'flex-row items-center' : 'flex-col')}>
           <SidebarNavList items={ungrouped} {...listProps} />
@@ -63,6 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
           <SidebarNavList items={footer} {...listProps} />
         </ul>
       </nav>
+      )}
     </aside>
   );
 };

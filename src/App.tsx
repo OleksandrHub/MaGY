@@ -2,6 +2,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useAuthStore, AuthStatus } from './store/useAuthStore';
 import { AuthModule, OnboardingScreen, VerifyEmailScreen } from './modules/auth';
 import { Sidebar } from './components/layout/Sidebar';
+import { SettingsSidebarPanel } from './modules/settings/navigation';
+import { useSettingsNavEntries } from './modules/settings/useSettingsNavEntries';
 import { MobileNav } from './components/layout/MobileNav';
 import { NAVIGATION_CUSTOMIZATION } from './components/layout/navigationCustomization';
 import { navStyleOf } from './components/layout/navLayout';
@@ -106,6 +108,8 @@ function App() {
     if (view === 'settings' && !isSettingsPortal) setReturnView(activeView);
     setActiveView(view);
   };
+  const exitSettings = () => setActiveView(returnView === 'settings' ? 'tasks' : returnView);
+  const settingsEntries = useSettingsNavEntries(exitSettings);
   const openSettingsOf = (moduleKey: ModuleKey) => () =>
     openModuleSettings(moduleKey, (view) => navigate(view as AppView));
 
@@ -122,6 +126,9 @@ function App() {
   const onboardingDone = useSettingsStore((state) => state.onboardingDone);
   const { values: navigation } = useCustomization(NAVIGATION_CUSTOMIZATION);
   const isMobileNavAtTop = navigation.mobilePosition === MobileNavPosition.Top;
+  const mobileNav = (
+    <MobileNav activeView={activeView} onNavigate={navigate} entries={isSettingsPortal ? settingsEntries : undefined} />
+  );
 
   useScrollMemory(mainElement, activeView);
 
@@ -168,17 +175,19 @@ function App() {
     <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navStyleOf(navigation)}>
       <OfflineBanner />
       <SyncBanner />
-      {isMobileNavAtTop && !isSettingsPortal && <MobileNav activeView={activeView} onNavigate={navigate} />}
+      {isMobileNavAtTop && mobileNav}
       <div className={cn('flex flex-1 min-h-0 overflow-hidden', DESKTOP_LAYOUT_DIRECTION_CLASS[navigation.desktopPosition])}>
-        {!isSettingsPortal && (
-          <div className="hidden md:block shrink-0">
-            <Sidebar activeView={activeView} onNavigate={navigate} />
-          </div>
-        )}
+        <div className="hidden md:block shrink-0">
+          <Sidebar
+            activeView={activeView}
+            onNavigate={navigate}
+            renderPanel={isSettingsPortal ? (layout) => <SettingsSidebarPanel onExit={exitSettings} {...layout} /> : undefined}
+          />
+        </div>
         <main ref={setMainElement} className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-8">
         <Suspense fallback={<ModuleFallback />}>
         {activeView === 'settings' ? (
-          <SettingsModule onExit={() => setActiveView(returnView === 'settings' ? 'tasks' : returnView)} />
+          <SettingsModule />
         ) : activeView === 'dashboard' ? (
           <DashboardModule onNavigate={(view) => navigate(view as AppView)} />
         ) : activeView === 'tasks' ? (
@@ -217,7 +226,7 @@ function App() {
         </Suspense>
         </main>
       </div>
-      {!isMobileNavAtTop && !isSettingsPortal && <MobileNav activeView={activeView} onNavigate={navigate} />}
+      {!isMobileNavAtTop && mobileNav}
       <Suspense fallback={null}>
         {/* One host for every task dialog, instead of four per card. */}
         <TaskDialogs />

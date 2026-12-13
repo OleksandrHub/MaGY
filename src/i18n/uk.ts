@@ -360,6 +360,8 @@ export const uk: Dictionary = {
   'appearance.customize.warning.mixedBrightness': 'Фон сторінки і карток різної яскравості: текст підлаштовується під картки, тому на сторінці його може бути погано видно.',
   'appearance.customize.themeFollowsBackground': 'Світлий чи темний текст вибирається автоматично за яскравістю вибраного фону.',
   'navigation.customize.title': 'Навігація',
+  'navigation.customize.mobileMaxItems': 'Пунктів на панелі (решта — у «Меню»)',
+  'navigation.mobileMenu': 'Меню',
   'navigation.groups.title': 'Групи в меню',
   'navigation.groups.hint': 'Перетягуй пункти між групами, а групу — за ⋮⋮ біля назви, щоб поставити її між іншими. У меню групу можна згорнути й розгорнути.',
   'navigation.groups.add': 'Група',

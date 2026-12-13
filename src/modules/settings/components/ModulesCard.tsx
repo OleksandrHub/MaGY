@@ -1,4 +1,4 @@
-import { useModuleSettingsView } from '../store/useModuleSettingsView';
+import { useSettingsNavStore } from '../store/useSettingsNavStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -15,7 +15,7 @@ export const ModulesCard: React.FC = () => {
   const modules = useModuleStore((state) => state.modules);
   const toggleModule = useModuleStore((state) => state.toggleModule);
   const enableAllModules = useModuleStore((state) => state.enableAllModules);
-  const openModuleSettings = useModuleSettingsView((state) => state.open);
+  const openModuleSettings = useSettingsNavStore((state) => state.openModule);
 
   return (
     <Card className={CARD_CLASS}>
