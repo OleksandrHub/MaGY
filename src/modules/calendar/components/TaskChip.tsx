@@ -10,7 +10,7 @@ import { PencilIcon } from 'lucide-react';
 // accent when the task has no project. Uses the first (primary) project.
 export const taskColorHex = (task: Task, projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>): string => {
   const project = projectsById.get(getTaskProjectIds(task)[0]);
-  return project ? PROJECT_COLOR_HEX[project.color] : '#BF7CE8';
+  return project ? PROJECT_COLOR_HEX[project.color] : 'var(--color-violet-primary)';
 };
 
 const COMPACT_BLOCK_MINUTES = 60;
@@ -39,7 +39,7 @@ export const TaskChip: React.FC<{
       className={`group flex items-center gap-1 rounded px-1.5 text-xs leading-tight cursor-pointer active:cursor-grabbing select-none border-l-2 hover:brightness-125 transition-[filter] ${
         task.isCompleted || task.skipped ? 'opacity-50' : ''
       } ${isCompact ? 'h-full w-full overflow-hidden whitespace-nowrap' : block ? 'h-full w-full flex-col items-start justify-start gap-0.5 overflow-hidden whitespace-normal py-1' : 'truncate py-0.5'}`}
-      style={{ borderColor: colorHex, backgroundColor: `${colorHex}1A` }}
+      style={{ borderColor: colorHex, backgroundColor: `color-mix(in srgb, ${colorHex} 10%, transparent)` }}
     >
       {task.isCompleted && <span>✓</span>}
       {task.skipped && !task.isCompleted && <span title={t('calendar.taskView.status.skipped')}>⏭</span>}

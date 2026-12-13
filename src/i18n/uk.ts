@@ -353,6 +353,8 @@ export const uk: Dictionary = {
   'appearance.customize.title': 'Вигляд',
   'appearance.customize.group.colors': 'Кольори теми',
   'appearance.customize.accentColor': 'Акцентний колір',
+  'appearance.customize.secondaryColor': 'Другий колір (замість фіолетового)',
+  'appearance.customize.tertiaryColor': 'Третій колір (замість бірюзового)',
   'appearance.customize.backgroundColor': 'Фон сторінки',
   'appearance.customize.surfaceColor': 'Фон карток і вікон',
   'navigation.customize.warning.textContrast': 'Текст погано видно на цьому фоні — виберіть контрастніший колір.',

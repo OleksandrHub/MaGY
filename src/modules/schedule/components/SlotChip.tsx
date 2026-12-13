@@ -37,7 +37,7 @@ export const SlotChip: React.FC<SlotChipProps> = ({ slot, title, colorHex, onDra
       isCompact ? 'flex-row items-center gap-1' : 'flex-col items-start py-1',
       isPreview ? 'border-2 border-dashed animate-pulse hover:animate-none hover:line-through' : 'border-dashed'
     )}
-    style={{ borderColor: colorHex, backgroundColor: `${colorHex}${isPreview ? '11' : '22'}` }}
+    style={{ borderColor: colorHex, backgroundColor: `color-mix(in srgb, ${colorHex} ${isPreview ? 7 : 13}%, transparent)` }}
   >
     {(slot.breaks ?? []).map((pause) => (
       <span

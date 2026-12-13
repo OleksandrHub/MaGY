@@ -1,7 +1,7 @@
 import type { DragReorderItemProps } from '@/hooks/types';
 import type { MoveDirection } from '@/types/ordering';
 
-export type ProjectColor = 'violet' | 'lime' | 'teal' | 'warning' | 'error';
+export type ProjectColor = 'violet' | 'lime' | 'teal' | 'warning' | 'error' | 'sky' | 'orange' | 'rose' | 'slate';
 
 export type IsoDateString = string;
 
@@ -62,3 +62,15 @@ export interface ProjectCardActions {
   onDelete: () => void;
   onShare?: () => void;
 }
+
+export const PROJECT_COLORS: ProjectColor[] = ['violet', 'lime', 'teal', 'sky', 'warning', 'orange', 'error', 'rose', 'slate'];
+
+export const DEFAULT_PROJECT_EMOJI = '📁';
+
+export const PROJECT_EMOJI_SUGGESTIONS = ['📁', '💼', '📚', '💻', '🎯', '💰', '🏋️', '🏠', '❤️', '✈️', '🎨', '🎮', '🌱', '🧠', '🎬', '🚗'];
+
+export const DeadlinePreset = {
+  Week: 7,
+  Month: 30,
+  Quarter: 90,
+} as const;

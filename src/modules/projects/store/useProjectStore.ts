@@ -27,6 +27,10 @@ export const PROJECT_COLOR_HEX: Record<ProjectColor, string> = {
   teal: '#1ABC9C',
   warning: '#FDE88A',
   error: '#FFCACA',
+  sky: '#8CC8FF',
+  orange: '#FFB878',
+  rose: '#F79AC0',
+  slate: '#A7AFBC',
 };
 
 // The five life-area categories created on first run.

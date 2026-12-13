@@ -1,9 +1,7 @@
-import { EyeIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { projectProgress, taskGroupCounts, taskUnitCount } from '@/lib/progress';
-import { truncateText } from '@/utils/format';
+import { projectProgress, taskGroupCounts } from '@/lib/progress';
 import type { Task } from '@/modules/tasks/types';
 import { PROJECT_COLOR_HEX } from '../store/useProjectStore';
 import type {
@@ -42,49 +40,37 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, tasks, displa
         reorder?.isDropTarget && 'ring-2 ring-magy-lime-primary border-magy-lime-primary'
       )}
     >
-      <div className="h-1.5" style={{ backgroundColor: accentHex }} />
-      <CardContent className="pt-4">
-        <div className="flex items-start justify-between gap-2">
+      <div className="h-1" style={{ backgroundColor: accentHex }} />
+      <CardContent className="pt-3 pb-4 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-2xl shrink-0">{project.emoji}</span>
-            <div className="min-w-0">
-              <h3 className="font-heading text-base text-magy-text break-words" title={project.name}>
-                {truncateText(project.name)}
-              </h3>
-              {display.showTaskStats && (
-                <p className="text-xs text-magy-muted">{t('projects.tasksCount', { n: taskUnitCount(tasks) })}</p>
-              )}
-            </div>
+            <h3 className="font-heading text-base text-magy-text truncate" title={project.name}>
+              {project.name}
+            </h3>
           </div>
           <ProjectCardToolbar project={project} reorder={reorder} actions={actions} />
         </div>
 
-        <ProjectCardBadges
-          project={project}
-          progress={progress}
-          accentHex={accentHex}
-          display={display}
-          sharing={sharing}
-        />
+        <ProjectCardBadges project={project} display={display} sharing={sharing} />
 
         {display.showProgress && (
-          <div className="mt-3 h-2 rounded-full bg-magy-surface-2 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${progress}%`, backgroundColor: accentHex }}
-            />
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-2 rounded-full bg-magy-surface-2 overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{ width: `${progress}%`, backgroundColor: accentHex }}
+              />
+            </div>
+            <span className="text-xs tabular-nums text-magy-muted shrink-0">{progress}%</span>
           </div>
         )}
 
-        <div className="mt-3 text-xs text-magy-muted flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1">
-            <EyeIcon className="size-3" />
-            {t('projects.viewTasks')}
-          </span>
-          {display.showTaskStats && (
-            <span>{t('projects.progressCounts', { done: counts.done, total: counts.done + counts.active })}</span>
-          )}
-        </div>
+        {display.showTaskStats && (
+          <p className="text-xs text-magy-muted">
+            {t('projects.progressCounts', { done: counts.done, total: counts.done + counts.active })}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

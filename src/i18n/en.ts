@@ -351,6 +351,8 @@ export const en: Dictionary = {
   'appearance.customize.title': 'Appearance',
   'appearance.customize.group.colors': 'Theme colours',
   'appearance.customize.accentColor': 'Accent colour',
+  'appearance.customize.secondaryColor': 'Second color (replaces violet)',
+  'appearance.customize.tertiaryColor': 'Third color (replaces teal)',
   'appearance.customize.backgroundColor': 'Page background',
   'appearance.customize.surfaceColor': 'Cards and dialogs',
   'navigation.customize.warning.textContrast': 'Text is hard to read on this background — pick a more contrasting colour.',

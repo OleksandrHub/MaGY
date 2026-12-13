@@ -8,16 +8,12 @@ const OWNER_ROLE = 'OWNER';
 
 interface ProjectCardBadgesProps {
   project: Project;
-  progress: number;
-  accentHex: string;
   display: ProjectCardDisplay;
   sharing?: ProjectCardSharing;
 }
 
 export const ProjectCardBadges: React.FC<ProjectCardBadgesProps> = ({
   project,
-  progress,
-  accentHex,
   display,
   sharing,
 }) => {
@@ -26,7 +22,7 @@ export const ProjectCardBadges: React.FC<ProjectCardBadgesProps> = ({
   const isOverdue = project.deadline !== undefined && project.deadline < todayDateString();
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 empty:hidden">
       {sharing && (
         <Badge
           className="bg-magy-violet-primary! text-magy-dark-bg! font-bold"
@@ -52,11 +48,6 @@ export const ProjectCardBadges: React.FC<ProjectCardBadgesProps> = ({
         >
           {isOverdue ? '⚠️ ' : '📅 '}
           {t('projects.deadlineShort')} {formatShortDateString(project.deadline)}
-        </Badge>
-      )}
-      {display.showProgress && (
-        <Badge className="bg-magy-surface-2 text-magy-muted border" style={{ borderColor: accentHex }}>
-          {progress}%
         </Badge>
       )}
     </div>

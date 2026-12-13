@@ -38,6 +38,20 @@ export const APPEARANCE_CUSTOMIZATION = defineCustomization({
       palette: ACCENT_PALETTE,
       defaultValue: THEME_COLOR,
     },
+    secondaryColor: {
+      group: AppearanceGroup.Colors,
+      kind: OptionKind.Color,
+      labelKey: 'appearance.customize.secondaryColor',
+      palette: ACCENT_PALETTE,
+      defaultValue: THEME_COLOR,
+    },
+    tertiaryColor: {
+      group: AppearanceGroup.Colors,
+      kind: OptionKind.Color,
+      labelKey: 'appearance.customize.tertiaryColor',
+      palette: ACCENT_PALETTE,
+      defaultValue: THEME_COLOR,
+    },
     backgroundColor: {
       group: AppearanceGroup.Colors,
       kind: OptionKind.Color,
