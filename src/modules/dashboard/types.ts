@@ -1,5 +1,4 @@
 import type { ModuleKey } from '@/types/modules';
-import type { MoveDirection } from '@/types/ordering';
 
 // #region Types
 
@@ -8,8 +7,12 @@ export type WidgetKey = (typeof WidgetKey)[keyof typeof WidgetKey];
 
 export type DashboardColumns = (typeof DashboardColumns)[keyof typeof DashboardColumns];
 
-// Full-width flags per widget (true = the widget spans its own row).
-export type WidgetWidths = Record<WidgetKey, boolean>;
+export type WidgetPlacement = Partial<Record<WidgetKey, number>>;
+
+export interface WidgetDropTarget {
+  column: number;
+  beforeKey: WidgetKey | null;
+}
 
 export interface WidgetMeta {
   labelKey: string;
@@ -18,24 +21,13 @@ export interface WidgetMeta {
 }
 
 export interface DashboardState {
-  // Enabled widgets in display order.
   widgets: WidgetKey[];
-  // Full-width flags per widget.
-  widths: WidgetWidths;
-  // Max grid columns (1–4); the viewport can only narrow it further.
-  columns: DashboardColumns;
-  // Tasks pinned to «Today» (manual focus / My Day).
+  placement: WidgetPlacement;
   pinnedTaskIds: string[];
-  // Edit mode: rearrange, resize, add/remove widgets.
   editMode: boolean;
   setEditMode: (enabled: boolean) => void;
   toggleWidget: (key: WidgetKey) => void;
-  toggleWidth: (key: WidgetKey) => void;
-  // Moves a widget one step in the given direction (reorder).
-  moveWidget: (key: WidgetKey, direction: MoveDirection) => void;
-  // Reorders a widget to a concrete index (drag-and-drop).
-  moveWidgetToIndex: (key: WidgetKey, targetIndex: number) => void;
-  setColumns: (columns: DashboardColumns) => void;
+  placeWidget: (key: WidgetKey, column: number, beforeKey: WidgetKey | null) => void;
   pinTask: (taskId: string) => void;
   unpinTask: (taskId: string) => void;
   resetWidgets: () => void;
@@ -64,6 +56,26 @@ export const WidgetKey = {
   Reports: 'reports',
   Blog: 'blog',
   Support: 'support',
+} as const;
+
+export type DashboardDensity = (typeof DashboardDensity)[keyof typeof DashboardDensity];
+
+export const DashboardDensity = {
+  Comfortable: 'comfortable',
+  Compact: 'compact',
+} as const;
+
+export type WeeklyMeasure = (typeof WeeklyMeasure)[keyof typeof WeeklyMeasure];
+
+export const WeeklyMeasure = {
+  Tasks: 'tasks',
+  Hours: 'hours',
+} as const;
+
+export const MoneyCurrency = {
+  UAH: 'UAH',
+  USD: 'USD',
+  EUR: 'EUR',
 } as const;
 
 export const DashboardColumns = {
@@ -96,26 +108,16 @@ export const DEFAULT_WIDGETS: WidgetKey[] = [
   WidgetKey.Team,
 ];
 
-export const DEFAULT_WIDTHS: WidgetWidths = {
-  [WidgetKey.Today]: false,
-  [WidgetKey.Projects]: false,
-  [WidgetKey.Pomodoro]: false,
-  [WidgetKey.Calendar]: false,
-  [WidgetKey.Weekly]: false,
-  [WidgetKey.Inbox]: false,
-  [WidgetKey.Notes]: false,
-  [WidgetKey.Tax]: false,
-  [WidgetKey.Money]: false,
-  [WidgetKey.Goals]: false,
-  [WidgetKey.Habits]: false,
-  [WidgetKey.Team]: false,
-  [WidgetKey.Sleep]: false,
-  [WidgetKey.Schedule]: false,
-  [WidgetKey.Analytics]: false,
-  [WidgetKey.Reports]: false,
-  [WidgetKey.Blog]: false,
-  [WidgetKey.Support]: false,
-};
+export const DEFAULT_PLACEMENT: WidgetPlacement = Object.fromEntries(
+  DEFAULT_WIDGETS.map((key, index) => [key, index % 3])
+);
+
+export const COLUMN_DROP_PREFIX = 'column:';
+
+export const ViewportColumns = {
+  OneBelow: 768,
+  TwoBelow: 1280,
+} as const;
 
 export const DEFAULT_COLUMNS: DashboardColumns = DashboardColumns.Three;
 

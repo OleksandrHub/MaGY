@@ -80,7 +80,7 @@ menu instead of resetting it.
 | `appearance` | `modules/settings/appearanceCustomization.ts` | accent, page background, card/dialog background (applied by `hooks/useThemeColors.ts`) |
 | `navigation` | `components/layout/navigationCustomization.ts` | desktop position (left/right/top/bottom), width, height, icons only, logo, greeting; phone position (bottom/top), height, labels; item order (Sidebar and MobileNav share it via `hooks/useNavItems.ts`) |
 | `projects` | `modules/projects/customization.ts` | sorting, columns, archived, deadline, progress, task counts |
-| `dashboard` | `modules/dashboard/customization.ts` | hide empty widgets (emptiness rules in `modules/dashboard/emptyWidgets.ts`, never applied in edit mode), max columns |
+| `dashboard` | `modules/dashboard/customization.ts` | layout: hide empty widgets (rules in `modules/dashboard/emptyWidgets.ts`, never in edit mode), max columns, density, rows in lists; week progress: tasks or hours, focus hours; money: hide amounts (click reveals), display currency. Widgets read them via `useDashboardOptions` |
 | `sleep` | `modules/sleep/customization.ts` | day hint, morning prompt and its hours, week and awakenings views, history length |
 | `schedule` | `modules/schedule/customization.ts` | max hours of tasks per day, max hours in a row, weekly hours kept free |
 

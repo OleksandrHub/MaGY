@@ -15,8 +15,8 @@ import type { BlogArticle } from '@/modules/blog/types';
 import { useSupportStore } from '@/modules/support/store/useSupportStore';
 import { SuggestionStatus } from '@/modules/support/types';
 import { startOfWeekDateString } from '@/modules/tasks/dateUtils';
+import { useDashboardOptions } from '../useDashboardOptions';
 
-const MAX_ROWS = 4;
 const OPEN_STATUSES: string[] = [SuggestionStatus.New, SuggestionStatus.Reviewed, SuggestionStatus.Planned];
 
 export interface ModuleWidgetProps {
@@ -44,6 +44,7 @@ export const ScheduleWidget: React.FC<ModuleWidgetProps> = ({ onOpen }) => {
   const tasks = useTaskStore((state) => state.tasks);
   const slots = useScheduleStore((state) => state.slots);
   const targets = useScheduleStore((state) => state.targets);
+  const { listRows } = useDashboardOptions();
   const rows = useMemo(() => {
     const week = weekDates(startOfWeekDateString());
     const breaksCounted = new Set(targets.filter((target) => target.breaks?.length).map((target) => target.taskKey));
@@ -62,7 +63,7 @@ export const ScheduleWidget: React.FC<ModuleWidgetProps> = ({ onOpen }) => {
   return (
     <div className="flex flex-col gap-2">
       <Stat label={t('dashboard.schedule.planned')} value={`${formatDuration(planned)} / ${formatDuration(total)}`} />
-      {rows.slice(0, MAX_ROWS).map((row) => (
+      {rows.slice(0, listRows).map((row) => (
         <div key={row.key} className="flex flex-col gap-1">
           <div className="flex justify-between gap-2 text-xs">
             <span className="truncate text-magy-text">{row.title}</span>
@@ -114,7 +115,8 @@ export const ReportsWidget: React.FC<ModuleWidgetProps> = ({ onOpen }) => {
 export const BlogWidget: React.FC<ModuleWidgetProps> = ({ onOpen }) => {
   const language = useI18nStore((state) => state.language);
   const storeArticles = useBlogStore((state) => state.articles);
-  const latest = useMemo(() => sortByCreatedDesc<BlogArticle>([...storeArticles, ...ARTICLES]).slice(0, MAX_ROWS - 1), [storeArticles]);
+  const { listRows } = useDashboardOptions();
+  const latest = useMemo(() => sortByCreatedDesc<BlogArticle>([...storeArticles, ...ARTICLES]).slice(0, listRows), [storeArticles, listRows]);
 
   return (
     <div className="flex flex-col gap-1.5">

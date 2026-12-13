@@ -1,3 +1,4 @@
+import { useModuleSettingsView } from '../store/useModuleSettingsView';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -14,6 +15,7 @@ export const ModulesCard: React.FC = () => {
   const modules = useModuleStore((state) => state.modules);
   const toggleModule = useModuleStore((state) => state.toggleModule);
   const enableAllModules = useModuleStore((state) => state.enableAllModules);
+  const openModuleSettings = useModuleSettingsView((state) => state.open);
 
   return (
     <Card className={CARD_CLASS}>
@@ -34,6 +36,7 @@ export const ModulesCard: React.FC = () => {
                   isAlwaysOn={module.key === ALWAYS_ON_MODULE}
                   schema={schemaOfModule(module.key)}
                   onToggle={() => toggleModule(module.key)}
+                  onConfigure={() => openModuleSettings(module.key)}
                 />
               ))}
             </div>

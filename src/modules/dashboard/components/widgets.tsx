@@ -16,7 +16,10 @@ import {
 import { formatClock } from '@/modules/pomodoro/utils';
 import { nextTaxDeadline } from '@/modules/budget/store/useTaxStore';
 import { useTaxStore } from '@/modules/budget/store/useTaxStore';
-import { useBudgetStore, toUAH, formatUAH } from '@/modules/budget/store/useBudgetStore';
+import { useBudgetStore, toUAH, formatMoney } from '@/modules/budget/store/useBudgetStore';
+import { weekPlanFact } from '@/modules/analytics/weekPlanFact';
+import { formatDuration } from '@/utils/duration';
+import { MoneyCurrency, WeeklyMeasure } from '../types';
 import { progressOf } from '@/modules/goals/utils';
 import { useTeamStore } from '@/modules/team/store/useTeamStore';
 import { RoleBadge } from '@/modules/team/components/ProjectMembers';
@@ -32,7 +35,7 @@ import {
   toDateString,
   todayDateString,
 } from '@/modules/tasks/dateUtils';
-import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { PROJECT_COLOR_HEX, useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
@@ -48,6 +51,7 @@ import {
   CheckCircle2Icon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useDashboardOptions } from '../useDashboardOptions';
 
 // #region Types
 
@@ -79,6 +83,7 @@ interface GoalsWidgetProps {
 
 export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks, onNavigateProjects }) => {
   const t = useT();
+  const { listRows } = useDashboardOptions();
   const active = projects.filter((p) => !p.isArchived);
 
   return (
@@ -86,7 +91,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
       {active.length === 0 ? (
         <p className="text-sm text-magy-muted py-2">{t('dashboard.projects.empty')}</p>
       ) : (
-        active.slice(0, 4).map((project) => {
+        active.slice(0, listRows).map((project) => {
           const projectTasks = tasks.filter((task) => getTaskProjectIds(task).includes(project.id));
           const progress = projectProgress(projectTasks);
           const remaining = collapseHabitSeries(projectTasks).filter((task) => !task.isCompleted).length;
@@ -187,6 +192,9 @@ export const PomodoroWidget: React.FC = () => {
 
 export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   const t = useT();
+  const { weeklyMeasure, weeklyShowFocus } = useDashboardOptions();
+  const projects = useProjectStore((state) => state.projects);
+  const byHours = weeklyMeasure === WeeklyMeasure.Hours;
 
   const stats = useMemo(() => {
     const weekStart = startOfWeekDateString();
@@ -202,7 +210,10 @@ export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
       (task) => task.isCompleted && task.completedAt && task.completedAt >= weekStart
     ).length;
     const total = dueThisWeek + doneThisWeek;
-    const percent = total === 0 ? 0 : Math.round((doneThisWeek / total) * 100);
+    const hours = weekPlanFact(tasks, projects, weekStart).total;
+    const percent = byHours
+      ? hours.plannedMinutes === 0 ? 0 : Math.min(100, Math.round((hours.actualMinutes / hours.plannedMinutes) * 100))
+      : total === 0 ? 0 : Math.round((doneThisWeek / total) * 100);
 
     // Focus minutes logged this week via Pomodoro.
     const focusMinutes = tasks.reduce((sum, task) => {
@@ -213,8 +224,8 @@ export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
       return sum;
     }, 0);
 
-    return { percent, doneThisWeek, total, focusMinutes };
-  }, [tasks]);
+    return { percent, doneThisWeek, total, focusMinutes, hours };
+  }, [tasks, projects, byHours]);
 
   const barColor =
     stats.percent >= 80 ? 'bg-magy-teal-primary' : stats.percent >= 40 ? 'bg-magy-lime-primary' : 'bg-magy-violet-primary';
@@ -224,16 +235,20 @@ export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
       <div className="flex items-end justify-between gap-3">
         <span className="text-3xl font-heading text-magy-lime-text">{stats.percent}%</span>
         <span className="text-xs text-magy-muted text-right">
-          {t('dashboard.weekly.done', { done: stats.doneThisWeek, total: stats.total })}
+          {byHours
+            ? t('dashboard.weekly.hours', { done: formatDuration(stats.hours.actualMinutes), total: formatDuration(stats.hours.plannedMinutes) })
+            : t('dashboard.weekly.done', { done: stats.doneThisWeek, total: stats.total })}
         </span>
       </div>
       <div className="h-2 rounded-full bg-magy-surface-2 overflow-hidden">
         <div className={cn('h-full rounded-full transition-all duration-500', barColor)} style={{ width: `${stats.percent}%` }} />
       </div>
-      <p className="text-xs text-magy-muted mt-1">
-        <TimerIcon className="size-3 inline mr-1 text-magy-teal-primary" />
-        {t('dashboard.weekly.focus', { hours: (stats.focusMinutes / 60).toFixed(1) })}
-      </p>
+      {weeklyShowFocus && (
+        <p className="text-xs text-magy-muted mt-1">
+          <TimerIcon className="size-3 inline mr-1 text-magy-teal-primary" />
+          {t('dashboard.weekly.focus', { hours: (stats.focusMinutes / 60).toFixed(1) })}
+        </p>
+      )}
     </div>
   );
 };
@@ -244,8 +259,9 @@ export const WeeklyWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
 
 export const InboxWidget: React.FC<InboxWidgetProps> = ({ tasks, onNavigateTasks }) => {
   const t = useT();
+  const { listRows } = useDashboardOptions();
   const postponeTask = useTaskStore((state) => state.postponeTask);
-  const unscheduled = tasks.filter((task) => !task.isCompleted && !task.dueDate).slice(0, 6);
+  const unscheduled = tasks.filter((task) => !task.isCompleted && !task.dueDate).slice(0, listRows);
 
   const schedule = (task: Task, days: number) => {
     postponeTask(task.id, toDateString(addDays(new Date(), days)));
@@ -304,6 +320,7 @@ export const InboxWidget: React.FC<InboxWidgetProps> = ({ tasks, onNavigateTasks
 
 export const NotesWidget: React.FC<NotesWidgetProps> = ({ notes, onNavigateNotes }) => {
   const t = useT();
+  const { listRows } = useDashboardOptions();
   const recent = useMemo(
     () =>
       [...notes]
@@ -311,8 +328,8 @@ export const NotesWidget: React.FC<NotesWidgetProps> = ({ notes, onNavigateNotes
           if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
           return b.updatedAt.localeCompare(a.updatedAt);
         })
-        .slice(0, 5),
-    [notes]
+        .slice(0, listRows),
+    [notes, listRows]
   );
 
   if (recent.length === 0) {
@@ -438,6 +455,12 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
   const wallets = useBudgetStore((state) => state.wallets);
   const transactions = useBudgetStore((state) => state.transactions);
   const rates = useBudgetStore((state) => state.rates);
+  const { hideMoney, moneyCurrency } = useDashboardOptions();
+  const [isRevealed, setIsRevealed] = useState(false);
+  const isHidden = hideMoney && !isRevealed;
+  const show = (uah: number) => formatMoney(Math.round(moneyCurrency === MoneyCurrency.UAH ? uah : uah / (rates[moneyCurrency] ?? 1)), moneyCurrency);
+  const hiddenClass = isHidden ? 'blur-sm select-none cursor-pointer' : '';
+  const reveal = () => hideMoney && setIsRevealed(!isRevealed);
 
   // Total assets in UAH (hot + cold).
   const total = wallets.reduce((sum, wallet) => sum + toUAH(wallet.currentBalance, wallet.currency, rates), 0);
@@ -463,7 +486,7 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
       <div className="flex items-end justify-between">
         <div>
           <p className="text-[0.6875rem] uppercase text-magy-muted">{t('dashboard.money.balance')}</p>
-          <p className="text-2xl font-heading text-magy-lime-text">{formatUAH(Math.round(total))}</p>
+          <p onClick={reveal} title={hideMoney ? t('dashboard.money.reveal') : undefined} className={cn('text-2xl font-heading text-magy-lime-text', hiddenClass)}>{show(total)}</p>
         </div>
         {onNavigateBudget && (
           <Button
@@ -485,7 +508,7 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
               style={{ width: `${(stats.income / maxBar) * 100}%` }}
             />
           </div>
-          <p className="text-xs font-bold text-magy-teal-text mt-1">{formatUAH(stats.income)}</p>
+          <p onClick={reveal} className={cn('text-xs font-bold text-magy-teal-text mt-1', hiddenClass)}>{show(stats.income)}</p>
         </div>
         <div className="flex-1">
           <p className="text-[0.6875rem] text-magy-muted mb-1">− {t('dashboard.money.expenses')}</p>
@@ -495,7 +518,7 @@ export const MoneyWidget: React.FC<{ onNavigateBudget?: () => void }> = ({ onNav
               style={{ width: `${(stats.expenses / maxBar) * 100}%` }}
             />
           </div>
-          <p className="text-xs font-bold text-magy-error-text mt-1">{formatUAH(stats.expenses)}</p>
+          <p onClick={reveal} className={cn('text-xs font-bold text-magy-error-text mt-1', hiddenClass)}>{show(stats.expenses)}</p>
         </div>
       </div>
     </div>
@@ -561,6 +584,7 @@ export const TaxDeadlineWidget: React.FC<{ entries: TaxEntry[] }> = ({ entries }
 
 export const GoalsWidget: React.FC<GoalsWidgetProps> = ({ goals, tasks, onNavigateGoals }) => {
   const t = useT();
+  const { listRows } = useDashboardOptions();
   const tasksByProject = (projectId: string) =>
     tasks.filter((task) => getTaskProjectIds(task).includes(projectId));
 
@@ -570,7 +594,7 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({ goals, tasks, onNaviga
 
   return (
     <div className="flex flex-col gap-2">
-      {goals.slice(0, 4).map((goal) => {
+      {goals.slice(0, listRows).map((goal) => {
         const { percent } = progressOf(goal, tasksByProject);
         const milestones = goal.milestones ?? [];
         const doneMilestones = milestones.filter((milestone) => milestone.isCompleted).length;
@@ -616,6 +640,7 @@ export const GoalsWidget: React.FC<GoalsWidgetProps> = ({ goals, tasks, onNaviga
 
 export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
   const t = useT();
+  const { listRows } = useDashboardOptions();
   const toggleTask = useTaskStore((state) => state.toggleTask);
   const today = todayDateString();
 
@@ -627,8 +652,8 @@ export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
       task.dueDate && task.dueDate < today ? 0 : task.dueDate === today ? 1 : 2;
     return [...active]
       .sort((a, b) => score(a) - score(b) || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
-      .slice(0, 6);
-  }, [tasks, today]);
+      .slice(0, listRows);
+  }, [tasks, today, listRows]);
 
   if (habits.length === 0) {
     return <p className="text-sm text-magy-muted py-2">{t('dashboard.habits.empty')}</p>;
@@ -672,6 +697,7 @@ export const HabitsWidget: React.FC<{ tasks: Task[] }> = ({ tasks }) => {
 
 export const TeamWidget: React.FC<{ onNavigateProjects?: () => void }> = ({ onNavigateProjects }) => {
   const t = useT();
+  const { listRows } = useDashboardOptions();
   const authUser = useAuthStore((state) => state.user);
   const sharedProjects = useTeamStore((state) => state.sharedProjects);
 
@@ -681,7 +707,7 @@ export const TeamWidget: React.FC<{ onNavigateProjects?: () => void }> = ({ onNa
 
   return (
     <div className="flex flex-col gap-1.5">
-      {sharedProjects.slice(0, 4).map((shared) => {
+      {sharedProjects.slice(0, listRows).map((shared) => {
         const myRole = shared.roles[authUser?.uid ?? ''];
         return (
           <Button

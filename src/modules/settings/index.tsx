@@ -1,4 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useModuleSettingsView } from './store/useModuleSettingsView';
+import { ModuleSettingsPage } from './components/ModuleSettingsPage';
+import { CUSTOMIZATION_SCHEMAS } from '@/modules/customizationSchemas';
+import { MODULES } from './types';
+import { takeFocusedModule } from '@/utils/settingsLink';
 import { ArrowLeftIcon, SearchIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/useI18nStore';
@@ -27,6 +32,19 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ onExit }) => {
     isSettingsSection
   );
   const [query, setQuery] = useState('');
+  const moduleKey = useModuleSettingsView((state) => state.moduleKey);
+  const openModule = useModuleSettingsView((state) => state.open);
+  const closeModule = useModuleSettingsView((state) => state.close);
+
+  useEffect(() => {
+    const focused = takeFocusedModule();
+    if (focused) openModule(focused);
+    return closeModule;
+  }, [openModule, closeModule]);
+
+  const moduleSchema = CUSTOMIZATION_SCHEMAS.find((schema) => schema.moduleKey === moduleKey);
+  const moduleOption = MODULES.find((module) => module.key === moduleKey);
+  const showsModulePage = !!moduleSchema && !!moduleOption && activeSection === SettingsSection.Modules && !query;
 
   const isSearching = normalizeSearchQuery(query) !== '';
 
@@ -43,6 +61,7 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ onExit }) => {
   const selectSection = (section: SettingsSection) => {
     setActiveSection(section);
     setQuery('');
+    closeModule();
   };
 
   return (
@@ -75,7 +94,8 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({ onExit }) => {
       </header>
 
       <div className="flex flex-col gap-8 w-full md:flex-1 md:min-w-0">
-        {visibleSections.map((section) => {
+        {showsModulePage && <ModuleSettingsPage schema={moduleSchema} title={t(moduleOption.labelKey)} onBack={closeModule} />}
+        {!showsModulePage && visibleSections.map((section) => {
           const cards = visibleCardsOf(section);
           return (
             <section key={section.value} className="flex flex-col gap-4">

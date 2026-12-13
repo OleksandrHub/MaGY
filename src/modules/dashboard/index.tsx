@@ -1,11 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useDashboardStore } from './store/useDashboardStore';
-import { DashboardColumns, WIDGET_META, WidgetKey } from './types';
+import { DashboardColumns, DashboardDensity, WIDGET_META, WidgetKey } from './types';
 import { DASHBOARD_CUSTOMIZATION } from './customization';
 import { useEmptyWidgets } from './emptyWidgets';
 import { useCustomization } from '@/hooks/useCustomization';
-import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
-import { MoveDirection } from '@/types/ordering';
+import { openModuleSettings } from '@/utils/settingsLink';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { useNoteStore } from '@/modules/notes/store/useNoteStore';
@@ -14,7 +13,8 @@ import { useGoalStore } from '@/modules/goals/store/useGoalStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
-import { Masonry } from '@/components/Masonry';
+import { WidgetColumns } from './components/WidgetColumns';
+import { shortestColumn, splitIntoColumns } from './layout';
 import { TodayWidget } from './components/TodayWidget';
 import { SleepMiniWidget } from '@/modules/sleep/components/SleepMiniWidget';
 import { SleepDayHint } from '@/modules/sleep/components/SleepDayHint';
@@ -42,7 +42,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { GripVerticalIcon, PlusIcon, XIcon, Settings2Icon, Maximize2Icon, Minimize2Icon, ArrowUpIcon, ArrowDownIcon, ChevronDownIcon } from 'lucide-react';
+import { SlidersHorizontalIcon, GripVerticalIcon, PlusIcon, XIcon, CheckIcon, PencilIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // #region Types
@@ -59,13 +59,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
   const t = useT();
   const {
     widgets,
-    widths,
+    placement,
     editMode,
     setEditMode,
     toggleWidget,
-    toggleWidth,
-    moveWidget,
-    moveWidgetToIndex,
+    placeWidget,
     pinnedTaskIds,
     pinTask,
     unpinTask,
@@ -78,11 +76,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
   const modules = useModuleStore((state) => state.modules);
   const guidedMode = useSettingsStore((state) => state.guidedMode);
   const [tipDismissed, setTipDismissed] = useState(false);
-  const dragKey = useRef<WidgetKey | null>(null);
 
   // Widgets whose module is disabled are hidden from the grid too.
   const { values } = useCustomization(DASHBOARD_CUSTOMIZATION);
   const columns = values.columns as DashboardColumns;
+  const isCompact = values.density === DashboardDensity.Compact;
   const emptyWidgets = useEmptyWidgets({ tasks, projects, notes, goals, taxEntries });
 
   const enabledWidgets = widgets.filter((key) => {
@@ -95,26 +93,8 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
 
   const goTo = (view: string) => () => onNavigate(view);
 
-  // Wide widgets go first as banners, so the narrow ones pack below without
-  // gaps — a wide widget in the middle would break the masonry columns.
-  const orderedWidgets = [
-    ...visibleWidgets.filter((key) => widths[key]),
-    ...visibleWidgets.filter((key) => !widths[key]),
-  ];
-
-  // Drag-and-drop: inserts the dragged widget right where the target sits.
-  // Dropping onto an earlier widget places it before it, onto a later one —
-  // after it (mirroring how lists feel under the cursor). moveWidgetToIndex
-  // splices out first, so the target index is already correct in both cases.
-  const handleDrop = (targetKey: WidgetKey) => {
-    if (dragKey.current && dragKey.current !== targetKey) {
-      moveWidgetToIndex(dragKey.current, widgets.indexOf(targetKey));
-    }
-    dragKey.current = null;
-  };
 
   const renderWidget = (key: WidgetKey) => {
-    const wide = widths[key];
     const dep = WIDGET_META[key].moduleKey;
     if (dep && !modules[dep]) return null;
 
@@ -176,18 +156,12 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
     return (
       <Card
         key={key}
-        draggable={editMode}
-        onDragStart={() => {
-          dragKey.current = key;
-        }}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={() => handleDrop(key)}
         className={cn(
           'bg-magy-surface border border-magy-border text-magy-text shadow-md',
-          editMode && 'cursor-grab active:cursor-grabbing ring-1 ring-magy-violet-primary/30'
+          editMode && 'ring-1 ring-magy-violet-primary/30'
         )}
       >
-        <CardHeader className="pb-2">
+        <CardHeader className={cn(isCompact ? 'px-4 pt-3 pb-1' : 'pb-2')}>
           <div className="flex items-center gap-2">
             {editMode && (
               <GripVerticalIcon className="size-4 text-magy-violet-primary shrink-0" />
@@ -201,34 +175,6 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  onClick={() => toggleWidth(key)}
-                  aria-label={t('dashboard.edit.width')}
-                  title={t('dashboard.edit.width')}
-                  className="text-magy-muted hover:text-magy-lime-text"
-                >
-                  {wide ? <Minimize2Icon className="size-3.5" /> : <Maximize2Icon className="size-3.5" />}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => moveWidget(key, MoveDirection.Up)}
-                  aria-label={t('dashboard.edit.up')}
-                  className="text-magy-muted hover:text-magy-lime-text"
-                >
-                  <ArrowUpIcon className="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => moveWidget(key, MoveDirection.Down)}
-                  aria-label={t('dashboard.edit.down')}
-                  className="text-magy-muted hover:text-magy-lime-text"
-                >
-                  <ArrowDownIcon className="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
                   onClick={() => toggleWidget(key)}
                   aria-label={t('dashboard.edit.remove')}
                   className="text-magy-muted hover:text-magy-error-text"
@@ -239,7 +185,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
             )}
           </div>
         </CardHeader>
-        <CardContent className="pt-1">{content}</CardContent>
+        <CardContent className={cn(isCompact ? 'px-4 pt-0 pb-3' : 'pt-1')}>{content}</CardContent>
       </Card>
     );
   };
@@ -257,7 +203,6 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
           <h2 className="text-2xl font-heading text-magy-lime-text">{t('dashboard.title')}</h2>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <CustomizationPopover schema={DASHBOARD_CUSTOMIZATION} />
           {editMode && catalog.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -277,7 +222,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
                 {catalog.map((key) => (
                   <DropdownMenuItem
                     key={key}
-                    onClick={() => toggleWidget(key)}
+                    onClick={() => placeWidget(key, shortestColumn(splitIntoColumns(widgets, placement, columns)), null)}
                     className="cursor-pointer"
                   >
                     {t(WIDGET_META[key].labelKey)}
@@ -286,13 +231,24 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
               </DropdownMenuContent>
             </DropdownMenu>
           )}
+          {editMode && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => openModuleSettings('dashboard', onNavigate)}
+              className="text-magy-muted hover:text-magy-lime-text"
+            >
+              <SlidersHorizontalIcon className="size-4" />
+              {t('dashboard.edit.more')}
+            </Button>
+          )}
           <Button
             onClick={() => setEditMode(!editMode)}
             variant={editMode ? 'default' : 'ghost'}
             size="sm"
             className={editMode ? 'bg-magy-violet-primary! text-magy-dark-bg! font-bold' : 'text-magy-muted hover:text-magy-lime-text'}
           >
-            <Settings2Icon className="size-4" />
+            {editMode ? <CheckIcon className="size-4" /> : <PencilIcon className="size-4" />}
             {editMode ? t('dashboard.edit.done') : t('dashboard.edit.title')}
           </Button>
         </div>
@@ -316,15 +272,14 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
           </Button>
         </div>
       ) : (
-        <Masonry
+        <WidgetColumns
+          widgets={visibleWidgets}
+          placement={placement}
           maxColumns={columns}
-          twoColBreakpoint={1280}
-          threeColBreakpoint={columns >= DashboardColumns.Three ? 1280 : 1760}
-          fourColBreakpoint={columns >= DashboardColumns.Four ? 1280 : 9999}
-          wide={orderedWidgets.map((key) => widths[key])}
-        >
-          {orderedWidgets.map((key) => renderWidget(key))}
-        </Masonry>
+          editMode={editMode}
+          renderWidget={renderWidget}
+          onPlace={placeWidget}
+        />
       )}
     </div>
   );

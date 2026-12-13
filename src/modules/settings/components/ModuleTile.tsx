@@ -1,7 +1,8 @@
 import { useT } from '@/i18n/useI18nStore';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
+import { SlidersHorizontalIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { CustomizationSchema } from '@/types/customization';
 import type { ModuleOption } from '../types';
@@ -12,9 +13,10 @@ interface ModuleTileProps {
   isAlwaysOn: boolean;
   schema?: CustomizationSchema;
   onToggle: () => void;
+  onConfigure: () => void;
 }
 
-export const ModuleTile: React.FC<ModuleTileProps> = ({ module, isEnabled, isAlwaysOn, schema, onToggle }) => {
+export const ModuleTile: React.FC<ModuleTileProps> = ({ module, isEnabled, isAlwaysOn, schema, onToggle, onConfigure }) => {
   const t = useT();
   const label = t(module.labelKey);
 
@@ -35,9 +37,10 @@ export const ModuleTile: React.FC<ModuleTileProps> = ({ module, isEnabled, isAlw
       </div>
       <p className="flex-1 text-xs text-magy-muted">{t(module.descriptionKey)}</p>
       {schema && isEnabled && (
-        <div className="-ml-2">
-          <CustomizationPopover schema={schema} label={t('settings.modules.configure')} />
-        </div>
+        <Button variant="ghost" size="sm" onClick={onConfigure} className="-ml-2 self-start text-magy-muted hover:text-magy-lime-text">
+          <SlidersHorizontalIcon />
+          {t('settings.modules.configure')}
+        </Button>
       )}
     </div>
   );
