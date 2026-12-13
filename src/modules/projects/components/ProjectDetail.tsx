@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { ProjectCardToolbar } from './ProjectCardToolbar';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { ProjectDetailTab } from '../types';
 import { useProjectStore } from '../store/useProjectStore';
@@ -23,9 +24,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   ArrowLeftIcon,
-  PencilIcon,
-  ArchiveIcon,
-  ArchiveRestoreIcon,
   Share2Icon,
   UsersIcon,
   LayoutDashboardIcon,
@@ -43,6 +41,7 @@ interface ProjectDetailProps {
   onShare: () => void;
   // Opens the project edit dialog.
   onEdit: () => void;
+  onDelete: () => void;
 }
 
 // #endregion
@@ -54,6 +53,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
   onBack,
   onShare,
   onEdit,
+  onDelete,
 }) => {
   const t = useT();
   const project = useProjectStore((state) => state.projects.find((p) => p.id === projectId) ?? null);
@@ -182,37 +182,16 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           </p>
         </div>
         {project && (
-          <div className="flex items-center gap-1 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={onEdit}
-              aria-label={t('projects.editAria')}
-              className="text-magy-muted hover:text-magy-lime-text"
-            >
-              <PencilIcon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              onClick={handleToggleArchive}
-              aria-label={project.isArchived ? t('projects.unarchive') : t('projects.archive')}
-              className="text-magy-muted hover:text-magy-teal-text"
-            >
-              {project.isArchived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
-            </Button>
-            {communityEnabled && (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                onClick={onShare}
-                aria-label={t('projects.shareAria')}
-                className="text-magy-muted hover:text-magy-violet-text"
-              >
-                <Share2Icon />
-              </Button>
-            )}
-          </div>
+          <ProjectCardToolbar
+            project={project}
+            actions={{
+              onOpen: () => undefined,
+              onEdit,
+              onToggleArchive: handleToggleArchive,
+              onDelete,
+              onShare: communityEnabled ? onShare : undefined,
+            }}
+          />
         )}
       </div>
 

@@ -1,6 +1,6 @@
 import { useT } from '@/i18n/useI18nStore';
 import { formatShortDateString } from '@/modules/tasks/dateUtils';
-import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { projectColorHex } from '@/modules/projects/store/useProjectStore';
 import { CheckIcon, RepeatIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DUE_KIND_CLASS, DUE_KIND_LABEL_KEY, TaskDueKind } from '@/types/taskPicker';
@@ -17,7 +17,7 @@ interface TaskPickerRowProps {
 export const TaskPickerRow: React.FC<TaskPickerRowProps> = ({ entry, selected, onSelect }) => {
   const t = useT();
   const { task, dueKind, occurrenceCount, projectName, projectEmoji, projectColor } = entry;
-  const accent = projectColor ? PROJECT_COLOR_HEX[projectColor] : undefined;
+  const accent = projectColor ? projectColorHex(projectColor) : undefined;
 
   const dueLabel =
     dueKind === TaskDueKind.Today || dueKind === TaskDueKind.Unscheduled

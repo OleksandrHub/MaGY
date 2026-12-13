@@ -10,7 +10,9 @@ import { usePersistedState } from '@/hooks/usePersistedState';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { useDragReorder } from '@/hooks/useDragReorder';
 import { useCustomization } from '@/hooks/useCustomization';
-import { isString } from '@/utils/uiState';
+import { isBoolean, isString } from '@/utils/uiState';
+import { weekPlanFact } from '@/modules/analytics/weekPlanFact';
+import { startOfWeekDateString } from '@/modules/tasks/dateUtils';
 import { projectProgress, taskUnitCount } from '@/lib/progress';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
@@ -48,7 +50,7 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
   const { values: options } = useCustomization(PROJECTS_CUSTOMIZATION);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>(undefined);
-  const [isTipDismissed, setIsTipDismissed] = useState(false);
+  const [isTipDismissed, setIsTipDismissed] = usePersistedState<boolean>('projects.tipDismissed', false, isBoolean);
   const [selectedId, setSelectedId] = usePersistedState<string | null>('projects.selected', null, isString);
   const [shareTarget, setShareTarget] = useState<Project | undefined>(undefined);
   const { draggedId, dropTargetId, getItemProps } = useDragReorder({
@@ -58,6 +60,16 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
   });
 
   const tasksByProject = useMemo(() => groupTasksByProject(tasks), [tasks]);
+  const weekByProject = useMemo(
+    () =>
+      new Map(
+        weekPlanFact(tasks, projects, startOfWeekDateString()).projects.map((row) => [
+          row.projectId,
+          { actualMinutes: row.actualMinutes, targetMinutes: row.targetMinutes },
+        ])
+      ),
+    [tasks, projects]
+  );
   const tasksOf = (projectId: string) => tasksByProject.get(projectId) ?? NO_TASKS;
   const sortGroup = (group: Project[]) =>
     sortProjects(group, options.sortMode, (project) => projectProgress(tasksOf(project.id)));
@@ -74,6 +86,7 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
     showDeadline: options.showDeadline,
     showProgress: options.showProgress,
     showTaskStats: options.showTaskStats,
+    showWeeklyTarget: options.showWeeklyTarget,
   };
 
   const openEditor = (project?: Project) => {
@@ -82,9 +95,9 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
   };
 
   const handleDelete = (project: Project) => {
-    if (confirm(t('projects.deleteConfirm', { name: project.name }))) {
-      deleteProject(project.id);
-    }
+    if (!confirm(t('projects.deleteConfirm', { name: project.name }))) return false;
+    deleteProject(project.id);
+    return true;
   };
 
   const handleToggleArchive = (project: Project) => {
@@ -129,6 +142,9 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
           onBack={() => setSelectedId(null)}
           onShare={() => openProject && setShareTarget(openProject)}
           onEdit={() => openProject && openEditor(openProject)}
+          onDelete={() => {
+            if (openProject && handleDelete(openProject)) setSelectedId(null);
+          }}
         />
       ) : (
         <>
@@ -161,6 +177,7 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
                     project={project}
                     tasks={tasksOf(project.id)}
                     display={cardDisplay}
+                    week={weekByProject.get(project.id)}
                     actions={actionsOf(project)}
                     sharing={sharingOf(project.id)}
                     reorder={reorderOf(project, group)}
@@ -174,7 +191,9 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
         </>
       )}
 
-      <ProjectModal open={isEditorOpen} onOpenChange={setIsEditorOpen} project={editing} />
+      {isEditorOpen && (
+        <ProjectModal key={editing?.id ?? 'new'} open onOpenChange={setIsEditorOpen} project={editing} />
+      )}
       {communityEnabled && (
         <ShareDialog
           open={shareTarget !== undefined}

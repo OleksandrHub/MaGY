@@ -1,5 +1,5 @@
 import React from 'react';
-import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { projectColorHex } from '@/modules/projects/store/useProjectStore';
 import { truncateText } from '@/utils/format';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Task } from '../types';
@@ -39,7 +39,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
           {project && values.showProjects && (
             <span
               className="mt-2 size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: PROJECT_COLOR_HEX[project.color] }}
+              style={{ backgroundColor: projectColorHex(project.color) }}
               title={project.name}
             />
           )}

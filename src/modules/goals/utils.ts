@@ -1,6 +1,6 @@
 import type { Goal, GoalMilestone } from '@/types';
 import type { Project } from '@/modules/projects/types';
-import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { projectColorHex } from '@/modules/projects/store/useProjectStore';
 import { goalProgress } from '@/lib/progress';
 import { parseDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import {
@@ -45,7 +45,7 @@ export const nextMilestone = (goal: Goal): GoalMilestone | undefined =>
 
 export const goalAccent = (goal: Goal, projects: Project[]): string => {
   const linked = projects.find((project) => goal.projectIds.includes(project.id));
-  return linked ? PROJECT_COLOR_HEX[linked.color] : DEFAULT_ACCENT;
+  return linked ? projectColorHex(linked.color) : DEFAULT_ACCENT;
 };
 
 export const linkedProjects = (goal: Goal, projects: Project[]): Project[] =>

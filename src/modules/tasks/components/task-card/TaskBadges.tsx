@@ -1,5 +1,5 @@
 import React from 'react';
-import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { projectColorHex } from '@/modules/projects/store/useProjectStore';
 import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { ANONYMOUS_AVATAR_EMOJI } from '@/utils/ui';
@@ -112,7 +112,7 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
         <span key={project.id} className={cn(CHIP_BASE, CHIP_TONES.neutral)} title={project.name}>
           <span
             className="size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: PROJECT_COLOR_HEX[project.color] }}
+            style={{ backgroundColor: projectColorHex(project.color) }}
           />
           <span className="truncate">
             {project.emoji} {truncateText(project.name)}

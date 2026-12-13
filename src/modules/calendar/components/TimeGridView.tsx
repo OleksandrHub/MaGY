@@ -4,7 +4,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { HOURS, WEEKDAY_KEYS, dayIndexOf, parseTime, allowDrop, blockChains } from '../calendarUtils';
 import { TaskChip, TaskChipList, taskColorHex } from './TaskChip';
-import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import type { ProjectColor } from '@/modules/projects/types';
 import { SlotChip } from '@/modules/schedule/components/SlotChip';
 import type { SlotLayer } from '@/modules/schedule/types';
 
@@ -18,7 +18,7 @@ interface TimeGridViewProps {
   // The days to render: 7 for week view, 1 for day view.
   days: Date[];
   tasksByDate: Map<string, Task[]>;
-  projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>;
+  projectsById: Map<string, { color: ProjectColor }>;
   onMinuteDrop: (e: React.DragEvent, date: Date, hour: number) => void;
   onCreate: (date: Date) => void;
   // blockStart is the grabbed block's start, so a multi-block plan shifts

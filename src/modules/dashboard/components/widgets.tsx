@@ -36,7 +36,7 @@ import {
   toDateString,
   todayDateString,
 } from '@/modules/tasks/dateUtils';
-import { PROJECT_COLOR_HEX, useProjectStore } from '@/modules/projects/store/useProjectStore';
+import { projectColorHex, useProjectStore } from '@/modules/projects/store/useProjectStore';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SegmentedControl } from '@/modules/calendar/components/SegmentedControl';
@@ -100,7 +100,7 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
           const projectTasks = tasks.filter((task) => getTaskProjectIds(task).includes(project.id));
           const progress = projectProgress(projectTasks);
           const remaining = collapseHabitSeries(projectTasks).filter((task) => !task.isCompleted).length;
-          const hex = PROJECT_COLOR_HEX[project.color];
+          const hex = projectColorHex(project.color);
           return (
             <Button
               key={project.id}

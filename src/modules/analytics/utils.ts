@@ -1,7 +1,7 @@
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import type { Currency, Project, Transaction, Wallet } from '@/types/schema';
-import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { projectColorHex } from '@/modules/projects/store/useProjectStore';
 import { toUAH, type ExchangeRates } from '@/modules/budget/store/useBudgetStore';
 import { parseDateString, addDays, toDateString } from '@/modules/tasks/dateUtils';
 import { localeFor } from '@/lib/formatDateTime';
@@ -215,7 +215,7 @@ export const sphereSummary = (
         value: shown,
         hours: round1(shown / MINUTES_PER_HOUR),
         share: Math.round((shown / scale) * 100),
-        color: PROJECT_COLOR_HEX[project.color],
+        color: projectColorHex(project.color),
       };
     })
     .sort((a, b) => b.value - a.value);

@@ -48,5 +48,6 @@ export const isOneOf =
     (Array.isArray(values) ? values : Object.values(values)).includes(value);
 
 export const isString = (value: unknown): boolean => typeof value === 'string';
+export const isBoolean = (value: unknown): boolean => typeof value === 'boolean';
 
 // #endregion

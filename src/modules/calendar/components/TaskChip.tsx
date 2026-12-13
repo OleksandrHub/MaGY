@@ -1,16 +1,17 @@
 import React from 'react';
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
-import { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import { projectColorHex } from '@/modules/projects/store/useProjectStore';
+import type { ProjectColor } from '@/modules/projects/types';
 import { useT } from '@/i18n/useI18nStore';
 import { truncateText } from '@/utils/format';
 import { PencilIcon } from 'lucide-react';
 
 // Color of a task block: the bound project's palette color, or the violet
 // accent when the task has no project. Uses the first (primary) project.
-export const taskColorHex = (task: Task, projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>): string => {
+export const taskColorHex = (task: Task, projectsById: Map<string, { color: ProjectColor }>): string => {
   const project = projectsById.get(getTaskProjectIds(task)[0]);
-  return project ? PROJECT_COLOR_HEX[project.color] : 'var(--color-violet-primary)';
+  return project ? projectColorHex(project.color) : 'var(--color-violet-primary)';
 };
 
 const COMPACT_BLOCK_MINUTES = 60;
@@ -56,7 +57,7 @@ export const TaskChip: React.FC<{
 
 interface TaskChipListProps {
   tasks: Task[];
-  projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>;
+  projectsById: Map<string, { color: ProjectColor }>;
   onDragStart: (e: React.DragEvent, taskId: string) => void;
   onEdit: (task: Task) => void;
   block?: boolean;

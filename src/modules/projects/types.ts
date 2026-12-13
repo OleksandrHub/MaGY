@@ -1,7 +1,9 @@
 import type { DragReorderItemProps } from '@/hooks/types';
 import type { MoveDirection } from '@/types/ordering';
 
-export type ProjectColor = 'violet' | 'lime' | 'teal' | 'warning' | 'error' | 'sky' | 'orange' | 'rose' | 'slate';
+export type NamedProjectColor = 'violet' | 'lime' | 'teal' | 'warning' | 'error' | 'sky' | 'orange' | 'rose' | 'slate';
+
+export type ProjectColor = NamedProjectColor | (string & {});
 
 export type IsoDateString = string;
 
@@ -40,6 +42,12 @@ export interface ProjectCardDisplay {
   showDeadline: boolean;
   showProgress: boolean;
   showTaskStats: boolean;
+  showWeeklyTarget: boolean;
+}
+
+export interface ProjectWeekProgress {
+  actualMinutes: number;
+  targetMinutes: number;
 }
 
 export interface ProjectCardSharing {
@@ -63,7 +71,7 @@ export interface ProjectCardActions {
   onShare?: () => void;
 }
 
-export const PROJECT_COLORS: ProjectColor[] = ['violet', 'lime', 'teal', 'sky', 'warning', 'orange', 'error', 'rose', 'slate'];
+export const PROJECT_COLORS: NamedProjectColor[] = ['violet', 'lime', 'teal', 'sky', 'warning', 'orange', 'error', 'rose', 'slate'];
 
 export const DEFAULT_PROJECT_EMOJI = '📁';
 

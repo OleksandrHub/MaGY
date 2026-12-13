@@ -1,19 +1,16 @@
 import React, { useState } from 'react';
 import type { Project, ProjectColor } from '../types';
-import { PROJECT_COLOR_HEX, useProjectStore } from '../store/useProjectStore';
+import { DEFAULT_PROJECT_EMOJI, PROJECT_COLORS, PROJECT_EMOJI_SUGGESTIONS } from '../types';
+import { ProjectDeadlineField } from './ProjectDeadlineField';
+import { projectColorHex, useProjectStore } from '../store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
-import { toDateString, formatDateString } from '@/modules/tasks/dateUtils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { FormError } from '@/components/ui/form-error';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const COLOR_OPTIONS: ProjectColor[] = ['lime', 'violet', 'teal', 'warning', 'error'];
+import { PipetteIcon } from 'lucide-react';
 
 interface ProjectModalProps {
   open: boolean;
@@ -28,12 +25,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
   const updateProject = useProjectStore((state) => state.updateProject);
 
   const [name, setName] = useState(project?.name ?? '');
-  const [emoji, setEmoji] = useState(project?.emoji ?? '📁');
+  const [emoji, setEmoji] = useState(project?.emoji ?? DEFAULT_PROJECT_EMOJI);
   const [color, setColor] = useState<ProjectColor>(project?.color ?? 'violet');
   const [deadline, setDeadline] = useState<string | undefined>(project?.deadline);
   const [weeklyTargetHours, setWeeklyTargetHours] = useState(project?.weeklyTargetHours ?? 0);
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [nameError, setNameError] = useState(false);
+  const isCustomColor = !(PROJECT_COLORS as string[]).includes(color);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,9 +40,9 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
     }
     setNameError(false);
     if (project) {
-      updateProject(project.id, { name: name.trim(), emoji: emoji.trim() || '📁', color, deadline, weeklyTargetHours });
+      updateProject(project.id, { name: name.trim(), emoji: emoji.trim() || DEFAULT_PROJECT_EMOJI, color, deadline, weeklyTargetHours });
     } else {
-      addProject(name.trim(), emoji.trim() || '📁', color, deadline, weeklyTargetHours);
+      addProject(name.trim(), emoji.trim() || DEFAULT_PROJECT_EMOJI, color, deadline, weeklyTargetHours);
     }
     onOpenChange(false);
   };
@@ -58,6 +55,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
             {project ? t('projects.editTitle') : t('projects.newProject')}
           </DialogTitle>
         </DialogHeader>
+        <div className="overflow-hidden rounded-lg border border-magy-border bg-magy-surface-2">
+          <div className="h-1" style={{ backgroundColor: projectColorHex(color) }} />
+          <div className="flex items-center gap-2 px-3 py-2">
+            <span className="text-2xl">{emoji.trim() || DEFAULT_PROJECT_EMOJI}</span>
+            <span className="truncate font-heading text-magy-text">{name.trim() || t('projects.namePlaceholder')}</span>
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
           <div>
@@ -79,31 +83,65 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
           </div>
 
           <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('projects.emojiLabel')}</label>
-            <Input
-              value={emoji}
-              onChange={(e) => setEmoji(e.target.value)}
-              maxLength={4}
-              className="bg-magy-surface-2 border-magy-border text-magy-text w-24 text-center text-xl"
-            />
+            <label className="text-xs text-magy-muted mb-2 block">{t('projects.emojiLabel')}</label>
+            <div className="flex flex-wrap items-center gap-1">
+              {PROJECT_EMOJI_SUGGESTIONS.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setEmoji(option)}
+                  className={cn(
+                    'size-9 rounded-lg text-xl transition-colors cursor-pointer hover:bg-magy-surface-hover',
+                    emoji === option && 'bg-magy-surface-2 ring-1 ring-magy-lime-primary'
+                  )}
+                >
+                  {option}
+                </button>
+              ))}
+              <Input
+                value={emoji}
+                onChange={(e) => setEmoji(e.target.value)}
+                maxLength={4}
+                aria-label={t('projects.emojiCustom')}
+                title={t('projects.emojiCustom')}
+                className="bg-magy-surface-2 border-magy-border text-magy-text w-16 h-9 text-center text-xl"
+              />
+            </div>
           </div>
 
           <div>
             <label className="text-xs text-magy-muted mb-2 block">{t('projects.colorLabel')}</label>
-            <div className="flex gap-2">
-              {COLOR_OPTIONS.map((option) => (
+            <div className="flex flex-wrap gap-2">
+              {PROJECT_COLORS.map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => setColor(option)}
                   aria-label={option}
                   className={cn(
-                    'w-8 h-8 rounded-full transition-transform cursor-pointer',
+                    'size-7 rounded-full transition-transform cursor-pointer',
                     color === option && 'ring-2 ring-offset-2 ring-offset-magy-surface ring-magy-lime-primary scale-110'
                   )}
-                  style={{ backgroundColor: PROJECT_COLOR_HEX[option] }}
+                  style={{ backgroundColor: projectColorHex(option) }}
                 />
               ))}
+              <label
+                title={t('projects.customColor')}
+                style={isCustomColor ? { backgroundColor: color } : undefined}
+                className={cn(
+                  'relative size-7 rounded-full border border-magy-border bg-magy-surface-2 text-magy-muted flex items-center justify-center cursor-pointer',
+                  isCustomColor && 'ring-2 ring-offset-2 ring-offset-magy-surface ring-magy-lime-primary scale-110'
+                )}
+              >
+                {!isCustomColor && <PipetteIcon className="size-3.5" />}
+                <input
+                  type="color"
+                  value={projectColorHex(color)}
+                  onChange={(event) => setColor(event.target.value.toUpperCase())}
+                  aria-label={t('projects.customColor')}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+              </label>
             </div>
           </div>
 
@@ -125,41 +163,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
 
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('projects.deadline')}</label>
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
-                >
-                  <CalendarIcon className="text-magy-lime-text" />
-                  {deadline ? formatDateString(deadline) : t('projects.noDeadline')}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2">
-                <Calendar
-                  mode="single"
-                  selected={deadline ? new Date(`${deadline}T00:00:00`) : undefined}
-                  onSelect={(date) => {
-                    if (date) {
-                      setDeadline(toDateString(date));
-                      setCalendarOpen(false);
-                    }
-                  }}
-                />
-                {deadline && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDeadline(undefined)}
-                    className="w-full text-magy-teal-text hover:text-magy-teal-text"
-                  >
-                    {t('projects.clearDeadline')}
-                  </Button>
-                )}
-              </PopoverContent>
-            </Popover>
+            <ProjectDeadlineField value={deadline} onChange={setDeadline} />
           </div>
 
           <DialogFooter className="mt-2">

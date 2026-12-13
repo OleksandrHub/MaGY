@@ -1,18 +1,24 @@
+import { TimerIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { projectProgress, taskGroupCounts } from '@/lib/progress';
 import type { Task } from '@/modules/tasks/types';
-import { PROJECT_COLOR_HEX } from '../store/useProjectStore';
+import { projectColorHex } from '../store/useProjectStore';
 import type {
   Project,
   ProjectCardActions,
   ProjectCardDisplay,
   ProjectCardReorder,
   ProjectCardSharing,
+  ProjectWeekProgress,
 } from '../types';
 import { ProjectCardToolbar } from './ProjectCardToolbar';
 import { ProjectCardBadges } from './ProjectCardBadges';
+
+const MINUTES_PER_HOUR = 60;
+
+const hoursOf = (minutes: number) => Math.round((minutes / MINUTES_PER_HOUR) * 10) / 10;
 
 interface ProjectCardProps {
   project: Project;
@@ -21,13 +27,14 @@ interface ProjectCardProps {
   actions: ProjectCardActions;
   sharing?: ProjectCardSharing;
   reorder?: ProjectCardReorder;
+  week?: ProjectWeekProgress;
 }
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({ project, tasks, display, actions, sharing, reorder }) => {
+export const ProjectCard: React.FC<ProjectCardProps> = ({ project, tasks, display, actions, sharing, reorder, week }) => {
   const t = useT();
   const progress = projectProgress(tasks);
   const counts = taskGroupCounts(tasks);
-  const accentHex = PROJECT_COLOR_HEX[project.color];
+  const accentHex = projectColorHex(project.color);
 
   return (
     <Card
@@ -64,6 +71,13 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, tasks, displa
             </div>
             <span className="text-xs tabular-nums text-magy-muted shrink-0">{progress}%</span>
           </div>
+        )}
+
+        {display.showWeeklyTarget && week && week.targetMinutes > 0 && (
+          <p className="flex items-center gap-1 text-xs text-magy-muted">
+            <TimerIcon className="size-3.5" />
+            {t('projects.weekTarget', { done: hoursOf(week.actualMinutes), total: hoursOf(week.targetMinutes) })}
+          </p>
         )}
 
         {display.showTaskStats && (

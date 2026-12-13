@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
-import type { Project, ProjectColor } from '../types';
+import type { NamedProjectColor, Project, ProjectColor } from '../types';
+import { isHexColor } from '@/utils/customization';
 import { useI18nStore } from '@/i18n/useI18nStore';
 import { useTaskStore } from '@/store/useTaskStore';
 import { getTaskProjectIds } from '@/modules/tasks/types';
@@ -21,7 +22,7 @@ interface ProjectState {
 }
 
 // Hex per palette key — used for card accents and progress bars.
-export const PROJECT_COLOR_HEX: Record<ProjectColor, string> = {
+export const PROJECT_COLOR_HEX: Record<NamedProjectColor, string> = {
   violet: '#BF7CE8',
   lime: '#C7EA46',
   teal: '#1ABC9C',
@@ -31,6 +32,11 @@ export const PROJECT_COLOR_HEX: Record<ProjectColor, string> = {
   orange: '#FFB878',
   rose: '#F79AC0',
   slate: '#A7AFBC',
+};
+
+export const projectColorHex = (color: ProjectColor | undefined): string => {
+  if (color && color in PROJECT_COLOR_HEX) return PROJECT_COLOR_HEX[color as NamedProjectColor];
+  return isHexColor(color) ? color : PROJECT_COLOR_HEX.violet;
 };
 
 // The five life-area categories created on first run.

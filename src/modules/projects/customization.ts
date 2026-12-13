@@ -55,6 +55,12 @@ export const PROJECTS_CUSTOMIZATION = defineCustomization({
       labelKey: 'projects.customize.showProgress',
       defaultValue: true,
     },
+    showWeeklyTarget: {
+      group: ProjectsGroup.Card,
+      kind: OptionKind.Toggle,
+      labelKey: 'projects.customize.showWeeklyTarget',
+      defaultValue: true,
+    },
     showTaskStats: {
       group: ProjectsGroup.Card,
       kind: OptionKind.Toggle,

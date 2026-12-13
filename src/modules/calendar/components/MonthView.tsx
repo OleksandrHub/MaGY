@@ -4,12 +4,12 @@ import { useT } from '@/i18n/useI18nStore';
 import { toDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { WEEKDAY_KEYS, monthCells, formatDayLabel, allowDrop } from '../calendarUtils';
 import { TaskChipList } from './TaskChip';
-import type { PROJECT_COLOR_HEX } from '@/modules/projects/store/useProjectStore';
+import type { ProjectColor } from '@/modules/projects/types';
 
 interface MonthViewProps {
   anchor: Date;
   tasksByDate: Map<string, Task[]>;
-  projectsById: Map<string, { color: keyof typeof PROJECT_COLOR_HEX }>;
+  projectsById: Map<string, { color: ProjectColor }>;
   onDrop: (e: React.DragEvent, date: Date) => void;
   onCreate: (date: Date) => void;
   onDragStart: (e: React.DragEvent, taskId: string) => void;
