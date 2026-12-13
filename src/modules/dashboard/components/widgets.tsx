@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useDashboardStore } from '../store/useDashboardStore';
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { collapseHabitSeries } from '@/modules/tasks/utils';
@@ -59,6 +60,7 @@ interface ProjectsWidgetProps {
   projects: Project[];
   tasks: Task[];
   onNavigateProjects?: () => void;
+  onPickProjects?: () => void;
 }
 
 interface InboxWidgetProps {
@@ -81,17 +83,20 @@ interface GoalsWidgetProps {
 
 // #region Projects widget
 
-export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks, onNavigateProjects }) => {
+export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks, onNavigateProjects, onPickProjects }) => {
   const t = useT();
   const { listRows } = useDashboardOptions();
+  const shownProjectIds = useDashboardStore((state) => state.shownProjectIds);
   const active = projects.filter((p) => !p.isArchived);
+  const picked = active.filter((project) => shownProjectIds.includes(project.id));
+  const visible = picked.length > 0 ? picked : active.slice(0, listRows);
 
   return (
     <div className="flex flex-col gap-3">
       {active.length === 0 ? (
         <p className="text-sm text-magy-muted py-2">{t('dashboard.projects.empty')}</p>
       ) : (
-        active.slice(0, listRows).map((project) => {
+        visible.map((project) => {
           const projectTasks = tasks.filter((task) => getTaskProjectIds(task).includes(project.id));
           const progress = projectProgress(projectTasks);
           const remaining = collapseHabitSeries(projectTasks).filter((task) => !task.isCompleted).length;
@@ -121,6 +126,16 @@ export const ProjectsWidget: React.FC<ProjectsWidgetProps> = ({ projects, tasks,
             </Button>
           );
         })
+      )}
+      {active.length > 0 && onPickProjects && (
+        <Button
+          variant="link"
+          size="sm"
+          onClick={onPickProjects}
+          className="self-start h-auto p-0 text-xs text-magy-muted hover:text-magy-lime-text"
+        >
+          {t('dashboard.projects.pick')} →
+        </Button>
       )}
     </div>
   );

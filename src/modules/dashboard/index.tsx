@@ -112,7 +112,12 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
         );
         break;
       case WidgetKey.Projects:
-        content = <ProjectsWidget projects={projects} tasks={tasks} onNavigateProjects={goTo('projects')} />;
+        content = <ProjectsWidget
+            projects={projects}
+            tasks={tasks}
+            onNavigateProjects={goTo('projects')}
+            onPickProjects={() => openModuleSettings('dashboard', onNavigate)}
+          />;
         break;
       case WidgetKey.Pomodoro:
         content = <PomodoroWidget />;

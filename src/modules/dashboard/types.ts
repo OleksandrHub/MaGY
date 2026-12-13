@@ -24,12 +24,14 @@ export interface DashboardState {
   widgets: WidgetKey[];
   placement: WidgetPlacement;
   pinnedTaskIds: string[];
+  shownProjectIds: string[];
   editMode: boolean;
   setEditMode: (enabled: boolean) => void;
   toggleWidget: (key: WidgetKey) => void;
   placeWidget: (key: WidgetKey, column: number, beforeKey: WidgetKey | null) => void;
   pinTask: (taskId: string) => void;
   unpinTask: (taskId: string) => void;
+  toggleShownProject: (projectId: string) => void;
   resetWidgets: () => void;
 }
 

@@ -11,6 +11,7 @@ export const useDashboardStore = create<DashboardState>()(
       widgets: DEFAULT_WIDGETS,
       placement: DEFAULT_PLACEMENT,
       pinnedTaskIds: [],
+      shownProjectIds: [],
       editMode: false,
 
       setEditMode: (editMode) => set({ editMode }),
@@ -37,6 +38,13 @@ export const useDashboardStore = create<DashboardState>()(
       unpinTask: (taskId) =>
         set({ pinnedTaskIds: get().pinnedTaskIds.filter((id) => id !== taskId) }),
 
+      toggleShownProject: (projectId) =>
+        set((state) => ({
+          shownProjectIds: state.shownProjectIds.includes(projectId)
+            ? state.shownProjectIds.filter((id) => id !== projectId)
+            : [...state.shownProjectIds, projectId],
+        })),
+
       resetWidgets: () => set({ widgets: DEFAULT_WIDGETS, placement: DEFAULT_PLACEMENT }),
     }),
     {
@@ -46,17 +54,24 @@ export const useDashboardStore = create<DashboardState>()(
         widgets: state.widgets,
         placement: state.placement,
         pinnedTaskIds: state.pinnedTaskIds,
+        shownProjectIds: state.shownProjectIds,
       }),
       migrate: (persisted) => {
         const state = persisted as Partial<{
           widgets: WidgetKey[];
           placement: WidgetPlacement;
           pinnedTaskIds: string[];
+          shownProjectIds: string[];
         }>;
         const stored = (state.widgets ?? DEFAULT_WIDGETS).filter((key) => key in WIDGET_META);
         const placement: WidgetPlacement =
           state.placement ?? Object.fromEntries(stored.map((key, index) => [key, index % 3]));
-        return { widgets: stored, placement, pinnedTaskIds: state.pinnedTaskIds ?? [] };
+        return {
+          widgets: stored,
+          placement,
+          pinnedTaskIds: state.pinnedTaskIds ?? [],
+          shownProjectIds: state.shownProjectIds ?? [],
+        };
       },
     }
   )
