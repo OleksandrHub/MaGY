@@ -10,6 +10,7 @@ import { LanguageCard } from './components/LanguageCard';
 import { AppearanceCard } from './components/AppearanceCard';
 import { CustomizationCard } from './components/CustomizationCard';
 import { ModulesCard } from './components/ModulesCard';
+import { NavGroupsCard } from './components/NavGroupsCard';
 import { TasksCard } from './components/TasksCard';
 import { HabitsCard } from './components/HabitsCard';
 import { HistoryCard } from './components/HistoryCard';
@@ -55,6 +56,12 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
     Component: AppearanceCard,
   },
   ...groupCardsOf(NAVIGATION_CUSTOMIZATION, SettingsSection.Navigation),
+  {
+    id: 'navigation-groups',
+    section: SettingsSection.Navigation,
+    searchKeys: ['navigation.groups.title', 'navigation.groups.hint'],
+    Component: NavGroupsCard,
+  },
   {
     id: 'modules',
     section: SettingsSection.Modules,

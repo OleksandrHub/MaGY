@@ -49,6 +49,7 @@ import { OfflineBanner } from './components/OfflineBanner';
 import { SyncBanner } from './components/SyncBanner';
 import { Toaster } from '@/components/ui/sonner';
 import type { ModuleKey } from './types/modules';
+import { openModuleSettings } from './utils/settingsLink';
 
 
 // #region Types
@@ -105,6 +106,9 @@ function App() {
     if (view === 'settings' && !isSettingsPortal) setReturnView(activeView);
     setActiveView(view);
   };
+  const openSettingsOf = (moduleKey: ModuleKey) => () =>
+    openModuleSettings(moduleKey, (view) => navigate(view as AppView));
+
   const [mainElement, setMainElement] = useState<HTMLElement | null>(null);
   const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();
 
@@ -176,15 +180,15 @@ function App() {
         {activeView === 'settings' ? (
           <SettingsModule onExit={() => setActiveView(returnView === 'settings' ? 'tasks' : returnView)} />
         ) : activeView === 'dashboard' ? (
-          <DashboardModule onNavigate={(view) => setActiveView(view as AppView)} />
+          <DashboardModule onNavigate={(view) => navigate(view as AppView)} />
         ) : activeView === 'tasks' ? (
-          <TasksModule />
+          <TasksModule onOpenSettings={openSettingsOf('tasks')} />
         ) : activeView === 'projects' ? (
-          <ProjectsModule />
+          <ProjectsModule onOpenSettings={openSettingsOf('projects')} />
         ) : activeView === 'sleep' ? (
-          <SleepModule />
+          <SleepModule onOpenSettings={openSettingsOf('sleep')} />
         ) : activeView === 'schedule' ? (
-          <ScheduleModule />
+          <ScheduleModule onOpenSettings={openSettingsOf('schedule')} />
         ) : activeView === 'notes' ? (
           <NotesModule />
         ) : activeView === 'calendar' ? (

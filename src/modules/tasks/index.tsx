@@ -7,8 +7,7 @@ import { usePersistedState } from '@/hooks/usePersistedState';
 import { isOneOf, isString } from '@/utils/uiState';
 import { TaskListCard } from './components/TaskListCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
-import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
-import { TASKS_CUSTOMIZATION } from './customization';
+import { ModuleSettingsButton } from '@/components/customization/ModuleSettingsButton';
 import { DayCapacity } from './components/DayCapacity';
 import { SleepDayHint } from '@/modules/sleep/components/SleepDayHint';
 import { TaskListActions } from './components/TaskListActions';
@@ -22,7 +21,11 @@ import { cn } from '@/lib/utils';
 
 // #region Component
 
-export const TasksModule: React.FC = () => {
+interface TasksModuleProps {
+  onOpenSettings?: () => void;
+}
+
+export const TasksModule: React.FC<TasksModuleProps> = ({ onOpenSettings }) => {
   const tasks = useTaskStore((state) => state.tasks);
   const autoArchiveCompleted = useSettingsStore((state) => state.autoArchiveCompleted);
   const guidedMode = useSettingsStore((state) => state.guidedMode);
@@ -63,7 +66,7 @@ export const TasksModule: React.FC = () => {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-heading text-magy-lime-text">{t('tasks.title')}</h2>
         <div className="flex items-center gap-2">
-          <CustomizationPopover schema={TASKS_CUSTOMIZATION} />
+          <ModuleSettingsButton onClick={onOpenSettings} />
           <CreateTaskModal />
         </div>
       </div>

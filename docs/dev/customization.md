@@ -32,8 +32,11 @@ This layer makes adding such an option a matter of one schema entry.
 2. Add it to `CUSTOMIZATION_SCHEMAS`.
 3. Add every `labelKey` to both `uk.ts` and `en.ts`.
 4. Read the values in the module: `const { values } = useCustomization(NOTES_CUSTOMIZATION)`.
-5. Optionally put `<CustomizationPopover schema={NOTES_CUSTOMIZATION} />` in the module header,
-   so the user can customize the view where they see it.
+5. Put `<ModuleSettingsButton onClick={onOpenSettings} />` in the module header. App passes
+   `onOpenSettings={openSettingsOf('notes')}`, which opens the module's own settings page
+   (Settings → Modules → module), one card per group. Module-specific cards that are not
+   schema options (e.g. the dashboard widget layout) go to `MODULE_SETTINGS_EXTRAS` in
+   `src/modules/settings/moduleSettingsExtras.tsx`.
 
 `values` is fully typed from the schema: a `Choice` built from a constant object
 yields that union type, a `Toggle` yields `boolean`, an `Order` yields an array
@@ -52,7 +55,7 @@ of its item values.
 ## Groups
 
 A schema can split its options into `groups` (`{ id, titleKey }`), each option
-naming its `group`. Popovers and the module row in Settings show the groups
+naming its `group`. The popover shows the groups
 under subheadings in one panel. On the settings page a schema can instead give
 each group its own card (`<CustomizationCard schema={…} groupId="…" />`) — the
 navigation schema does this, so desktop, phone and menu items are three short

@@ -4,6 +4,8 @@ import { NAVIGATION_CUSTOMIZATION } from '@/components/layout/navigationCustomiz
 import { useAuthStore } from '@/store/useAuthStore';
 import { useModuleStore } from '@/store/useModulesStore';
 import { useAdminAccessStore } from '@/store/useAdminAccessStore';
+import { useNavGroupsStore } from '@/store/useNavGroupsStore';
+import { FOOTER_NAV_VIEWS } from '@/components/layout/types';
 import { useCustomization } from './useCustomization';
 
 export const useNavItems = () => {
@@ -23,4 +25,24 @@ export const useNavItems = () => {
   const items = NAV_ITEMS.filter(isVisible).sort((a, b) => positionOf(a) - positionOf(b));
 
   return { items, showBottomNavLabels: values.showBottomNavLabels };
+};
+
+export const useNavSections = () => {
+  const { items } = useNavItems();
+  const groups = useNavGroupsStore((state) => state.groups);
+  const byView = new Map(items.map((item) => [item.view as string, item]));
+  const grouped = new Set(groups.flatMap((group) => group.views));
+  const isFooter = (item: NavItem) => FOOTER_NAV_VIEWS.includes(item.view);
+
+  return {
+    ungrouped: items.filter((item) => !grouped.has(item.view) && !isFooter(item)),
+    groups: groups.map((group) => ({
+      group,
+      items: group.views.flatMap((view) => {
+        const item = byView.get(view);
+        return item && !isFooter(item) ? [item] : [];
+      }),
+    })),
+    footer: items.filter(isFooter),
+  };
 };

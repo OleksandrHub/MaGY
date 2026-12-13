@@ -15,7 +15,7 @@ import { projectProgress, taskUnitCount } from '@/lib/progress';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { Button } from '@/components/ui/button';
-import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
+import { ModuleSettingsButton } from '@/components/customization/ModuleSettingsButton';
 import { useProjectStore } from './store/useProjectStore';
 import { PROJECTS_CUSTOMIZATION } from './customization';
 import { groupTasksByProject, sortProjects } from './utils';
@@ -29,7 +29,11 @@ import { SharedWithMeSection } from './components/SharedWithMeSection';
 
 const NO_TASKS: Task[] = [];
 
-export const ProjectsModule: React.FC = () => {
+interface ProjectsModuleProps {
+  onOpenSettings?: () => void;
+}
+
+export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }) => {
   const t = useT();
   const projects = useProjectStore((state) => state.projects);
   const toggleArchive = useProjectStore((state) => state.toggleArchive);
@@ -131,7 +135,7 @@ export const ProjectsModule: React.FC = () => {
           <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
             <h2 className="text-2xl font-heading text-magy-lime-text">{t('projects.title')}</h2>
             <div className="flex items-center gap-2">
-              <CustomizationPopover schema={PROJECTS_CUSTOMIZATION} />
+              <ModuleSettingsButton onClick={onOpenSettings} />
               <Button
                 onClick={() => openEditor()}
                 className="bg-magy-lime-primary! text-magy-dark-bg! hover:bg-magy-lime-secondary! font-body font-bold"

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useT } from '@/i18n/useI18nStore';
 import { useCustomization } from '@/hooks/useCustomization';
-import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
+import { ModuleSettingsButton } from '@/components/customization/ModuleSettingsButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   addDays,
@@ -25,7 +25,11 @@ const CARD_CLASS = 'bg-magy-surface border border-magy-border text-magy-text';
 
 const shiftDate = (date: string, days: number): string => toDateString(addDays(parseDateString(date), days));
 
-export const SleepModule: React.FC = () => {
+interface SleepModuleProps {
+  onOpenSettings?: () => void;
+}
+
+export const SleepModule: React.FC<SleepModuleProps> = ({ onOpenSettings }) => {
   const t = useT();
   const norm = useSleepStore((state) => state.norm);
   const log = useSleepStore((state) => state.log);
@@ -48,7 +52,7 @@ export const SleepModule: React.FC = () => {
     <div className="font-body">
       <div className="mb-6 flex items-center justify-between gap-3">
         <h2 className="text-2xl font-heading text-magy-lime-text">{t('sleep.title')}</h2>
-        <CustomizationPopover schema={SLEEP_CUSTOMIZATION} />
+        <ModuleSettingsButton onClick={onOpenSettings} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2 items-start">
         <Card className={CARD_CLASS}>

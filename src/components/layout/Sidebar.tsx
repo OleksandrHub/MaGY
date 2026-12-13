@@ -1,14 +1,14 @@
 import type React from 'react';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import { useT } from '@/i18n/useI18nStore';
-import { useNavItems } from '@/hooks/useNavItems';
+import { useNavSections } from '@/hooks/useNavItems';
 import { useCustomization } from '@/hooks/useCustomization';
 import { cn } from '@/lib/utils';
 import type { AppView } from '../../App';
 import { NAVIGATION_CUSTOMIZATION } from './navigationCustomization';
 import { isHorizontalNavPosition, sidebarWidthOf } from './navLayout';
 import { SIDEBAR_BORDER_CLASS } from './types';
-import { SidebarNavItem } from './SidebarNavItem';
+import { SidebarNavGroup, SidebarNavList } from './SidebarNavGroup';
 
 interface SidebarProps {
   activeView: AppView;
@@ -18,13 +18,14 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
   const t = useT();
   const userName = useSettingsStore((state) => state.userName);
-  const { items } = useNavItems();
+  const { ungrouped, groups, footer } = useNavSections();
   const { values: navigation } = useCustomization(NAVIGATION_CUSTOMIZATION);
 
   const isHorizontal = isHorizontalNavPosition(navigation.desktopPosition);
   const showLabels = !navigation.iconsOnly;
   const showGreeting = navigation.showGreeting && showLabels && !isHorizontal;
   const showHeader = navigation.showLogo || showGreeting;
+  const listProps = { activeView, showLabels, isHorizontal, onNavigate };
   const sizeStyle: React.CSSProperties = isHorizontal
     ? { height: navigation.desktopBarHeight }
     : { width: sidebarWidthOf(navigation) };
@@ -54,18 +55,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate }) => {
       )}
       <nav className={cn(isHorizontal && 'flex-1 min-w-0')}>
         <ul className={cn('list-none p-0 m-0 flex gap-0.5', isHorizontal ? 'flex-row items-center' : 'flex-col')}>
-          {items.map((item) => (
-            <li key={item.view}>
-              <SidebarNavItem
-                label={t(item.labelKey)}
-                icon={item.icon}
-                isActive={item.view === activeView}
-                showLabel={showLabels}
-                isHorizontal={isHorizontal}
-                onClick={() => onNavigate(item.view)}
-              />
-            </li>
+          <SidebarNavList items={ungrouped} {...listProps} />
+          {groups.map(({ group, items }) => (
+            <SidebarNavGroup key={group.id} group={group} items={items} {...listProps} />
           ))}
+          {footer.length > 0 && !isHorizontal && <li className="mt-3" />}
+          <SidebarNavList items={footer} {...listProps} />
         </ul>
       </nav>
     </aside>

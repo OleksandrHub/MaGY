@@ -27,14 +27,18 @@ import type { TransferPlan } from './transfer';
 import { SCHEDULE_CUSTOMIZATION } from './customization';
 import { useCustomization } from '@/hooks/useCustomization';
 import { useSleepStore } from '@/modules/sleep/store/useSleepStore';
-import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
+import { ModuleSettingsButton } from '@/components/customization/ModuleSettingsButton';
 
 const NO_TASKS = new Map<string, Task[]>();
 const MISSING_COLOR = '#888888';
 const DAYS_PER_WEEK = 7;
 const MINUTES_PER_HOUR = 60;
 
-export const ScheduleModule: React.FC = () => {
+interface ScheduleModuleProps {
+  onOpenSettings?: () => void;
+}
+
+export const ScheduleModule: React.FC<ScheduleModuleProps> = ({ onOpenSettings }) => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
   const projects = useProjectStore((state) => state.projects);
@@ -150,7 +154,7 @@ export const ScheduleModule: React.FC = () => {
           <Button variant="outline" onClick={() => setDialog({ mode: 'create', date: defaultDate })} className="border-magy-border text-magy-text">
             <PlusIcon /> {t('slot.add')}
           </Button>
-          <CustomizationPopover schema={SCHEDULE_CUSTOMIZATION} />
+          <ModuleSettingsButton onClick={onOpenSettings} />
         </div>
       </div>
 

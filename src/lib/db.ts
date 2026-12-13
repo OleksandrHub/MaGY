@@ -7,6 +7,7 @@ import { markLocalChange, settleBaseline } from './syncMarkers';
 import { CUSTOMIZATION_STORAGE_KEY } from '@/store/types/customization';
 import { SLEEP_STORAGE_KEY } from '@/modules/sleep/types';
 import { SCHEDULE_STORAGE_KEY } from '@/modules/schedule/types';
+import { NAV_GROUPS_STORAGE_KEY } from '@/components/layout/types';
 
 // MaGY local database (Local-First, offline-first).
 //
@@ -312,5 +313,6 @@ export const APP_CONFIG_KEYS = [
   'magy-tax-storage',
   SLEEP_STORAGE_KEY,
   SCHEDULE_STORAGE_KEY,
+  NAV_GROUPS_STORAGE_KEY,
   CUSTOMIZATION_STORAGE_KEY,
 ];
