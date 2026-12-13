@@ -59,6 +59,11 @@ export const WidgetKey = {
   Habits: 'habits',
   Team: 'team',
   Sleep: 'sleep',
+  Schedule: 'schedule',
+  Analytics: 'analytics',
+  Reports: 'reports',
+  Blog: 'blog',
+  Support: 'support',
 } as const;
 
 export const DashboardColumns = {
@@ -78,6 +83,7 @@ export const COLUMN_OPTIONS: DashboardColumns[] = [
 // Default widget lineup shown on the first run.
 export const DEFAULT_WIDGETS: WidgetKey[] = [
   WidgetKey.Today,
+  WidgetKey.Schedule,
   WidgetKey.Sleep,
   WidgetKey.Projects,
   WidgetKey.Pomodoro,
@@ -104,6 +110,11 @@ export const DEFAULT_WIDTHS: WidgetWidths = {
   [WidgetKey.Habits]: false,
   [WidgetKey.Team]: false,
   [WidgetKey.Sleep]: false,
+  [WidgetKey.Schedule]: false,
+  [WidgetKey.Analytics]: false,
+  [WidgetKey.Reports]: false,
+  [WidgetKey.Blog]: false,
+  [WidgetKey.Support]: false,
 };
 
 export const DEFAULT_COLUMNS: DashboardColumns = DashboardColumns.Three;
@@ -123,6 +134,11 @@ export const WIDGET_META: Record<WidgetKey, WidgetMeta> = {
   [WidgetKey.Habits]: { labelKey: 'dashboard.widget.habits' },
   [WidgetKey.Team]: { labelKey: 'dashboard.widget.team', moduleKey: 'community' },
   [WidgetKey.Sleep]: { labelKey: 'dashboard.widget.sleep', moduleKey: 'sleep' },
+  [WidgetKey.Schedule]: { labelKey: 'dashboard.widget.schedule', moduleKey: 'schedule' },
+  [WidgetKey.Analytics]: { labelKey: 'dashboard.widget.analytics', moduleKey: 'analytics' },
+  [WidgetKey.Reports]: { labelKey: 'dashboard.widget.reports', moduleKey: 'reports' },
+  [WidgetKey.Blog]: { labelKey: 'dashboard.widget.blog', moduleKey: 'blog' },
+  [WidgetKey.Support]: { labelKey: 'dashboard.widget.support', moduleKey: 'support' },
 };
 
 // #endregion

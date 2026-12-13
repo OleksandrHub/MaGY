@@ -1,3 +1,4 @@
+import type { BackupExtraTable } from '@/lib/db';
 import type React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Language } from '@/i18n/types';
@@ -110,6 +111,7 @@ export interface BackupPayload {
   tasks: unknown[];
   projects: unknown[];
   config: Record<string, string>;
+  tables?: Partial<Record<BackupExtraTable, unknown[]>>;
 }
 
 // #endregion

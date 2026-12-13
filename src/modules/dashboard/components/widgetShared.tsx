@@ -15,6 +15,11 @@ import {
   UsersIcon,
   SunIcon,
   MoonIcon,
+  CalendarClockIcon,
+  LineChartIcon,
+  FileTextIcon,
+  BookOpenIcon,
+  MessageSquareHeartIcon,
 } from 'lucide-react';
 
 // #region Constants
@@ -57,6 +62,11 @@ export const WidgetHeaderIcons: Record<WidgetKey, React.ReactNode> = {
   habits: <FlameIcon className="size-4 text-magy-teal-text" />,
   team: <UsersIcon className="size-4 text-magy-lime-text" />,
   sleep: <MoonIcon className="size-4 text-magy-violet-text" />,
+  schedule: <CalendarClockIcon className="size-4 text-magy-lime-text" />,
+  analytics: <LineChartIcon className="size-4 text-magy-teal-text" />,
+  reports: <FileTextIcon className="size-4 text-magy-violet-text" />,
+  blog: <BookOpenIcon className="size-4 text-magy-lime-text" />,
+  support: <MessageSquareHeartIcon className="size-4 text-magy-teal-text" />,
 };
 
 // #endregion

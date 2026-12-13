@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { db, clearTables, APP_CONFIG_KEYS } from '@/lib/db';
+import { db, clearTables, APP_CONFIG_KEYS, BACKUP_EXTRA_TABLES } from '@/lib/db';
 import { downloadJson, datedFilename } from '@/utils/download';
 import { t } from '@/utils/i18n';
 import type { Task } from '@/modules/tasks/types';
@@ -103,7 +103,11 @@ export const useSettingsStore = create<SettingsState>()(
         set({ sleepMinutes: clamp(Math.round(minutes), 0, SETTINGS_LIMITS.sleepMinutesMax) }),
 
       exportData: async () => {
-        const [tasks, projects] = await Promise.all([db.tasks.toArray(), db.projects.toArray()]);
+        const [tasks, projects, ...extra] = await Promise.all([
+          db.tasks.toArray(),
+          db.projects.toArray(),
+          ...BACKUP_EXTRA_TABLES.map((name) => db.table(name).toArray()),
+        ]);
         const data: BackupPayload = {
           app: BACKUP_APP_ID,
           version: BACKUP_VERSION,
@@ -111,6 +115,7 @@ export const useSettingsStore = create<SettingsState>()(
           tasks,
           projects,
           config: readConfig(),
+          tables: Object.fromEntries(BACKUP_EXTRA_TABLES.map((name, index) => [name, extra[index]])),
         };
         downloadJson(datedFilename(BACKUP_APP_ID, 'json'), data);
       },
@@ -121,6 +126,10 @@ export const useSettingsStore = create<SettingsState>()(
           if (parsed?.app === BACKUP_APP_ID && parsed.version === BACKUP_VERSION) {
             await db.tasks.bulkPut((parsed.tasks ?? []) as Task[]);
             await db.projects.bulkPut((parsed.projects ?? []) as Project[]);
+            for (const name of BACKUP_EXTRA_TABLES) {
+              const rows = (parsed as BackupPayload).tables?.[name];
+              if (rows?.length) await db.table(name).bulkPut(rows);
+            }
             for (const [key, value] of Object.entries(parsed.config ?? {})) {
               localStorage.setItem(key, value as string);
             }

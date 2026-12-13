@@ -292,6 +292,18 @@ export const settlePulledBaseline = async (): Promise<void> => {
 };
 
 // List of localStorage keys that belong to MaGY app config (for backup).
+export const BACKUP_EXTRA_TABLES = [
+  'notes',
+  'goals',
+  'wallets',
+  'transactions',
+  'taxEntries',
+  'budgetPlans',
+  'budgetCategories',
+] as const;
+
+export type BackupExtraTable = (typeof BACKUP_EXTRA_TABLES)[number];
+
 export const APP_CONFIG_KEYS = [
   'magy-settings-storage',
   'magy-modules-storage',

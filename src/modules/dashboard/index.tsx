@@ -1,6 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { useDashboardStore } from './store/useDashboardStore';
-import { COLUMN_OPTIONS, DashboardColumns, WIDGET_META, WidgetKey } from './types';
+import { DashboardColumns, WIDGET_META, WidgetKey } from './types';
+import { DASHBOARD_CUSTOMIZATION } from './customization';
+import { useEmptyWidgets } from './emptyWidgets';
+import { useCustomization } from '@/hooks/useCustomization';
+import { CustomizationPopover } from '@/components/customization/CustomizationPopover';
 import { MoveDirection } from '@/types/ordering';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useProjectStore } from '@/modules/projects/store/useProjectStore';
@@ -28,6 +32,7 @@ import {
   TeamWidget,
 } from './components/widgets';
 import { WidgetHeaderIcons } from './components/widgetShared';
+import { MODULE_WIDGETS } from './components/moduleWidgetRegistry';
 import { GuidedTip } from '@/components/GuidedTip';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,8 +60,6 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
   const {
     widgets,
     widths,
-    columns,
-    setColumns,
     editMode,
     setEditMode,
     toggleWidget,
@@ -78,10 +81,15 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
   const dragKey = useRef<WidgetKey | null>(null);
 
   // Widgets whose module is disabled are hidden from the grid too.
-  const visibleWidgets = widgets.filter((key) => {
+  const { values } = useCustomization(DASHBOARD_CUSTOMIZATION);
+  const columns = values.columns as DashboardColumns;
+  const emptyWidgets = useEmptyWidgets({ tasks, projects, notes, goals, taxEntries });
+
+  const enabledWidgets = widgets.filter((key) => {
     const dep = WIDGET_META[key].moduleKey;
     return !dep || modules[dep];
   });
+  const visibleWidgets = values.hideEmptyWidgets && !editMode ? enabledWidgets.filter((key) => !emptyWidgets.has(key)) : enabledWidgets;
 
   const habitsShown = visibleWidgets.includes(WidgetKey.Habits);
 
@@ -159,6 +167,10 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
       case WidgetKey.Sleep:
         content = <SleepMiniWidget onOpen={goTo('sleep')} />;
         break;
+      default: {
+        const moduleWidget = MODULE_WIDGETS[key];
+        if (moduleWidget) content = <moduleWidget.component onOpen={goTo(moduleWidget.view)} />;
+      }
     }
 
     return (
@@ -245,31 +257,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({ onNavigate }) 
           <h2 className="text-2xl font-heading text-magy-lime-text">{t('dashboard.title')}</h2>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div
-            className="flex rounded-lg overflow-hidden border border-magy-border"
-            role="group"
-            aria-label={t('dashboard.columns.label')}
-            title={t('dashboard.columns.label')}
-          >
-            {COLUMN_OPTIONS.map((option) => (
-              <Button
-                key={option}
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => setColumns(option)}
-                aria-label={`${t('dashboard.columns.label')}: ${option}`}
-                aria-pressed={columns === option}
-                className={cn(
-                  'rounded-none tabular-nums',
-                  columns === option
-                    ? 'bg-magy-lime-primary! text-magy-dark-bg! font-bold'
-                    : 'text-magy-muted hover:text-magy-text'
-                )}
-              >
-                {option}
-              </Button>
-            ))}
-          </div>
+          <CustomizationPopover schema={DASHBOARD_CUSTOMIZATION} />
           {editMode && catalog.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger
