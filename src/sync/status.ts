@@ -40,9 +40,3 @@ export const statusMessageKey = (
   if (status === DriveSyncStatus.Idle && !lastSyncedAt) return 'sync.drive.status.never';
   return STATUS_KEYS[status];
 };
-
-export const needsAttention = (status: DriveSyncStatus, pending: boolean, reloadSuggested: boolean): boolean =>
-  reloadSuggested ||
-  status === DriveSyncStatus.NeedsLogin ||
-  status === DriveSyncStatus.Error ||
-  (status === DriveSyncStatus.Offline && pending);

@@ -79,11 +79,18 @@ file.
 `applySnapshot(merged, local)` writes only records whose merged winner is not
 the very object from `local`, and skips any record whose current stamp no
 longer matches `local` — it was edited while the sync ran, and the next cycle
-picks it up. Zustand stores are not reloaded yet; the result lists the changed
+picks it up. The result lists the changed
 tables and config keys for the engine to act on.
 
 `migrate` also accepts the old Firestore payload (`app: 'magy-sync'`,
 `version: 2`), so the last cloud snapshot can seed the first Drive file.
+
+## Received changes
+
+Tables are reloaded by `src/sync/refreshStores.ts`, persisted config stores by
+`src/sync/refreshConfig.ts` (rehydrate). Without the rehydrate a store would
+keep the old value in memory and write it back over the received one. A new key
+in `APP_CONFIG_KEYS` needs its store added there. A toast lists what arrived.
 
 ## Backups
 

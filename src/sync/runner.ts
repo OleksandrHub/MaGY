@@ -1,9 +1,11 @@
 import { getDatabaseOwnerUid } from '@/lib/db';
 import { useAuthStore } from '@/store/useAuthStore';
+import { announceChanges } from './announceChanges';
 import { DriveApiError } from './driveApi';
 import { readDriveHint, rememberDriveAccount } from './driveHint';
 import { ForeignDriveError } from './driveOwner';
 import { clearToken, isDriveSyncConfigured, requestToken, validToken } from './googleAuth';
+import { refreshConfig } from './refreshConfig';
 import { refreshStores } from './refreshStores';
 import { SyncSnapshotError } from './snapshot';
 import { DriveSyncConflictError, hasUnsyncedChanges, syncNow } from './syncEngine';
@@ -46,8 +48,10 @@ export const runDriveSync = async (): Promise<void> => {
   setStatus(DriveSyncStatus.Syncing);
   try {
     const result = await syncNow();
+    await refreshConfig(result.changedConfigKeys);
     await refreshStores(result.changedTables);
-    if (inFlight === 1) markSynced(new Date().toISOString(), result.changedConfigKeys.length > 0);
+    announceChanges(result);
+    if (inFlight === 1) markSynced(new Date().toISOString());
   } catch (error) {
     reportFailure(error);
   } finally {

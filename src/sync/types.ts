@@ -122,10 +122,9 @@ export interface DriveSyncStoreState {
   errorCode: DriveSyncErrorCode | null;
   pending: boolean;
   lastSyncedAt: string | null;
-  reloadSuggested: boolean;
   setStatus: (status: DriveSyncStatus, errorCode?: DriveSyncErrorCode | null) => void;
   setPending: (pending: boolean) => void;
-  markSynced: (at: string, reloadSuggested: boolean) => void;
+  markSynced: (at: string) => void;
 }
 
 export const SYNC_SCHEMA = 'magy-sync';

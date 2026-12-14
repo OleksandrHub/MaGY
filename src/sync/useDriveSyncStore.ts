@@ -12,19 +12,13 @@ export const useDriveSyncStore = create<DriveSyncStoreState>((set) => ({
   errorCode: null,
   pending: false,
   lastSyncedAt: localStorage.getItem(DRIVE_LAST_SYNCED_KEY),
-  reloadSuggested: false,
 
   setStatus: (status, errorCode = null) => set({ status, errorCode }),
 
   setPending: (pending) => set({ pending }),
 
-  markSynced: (at, reloadSuggested) => {
+  markSynced: (at) => {
     localStorage.setItem(DRIVE_LAST_SYNCED_KEY, at);
-    set((state) => ({
-      status: DriveSyncStatus.Idle,
-      errorCode: null,
-      lastSyncedAt: at,
-      reloadSuggested: state.reloadSuggested || reloadSuggested,
-    }));
+    set({ status: DriveSyncStatus.Idle, errorCode: null, lastSyncedAt: at });
   },
 }));

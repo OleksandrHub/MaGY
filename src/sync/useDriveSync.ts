@@ -8,12 +8,11 @@ const syncNow = () => void runDriveSync();
 
 export const useDriveSync = () => {
   const state = useDriveSyncStore(
-    useShallow(({ status, errorCode, pending, lastSyncedAt, reloadSuggested }) => ({
+    useShallow(({ status, errorCode, pending, lastSyncedAt }) => ({
       status,
       errorCode,
       pending,
       lastSyncedAt,
-      reloadSuggested,
     }))
   );
   return { ...state, connect, syncNow };
