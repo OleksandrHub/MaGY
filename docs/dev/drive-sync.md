@@ -1,0 +1,76 @@
+# Drive sync: record stamps, tombstones and snapshots
+
+Phase 1 of replacing Firestore snapshots with a `magy-data.json` file on the
+user's Google Drive. Code lives in `src/sync/`. The old Firestore flow
+(`src/store/useSyncStore.ts`) is untouched until the Drive engine is in place.
+
+## Where the plan's assumptions met the code
+
+- There is no single `store`: data lives in nine Dexie tables
+  (`LOCAL_TABLE_NAMES` in `src/lib/db.ts`), each fronted by its own Zustand
+  store. App config lives in localStorage under `APP_CONFIG_KEYS`.
+- Every record already has a stable `id` (`crypto.randomUUID()`).
+- «Надіслати у хмару» is `buildLocalPayload` + `push` in `useSyncStore`;
+  `buildSnapshot` in `src/sync/snapshot.ts` replaces the payload part.
+
+## Stamps are set by Dexie hooks, not by stores
+
+`installSyncStamps` (`src/sync/stamps.ts`) hooks every table:
+
+- `creating` and content-changing `updating` set `updatedAt` (ISO) and
+  `updatedBy` (device id from `src/sync/device.ts`, `web-xxxxxxxx`).
+- Stores keep in-memory copies without stamp fields and often `put` them
+  back. Dexie sees that as "remove `updatedAt`"; the hook restores the stored
+  stamp instead of restamping, otherwise every idempotent rewrite would make
+  the record look freshly edited and win every merge.
+- Writes inside a transaction passed to `markRemoteTransaction` are not
+  stamped: `applySnapshot` must keep the winner's stamp, or changes would
+  bounce between devices forever.
+
+Notes already had `updatedAt`; the hook keeps it current, so the notes list
+order is unchanged in meaning.
+
+## Deletion: a tombstone table instead of `deleted: true` in place
+
+Fourteen call sites hard-delete records and every list in the UI would need a
+filter. Instead the `deleting` hook writes `{ table, id, updatedAt, updatedBy }`
+into the `tombstones` table (Dexie v8) after the delete succeeds.
+`buildSnapshot` merges live records with tombstones, so the file still carries
+`deleted: true` records exactly as the plan's format describes. `clear()`
+(selective reset) fires no hooks and leaves no tombstones: a reset device gets
+its data back from Drive on the next sync.
+
+Tombstones are never pruned yet (plan: after 30 days).
+
+## Records written before stamps existed
+
+They have no `updatedAt`. Instead of stamping them "now" (the device that
+migrates last would win everything), they read as `1970-01-01T00:00:00.000Z`
+/ `legacy`. Any real edit beats them. When both sides are legacy, the file
+wins, so a fresh device adopts the file instead of pushing its defaults.
+The same rule covers config keys seen for the first time.
+
+## Ties
+
+`isNewer` compares `updatedAt`, then `updatedBy`, then the JSON of the record,
+so both sides of a merge always pick the same winner.
+
+## Config
+
+`settings` from the plan became a `config` collection: one record per
+`APP_CONFIG_KEYS` entry, so a language change on one device does not overwrite
+schedule edits on another. localStorage has no hooks, so each key's stamp is
+kept in `magy-sync-config-stamps` with a hash of its value; a changed hash at
+build time means a local edit. Only `APP_CONFIG_KEYS` are ever written from a
+file.
+
+## applySnapshot
+
+`applySnapshot(merged, local)` writes only records whose merged winner is not
+the very object from `local`, and skips any record whose current stamp no
+longer matches `local` — it was edited while the sync ran, and the next cycle
+picks it up. Zustand stores are not reloaded yet; the result lists the changed
+tables and config keys for the engine to act on.
+
+`migrate` also accepts the old Firestore payload (`app: 'magy-sync'`,
+`version: 2`), so the last cloud snapshot can seed the first Drive file.

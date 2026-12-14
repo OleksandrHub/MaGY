@@ -8,6 +8,8 @@ import { CUSTOMIZATION_STORAGE_KEY } from '@/store/types/customization';
 import { SLEEP_STORAGE_KEY } from '@/modules/sleep/types';
 import { SCHEDULE_STORAGE_KEY } from '@/modules/schedule/types';
 import { NAV_GROUPS_STORAGE_KEY } from '@/components/layout/types';
+import { installSyncStamps } from '@/sync/stamps';
+import type { Tombstone } from '@/sync/types';
 
 // MaGY local database (Local-First, offline-first).
 //
@@ -19,6 +21,31 @@ import { NAV_GROUPS_STORAGE_KEY } from '@/components/layout/types';
 // and while signed out). Kept so old installs never lose data — on the
 // first login its content is copied into the account's own database.
 export const SHARED_DB_NAME = 'magy-db';
+
+// Entity tables a selective reset can clear one by one (`kv` is app-internal
+// and goes with a full wipe only).
+export type LocalTableName =
+  | 'tasks'
+  | 'projects'
+  | 'notes'
+  | 'goals'
+  | 'wallets'
+  | 'transactions'
+  | 'taxEntries'
+  | 'budgetPlans'
+  | 'budgetCategories';
+
+export const LOCAL_TABLE_NAMES: LocalTableName[] = [
+  'tasks',
+  'projects',
+  'notes',
+  'goals',
+  'wallets',
+  'transactions',
+  'taxEntries',
+  'budgetPlans',
+  'budgetCategories',
+];
 
 export class MaGYDatabase extends Dexie {
   // All tasks, indexed by id and by common query fields.
@@ -41,6 +68,7 @@ export class MaGYDatabase extends Dexie {
   budgetPlans!: Table<BudgetPlanItem, string>;
   // User-created budget categories (module 9).
   budgetCategories!: Table<BudgetCustomCategory, string>;
+  tombstones!: Table<Tombstone, string>;
 
   constructor(name = SHARED_DB_NAME) {
     super(name);
@@ -105,6 +133,19 @@ export class MaGYDatabase extends Dexie {
       budgetPlans: 'id, month',
       budgetCategories: 'id, kind',
     });
+    this.version(8).stores({
+      tasks: 'id, projectId, *projectIds, dueDate, type, isCompleted',
+      projects: 'id, isArchived',
+      kv: 'key',
+      notes: 'id, pinned, projectId, taskId, updatedAt',
+      goals: 'id, period, targetDate',
+      wallets: 'id, isHotMoney, currency',
+      transactions: 'id, walletId, at, category',
+      taxEntries: 'id, year, quarter, date',
+      budgetPlans: 'id, month',
+      budgetCategories: 'id, kind',
+      tombstones: 'key, table',
+    });
 
     // Sync markers — see docs/dev/sync-reminder.md.
     const onWrite = () => markLocalChange(this.name);
@@ -114,6 +155,9 @@ export class MaGYDatabase extends Dexie {
         if (Object.keys(mods).length > 0) onWrite();
       });
       table.hook('deleting', onWrite);
+    }
+    for (const name of LOCAL_TABLE_NAMES) {
+      installSyncStamps(this.table(name), name, (tombstone) => this.tombstones.put(tombstone));
     }
   }
 }
@@ -250,31 +294,6 @@ export const loadAllData = async (): Promise<{
   return { tasks, projects, notes, goals, wallets, transactions, taxEntries, budgetPlans, budgetCategories };
 };
 
-// Entity tables a selective reset can clear one by one (`kv` is app-internal
-// and goes with a full wipe only).
-export type LocalTableName =
-  | 'tasks'
-  | 'projects'
-  | 'notes'
-  | 'goals'
-  | 'wallets'
-  | 'transactions'
-  | 'taxEntries'
-  | 'budgetPlans'
-  | 'budgetCategories';
-
-export const LOCAL_TABLE_NAMES: LocalTableName[] = [
-  'tasks',
-  'projects',
-  'notes',
-  'goals',
-  'wallets',
-  'transactions',
-  'taxEntries',
-  'budgetPlans',
-  'budgetCategories',
-];
-
 // Wipes the named entity tables — the selective reset clears only what the
 // user ticked, see docs/dev/selective-reset.md.
 export const clearTables = async (names: LocalTableName[]): Promise<void> => {
@@ -283,7 +302,7 @@ export const clearTables = async (names: LocalTableName[]): Promise<void> => {
 
 // Wipes all local data (IndexedDB tables). Config in localStorage is untouched.
 export const clearDatabase = async (): Promise<void> => {
-  await Promise.all([db.kv.clear(), clearTables(LOCAL_TABLE_NAMES)]);
+  await Promise.all([db.kv.clear(), db.tombstones.clear(), clearTables(LOCAL_TABLE_NAMES)]);
 };
 
 // Startup writes after a pull are not local edits — see docs/dev/sync-reminder.md.
