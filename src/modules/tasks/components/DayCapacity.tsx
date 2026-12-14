@@ -50,7 +50,7 @@ export const DayCapacity: React.FC = () => {
         variant="ghost"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="w-full h-auto justify-start gap-2 px-0 py-1 hover:bg-transparent!"
+        className="w-full h-auto flex-wrap justify-start gap-x-2 px-0 py-1 whitespace-normal hover:bg-transparent!"
       >
         <span className="text-sm font-bold text-magy-text shrink-0">
           {t('budget.title')}
@@ -58,7 +58,7 @@ export const DayCapacity: React.FC = () => {
             {t('budget.day', { day: t(`weekday.${weekday}`) })}
           </span>
         </span>
-        <span className="flex-1 truncate text-left text-xs font-normal text-magy-muted">{summary}</span>
+        <span className="flex-1 min-w-0 truncate text-left text-xs font-normal text-magy-muted max-sm:invisible">{summary}</span>
         {hasWarnings && <span aria-hidden>⚠️</span>}
         {planned > 0 && (
           <span className="text-xs font-bold text-magy-teal-text tabular-nums shrink-0">

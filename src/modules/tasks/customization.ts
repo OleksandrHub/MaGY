@@ -43,6 +43,12 @@ export const TASKS_CUSTOMIZATION = defineCustomization({
       labelKey: 'tasks.customize.showDayCapacity',
       defaultValue: true,
     },
+    todayBoard: {
+      group: TasksGroup.Planning,
+      kind: OptionKind.Toggle,
+      labelKey: 'tasks.customize.todayBoard',
+      defaultValue: true,
+    },
     factCheck: {
       group: TasksGroup.Planning,
       kind: OptionKind.Toggle,

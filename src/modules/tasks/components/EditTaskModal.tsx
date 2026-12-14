@@ -1,27 +1,10 @@
-import React, { useState } from 'react';
-import type { Task, HabitRule, TimeBlock } from '../types';
-import { importanceOf, priorityOfImportance } from '../importance';
-import type { Importance } from '../importance';
-import { ImportanceField } from './ImportanceField';
-import { getTaskProjectIds } from '../types';
-import { useTaskStore } from '@/store/useTaskStore';
-import { useProjectStore } from '@/modules/projects/store/useProjectStore';
-import { useCommunityStore } from '@/modules/community/store/useCommunityStore';
-import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
-import { userDisplayName } from '@/utils/avatar';
-import { useAuthStore } from '@/store/useAuthStore';
 import { useT } from '@/i18n/useI18nStore';
-import { toDateString, formatDateString } from '../dateUtils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { HabitRuleField } from './HabitRuleField';
-import { ProjectPicker } from './ProjectPicker';
-import { TaskComments } from './TaskComments';
-import { TimeBlocksField } from './TimeBlocksField';
-import { Trash2Icon, CalendarIcon } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import type { Task } from '../types';
+import { EditContent } from './edit/EditContent';
+import { EditProperties } from './edit/EditProperties';
+import { useEditTaskForm } from './edit/useEditTaskForm';
 
 interface EditTaskModalProps {
   task: Task;
@@ -29,320 +12,28 @@ interface EditTaskModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-interface SubtaskDraft {
-  id: string;
-  title: string;
-  isCompleted: boolean;
-}
-
 export const EditTaskModal: React.FC<EditTaskModalProps> = ({ task, open, onOpenChange }) => {
-  const updateTask = useTaskStore((state) => state.updateTask);
-  const updateTaskSeries = useTaskStore((state) => state.updateTaskSeries);
   const t = useT();
-  const projects = useProjectStore((state) => state.projects);
-  const activeProjects = projects.filter((p) => !p.isArchived);
-  const authUser = useAuthStore((state) => state.user);
-  const friends = useCommunityStore((state) => state.friends);
-  const communityEnabled = useCommunityEnabled();
-
-  const [title, setTitle] = useState(task.title);
-  const [description, setDescription] = useState(task.description ?? '');
-  const [projectIds, setProjectIds] = useState<string[]>(getTaskProjectIds(task));
-  const [importance, setImportance] = useState<Importance>(importanceOf(task));
-  const [dueDate, setDueDate] = useState<string | undefined>(task.dueDate);
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>(task.timeBlocks ?? []);
-  const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(task.estimatedMinutes);
-  const [habitRule, setHabitRule] = useState<HabitRule | undefined>(task.habitRule);
-  const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(
-    task.subtasks.map((st) => ({ id: st.id, title: st.title, isCompleted: st.isCompleted }))
-  );
-  const [assigneeUid, setAssigneeUid] = useState<string | undefined>(task.assigneeUid);
-  const mentionCandidates = friends.map((f) => ({
-    uid: f.uid,
-    names: [f.username, f.displayName, f.email.split('@')[0]].filter((n): n is string => !!n),
-  }));
-  const [scope, setScope] = useState<'ONE' | 'SERIES'>('ONE');
-  const isSeries = task.type === 'HABIT' && !!task.seriesId;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-
-    const filteredSubtasks = subtasks
-      .filter((st) => st.title.trim() !== '')
-      .map((st, index) => ({
-        id: st.id,
-        title: st.title.trim(),
-        isCompleted: st.isCompleted,
-        order: index + 1,
-      }));
-
-    const assignee = assigneeUid
-      ? friends.find((f) => f.uid === assigneeUid) ??
-        (authUser?.uid === assigneeUid
-          ? {
-              uid: authUser.uid,
-              displayName: useAuthStore.getState().user?.email.split('@')[0] ?? 'Me',
-              email: useAuthStore.getState().user?.email ?? '',
-            }
-          : undefined)
-      : undefined;
-
-    const templateUpdates = {
-      title: title.trim(),
-      description: description.trim() || undefined,
-      priority: priorityOfImportance(importance),
-      importance,
-      projectIds,
-      timeBlocks,
-      estimatedMinutes,
-      habitRule: task.type === 'HABIT' ? habitRule : undefined,
-      assigneeUid: assignee ? assignee.uid : undefined,
-      assigneeName: assignee
-        ? (assignee.displayName || assignee.email?.split('@')[0] || 'User')
-        : undefined,
-    };
-
-    if (isSeries && scope === 'SERIES') {
-      updateTaskSeries(task.seriesId!, { ...templateUpdates, subtasks: filteredSubtasks });
-    } else {
-      updateTask(task.id, { ...templateUpdates, dueDate, subtasks: filteredSubtasks });
-    }
-
-    onOpenChange(false);
-  };
-
-  const handleSubtaskChange = (id: string, value: string) => {
-    setSubtasks((prev) => prev.map((st) => (st.id === id ? { ...st, title: value } : st)));
-  };
-
-  const toggleProject = (id: string) => {
-    setProjectIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
-  };
-
-  const handleRemoveSubtask = (id: string) => {
-    setSubtasks((prev) => prev.filter((st) => st.id !== id));
-  };
-
-  const handleAddSubtask = () => {
-    setSubtasks((prev) => [...prev, { id: crypto.randomUUID(), title: '', isCompleted: false }]);
-  };
+  const { draft, update, save } = useEditTaskForm(task, () => onOpenChange(false));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-magy-surface border border-magy-border text-magy-text font-body p-6 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:ring-0 max-sm:p-4 max-sm:pb-0 max-sm:content-start">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-heading text-magy-lime-text">
-            {t('edit.title')}
-          </DialogTitle>
+      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 bg-magy-surface border border-magy-border text-magy-text font-body max-h-[90dvh] sm:max-w-5xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none max-sm:ring-0">
+        <DialogHeader className="border-b border-magy-border px-5 py-3">
+          <DialogTitle className="text-sm font-bold uppercase text-magy-muted">{t('edit.title')}</DialogTitle>
         </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('create.titleLabel')}</label>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('create.titlePlaceholder')}
-              className="bg-magy-surface-2 border-magy-border text-magy-text focus:border-magy-violet-primary"
-            />
-          </div>
-
-          {isSeries && (
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">{t('edit.scopeLabel')}</label>
-              <div className="flex gap-1 bg-magy-surface-2 rounded-md p-1">
-                {(['ONE', 'SERIES'] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setScope(value)}
-                    className={`flex-1 py-2 text-sm rounded-md cursor-pointer transition-colors ${
-                      scope === value
-                        ? 'bg-magy-violet-primary text-magy-dark-bg font-bold'
-                        : 'text-magy-muted hover:text-magy-text'
-                    }`}
-                  >
-                    {t(value === 'ONE' ? 'edit.scopeOne' : 'edit.scopeSeries')}
-                  </button>
-                ))}
-              </div>
-              {scope === 'SERIES' && (
-                <p className="text-xs text-magy-muted mt-1">{t('edit.scopeSeriesHint')}</p>
-              )}
-            </div>
-          )}
-
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('create.projectLabel')}</label>
-            <ProjectPicker
-              projects={activeProjects}
-              selectedIds={projectIds}
-              onToggle={toggleProject}
-            />
-          </div>
-
-          <ImportanceField value={importance} onChange={setImportance} />
-
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('edit.descriptionLabel')}
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t('edit.descriptionPlaceholder')}
-              rows={3}
-              className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text focus:border-magy-violet-primary resize-y"
-            />
-          </div>
-
-          {task.type === 'HABIT' && (
-            <HabitRuleField habitRule={habitRule} onChange={setHabitRule} />
-          )}
-
-          {communityEnabled && (
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">
-                {t('edit.assigneeLabel')}
-              </label>
-              <select
-                value={assigneeUid ?? ''}
-                onChange={(e) => setAssigneeUid(e.target.value === '' ? undefined : e.target.value)}
-                className="w-full bg-magy-surface-2 border border-magy-border rounded-md p-2 text-sm text-magy-text"
-              >
-                <option value="">{t('edit.assigneeNone')}</option>
-                {authUser && (
-                  <option value={authUser.uid}>
-                    🙂 {authUser.email.split('@')[0]} ({t('team.you')})
-                  </option>
-                )}
-                {friends.map((friend) => (
-                  <option key={friend.uid} value={friend.uid}>
-                    {friend.avatarEmoji ?? '🙂'} {userDisplayName(friend)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div>
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">
-                {t('edit.durationLabel')}
-              </label>
-              <Input
-                type="number"
-                min={1}
-                value={estimatedMinutes ?? ''}
-                onChange={(e) =>
-                  setEstimatedMinutes(e.target.value === '' ? undefined : Number(e.target.value))
-                }
-                placeholder="480"
-                className="bg-magy-surface-2 border-magy-border text-magy-text text-sm"
-              />
+        <form onSubmit={save} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden lg:flex lg:flex-col">
+            <div className="lg:grid lg:flex-1 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[minmax(0,1fr)]">
+              <EditContent task={task} draft={draft} update={update} />
+              <EditProperties task={task} draft={draft} update={update} />
             </div>
           </div>
-
-          <TimeBlocksField
-            blocks={timeBlocks}
-            onChange={setTimeBlocks}
-            estimatedMinutes={estimatedMinutes}
-          />
-
-          {scope !== 'SERIES' && (
-            <div>
-              <label className="text-xs text-magy-muted mb-1 block">{t('create.deadline')}</label>
-              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full justify-start bg-magy-surface-2 border-magy-border text-magy-text hover:bg-magy-surface-hover hover:text-magy-text font-body font-normal"
-                  >
-                    <CalendarIcon className="text-magy-lime-text" />
-                    {dueDate ? formatDateString(dueDate) : t('create.pickDate')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="start"
-                  className="w-72 bg-magy-surface border border-magy-border text-magy-text p-2"
-                >
-                  <Calendar
-                    mode="single"
-                    selected={dueDate ? new Date(`${dueDate}T00:00:00`) : undefined}
-                    onSelect={(date) => {
-                      if (date) {
-                        setDueDate(toDateString(date));
-                        setCalendarOpen(false);
-                      }
-                    }}
-                  />
-                  {dueDate && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDueDate(undefined)}
-                      className="w-full text-magy-teal-text hover:text-magy-teal-text"
-                    >
-                      {t('create.clearDate')}
-                    </Button>
-                  )}
-                </PopoverContent>
-              </Popover>
-            </div>
-          )}
-
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('create.subtasksLabel')}
-            </label>
-            {subtasks.map((st) => (
-              <div key={st.id} className="flex items-center gap-2 mb-2">
-                <Input
-                  value={st.title}
-                  onChange={(e) => handleSubtaskChange(st.id, e.target.value)}
-                  placeholder={t('create.stepPlaceholder', { n: 1 })}
-                  className="bg-magy-surface-2 border-magy-border text-magy-text text-sm flex-1"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => handleRemoveSubtask(st.id)}
-                  aria-label={t('edit.removeSubtask.aria')}
-                  className="text-magy-error-text hover:text-magy-error-text"
-                >
-                  <Trash2Icon />
-                </Button>
-              </div>
-            ))}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleAddSubtask}
-              className="text-magy-teal-text text-xs hover:text-magy-teal-text p-0 h-auto"
-            >
-              {t('create.addStep')}
+          <div className="flex justify-end gap-2 border-t border-magy-border px-5 py-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="text-magy-muted">
+              {t('edit.cancel')}
             </Button>
-          </div>
-
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">
-              {t('comments.title')}
-            </label>
-            <TaskComments
-              taskId={task.id}
-              memberUids={authUser?.uid ? [authUser.uid] : []}
-              candidates={mentionCandidates}
-            />
-          </div>
-
-          <div className="mt-2 -mx-6 -mb-6 max-sm:sticky max-sm:bottom-0 max-sm:-mx-4 max-sm:-mb-0 border-t border-magy-border bg-magy-surface px-6 max-sm:px-4 py-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <Button type="submit" className="w-full bg-magy-lime-primary! text-magy-dark-bg! font-bold">
+            <Button type="submit" disabled={!draft.title.trim()} className="bg-magy-lime-primary! text-magy-dark-bg! font-bold px-8">
               {t('edit.save')}
             </Button>
           </div>

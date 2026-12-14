@@ -1,3 +1,4 @@
+import type { Importance } from './importance';
 export type TaskType = 'ONE_TIME' | 'EVENT_TRIGGERED' | 'HABIT';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -282,3 +283,82 @@ export const TaskDialogKind = {
 } as const;
 
 // #endregion
+
+export interface TodayEntry {
+  task: Task;
+  start?: string;
+  end?: string;
+  minutes: number;
+}
+
+export interface TodayBoardData {
+  current?: TodayEntry;
+  upcoming: TodayEntry[];
+  done: TodayEntry[];
+  overdue: Task[];
+}
+
+export const TaskGroupKey = {
+  Overdue: 'overdue',
+  Today: 'today',
+  Tomorrow: 'tomorrow',
+  Later: 'later',
+  Unscheduled: 'unscheduled',
+  Done: 'done',
+  Archived: 'archived',
+} as const;
+
+export type TaskGroupKey = (typeof TaskGroupKey)[keyof typeof TaskGroupKey];
+
+export interface TaskGroup {
+  key: TaskGroupKey;
+  tasks: Task[];
+}
+
+export const TASK_GROUP_LABEL_KEY: Record<TaskGroupKey, string> = {
+  [TaskGroupKey.Overdue]: 'tasks.group.overdue',
+  [TaskGroupKey.Today]: 'tasks.group.today',
+  [TaskGroupKey.Tomorrow]: 'tasks.group.tomorrow',
+  [TaskGroupKey.Later]: 'tasks.group.later',
+  [TaskGroupKey.Unscheduled]: 'tasks.group.unscheduled',
+  [TaskGroupKey.Done]: 'tasks.group.done',
+  [TaskGroupKey.Archived]: 'tasks.group.archived',
+};
+
+export const MAIN_TASK_GROUPS: readonly TaskGroupKey[] = [
+  TaskGroupKey.Overdue,
+  TaskGroupKey.Today,
+  TaskGroupKey.Tomorrow,
+  TaskGroupKey.Later,
+  TaskGroupKey.Archived,
+];
+
+export const SIDE_TASK_GROUPS: readonly TaskGroupKey[] = [TaskGroupKey.Unscheduled, TaskGroupKey.Done];
+
+export const EditScope = {
+  One: 'ONE',
+  Series: 'SERIES',
+} as const;
+
+export type EditScope = (typeof EditScope)[keyof typeof EditScope];
+
+export const EDIT_SCOPES: { value: EditScope; labelKey: string }[] = [
+  { value: EditScope.One, labelKey: 'edit.scopeOne' },
+  { value: EditScope.Series, labelKey: 'edit.scopeSeries' },
+];
+
+export interface EditTaskDraft {
+  title: string;
+  description: string;
+  projectIds: string[];
+  importance: Importance;
+  dueDate?: string;
+  timeBlocks: TimeBlock[];
+  estimatedMinutes?: number;
+  habitRule?: HabitRule;
+  subtasks: Subtask[];
+  assigneeUid?: string;
+  scope: EditScope;
+}
+
+export type UpdateEditTaskDraft = (patch: Partial<EditTaskDraft>) => void;

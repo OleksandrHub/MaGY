@@ -44,7 +44,7 @@ export const TaskFilterMenu: React.FC<TaskFilterMenuProps> = ({
       <PopoverTrigger asChild>
         <Button variant="ghost" size="sm" className="text-magy-muted hover:text-magy-lime-text">
           <SlidersHorizontalIcon className="size-4" />
-          {t('tasks.filterMenu.title')}
+          <span className="max-sm:sr-only">{t('tasks.filterMenu.title')}</span>
           {activeCount > 0 && <span className="text-magy-lime-text">· {activeCount}</span>}
         </Button>
       </PopoverTrigger>

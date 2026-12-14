@@ -9,15 +9,19 @@ import { TaskListCard } from './components/TaskListCard';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { ModuleSettingsButton } from '@/components/customization/ModuleSettingsButton';
 import { DayCapacity } from './components/DayCapacity';
+import { TodayBoard } from './components/today/TodayBoard';
+import { useCustomization } from '@/hooks/useCustomization';
+import { TASKS_CUSTOMIZATION } from './customization';
 import { SleepDayHint } from '@/modules/sleep/components/SleepDayHint';
-import { TaskListActions } from './components/TaskListActions';
-import { TaskFilterMenu } from './components/TaskFilterMenu';
+import { TasksToolbar } from './components/TasksToolbar';
+import { TaskListBoard } from './components/list/TaskListBoard';
+import { todayBoardOf } from './todayBoard';
+import { todayDateString } from './dateUtils';
 import { Masonry } from '@/components/Masonry';
 import { GuidedTip } from '@/components/GuidedTip';
-import { collapseHabitSeries, matchesFilter, sortTasks } from './utils';
-import { getTaskProjectIds, PRIMARY_TASK_FILTERS, TASK_FILTERS, TaskFilter, TaskSort, TIPS } from './types';
+import { collapseHabitSeries, matchesFilter, matchesQuery, sortTasks } from './utils';
+import { getTaskProjectIds, PRIMARY_TASK_FILTERS, TaskFilter, TaskSort, TIPS } from './types';
 import { ALL_PROJECTS } from './types';
-import { cn } from '@/lib/utils';
 
 // #region Component
 
@@ -43,6 +47,17 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onOpenSettings }) => {
   const activeMenuCount =
     Number(isSecondaryFilter) + Number(sort !== TaskSort.Created) + Number(projectFilter !== ALL_PROJECTS);
 
+  const [query, setQuery] = useState('');
+  const { values } = useCustomization(TASKS_CUSTOMIZATION);
+  const isBoard = values.todayBoard && filter === TaskFilter.TodayOverdue;
+  const projectTasks =
+    projectFilter === ALL_PROJECTS ? tasks : tasks.filter((task) => getTaskProjectIds(task).includes(projectFilter));
+
+  const board = isBoard ? todayBoardOf(projectTasks, todayDateString(), 0) : undefined;
+  const summary =
+    board &&
+    t('tasks.today.remaining', { left: board.upcoming.length, total: board.upcoming.length + board.done.length });
+
   const visibleTasks = useMemo(
     () =>
       sortTasks(
@@ -50,6 +65,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onOpenSettings }) => {
           tasks.filter(
             (task) =>
               matchesFilter(task, filter) &&
+              matchesQuery(task, query) &&
               (projectFilter === ALL_PROJECTS ||
                 getTaskProjectIds(task).includes(projectFilter)) &&
               // Auto-archive: completed tasks are hidden everywhere except the «Completed» tab.
@@ -58,7 +74,7 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onOpenSettings }) => {
         ),
         sort
       ),
-    [tasks, filter, sort, projectFilter, autoArchiveCompleted]
+    [tasks, filter, sort, projectFilter, autoArchiveCompleted, query]
   );
 
   return (
@@ -79,51 +95,37 @@ export const TasksModule: React.FC<TasksModuleProps> = ({ onOpenSettings }) => {
         />
       )}
 
+      <TasksToolbar
+        filter={filter}
+        sort={sort}
+        projectFilter={projectFilter}
+        projects={projectOptions}
+        activeCount={activeMenuCount}
+        visibleTasks={visibleTasks}
+        summary={summary}
+        query={query}
+        onQueryChange={setQuery}
+        onFilterChange={setFilter}
+        onSortChange={setSort}
+        onProjectChange={setProjectFilter}
+      />
+
       {/* Time Budgeting: today's load per free block of the day. */}
       <SleepDayHint />
-      <DayCapacity />
+      {!isBoard && <DayCapacity />}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-magy-border">
-        <div className="flex flex-wrap gap-1">
-          {PRIMARY_TASK_FILTERS.map(({ value, labelKey }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setFilter(value)}
-              className={cn(
-                'px-3 py-2 text-sm font-body transition-colors border-b-2 -mb-px cursor-pointer',
-                filter === value
-                  ? 'border-magy-lime-primary text-magy-lime-text font-bold'
-                  : 'border-transparent text-magy-muted hover:text-magy-text'
-              )}
-            >
-              {t(labelKey)}
-            </button>
-          ))}
-          {isSecondaryFilter && (
-            <span className="px-3 py-2 text-sm font-bold text-magy-lime-text border-b-2 border-magy-lime-primary -mb-px">
-              {t(TASK_FILTERS.find((option) => option.value === filter)?.labelKey ?? '')}
-            </span>
-          )}
-        </div>
-        <TaskFilterMenu
-          filter={filter}
-          sort={sort}
-          projectFilter={projectFilter}
-          projects={projectOptions}
-          activeCount={activeMenuCount}
-          onFilterChange={setFilter}
-          onSortChange={setSort}
-          onProjectChange={setProjectFilter}
-        />
-      </div>
-
-      <TaskListActions filter={filter} visibleTasks={visibleTasks} />
-
-      {visibleTasks.length === 0 ? (
+      {isBoard ? (
+        <TodayBoard tasks={projectTasks.filter((task) => matchesQuery(task, query))} />
+      ) : visibleTasks.length === 0 ? (
         <p className="text-magy-muted">
-          {filter === TaskFilter.Archived ? t('tasks.emptyArchive') : t('tasks.empty')}
+          {query.trim()
+            ? t('tasks.search.empty')
+            : filter === TaskFilter.Archived
+              ? t('tasks.emptyArchive')
+              : t('tasks.empty')}
         </p>
+      ) : values.todayBoard ? (
+        <TaskListBoard tasks={visibleTasks} filter={filter} sort={sort} isSearching={!!query.trim()} />
       ) : (
         <Masonry>
           {visibleTasks.map((task) => (

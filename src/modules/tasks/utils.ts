@@ -49,6 +49,15 @@ export const matchesFilter = (task: Task, filter: TaskFilter): boolean => {
   }
 };
 
+export const matchesQuery = (task: Task, query: string): boolean => {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return true;
+  const titles = [task.title, ...task.subtasks.map((subtask) => subtask.title)];
+  return titles.some((title) => title.toLocaleLowerCase().includes(needle));
+};
+
+const UNDATED_LAST = '9999-12-31';
+
 export const collapseHabitSeries = (tasks: Task[]): Task[] => {
   const isOpen = (task: Task): boolean => !task.isCompleted && !task.skipped && !task.isArchived;
   const due = (task: Task): string => task.dueDate ?? '';
@@ -66,7 +75,7 @@ export const collapseHabitSeries = (tasks: Task[]): Task[] => {
       taskOpen !== bestOpen
         ? taskOpen
         : taskOpen
-          ? due(task) < due(best)
+          ? (due(task) || UNDATED_LAST) < (due(best) || UNDATED_LAST)
           : due(task) > due(best);
     if (better) shown.set(task.seriesId, task);
   }
