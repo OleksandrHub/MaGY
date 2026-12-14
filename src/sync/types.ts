@@ -77,6 +77,7 @@ export interface GoogleTokenResponse {
 export interface GoogleTokenClientConfig {
   client_id: string;
   scope: string;
+  login_hint?: string;
   callback: (response: GoogleTokenResponse) => void;
   error_callback?: (error: { type: string }) => void;
 }
@@ -173,6 +174,8 @@ export const POPUP_BLOCKED_ERROR = 'popup_failed_to_open';
 export const DRIVE_TOKEN_KEY = 'magy-drive-token';
 
 export const DRIVE_OWNER_KEY_PREFIX = 'magy-drive-owner-';
+
+export const DRIVE_HINT_KEY_PREFIX = 'magy-drive-hint-';
 
 export const DRIVE_STATE_KEY_PREFIX = 'magy-drive-sync-';
 

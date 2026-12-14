@@ -55,12 +55,13 @@ export const validToken = (): string | null => {
   return token && Date.now() < token.expiresAt ? token.value : null;
 };
 
-export const requestToken = async (prompt = ''): Promise<string> => {
+export const requestToken = async (prompt = '', loginHint?: string): Promise<string> => {
   const identity = await loadGoogleIdentity();
   return new Promise((resolve, reject) => {
     const client = identity.accounts.oauth2.initTokenClient({
       client_id: getGoogleClientId(),
       scope: DRIVE_SCOPE,
+      login_hint: loginHint,
       callback: (response) => (response.error ? reject(new Error(response.error)) : resolve(saveToken(response))),
       error_callback: (error) => reject(new Error(error.type)),
     });

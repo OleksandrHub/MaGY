@@ -19,6 +19,12 @@ const STATUS_KEYS: Record<DisplayedStatus, string> = {
   [DriveSyncStatus.Offline]: 'sync.drive.status.offline',
 };
 
+export const isSyncPaused = (
+  status: DriveSyncStatus,
+  errorCode: DriveSyncErrorCode | null,
+  lastSyncedAt: string | null
+): boolean => status === DriveSyncStatus.NeedsLogin && !errorCode && lastSyncedAt !== null;
+
 export const statusMessageKey = (
   status: DriveSyncStatus,
   errorCode: DriveSyncErrorCode | null,
@@ -26,6 +32,7 @@ export const statusMessageKey = (
   lastSyncedAt: string | null
 ): string => {
   if (status === DriveSyncStatus.NeedsLogin && errorCode) return ERROR_KEYS[errorCode];
+  if (isSyncPaused(status, errorCode, lastSyncedAt)) return 'sync.drive.status.paused';
   if (status === DriveSyncStatus.Error || status === DriveSyncStatus.Disabled) {
     return ERROR_KEYS[errorCode ?? DriveSyncErrorCode.Unknown];
   }

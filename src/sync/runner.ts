@@ -1,6 +1,7 @@
 import { getDatabaseOwnerUid } from '@/lib/db';
 import { useAuthStore } from '@/store/useAuthStore';
 import { DriveApiError } from './driveApi';
+import { readDriveHint, rememberDriveAccount } from './driveHint';
 import { ForeignDriveError } from './driveOwner';
 import { clearToken, isDriveSyncConfigured, requestToken, validToken } from './googleAuth';
 import { refreshStores } from './refreshStores';
@@ -58,7 +59,10 @@ export const runDriveSync = async (): Promise<void> => {
 export const connectDrive = async (): Promise<void> => {
   try {
     const isForeign = useDriveSyncStore.getState().errorCode === DriveSyncErrorCode.ForeignAccount;
-    await requestToken(isForeign ? 'select_account' : '');
+    const uid = useAuthStore.getState().user?.uid;
+    const hint = uid && !isForeign ? readDriveHint(uid) : undefined;
+    const token = await requestToken(isForeign ? 'select_account' : '', hint);
+    if (uid) void rememberDriveAccount(token, uid);
   } catch (error) {
     const isBlocked = error instanceof Error && error.message === POPUP_BLOCKED_ERROR;
     useDriveSyncStore

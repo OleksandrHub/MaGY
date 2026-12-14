@@ -105,6 +105,12 @@ export const createFile = async (
   return toMeta(await response.json());
 };
 
+export const getAccountEmail = async (token: string): Promise<string | null> => {
+  const response = await request(token, `${DRIVE_API}/about?fields=user(emailAddress)`);
+  const { user } = (await response.json()) as { user?: { emailAddress?: string } };
+  return user?.emailAddress ?? null;
+};
+
 export const getMeta = async (token: string, fileId: string): Promise<DriveFileMeta> => {
   const response = await request(token, `${DRIVE_API}/files/${fileId}?fields=${META_FIELDS}`);
   return toMeta(await response.json());

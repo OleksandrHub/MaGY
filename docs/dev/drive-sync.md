@@ -6,6 +6,13 @@ stay in Firestore under `sync/{uid}` and the app no longer reads them.
 
 Signing out syncs pending changes and drops the Drive token.
 
+There is no backend, so there is no refresh token: an access token lasts about
+an hour and a new one needs a click. To keep that cheap, an expired token on a
+device that has synced before is shown as paused, not as signed out: the
+floating button reconnects in one click and nothing opens by itself. The Drive
+account email is stored per MaGY account (`src/sync/driveHint.ts`) and passed
+as `login_hint`, so Google can skip the account chooser.
+
 Sync needs a signed-in account. Guests get no sync card and no sync button, and
 `runDriveSync` reports `Disabled` for them.
 
