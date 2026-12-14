@@ -171,10 +171,10 @@ export const syncNow = (): Promise<ApplyResult> => {
   return queued;
 };
 
-export const createManualBackup = async (): Promise<void> => {
+export const createManualBackup = async (label = ''): Promise<void> => {
   const token = requireToken();
   const local = await buildSnapshot();
-  await saveBackup(token, local, serialize(local));
+  await saveBackup(token, local, serialize(local), label);
 };
 
 export const readBackup = async (fileId: string): Promise<SyncSnapshot> =>

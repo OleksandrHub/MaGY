@@ -6,6 +6,8 @@ import {
   BACKUP_DEVICE_KEY,
   BACKUP_DEVICE_MAX_LENGTH,
   BACKUP_FILE_PREFIX,
+  BACKUP_LABEL_KEY,
+  BACKUP_LABEL_MAX_LENGTH,
   BACKUP_MARKER_KEY,
   BACKUP_MARKER_VALUE,
   BACKUP_RETENTION,
@@ -22,7 +24,8 @@ const fileNameOf = (date: Date) => `${BACKUP_FILE_PREFIX}${dayOf(date)}_${pad(da
 const liveCount = (snapshot: SyncSnapshot, table: string) =>
   (snapshot.collections[table] ?? []).filter((record) => !record.deleted).length;
 
-const propertiesOf = (snapshot: SyncSnapshot): Record<string, string> => ({
+const propertiesOf = (snapshot: SyncSnapshot, label: string): Record<string, string> => ({
+  ...(label && { [BACKUP_LABEL_KEY]: label.slice(0, BACKUP_LABEL_MAX_LENGTH) }),
   [BACKUP_MARKER_KEY]: BACKUP_MARKER_VALUE,
   [BACKUP_DEVICE_KEY]: getDeviceName().slice(0, BACKUP_DEVICE_MAX_LENGTH),
   ...Object.fromEntries(LOCAL_TABLE_NAMES.map((name) => [name, String(liveCount(snapshot, name))])),
@@ -30,7 +33,7 @@ const propertiesOf = (snapshot: SyncSnapshot): Record<string, string> => ({
 
 const toMeta = (file: DriveBackupFile): SyncSnapshotMeta => ({
   id: file.id,
-  deviceName: file.appProperties?.[BACKUP_DEVICE_KEY] ?? '',
+  deviceName: file.appProperties?.[BACKUP_LABEL_KEY] ?? file.appProperties?.[BACKUP_DEVICE_KEY] ?? '',
   pushedAt: file.createdTime,
   counts: Object.fromEntries(
     LOCAL_TABLE_NAMES.map((name) => [name, Number(file.appProperties?.[name] ?? 0)])
@@ -41,14 +44,20 @@ const toMeta = (file: DriveBackupFile): SyncSnapshotMeta => ({
 
 const dropExpired = async (token: string) => {
   const files = await listBackupFiles(token);
-  await Promise.all(files.slice(BACKUP_RETENTION).map((file) => trashFile(token, file.id)));
+  const unnamed = files.filter((file) => !file.appProperties?.[BACKUP_LABEL_KEY]);
+  await Promise.all(unnamed.slice(BACKUP_RETENTION).map((file) => trashFile(token, file.id)));
 };
 
 export const listBackups = async (token: string): Promise<SyncSnapshotMeta[]> =>
   (await listBackupFiles(token)).map(toMeta);
 
-export const saveBackup = async (token: string, snapshot: SyncSnapshot, content: string): Promise<void> => {
-  await createFile(token, content, fileNameOf(new Date()), propertiesOf(snapshot));
+export const saveBackup = async (
+  token: string,
+  snapshot: SyncSnapshot,
+  content: string,
+  label = ''
+): Promise<void> => {
+  await createFile(token, content, fileNameOf(new Date()), propertiesOf(snapshot, label));
   await dropExpired(token);
 };
 

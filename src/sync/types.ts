@@ -210,6 +210,10 @@ export const BACKUP_DEVICE_KEY = 'device';
 
 export const BACKUP_DEVICE_MAX_LENGTH = 40;
 
+export const BACKUP_LABEL_KEY = 'label';
+
+export const BACKUP_LABEL_MAX_LENGTH = 35;
+
 export const BACKUP_RETENTION = 5;
 
 export const BACKUP_DAY_KEY_PREFIX = 'magy-drive-backup-day-';

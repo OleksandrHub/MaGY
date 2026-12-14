@@ -80,7 +80,8 @@ tables and config keys for the engine to act on.
 `magy-backup-<date>_<time>.json` files next to the data file, marked with the
 `magyBackup` app property; record counts and the device name live in app
 properties too, so listing does not download them. The newest five are kept,
-older ones go to the Drive trash.
+older ones go to the Drive trash. A backup with a name of its own (`label` app
+property) is left out of that rotation and stays until deleted by hand.
 
 The first sync of a day that changes anything copies the cloud file as it was
 before the change. A manual backup stores the state of this device. A failed

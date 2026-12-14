@@ -31,14 +31,16 @@ export const useDriveBackups = () => {
     try {
       await action();
       await refresh();
+      return true;
     } catch {
       toast.error(t('sync.error'));
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const create = () => run(createManualBackup);
+  const create = (label: string) => run(() => createManualBackup(label));
 
   const remove = (id: string) => run(() => deleteBackup(id));
 
