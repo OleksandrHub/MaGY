@@ -4,6 +4,10 @@ export type SyncField = (typeof SYNC_FIELDS)[number];
 
 export type SyncSnapshotErrorCode = (typeof SyncSnapshotErrorCode)[keyof typeof SyncSnapshotErrorCode];
 
+export type DriveSyncStatus = (typeof DriveSyncStatus)[keyof typeof DriveSyncStatus];
+
+export type DriveSyncErrorCode = (typeof DriveSyncErrorCode)[keyof typeof DriveSyncErrorCode];
+
 export interface SyncStamp {
   updatedAt: string;
   updatedBy: string;
@@ -49,6 +53,66 @@ export interface LegacySyncPayload {
   [table: string]: unknown;
 }
 
+export interface GoogleTokenResponse {
+  access_token: string;
+  expires_in: number;
+  error?: string;
+  error_description?: string;
+}
+
+export interface GoogleTokenClientConfig {
+  client_id: string;
+  scope: string;
+  callback: (response: GoogleTokenResponse) => void;
+  error_callback?: (error: { type: string }) => void;
+}
+
+export interface GoogleTokenClient {
+  requestAccessToken: (options?: { prompt?: string }) => void;
+}
+
+export interface GoogleIdentityServices {
+  accounts: {
+    oauth2: {
+      initTokenClient: (config: GoogleTokenClientConfig) => GoogleTokenClient;
+    };
+  };
+}
+
+declare global {
+  interface Window {
+    google?: GoogleIdentityServices;
+  }
+}
+
+export interface StoredToken {
+  value: string;
+  expiresAt: number;
+}
+
+export interface DriveFileMeta {
+  id: string;
+  version: string;
+}
+
+export interface DriveSyncState {
+  fileId: string;
+  lastVersion: string;
+  lastHash: string;
+  syncedChangeAt: number;
+}
+
+export interface DriveSyncStoreState {
+  status: DriveSyncStatus;
+  errorCode: DriveSyncErrorCode | null;
+  pending: boolean;
+  lastSyncedAt: string | null;
+  reloadSuggested: boolean;
+  setStatus: (status: DriveSyncStatus, errorCode?: DriveSyncErrorCode | null) => void;
+  setPending: (pending: boolean) => void;
+  markSynced: (at: string, reloadSuggested: boolean) => void;
+}
+
 export const SYNC_SCHEMA = 'magy-sync';
 
 export const SYNC_FILE_VERSION = 1;
@@ -74,4 +138,57 @@ export const APPLIED_INBOX_KEY = 'magy-sync-applied-inbox';
 export const SyncSnapshotErrorCode = {
   Invalid: 'invalid',
   TooNew: 'too-new',
+} as const;
+
+export const DATA_FILE_NAME = 'magy-data.json';
+
+export const DATA_FILE_MIME = 'application/json';
+
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+export const GOOGLE_IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client';
+
+export const DRIVE_API = 'https://www.googleapis.com/drive/v3';
+
+export const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
+
+export const DRIVE_TOKEN_KEY = 'magy-drive-token';
+
+export const DRIVE_STATE_KEY_PREFIX = 'magy-drive-sync-';
+
+export const DRIVE_LAST_SYNCED_KEY = 'magy-drive-last-synced';
+
+export const TOKEN_EXPIRY_MARGIN_MS = 60_000;
+
+export const RATE_LIMIT_DELAYS_MS = [2_000, 4_000, 8_000] as const;
+
+export const WRITE_ATTEMPTS = 3;
+
+export const CHANGE_DEBOUNCE_MS = 5_000;
+
+export const POLL_INTERVAL_MS = 5 * 60_000;
+
+export const HttpStatus = {
+  Unauthorized: 401,
+  Forbidden: 403,
+  NotFound: 404,
+  TooManyRequests: 429,
+} as const;
+
+export const RATE_LIMIT_REASONS = ['rateLimitExceeded', 'userRateLimitExceeded'] as const;
+
+export const DriveSyncStatus = {
+  Disabled: 'disabled',
+  NeedsLogin: 'needs-login',
+  Idle: 'idle',
+  Syncing: 'syncing',
+  Offline: 'offline',
+  Error: 'error',
+} as const;
+
+export const DriveSyncErrorCode = {
+  TooNew: 'too-new',
+  Invalid: 'invalid',
+  Conflict: 'conflict',
+  Unknown: 'unknown',
 } as const;

@@ -1,0 +1,59 @@
+import { DriveApiError } from './driveApi';
+import { clearToken, isDriveSyncConfigured, requestToken, validToken } from './googleAuth';
+import { refreshStores } from './refreshStores';
+import { SyncSnapshotError } from './snapshot';
+import { DriveSyncConflictError, hasUnsyncedChanges, syncNow } from './syncEngine';
+import { useDriveSyncStore } from './useDriveSyncStore';
+import { DriveSyncErrorCode, DriveSyncStatus, HttpStatus } from './types';
+
+let inFlight = 0;
+
+const isNetworkFailure = (error: unknown) => error instanceof TypeError || !navigator.onLine;
+
+const reportFailure = (error: unknown) => {
+  const { setStatus } = useDriveSyncStore.getState();
+  if (error instanceof DriveApiError && error.status === HttpStatus.Unauthorized) {
+    clearToken();
+    setStatus(DriveSyncStatus.NeedsLogin);
+  } else if (error instanceof SyncSnapshotError) {
+    setStatus(DriveSyncStatus.Error, error.code);
+  } else if (error instanceof DriveSyncConflictError) {
+    setStatus(DriveSyncStatus.Error, DriveSyncErrorCode.Conflict);
+  } else if (isNetworkFailure(error)) {
+    setStatus(DriveSyncStatus.Offline);
+  } else {
+    setStatus(DriveSyncStatus.Error, DriveSyncErrorCode.Unknown);
+  }
+};
+
+export const updatePending = (): void => useDriveSyncStore.getState().setPending(hasUnsyncedChanges());
+
+export const runDriveSync = async (): Promise<void> => {
+  const { setStatus, markSynced } = useDriveSyncStore.getState();
+  if (!isDriveSyncConfigured()) return setStatus(DriveSyncStatus.Disabled);
+  if (!validToken()) return setStatus(DriveSyncStatus.NeedsLogin);
+  if (!navigator.onLine) return setStatus(DriveSyncStatus.Offline);
+
+  inFlight += 1;
+  setStatus(DriveSyncStatus.Syncing);
+  try {
+    const result = await syncNow();
+    await refreshStores(result.changedTables);
+    if (inFlight === 1) markSynced(new Date().toISOString(), result.changedConfigKeys.length > 0);
+  } catch (error) {
+    reportFailure(error);
+  } finally {
+    inFlight -= 1;
+    updatePending();
+  }
+};
+
+export const connectDrive = async (): Promise<void> => {
+  try {
+    await requestToken();
+  } catch {
+    useDriveSyncStore.getState().setStatus(DriveSyncStatus.NeedsLogin);
+    return;
+  }
+  await runDriveSync();
+};
