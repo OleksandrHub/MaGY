@@ -3,7 +3,7 @@ import type { Task } from '@/modules/tasks/types';
 import type { Project } from '@/modules/projects/types';
 import type { BudgetCustomCategory, BudgetPlanItem, Goal, Note, Transaction, Wallet } from '@/types';
 import type { TaxEntry } from '@/types';
-import { markLocalChange, settleBaseline } from './syncMarkers';
+import { markLocalChange } from './syncMarkers';
 import { CUSTOMIZATION_STORAGE_KEY } from '@/store/types/customization';
 import { SLEEP_STORAGE_KEY } from '@/modules/sleep/types';
 import { SCHEDULE_STORAGE_KEY } from '@/modules/schedule/types';
@@ -147,7 +147,6 @@ export class MaGYDatabase extends Dexie {
       tombstones: 'key, table',
     });
 
-    // Sync markers — see docs/dev/sync-reminder.md.
     const onWrite = () => markLocalChange(this.name);
     for (const table of [this.tasks, this.projects, this.notes, this.goals, this.wallets, this.transactions, this.taxEntries, this.budgetPlans, this.budgetCategories]) {
       table.hook('creating', onWrite);
@@ -189,15 +188,6 @@ export const openSharedDatabase = async (): Promise<void> => {
   await db.open();
 };
 
-// Whether the database opened by the last switchToUserDatabase() call was
-// empty (no legacy data copied in either) — i.e. this looks like a device
-// that has never held this account's data before. Used to offer a restore
-// from the cloud snapshot on first login on a new device.
-let lastSwitchWasEmpty = false;
-
-// Reads the result of the flag above (see switchToUserDatabase).
-export const wasNewEmptyDatabase = (): boolean => lastSwitchWasEmpty;
-
 // Opens the account's private database (creating it on first login) and,
 // once per account, copies the legacy shared data into it. Returns true
 // when a migration copy happened.
@@ -224,7 +214,6 @@ export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
   db = new MaGYDatabase(dbNameForUser(uid));
   await db.open();
   const existing = await db.tasks.count();
-  lastSwitchWasEmpty = existing === 0 && !legacy;
   if (legacy) {
     // Copy only into an empty database — never merge over existing data.
     if (existing === 0) {
@@ -298,17 +287,6 @@ export const loadAllData = async (): Promise<{
 // user ticked, see docs/dev/selective-reset.md.
 export const clearTables = async (names: LocalTableName[]): Promise<void> => {
   await Promise.all(names.map((name) => db[name].clear()));
-};
-
-// Wipes all local data (IndexedDB tables). Config in localStorage is untouched.
-export const clearDatabase = async (): Promise<void> => {
-  await Promise.all([db.kv.clear(), db.tombstones.clear(), clearTables(LOCAL_TABLE_NAMES)]);
-};
-
-// Startup writes after a pull are not local edits — see docs/dev/sync-reminder.md.
-export const settlePulledBaseline = async (): Promise<void> => {
-  await db.transaction('r', LOCAL_TABLE_NAMES.map((name) => db[name]), () => {});
-  settleBaseline(db.name);
 };
 
 // List of localStorage keys that belong to MaGY app config (for backup).

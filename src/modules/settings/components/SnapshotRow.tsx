@@ -1,7 +1,8 @@
 import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import { formatDateTime24 } from '@/lib/formatDateTime';
 import { Button } from '@/components/ui/button';
-import { sumCounts, type SyncSnapshotMeta } from '@/store/useSyncStore';
+import { sumCounts } from '@/sync/counts';
+import type { SyncSnapshotMeta } from '@/sync/types';
 
 interface SnapshotRowProps {
   snapshot: SyncSnapshotMeta;

@@ -21,8 +21,7 @@ together. Each is now its own scope (`ResetScope.Tasks`, `.Projects`,
 `.Notes`, `.Goals`, `.Budget`), mapped to its Dexie tables by
 `RESET_SCOPE_TABLES` and cleared by `clearTables`.
 
-`kv` is app-internal and is not offered as a scope — only the full
-`clearDatabase` (used by the sync restore path) clears it.
+`kv` is app-internal and is not offered as a scope.
 
 Code: `resetSelected` in `src/modules/settings/store/useSettingsStore.ts`;
 `clearTables` in `src/lib/db.ts`.

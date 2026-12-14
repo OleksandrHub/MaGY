@@ -35,7 +35,6 @@ import {
   ChatDock,
   ChatNotifications,
   TaskDialogs,
-  NewDeviceSyncDialog,
   SleepMorningPrompt,
   FactCheckPrompt,
 } from './modules/registry';
@@ -48,7 +47,6 @@ import { useModuleStore } from './store/useModulesStore';
 import { useI18nStore } from './i18n/useI18nStore';
 import { NAV_ITEMS, isModuleAvailable } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
-import { SyncBanner } from './components/SyncBanner';
 import { DriveSyncBanner } from './components/DriveSyncBanner';
 import { isDriveSyncConfigured } from './sync/googleAuth';
 import { Toaster } from '@/components/ui/sonner';
@@ -116,7 +114,7 @@ function App() {
     openModuleSettings(moduleKey, (view) => navigate(view as AppView));
 
   const [mainElement, setMainElement] = useState<HTMLElement | null>(null);
-  const { offerNewDeviceSync, dismissNewDeviceSync, localReady } = useAppBootstrap();
+  const { localReady } = useAppBootstrap();
 
   const themeMode = useSettingsStore((state) => state.themeMode);
   const prefersLight = usePrefersLightScheme();
@@ -176,7 +174,7 @@ function App() {
   return (
     <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navStyleOf(navigation)}>
       <OfflineBanner />
-      {isDriveSyncConfigured() ? <DriveSyncBanner /> : <SyncBanner />}
+      {isDriveSyncConfigured() && <DriveSyncBanner />}
       {isMobileNavAtTop && mobileNav}
       <div className={cn('flex flex-1 min-h-0 overflow-hidden', DESKTOP_LAYOUT_DIRECTION_CLASS[navigation.desktopPosition])}>
         <div className="hidden md:block shrink-0">
@@ -236,9 +234,6 @@ function App() {
         {modules.sleep && <SleepMorningPrompt />}
         <FactCheckPrompt />
         <ChatNotifications onOpenProjects={() => setActiveView('projects')} />
-        {offerNewDeviceSync && (
-          <NewDeviceSyncDialog open onClose={dismissNewDeviceSync} />
-        )}
       </Suspense>
       <Toaster />
     </div>

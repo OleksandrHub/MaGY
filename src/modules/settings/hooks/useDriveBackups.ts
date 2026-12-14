@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useT } from '@/i18n/useI18nStore';
 import type { LocalTableName } from '@/lib/db';
-import type { SyncSnapshotMeta } from '@/store/useSyncStore';
+import type { SyncSnapshotMeta } from '@/sync/types';
 import { listBackups } from '@/sync/backups';
 import { validToken } from '@/sync/googleAuth';
 import { restoreSnapshot } from '@/sync/restore';

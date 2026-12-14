@@ -1,4 +1,4 @@
-import { DEVICE_ID_KEY, DEVICE_ID_PREFIX } from './types';
+import { DEVICE_ID_KEY, DEVICE_ID_PREFIX, DEVICE_NAME_KEY } from './types';
 
 let deviceId: string | null = null;
 
@@ -14,3 +14,15 @@ export const getDeviceId = (): string => {
   }
   return deviceId;
 };
+
+const DEVICE_NAME_PATTERNS: readonly [RegExp, string][] = [
+  [/Android/i, 'Android'],
+  [/iPhone|iPad|iPod/i, 'iPhone/iPad'],
+  [/Windows/i, 'Windows'],
+  [/Mac/i, 'macOS'],
+  [/Linux/i, 'Linux'],
+];
+
+export const getDeviceName = (): string =>
+  localStorage.getItem(DEVICE_NAME_KEY) ||
+  (DEVICE_NAME_PATTERNS.find(([pattern]) => pattern.test(navigator.userAgent))?.[1] ?? 'Device');

@@ -28,7 +28,6 @@ import type {
   SettingsState,
 } from '../types';
 import { useTeamStore } from '@/modules/team/store/useTeamStore';
-import { useSyncStore } from '@/store/useSyncStore';
 import { toast } from 'sonner';
 
 // #region Internal helpers
@@ -164,7 +163,6 @@ export const useSettingsStore = create<SettingsState>()(
         }
         if (selection[ResetScope.Cloud]) {
           await useTeamStore.getState().deleteOwnedTeamData();
-          await useSyncStore.getState().clearOwnSnapshots();
         }
         toast.success(t('settings.reset.done'));
         if (tables.length > 0 || selection[ResetScope.Settings]) {

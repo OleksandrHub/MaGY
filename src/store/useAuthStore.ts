@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { clearToken } from '@/sync/googleAuth';
 import {
   onAuthStateChanged,
   updatePassword,
@@ -152,8 +153,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const auth = getFirebaseAuth();
     if (!auth) return;
     if (auth.currentUser) {
-      const { useSyncStore } = await import('@/store/useSyncStore');
-      await useSyncStore.getState().push().catch(() => {});
+      const { runDriveSync } = await import('@/sync/runner');
+      await runDriveSync();
+      clearToken();
     }
     await firebaseSignOut(auth);
     clearUiState();

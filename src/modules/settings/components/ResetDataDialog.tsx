@@ -41,7 +41,7 @@ export const ResetDataDialog: React.FC<ResetDataDialogProps> = ({ open, onOpenCh
   // Nothing is ticked by default — every group is an explicit choice.
   const [selection, setSelection] = useState<ResetSelection>(EMPTY_SELECTION);
 
-  // Owned shared projects that the cloud scope would delete (plus my snapshots).
+  // Owned shared projects that the cloud scope would delete.
   const ownedCount = sharedProjects.filter(
     (project) => project.roles[authUser?.uid ?? ''] === 'OWNER'
   ).length;

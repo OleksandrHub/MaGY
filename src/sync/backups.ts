@@ -1,5 +1,5 @@
 import { db, LOCAL_TABLE_NAMES } from '@/lib/db';
-import { getDeviceName, type SyncSnapshotMeta } from '@/store/useSyncStore';
+import { getDeviceName } from './device';
 import { createFile, listBackupFiles, trashFile } from './driveApi';
 import {
   BACKUP_DAY_KEY_PREFIX,
@@ -12,7 +12,9 @@ import {
   BACKUP_MARKER_VALUE,
   BACKUP_RETENTION,
   type DriveBackupFile,
+  type SyncCounts,
   type SyncSnapshot,
+  type SyncSnapshotMeta,
 } from './types';
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -37,8 +39,7 @@ const toMeta = (file: DriveBackupFile): SyncSnapshotMeta => ({
   pushedAt: file.createdTime,
   counts: Object.fromEntries(
     LOCAL_TABLE_NAMES.map((name) => [name, Number(file.appProperties?.[name] ?? 0)])
-  ) as unknown as SyncSnapshotMeta['counts'],
-  chunkCount: 1,
+  ) as SyncCounts,
   totalBytes: Number(file.size ?? 0),
 });
 

@@ -63,10 +63,5 @@ export const SleepMorningPrompt = lazy(() =>
 export const FactCheckPrompt = lazy(() =>
   import('./tasks/components/FactCheckPrompt').then((m) => ({ default: m.FactCheckPrompt }))
 );
-export const NewDeviceSyncDialog = lazy(() =>
-  import('./settings/components/NewDeviceSyncDialog').then((m) => ({
-    default: m.NewDeviceSyncDialog,
-  }))
-);
 
 // #endregion

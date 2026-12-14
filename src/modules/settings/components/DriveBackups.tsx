@@ -3,7 +3,7 @@ import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LOCAL_TABLE_NAMES, type LocalTableName } from '@/lib/db';
-import type { SyncSnapshotMeta } from '@/store/useSyncStore';
+import type { SyncSnapshotMeta } from '@/sync/types';
 import { BACKUP_LABEL_MAX_LENGTH, BACKUP_RETENTION } from '@/sync/types';
 import { BUSY_LABEL } from '@/utils/ui';
 import { useDriveBackups } from '../hooks/useDriveBackups';
@@ -91,7 +91,6 @@ export const DriveBackups: React.FC = () => {
           local={localSummary}
           tables={tables}
           fullRestore={fullRestore}
-          partialTextKey="settings.sync.backupPartialText"
           busy={busy}
           onToggleTable={toggleTable}
           onCancel={closeRestore}

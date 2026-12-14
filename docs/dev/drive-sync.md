@@ -1,8 +1,10 @@
 # Drive sync: record stamps, tombstones and snapshots
 
-Phase 1 of replacing Firestore snapshots with a `magy-data.json` file on the
-user's Google Drive. Code lives in `src/sync/`. The old Firestore flow
-(`src/store/useSyncStore.ts`) is untouched until the Drive engine is in place.
+Data syncs through a `magy-data.json` file on the user's Google Drive. Code
+lives in `src/sync/`. It replaced the Firestore snapshot flow; old snapshots
+stay in Firestore under `sync/{uid}` and the app no longer reads them.
+
+Signing out syncs pending changes and drops the Drive token.
 
 ## Where the plan's assumptions met the code
 
@@ -10,8 +12,6 @@ user's Google Drive. Code lives in `src/sync/`. The old Firestore flow
   (`LOCAL_TABLE_NAMES` in `src/lib/db.ts`), each fronted by its own Zustand
   store. App config lives in localStorage under `APP_CONFIG_KEYS`.
 - Every record already has a stable `id` (`crypto.randomUUID()`).
-- «Надіслати у хмару» is `buildLocalPayload` + `push` in `useSyncStore`;
-  `buildSnapshot` in `src/sync/snapshot.ts` replaces the payload part.
 
 ## Stamps are set by Dexie hooks, not by stores
 

@@ -19,7 +19,6 @@ import {
   useBlogNameRef,
 } from '../modules/blog/store/useBlogStore';
 import { useAdminStore } from '../modules/admin/store/useAdminStore';
-import { useSyncStore, useSyncUidRef } from '../store/useSyncStore';
 import { useChatStore, useChatUidRef } from '../modules/chat/store/useChatStore';
 import { useTaskCommentUidRef } from '../modules/tasks/store/useTaskCommentStore';
 import {
@@ -37,15 +36,12 @@ import type { AppBootstrap } from './types';
 import {
   getDatabaseOwnerUid,
   openSharedDatabase,
-  settlePulledBaseline,
   switchToUserDatabase,
-  wasNewEmptyDatabase,
 } from '../lib/db';
 
 // #region Hook
 
 export function useAppBootstrap(): AppBootstrap {
-  const [offerNewDeviceSync, setOfferNewDeviceSync] = useState(false);
   const [localReady, setLocalReady] = useState(false);
 
   const authStatus = useAuthStore((state) => state.status);
@@ -69,8 +65,6 @@ export function useAppBootstrap(): AppBootstrap {
   const resetBlog = useBlogStore((state) => state.reset);
   const initAdmin = useAdminStore((state) => state.init);
   const resetAdmin = useAdminStore((state) => state.reset);
-  const initSync = useSyncStore((state) => state.init);
-  const resetSync = useSyncStore((state) => state.reset);
   const initTeam = useTeamStore((state) => state.init);
   const resetTeam = useTeamStore((state) => state.reset);
   const initChat = useChatStore((state) => state.init);
@@ -88,7 +82,6 @@ export function useAppBootstrap(): AppBootstrap {
       void (async () => {
         await switchToUserDatabase(restored.user!.uid);
         await hydrate();
-        await settlePulledBaseline();
         setLocalReady(true);
       })();
     } else {
@@ -101,7 +94,6 @@ export function useAppBootstrap(): AppBootstrap {
 
     if (authStatus === AuthStatus.Ready && authUser && authUser.emailVerified) {
       const displayName = useSettingsStore.getState().userName;
-      useSyncUidRef.current = authUser.uid;
       useTeamUidRef.current = authUser.uid;
       useTeamEmailRef.current = authUser.email;
       useTeamNameRef.current = displayName;
@@ -115,18 +107,14 @@ export function useAppBootstrap(): AppBootstrap {
       void (async () => {
         if (getDatabaseOwnerUid() !== authUser.uid) {
           await switchToUserDatabase(authUser.uid);
-          if (wasNewEmptyDatabase()) setOfferNewDeviceSync(true);
           await Promise.all([initTasks(), initProjects(), initNotes(), initGoals(), initBudget(), initTax(), initBudgetPlan(), initBudgetCategories()]);
-          await settlePulledBaseline();
         }
         initSupport({ uid: authUser.uid, email: authUser.email, displayName });
         initBlog({ uid: authUser.uid, email: authUser.email, displayName });
         initAdmin({ uid: authUser.uid, email: authUser.email });
-        initSync({ uid: authUser.uid });
         initTeam({ uid: authUser.uid });
       })();
     } else {
-      useSyncUidRef.current = '';
       useTeamUidRef.current = '';
       useTeamEmailRef.current = '';
       useTeamNameRef.current = '';
@@ -138,9 +126,7 @@ export function useAppBootstrap(): AppBootstrap {
       resetSupport();
       resetBlog();
       resetAdmin();
-      resetSync();
       resetTeam();
-      queueMicrotask(() => setOfferNewDeviceSync(false));
       if (getDatabaseOwnerUid() !== null) {
         void (async () => {
           await openSharedDatabase();
@@ -148,7 +134,7 @@ export function useAppBootstrap(): AppBootstrap {
         })();
       }
     }
-  }, [authStatus, authUser, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initSync, resetSync, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax, initBudgetPlan, initBudgetCategories]);
+  }, [authStatus, authUser, initSupport, resetSupport, initBlog, resetBlog, initAdmin, resetAdmin, initTeam, resetTeam, initTasks, initProjects, initNotes, initGoals, initBudget, initTax, initBudgetPlan, initBudgetCategories]);
 
   const communityUid =
     authStatus === AuthStatus.Ready && authUser?.emailVerified && modules.community
@@ -185,8 +171,6 @@ export function useAppBootstrap(): AppBootstrap {
   ]);
 
   return {
-    offerNewDeviceSync,
-    dismissNewDeviceSync: () => setOfferNewDeviceSync(false),
     localReady,
   };
 }

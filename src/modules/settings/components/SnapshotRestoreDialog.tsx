@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { LocalTableName } from '@/lib/db';
-import type { SyncSnapshotMeta } from '@/store/useSyncStore';
+import type { SyncSnapshotMeta } from '@/sync/types';
 import { BUSY_LABEL } from '@/utils/ui';
 import { COUNT_LABELS } from '../types';
 import type { LocalSummary } from '../types';
@@ -13,7 +13,6 @@ interface SnapshotRestoreDialogProps {
   local: LocalSummary | null;
   tables: LocalTableName[];
   fullRestore: boolean;
-  partialTextKey?: string;
   busy: boolean;
   onToggleTable: (name: LocalTableName) => void;
   onCancel: () => void;
@@ -25,7 +24,6 @@ export const SnapshotRestoreDialog: React.FC<SnapshotRestoreDialogProps> = ({
   local,
   tables,
   fullRestore,
-  partialTextKey = 'settings.sync.restorePartialText',
   busy,
   onToggleTable,
   onCancel,
@@ -43,7 +41,7 @@ export const SnapshotRestoreDialog: React.FC<SnapshotRestoreDialogProps> = ({
         </DialogHeader>
 
         <p className="text-sm text-magy-muted">
-          {t(fullRestore ? 'settings.sync.restoreText' : partialTextKey)}
+          {t(fullRestore ? 'settings.sync.restoreText' : 'settings.sync.restorePartialText')}
         </p>
 
         <div className="flex flex-col gap-1">

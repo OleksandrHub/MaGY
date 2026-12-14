@@ -8,6 +8,20 @@ export type DriveSyncStatus = (typeof DriveSyncStatus)[keyof typeof DriveSyncSta
 
 export type DriveSyncErrorCode = (typeof DriveSyncErrorCode)[keyof typeof DriveSyncErrorCode];
 
+export type SyncCounts = Record<LocalTableName, number>;
+
+export interface SyncSnapshotMeta {
+  id: string;
+  deviceName: string;
+  pushedAt: string;
+  counts: SyncCounts;
+  totalBytes: number;
+}
+
+export interface SyncMarkers {
+  localChangeAt: number;
+}
+
 export interface SyncStamp {
   updatedAt: string;
   updatedBy: string;
@@ -126,6 +140,8 @@ export const LEGACY_UPDATED_AT = new Date(0).toISOString();
 export const LEGACY_DEVICE = 'legacy';
 
 export const CONFIG_COLLECTION = 'config';
+
+export const DEVICE_NAME_KEY = 'magy-device-name';
 
 export const DEVICE_ID_KEY = 'magy-device-id';
 

@@ -3,7 +3,7 @@ import type React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Language } from '@/i18n/types';
 import type { ModuleKey } from '@/types/modules';
-import type { SyncCounts } from '@/store/useSyncStore';
+import type { SyncCounts } from '@/sync/types';
 import type { LocalTableName } from '@/lib/db';
 import { UI_STATE_STORAGE_KEY } from '@/utils/uiState';
 import { CUSTOMIZATION_STORAGE_KEY } from '@/store/types/customization';
@@ -320,11 +320,6 @@ export const INPUT_CLASS = 'bg-magy-surface-2 border-magy-border text-magy-text'
 // #endregion
 
 // #region Props
-
-export interface NewDeviceSyncDialogProps {
-  open: boolean;
-  onClose: () => void;
-}
 
 // #endregion
 

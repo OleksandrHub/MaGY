@@ -1,12 +1,10 @@
-import type { SyncMarkers } from '@/store/types/sync';
-
-// Sync markers — see docs/dev/sync-reminder.md.
+import type { SyncMarkers } from '@/sync/types';
 
 // #region Constants
 
 const KEY_PREFIX = 'magy-sync-markers-';
 
-const EMPTY: SyncMarkers = { localChangeAt: 0, syncedAt: 0, snapshotId: '', baselinePending: false };
+const EMPTY: SyncMarkers = { localChangeAt: 0 };
 
 // #endregion
 
@@ -61,23 +59,6 @@ export const getSyncMarkers = (dbName: string): SyncMarkers => read(dbName);
 
 export const markLocalChange = (dbName: string): void => {
   write(dbName, { ...read(dbName), localChangeAt: Date.now() });
-};
-
-export const markSynced = (dbName: string, snapshotId: string, at = Date.now()): void => {
-  write(dbName, { ...read(dbName), syncedAt: at, snapshotId, baselinePending: false });
-  flush();
-};
-
-export const markPulled = (dbName: string, snapshotId: string): void => {
-  write(dbName, { ...read(dbName), syncedAt: Date.now(), snapshotId, baselinePending: true });
-  flush();
-};
-
-export const settleBaseline = (dbName: string): void => {
-  const markers = read(dbName);
-  if (!markers.baselinePending) return;
-  write(dbName, { ...markers, syncedAt: Date.now(), baselinePending: false });
-  flush();
 };
 
 export const subscribeSyncMarkers = (listener: () => void): (() => void) => {
