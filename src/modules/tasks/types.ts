@@ -362,3 +362,23 @@ export interface EditTaskDraft {
 }
 
 export type UpdateEditTaskDraft = (patch: Partial<EditTaskDraft>) => void;
+
+export const TASK_TYPES: { value: TaskType; labelKey: string }[] = [
+  { value: 'ONE_TIME', labelKey: 'create.type.oneTime' },
+  { value: 'EVENT_TRIGGERED', labelKey: 'create.type.event' },
+  { value: 'HABIT', labelKey: 'create.type.habit' },
+];
+
+export interface CreateTaskDraft {
+  title: string;
+  type: TaskType;
+  importance: Importance;
+  subtasks: Subtask[];
+  dueDate?: string;
+  habitRule?: HabitRule;
+  projectIds: string[];
+  estimatedMinutes?: number;
+  timeBlocks: TimeBlock[];
+}
+
+export type UpdateCreateTaskDraft = (patch: Partial<CreateTaskDraft>) => void;
