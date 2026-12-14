@@ -48,6 +48,7 @@ import { useI18nStore } from './i18n/useI18nStore';
 import { NAV_ITEMS, isModuleAvailable } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
 import { DriveSyncBanner } from './components/DriveSyncBanner';
+import { GuestReminder } from './components/GuestReminder';
 import { isDriveSyncConfigured } from './sync/googleAuth';
 import { Toaster } from '@/components/ui/sonner';
 import type { ModuleKey } from './types/modules';
@@ -174,7 +175,8 @@ function App() {
   return (
     <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navStyleOf(navigation)}>
       <OfflineBanner />
-      {isDriveSyncConfigured() && <DriveSyncBanner />}
+      {authUser && isDriveSyncConfigured() && <DriveSyncBanner />}
+      {guest && !authUser && authStatus === AuthStatus.Ready && <GuestReminder />}
       {isMobileNavAtTop && mobileNav}
       <div className={cn('flex flex-1 min-h-0 overflow-hidden', DESKTOP_LAYOUT_DIRECTION_CLASS[navigation.desktopPosition])}>
         <div className="hidden md:block shrink-0">

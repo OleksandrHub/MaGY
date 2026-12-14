@@ -27,3 +27,12 @@ On the first sign-in of an account on this device, `switchToUserDatabase`
 copies the shared database into the empty account database. If this account
 was already used on the device (migration marker set) or its database is not
 empty, the guest data is not copied and stays in the shared database.
+
+## Settings per account
+
+Data has its own database per account, settings live in `localStorage`.
+`applyConfigScope` (`src/store/configScope.ts`) parks the live settings under
+`<key>@<owner>` when the account changes, loads the ones of the new owner and
+reloads the page. Language stays device-wide. An account that signs in for the
+first time keeps the guest settings. On a device updated while signed out, the
+live settings are assigned to the last known account.

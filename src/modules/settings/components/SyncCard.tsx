@@ -1,6 +1,7 @@
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { DriveSyncControls } from '@/components/DriveSyncControls';
+import { useAuthStore } from '@/store/useAuthStore';
 import { isDriveSyncConfigured } from '@/sync/googleAuth';
 import { DriveSyncStatus } from '@/sync/types';
 import { useDriveSync } from '@/sync/useDriveSync';
@@ -10,8 +11,9 @@ import { DriveBackups } from './DriveBackups';
 export const SyncCard: React.FC = () => {
   const t = useT();
   const drive = useDriveSync();
+  const user = useAuthStore((state) => state.user);
 
-  if (!isDriveSyncConfigured()) return null;
+  if (!user || !isDriveSyncConfigured()) return null;
 
   return (
     <Card className={CARD_CLASS}>

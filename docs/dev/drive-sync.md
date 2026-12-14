@@ -6,6 +6,9 @@ stay in Firestore under `sync/{uid}` and the app no longer reads them.
 
 Signing out syncs pending changes and drops the Drive token.
 
+Sync needs a signed-in account. Guests get no sync card and no sync button, and
+`runDriveSync` reports `Disabled` for them.
+
 ## Where the plan's assumptions met the code
 
 - There is no single `store`: data lives in nine Dexie tables

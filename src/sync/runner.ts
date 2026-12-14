@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/store/useAuthStore';
 import { DriveApiError } from './driveApi';
 import { clearToken, isDriveSyncConfigured, requestToken, validToken } from './googleAuth';
 import { refreshStores } from './refreshStores';
@@ -30,7 +31,7 @@ export const updatePending = (): void => useDriveSyncStore.getState().setPending
 
 export const runDriveSync = async (): Promise<void> => {
   const { setStatus, markSynced } = useDriveSyncStore.getState();
-  if (!isDriveSyncConfigured()) return setStatus(DriveSyncStatus.Disabled);
+  if (!useAuthStore.getState().user || !isDriveSyncConfigured()) return setStatus(DriveSyncStatus.Disabled);
   if (!validToken()) return setStatus(DriveSyncStatus.NeedsLogin);
   if (!navigator.onLine) return setStatus(DriveSyncStatus.Offline);
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { migrateLegacyAccentColor } from '@/modules/settings/migrateLegacyAccentColor';
 import { useAuthStore, AuthStatus } from '../store/useAuthStore';
+import { applyConfigScope, keepPendingEmail } from '../store/configScope';
 import { useTaskStore } from '../store/useTaskStore';
 import { useProjectStore } from '../modules/projects/store/useProjectStore';
 import { useNoteStore } from '../modules/notes/store/useNoteStore';
@@ -91,6 +92,16 @@ export function useAppBootstrap(): AppBootstrap {
 
   useEffect(() => {
     if (authStatus === AuthStatus.Restoring) return;
+
+    if (authStatus === AuthStatus.Ready) {
+      const { knownAccounts, pendingEmail } = useAuthStore.getState();
+      const uid = authUser?.emailVerified ? authUser.uid : null;
+      if (applyConfigScope(uid, knownAccounts[0]?.uid ?? null)) {
+        keepPendingEmail(pendingEmail);
+        window.location.reload();
+        return;
+      }
+    }
 
     if (authStatus === AuthStatus.Ready && authUser && authUser.emailVerified) {
       const displayName = useSettingsStore.getState().userName;

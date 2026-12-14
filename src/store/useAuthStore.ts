@@ -22,6 +22,7 @@ import {
   type KnownAccount,
 } from './types/auth';
 import { clearUiState } from '@/utils/uiState';
+import { dropConfigScope, takePendingEmail } from './configScope';
 
 export type { AuthUser, KnownAccount, AuthState, AuthActionResult } from './types/auth';
 export { AuthStatus } from './types/auth';
@@ -112,7 +113,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: restorableSession(),
   status: restorableSession() ? AuthStatus.Restoring : AuthStatus.Loading,
   knownAccounts: readKnownAccounts(),
-  pendingEmail: null,
+  pendingEmail: takePendingEmail(),
   guest: readGuest(),
 
   initAuth: () => {
@@ -180,6 +181,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     writeKnownAccounts(known);
     if (readLastSession()?.uid === uid) writeLastSession(null);
     set({ knownAccounts: known });
+    dropConfigScope(uid);
     return deleteDatabaseForUser(uid).catch(() => {});
   },
 
