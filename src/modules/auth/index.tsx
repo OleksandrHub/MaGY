@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
 import { useAuthStore } from '@/store/useAuthStore';
+import { getPreviousSlot } from '@/lib/authSlot';
 import { useT } from '@/i18n/useI18nStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import type { UserLevel } from '@/modules/settings/types';
@@ -34,6 +35,8 @@ export const AuthModule: React.FC = () => {
   // Shown when arriving from Settings → «switch account».
   const switchEmail = useAuthStore((state) => state.pendingEmail);
   const setGuest = useAuthStore((state) => state.setGuest);
+  const cancelAddAccount = useAuthStore((state) => state.cancelAddAccount);
+  const isAddingAccount = getPreviousSlot() !== null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,11 +62,6 @@ export const AuthModule: React.FC = () => {
     }
   };
 
-  const handleSignOut = async () => {
-    const auth = getFirebaseAuth();
-    if (auth) await signOut(auth);
-  };
-
   // Sends a password-reset email to the address typed above (signin mode).
   const handleResetPassword = async () => {
     const auth = getFirebaseAuth();
@@ -87,7 +85,7 @@ export const AuthModule: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-magy-bg">
+    <div className="magy-starfield min-h-screen flex items-center justify-center p-4 bg-magy-bg">
       <Card className="w-full max-w-md bg-magy-surface border border-magy-border text-magy-text">
         <CardContent className="p-8">
           <h1 className="font-heading text-2xl text-magy-lime-text mb-1 text-center">MaGY</h1>
@@ -203,13 +201,15 @@ export const AuthModule: React.FC = () => {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="mt-6 w-full text-xs text-magy-muted hover:text-magy-text cursor-pointer"
-          >
-            {t('auth.signOut')}
-          </button>
+          {isAddingAccount && (
+            <button
+              type="button"
+              onClick={cancelAddAccount}
+              className="mt-6 w-full text-xs text-magy-muted hover:text-magy-text cursor-pointer"
+            >
+              {t('auth.backToAccount')}
+            </button>
+          )}
         </CardContent>
       </Card>
     </div>
@@ -229,7 +229,7 @@ export const VerifyEmailScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-magy-bg">
+    <div className="magy-starfield min-h-screen flex items-center justify-center p-4 bg-magy-bg">
       <Card className="w-full max-w-md bg-magy-surface border border-magy-border text-magy-text">
         <CardContent className="p-8 text-center flex flex-col gap-4">
           <p className="text-4xl">📧</p>
@@ -274,7 +274,7 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-magy-bg">
+    <div className="magy-starfield min-h-screen flex items-center justify-center p-4 bg-magy-bg">
       <Card className="w-full max-w-md bg-magy-surface border border-magy-border text-magy-text">
         <CardContent className="p-8 flex flex-col gap-5">
           <div className="text-center">

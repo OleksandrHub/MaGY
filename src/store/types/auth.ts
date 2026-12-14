@@ -11,6 +11,8 @@ export interface KnownAccount {
   uid: string;
   email: string;
   hidden?: boolean;
+  slot?: string;
+  hasPassword?: boolean;
 }
 
 export type AuthStatus = (typeof AuthStatus)[keyof typeof AuthStatus];
@@ -29,6 +31,8 @@ export interface AuthState {
   setGuest: (guest: boolean) => void;
   signOut: () => Promise<void>;
   switchAccount: (email: string) => Promise<void>;
+  addAccount: (email?: string) => Promise<void>;
+  cancelAddAccount: () => void;
   setAccountHidden: (uid: string, hidden: boolean) => void;
   forgetAccount: (uid: string) => Promise<void>;
   refreshKnownAccounts: () => void;

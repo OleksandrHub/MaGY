@@ -170,6 +170,8 @@ export const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
 
 export const DRIVE_TOKEN_KEY = 'magy-drive-token';
 
+export const DRIVE_OWNER_KEY_PREFIX = 'magy-drive-owner-';
+
 export const DRIVE_STATE_KEY_PREFIX = 'magy-drive-sync-';
 
 export const DRIVE_LAST_SYNCED_KEY = 'magy-drive-last-synced';
@@ -206,6 +208,7 @@ export const DriveSyncErrorCode = {
   TooNew: 'too-new',
   Invalid: 'invalid',
   Conflict: 'conflict',
+  ForeignAccount: 'foreign-account',
   Unknown: 'unknown',
 } as const;
 

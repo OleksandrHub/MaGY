@@ -11,8 +11,10 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
-import { getFirebaseAuth } from '@/lib/firebase';
-import { deleteDatabaseForUser } from '@/lib/db';
+import { getFirebaseAuth, signOutSlot } from '@/lib/firebase';
+import { clearPreviousSlot, getAuthSlot, openNewSlot, returnToPreviousSlot, setAuthSlot } from '@/lib/authSlot';
+import { forgetDriveOwner } from '@/sync/driveOwner';
+import { dbNameForUser, deleteDatabaseForUser } from '@/lib/db';
 import {
   AuthStatus,
   AUTH_ERROR_FALLBACK_KEY,
@@ -24,7 +26,7 @@ import {
   type KnownAccount,
 } from './types/auth';
 import { clearUiState } from '@/utils/uiState';
-import { dropConfigScope, takePendingEmail } from './configScope';
+import { dropConfigScope, keepPendingEmail, takePendingEmail } from './configScope';
 
 export type { AuthUser, KnownAccount, AuthState, AuthActionResult } from './types/auth';
 export { AuthStatus } from './types/auth';
@@ -49,7 +51,7 @@ const readKnownAccounts = (): KnownAccount[] => {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as KnownAccount[];
     return Array.isArray(parsed)
-      ? parsed.filter((a) => a && typeof a.uid === 'string' && typeof a.email === 'string')
+      ? uniqueAccounts(parsed.filter((a) => a && typeof a.uid === 'string' && typeof a.email === 'string'))
       : [];
   } catch {
     return [];
@@ -84,6 +86,19 @@ const writeLastSession = (user: AuthUser | null): void => {
   } catch {
     /* private mode — the app just falls back to the splash on next start */
   }
+};
+
+const sameAccount = (a: KnownAccount, b: KnownAccount): boolean =>
+  a.uid === b.uid || a.email.toLowerCase() === b.email.toLowerCase();
+
+const uniqueAccounts = (accounts: KnownAccount[]): KnownAccount[] =>
+  accounts.filter((account, index) => accounts.findIndex((other) => sameAccount(other, account)) === index);
+
+const leaveCurrentAccount = async (): Promise<void> => {
+  if (!getFirebaseAuth()?.currentUser) return;
+  const { runDriveSync } = await import('@/sync/runner');
+  await runDriveSync();
+  clearToken();
 };
 
 const readGuest = (): boolean => {
@@ -129,10 +144,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (user) {
         const authUser = toAuthUser(user);
         const previous = readKnownAccounts().find((a) => a.uid === authUser.uid);
-        const known = [
-          { uid: authUser.uid, email: authUser.email, hidden: previous?.hidden },
-          ...readKnownAccounts().filter((a) => a.uid !== authUser.uid),
-        ];
+        const current: KnownAccount = {
+          uid: authUser.uid,
+          email: authUser.email,
+          hidden: previous?.hidden,
+          slot: getAuthSlot(),
+          hasPassword: authUser.hasPassword,
+        };
+        const known = uniqueAccounts([current, ...readKnownAccounts()]);
+        clearPreviousSlot();
         writeKnownAccounts(known);
         writeLastSession(authUser);
         writeGuest(false);
@@ -156,18 +176,38 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signOut: async () => {
     const auth = getFirebaseAuth();
     if (!auth) return;
-    if (auth.currentUser) {
-      const { runDriveSync } = await import('@/sync/runner');
-      await runDriveSync();
-      clearToken();
-    }
+    await leaveCurrentAccount();
+    const uid = get().user?.uid;
+    writeKnownAccounts(readKnownAccounts().map((a) => (a.uid === uid ? { ...a, slot: undefined } : a)));
     await firebaseSignOut(auth);
+    set({ knownAccounts: readKnownAccounts() });
     clearUiState();
   },
 
   switchAccount: async (email) => {
-    set({ pendingEmail: email });
-    await get().signOut();
+    const target = get().knownAccounts.find((a) => a.email === email);
+    if (!target || target.slot === undefined || target.slot === getAuthSlot()) return get().addAccount(email);
+    await leaveCurrentAccount();
+    setAuthSlot(target.slot);
+    clearPreviousSlot();
+    writeLastSession({ uid: target.uid, email: target.email, emailVerified: true, hasPassword: target.hasPassword !== false });
+    clearUiState();
+    window.location.reload();
+  },
+
+  addAccount: async (email) => {
+    await leaveCurrentAccount();
+    openNewSlot();
+    writeLastSession(null);
+    writeGuest(false);
+    keepPendingEmail(email ?? null);
+    clearUiState();
+    window.location.reload();
+  },
+
+  cancelAddAccount: () => {
+    returnToPreviousSlot();
+    window.location.reload();
   },
 
   setAccountHidden: (uid, hidden) => {
@@ -180,6 +220,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   forgetAccount: (uid) => {
     if (get().user?.uid === uid) return Promise.resolve();
+    const slot = readKnownAccounts().find((a) => a.uid === uid)?.slot;
+    if (slot !== undefined) void signOutSlot(slot);
+    forgetDriveOwner(dbNameForUser(uid));
     const known = readKnownAccounts().filter((a) => a.uid !== uid);
     writeKnownAccounts(known);
     if (readLastSession()?.uid === uid) writeLastSession(null);
@@ -214,6 +257,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (get().user?.hasPassword === false) await reauthenticateWithPopup(user, new GoogleAuthProvider());
       else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
       await deleteUser(user);
+      forgetDriveOwner(dbNameForUser(user.uid));
       return { ok: true };
     } catch (error) {
       return { ok: false, error: mapAuthError(error) };

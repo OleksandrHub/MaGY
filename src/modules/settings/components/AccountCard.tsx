@@ -23,6 +23,7 @@ export const AccountCard: React.FC = () => {
   const knownAccounts = useAuthStore((state) => state.knownAccounts);
   const signOut = useAuthStore((state) => state.signOut);
   const switchAccount = useAuthStore((state) => state.switchAccount);
+  const addAccount = useAuthStore((state) => state.addAccount);
   const setAccountHidden = useAuthStore((state) => state.setAccountHidden);
   const forgetAccount = useAuthStore((state) => state.forgetAccount);
   const changePassword = useAuthStore((state) => state.changePassword);
@@ -260,6 +261,9 @@ export const AccountCard: React.FC = () => {
               )}
             </div>
           )}
+          <Button variant="outline" size="sm" onClick={() => void addAccount()} className="border-magy-border self-start">
+            {t('settings.session.add')}
+          </Button>
           <p className="text-xs text-magy-muted">{t('settings.session.accountsHint')}</p>
         </div>
 

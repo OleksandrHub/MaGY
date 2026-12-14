@@ -1,5 +1,6 @@
 import { useAuthStore } from '@/store/useAuthStore';
 import { DriveApiError } from './driveApi';
+import { ForeignDriveError } from './driveOwner';
 import { clearToken, isDriveSyncConfigured, requestToken, validToken } from './googleAuth';
 import { refreshStores } from './refreshStores';
 import { SyncSnapshotError } from './snapshot';
@@ -16,6 +17,9 @@ const reportFailure = (error: unknown) => {
   if (error instanceof DriveApiError && error.status === HttpStatus.Unauthorized) {
     clearToken();
     setStatus(DriveSyncStatus.NeedsLogin);
+  } else if (error instanceof ForeignDriveError) {
+    clearToken();
+    useDriveSyncStore.getState().setStatus(DriveSyncStatus.NeedsLogin, DriveSyncErrorCode.ForeignAccount);
   } else if (error instanceof SyncSnapshotError) {
     setStatus(DriveSyncStatus.Error, error.code);
   } else if (error instanceof DriveSyncConflictError) {
@@ -32,7 +36,7 @@ export const updatePending = (): void => useDriveSyncStore.getState().setPending
 export const runDriveSync = async (): Promise<void> => {
   const { setStatus, markSynced } = useDriveSyncStore.getState();
   if (!useAuthStore.getState().user || !isDriveSyncConfigured()) return setStatus(DriveSyncStatus.Disabled);
-  if (!validToken()) return setStatus(DriveSyncStatus.NeedsLogin);
+  if (!validToken()) return setStatus(DriveSyncStatus.NeedsLogin, useDriveSyncStore.getState().errorCode);
   if (!navigator.onLine) return setStatus(DriveSyncStatus.Offline);
 
   inFlight += 1;
@@ -51,7 +55,8 @@ export const runDriveSync = async (): Promise<void> => {
 
 export const connectDrive = async (): Promise<void> => {
   try {
-    await requestToken();
+    const isForeign = useDriveSyncStore.getState().errorCode === DriveSyncErrorCode.ForeignAccount;
+    await requestToken(isForeign ? 'select_account' : '');
   } catch {
     useDriveSyncStore.getState().setStatus(DriveSyncStatus.NeedsLogin);
     return;

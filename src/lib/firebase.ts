@@ -1,5 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
+import { getAuthSlot } from './authSlot';
+import { getAuth, signOut, type Auth } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -20,7 +21,7 @@ export const isFirebaseConfigured = (): boolean =>
 export const getFirebaseApp = (): FirebaseApp | undefined => {
   if (app) return app;
   if (!isFirebaseConfigured()) return undefined;
-  app = initializeApp(firebaseConfig);
+  app = initializeApp(firebaseConfig, getAuthSlot() || undefined);
   return app;
 };
 
@@ -31,4 +32,9 @@ export const getFirebaseAuth = (): Auth | undefined => {
   if (!firebaseApp) return undefined;
   auth = getAuth(firebaseApp);
   return auth;
+};
+
+export const signOutSlot = async (slot: string): Promise<void> => {
+  if (!isFirebaseConfigured() || slot === getAuthSlot()) return;
+  await signOut(getAuth(initializeApp(firebaseConfig, slot || undefined)));
 };

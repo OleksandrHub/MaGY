@@ -349,3 +349,15 @@
     background: transparent;
   }
 }
+
+.stars .magy-starfield {
+  background-image:
+    radial-gradient(1px 1px at 24px 36px, #ffffffcc 50%, transparent 100%),
+    radial-gradient(1px 1px at 132px 164px, #ffffff99 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 210px 58px, #ffffffb3 50%, transparent 100%),
+    radial-gradient(1px 1px at 78px 236px, #ffffff66 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 318px 196px, #e4b6ffcc 50%, transparent 100%),
+    radial-gradient(1px 1px at 276px 302px, #ffffff80 50%, transparent 100%),
+    radial-gradient(1px 1px at 366px 92px, #ffffff66 50%, transparent 100%);
+  background-size: 400px 340px;
+}

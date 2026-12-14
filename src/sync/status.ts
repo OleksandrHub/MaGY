@@ -4,6 +4,7 @@ const ERROR_KEYS: Record<DriveSyncErrorCode, string> = {
   [DriveSyncErrorCode.TooNew]: 'sync.drive.error.tooNew',
   [DriveSyncErrorCode.Invalid]: 'sync.drive.error.invalid',
   [DriveSyncErrorCode.Conflict]: 'sync.drive.error.conflict',
+  [DriveSyncErrorCode.ForeignAccount]: 'sync.drive.error.foreignAccount',
   [DriveSyncErrorCode.Unknown]: 'sync.error',
 };
 
@@ -22,6 +23,7 @@ export const statusMessageKey = (
   pending: boolean,
   lastSyncedAt: string | null
 ): string => {
+  if (errorCode === DriveSyncErrorCode.ForeignAccount) return ERROR_KEYS[errorCode];
   if (status === DriveSyncStatus.Error || status === DriveSyncStatus.Disabled) {
     return ERROR_KEYS[errorCode ?? DriveSyncErrorCode.Unknown];
   }

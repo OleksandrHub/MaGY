@@ -72,7 +72,7 @@ const BootSplash: React.FC = () => {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-magy-bg font-body px-6 text-center">
+    <div className="magy-starfield min-h-screen flex flex-col items-center justify-center gap-4 bg-magy-bg font-body px-6 text-center">
       <p className="font-heading text-3xl text-magy-lime-text tracking-widest">MaGY</p>
       <div className="size-9 rounded-full border-[3px] border-magy-lime-primary/30 border-t-magy-lime-primary animate-spin" />
       <p className="text-xs text-magy-muted">{t('app.loading')}</p>
@@ -174,7 +174,7 @@ function App() {
   }
 
   return (
-    <div className="flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navStyleOf(navigation)}>
+    <div className="magy-starfield flex flex-col h-dvh overflow-hidden bg-magy-bg font-body" style={navStyleOf(navigation)}>
       <OfflineBanner />
       {authUser && isDriveSyncConfigured() && <DriveSyncBanner />}
       {guest && !authUser && authStatus === AuthStatus.Ready && <GuestReminder />}

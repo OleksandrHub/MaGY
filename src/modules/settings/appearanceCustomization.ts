@@ -6,6 +6,8 @@ import { isLightColor } from '@/utils/color';
 
 export const APPEARANCE_SCOPE = 'appearance';
 
+const DEFAULT_ACCENT_COLOR = '#BF7CE8';
+
 const AppearanceGroup = {
   Colors: 'colors',
 } as const;
@@ -31,12 +33,18 @@ export const APPEARANCE_CUSTOMIZATION = defineCustomization({
     },
   ],
   options: {
+    starryBackground: {
+      group: AppearanceGroup.Colors,
+      kind: OptionKind.Toggle,
+      labelKey: 'appearance.customize.starryBackground',
+      defaultValue: true,
+    },
     accentColor: {
       group: AppearanceGroup.Colors,
       kind: OptionKind.Color,
       labelKey: 'appearance.customize.accentColor',
       palette: ACCENT_PALETTE,
-      defaultValue: THEME_COLOR,
+      defaultValue: DEFAULT_ACCENT_COLOR,
     },
     secondaryColor: {
       group: AppearanceGroup.Colors,

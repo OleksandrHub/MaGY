@@ -10,13 +10,14 @@ export const useThemeColors = (prefersLightTheme: boolean) => {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('light', isLightTheme);
+    root.classList.toggle('stars', appearance.starryBackground && !isLightTheme);
     const variables = themeVariablesOf(appearance, isLightTheme);
     for (const name of THEME_VARIABLE_NAMES) {
       if (name in variables) root.style.setProperty(name, variables[name]);
       else root.style.removeProperty(name);
     }
     return () => {
-      root.classList.remove('light');
+      root.classList.remove('light', 'stars');
       THEME_VARIABLE_NAMES.forEach((name) => root.style.removeProperty(name));
     };
   }, [appearance, isLightTheme]);

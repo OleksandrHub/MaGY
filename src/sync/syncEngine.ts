@@ -3,6 +3,7 @@ import { getSyncMarkers } from '@/lib/syncMarkers';
 import { hashString } from '@/utils/hash';
 import { DriveApiError, createFile, findFile, getMeta, readFile, trashFile, writeFile } from './driveApi';
 import { validToken } from './googleAuth';
+import { claimDriveFile } from './driveOwner';
 import { ensureDailyBackup, saveBackup } from './backups';
 import { mergeSnapshot } from './merge';
 import { SyncSnapshotError, applySnapshot, buildSnapshot, migrate } from './snapshot';
@@ -111,6 +112,7 @@ const runCycle = async (): Promise<ApplyResult> => {
 
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
     const meta = await metaOfLiveFile(token);
+    claimDriveFile(meta.id, db.name);
     const state = readSyncState();
     const local = await buildSnapshot();
     let merged = local;
