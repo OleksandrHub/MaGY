@@ -1216,7 +1216,7 @@ export const uk: Dictionary = {
   'settings.sync.loading': 'Завантаження знімків…',
   'settings.sync.restore': 'Відновити',
   'settings.sync.delete': '🗑️',
-  'settings.sync.deleteConfirm': 'Видалити цей знімок з хмари?',
+  'settings.sync.deleteConfirm': 'Видалити цей знімок?',
   'settings.sync.items': '{count} елементів',
   'settings.sync.restoreTitle': 'Відновити з «{device}»?',
   'settings.sync.restoreText': 'Дані з цього знімка повністю замінять поточні дані на цьому пристрої. Перевірте кількість елементів нижче.',

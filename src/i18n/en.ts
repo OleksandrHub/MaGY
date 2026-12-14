@@ -1214,7 +1214,7 @@ export const en: Dictionary = {
   'settings.sync.loading': 'Loading snapshots…',
   'settings.sync.restore': 'Restore',
   'settings.sync.delete': '🗑️',
-  'settings.sync.deleteConfirm': 'Delete this snapshot from the cloud?',
+  'settings.sync.deleteConfirm': 'Delete this backup?',
   'settings.sync.items': '{count} items',
   'settings.sync.restoreTitle': 'Restore from «{device}»?',
   'settings.sync.restoreText': 'Data from this snapshot will completely replace the current data on this device. Check the item counts below.',

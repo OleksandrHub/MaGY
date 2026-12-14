@@ -46,7 +46,7 @@ export const DriveBackups: React.FC = () => {
   };
 
   const handleDelete = (snapshot: SyncSnapshotMeta) => {
-    if (confirm(t('sync.deleteConfirm'))) void remove(snapshot.id);
+    if (confirm(t('settings.sync.deleteConfirm'))) void remove(snapshot.id);
   };
 
   const toggleTable = (name: LocalTableName) =>
