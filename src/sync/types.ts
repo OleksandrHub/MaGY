@@ -168,6 +168,8 @@ export const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 
 export const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
 
+export const POPUP_BLOCKED_ERROR = 'popup_failed_to_open';
+
 export const DRIVE_TOKEN_KEY = 'magy-drive-token';
 
 export const DRIVE_OWNER_KEY_PREFIX = 'magy-drive-owner-';
@@ -209,6 +211,8 @@ export const DriveSyncErrorCode = {
   Invalid: 'invalid',
   Conflict: 'conflict',
   ForeignAccount: 'foreign-account',
+  PopupBlocked: 'popup-blocked',
+  ConnectFailed: 'connect-failed',
   Unknown: 'unknown',
 } as const;
 

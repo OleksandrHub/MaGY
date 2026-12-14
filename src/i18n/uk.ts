@@ -1802,6 +1802,8 @@ export const uk: Dictionary = {
   'settings.session.add': 'Додати акаунт',
   'auth.backToAccount': 'Повернутися до попереднього акаунта',
   'sync.drive.error.foreignAccount': 'Цей Google Диск уже синхронізується з іншим акаунтом MaGY. Підключіть інший Google-акаунт.',
+  'sync.drive.error.popupBlocked': 'Браузер заблокував вікно Google. Дозвольте спливні вікна для цього сайту й натисніть «Підключити» ще раз.',
+  'sync.drive.error.connectFailed': 'Не вдалося підключити Google Диск. Спробуйте ще раз і дайте доступ у вікні Google.',
   'auth.signin': 'Вхід',
   'auth.signup': 'Реєстрація',
   'auth.email': 'Email',

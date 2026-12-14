@@ -1,3 +1,4 @@
+import { getDatabaseOwnerUid } from '@/lib/db';
 import { useAuthStore } from '@/store/useAuthStore';
 import { DriveApiError } from './driveApi';
 import { ForeignDriveError } from './driveOwner';
@@ -6,7 +7,7 @@ import { refreshStores } from './refreshStores';
 import { SyncSnapshotError } from './snapshot';
 import { DriveSyncConflictError, hasUnsyncedChanges, syncNow } from './syncEngine';
 import { useDriveSyncStore } from './useDriveSyncStore';
-import { DriveSyncErrorCode, DriveSyncStatus, HttpStatus } from './types';
+import { DriveSyncErrorCode, DriveSyncStatus, HttpStatus, POPUP_BLOCKED_ERROR } from './types';
 
 let inFlight = 0;
 
@@ -36,6 +37,7 @@ export const updatePending = (): void => useDriveSyncStore.getState().setPending
 export const runDriveSync = async (): Promise<void> => {
   const { setStatus, markSynced } = useDriveSyncStore.getState();
   if (!useAuthStore.getState().user || !isDriveSyncConfigured()) return setStatus(DriveSyncStatus.Disabled);
+  if (getDatabaseOwnerUid() !== useAuthStore.getState().user?.uid) return;
   if (!validToken()) return setStatus(DriveSyncStatus.NeedsLogin, useDriveSyncStore.getState().errorCode);
   if (!navigator.onLine) return setStatus(DriveSyncStatus.Offline);
 
@@ -57,8 +59,11 @@ export const connectDrive = async (): Promise<void> => {
   try {
     const isForeign = useDriveSyncStore.getState().errorCode === DriveSyncErrorCode.ForeignAccount;
     await requestToken(isForeign ? 'select_account' : '');
-  } catch {
-    useDriveSyncStore.getState().setStatus(DriveSyncStatus.NeedsLogin);
+  } catch (error) {
+    const isBlocked = error instanceof Error && error.message === POPUP_BLOCKED_ERROR;
+    useDriveSyncStore
+      .getState()
+      .setStatus(DriveSyncStatus.NeedsLogin, isBlocked ? DriveSyncErrorCode.PopupBlocked : DriveSyncErrorCode.ConnectFailed);
     return;
   }
   await runDriveSync();

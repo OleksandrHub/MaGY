@@ -1794,6 +1794,8 @@ export const en: Dictionary = {
   'settings.session.add': 'Add account',
   'auth.backToAccount': 'Back to the previous account',
   'sync.drive.error.foreignAccount': 'This Google Drive already syncs with another MaGY account. Connect a different Google account.',
+  'sync.drive.error.popupBlocked': 'The browser blocked the Google window. Allow pop-ups for this site and connect again.',
+  'sync.drive.error.connectFailed': 'Could not connect Google Drive. Try again and grant access in the Google window.',
   'auth.signin': 'Sign in',
   'auth.signup': 'Sign up',
   'auth.email': 'Email',
