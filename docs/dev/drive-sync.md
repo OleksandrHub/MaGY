@@ -74,3 +74,20 @@ tables and config keys for the engine to act on.
 
 `migrate` also accepts the old Firestore payload (`app: 'magy-sync'`,
 `version: 2`), so the last cloud snapshot can seed the first Drive file.
+
+## Backups
+
+`magy-backup-<date>_<time>.json` files next to the data file, marked with the
+`magyBackup` app property; record counts and the device name live in app
+properties too, so listing does not download them. The newest five are kept,
+older ones go to the Drive trash.
+
+The first sync of a day that changes anything copies the cloud file as it was
+before the change. A manual backup stores the state of this device. A failed
+backup stops that cycle, so nothing is overwritten without a copy.
+
+A restore first backs up the current state of the device, so it can be undone.
+
+Restoring stamps every restored record and tombstones every removed one with
+the current time. With the old stamps the next merge would bring the newer
+cloud versions straight back.

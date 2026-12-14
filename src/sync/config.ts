@@ -79,3 +79,13 @@ export const applyConfigRecords = (merged: readonly SyncRecord[] = [], local: re
 export const readAppliedInbox = (): string[] => readJson<string[]>(APPLIED_INBOX_KEY, []);
 
 export const writeAppliedInbox = (ids: readonly string[]): void => writeJson(APPLIED_INBOX_KEY, ids);
+
+export const restoreConfigRecords = (records: readonly SyncRecord[] = []): void => {
+  const stamps = readJson<ConfigStamps>(CONFIG_STAMPS_KEY, {});
+  for (const record of records) {
+    if (record.deleted || typeof record.value !== 'string' || !isConfigKey(record.id)) continue;
+    localStorage.setItem(record.id, record.value);
+    stamps[record.id] = { hash: hashString(record.value), ...stampNow() };
+  }
+  writeJson(CONFIG_STAMPS_KEY, stamps);
+};

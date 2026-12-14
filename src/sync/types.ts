@@ -192,3 +192,24 @@ export const DriveSyncErrorCode = {
   Conflict: 'conflict',
   Unknown: 'unknown',
 } as const;
+
+export interface DriveBackupFile {
+  id: string;
+  createdTime: string;
+  size?: string;
+  appProperties?: Record<string, string>;
+}
+
+export const BACKUP_FILE_PREFIX = 'magy-backup-';
+
+export const BACKUP_MARKER_KEY = 'magyBackup';
+
+export const BACKUP_MARKER_VALUE = '1';
+
+export const BACKUP_DEVICE_KEY = 'device';
+
+export const BACKUP_DEVICE_MAX_LENGTH = 40;
+
+export const BACKUP_RETENTION = 5;
+
+export const BACKUP_DAY_KEY_PREFIX = 'magy-drive-backup-day-';

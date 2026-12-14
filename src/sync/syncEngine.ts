@@ -1,8 +1,9 @@
 import { db } from '@/lib/db';
 import { getSyncMarkers } from '@/lib/syncMarkers';
 import { hashString } from '@/utils/hash';
-import { DriveApiError, createFile, findFile, getMeta, readFile, writeFile } from './driveApi';
+import { DriveApiError, createFile, findFile, getMeta, readFile, trashFile, writeFile } from './driveApi';
 import { validToken } from './googleAuth';
+import { ensureDailyBackup, saveBackup } from './backups';
 import { mergeSnapshot } from './merge';
 import { SyncSnapshotError, applySnapshot, buildSnapshot, migrate } from './snapshot';
 import {
@@ -114,17 +115,29 @@ const runCycle = async (): Promise<ApplyResult> => {
     const local = await buildSnapshot();
     let merged = local;
     let remoteHash = state.lastHash;
+    let remoteText: string | null = null;
 
     if (meta.version !== state.lastVersion) {
-      const remote = parseRemote(await readFile(token, meta.id));
+      remoteText = await readFile(token, meta.id);
+      const remote = parseRemote(remoteText);
       remoteHash = contentHash(remote);
       merged = mergeSnapshot(local, remote);
+    }
+
+    const mergedHash = contentHash(merged);
+    if (mergedHash !== remoteHash || mergedHash !== contentHash(local)) {
+      await ensureDailyBackup(token, async () => {
+        const content = remoteText ?? (await readFile(token, meta.id));
+        return { snapshot: parseRemote(content), content };
+      });
+    }
+
+    if (merged !== local) {
       const applied = await applySnapshot(merged, local);
       applied.changedTables.forEach((name) => changedTables.add(name));
       applied.changedConfigKeys.forEach((key) => changedConfigKeys.add(key));
     }
 
-    const mergedHash = contentHash(merged);
     if (mergedHash === remoteHash) {
       saveSyncState({ lastVersion: meta.version, lastHash: mergedHash, syncedChangeAt: startedChangeAt });
       return result();
@@ -157,3 +170,14 @@ export const syncNow = (): Promise<ApplyResult> => {
     });
   return queued;
 };
+
+export const createManualBackup = async (): Promise<void> => {
+  const token = requireToken();
+  const local = await buildSnapshot();
+  await saveBackup(token, local, serialize(local));
+};
+
+export const readBackup = async (fileId: string): Promise<SyncSnapshot> =>
+  parseRemote(await readFile(requireToken(), fileId));
+
+export const deleteBackup = async (fileId: string): Promise<void> => trashFile(requireToken(), fileId);

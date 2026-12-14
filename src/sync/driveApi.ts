@@ -1,4 +1,6 @@
 import {
+  BACKUP_MARKER_KEY,
+  BACKUP_MARKER_VALUE,
   DATA_FILE_MIME,
   DATA_FILE_NAME,
   DRIVE_API,
@@ -6,6 +8,7 @@ import {
   HttpStatus,
   RATE_LIMIT_DELAYS_MS,
   RATE_LIMIT_REASONS,
+  type DriveBackupFile,
   type DriveFileMeta,
 } from './types';
 
@@ -75,9 +78,14 @@ export const findFile = async (token: string): Promise<DriveFileMeta | null> => 
   return files.length > 0 ? toMeta(files[0]) : null;
 };
 
-export const createFile = async (token: string, content: string): Promise<DriveFileMeta> => {
+export const createFile = async (
+  token: string,
+  content: string,
+  name: string = DATA_FILE_NAME,
+  appProperties?: Record<string, string>
+): Promise<DriveFileMeta> => {
   const boundary = `magy-${crypto.randomUUID()}`;
-  const metadata = JSON.stringify({ name: DATA_FILE_NAME, mimeType: DATA_FILE_MIME });
+  const metadata = JSON.stringify({ name, mimeType: DATA_FILE_MIME, appProperties });
   const body = [
     `--${boundary}`,
     'Content-Type: application/json; charset=UTF-8',
@@ -114,4 +122,24 @@ export const writeFile = async (token: string, fileId: string, content: string):
     body: content,
   });
   return toMeta(await response.json());
+};
+
+export const listBackupFiles = async (token: string): Promise<DriveBackupFile[]> => {
+  const params = new URLSearchParams({
+    q: `appProperties has { key='${BACKUP_MARKER_KEY}' and value='${BACKUP_MARKER_VALUE}' } and trashed=false`,
+    spaces: 'drive',
+    orderBy: 'createdTime desc',
+    fields: 'files(id,createdTime,size,appProperties)',
+  });
+  const response = await request(token, `${DRIVE_API}/files?${params}`);
+  const { files } = (await response.json()) as { files: DriveBackupFile[] };
+  return files;
+};
+
+export const trashFile = async (token: string, fileId: string): Promise<void> => {
+  await request(token, `${DRIVE_API}/files/${fileId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': DATA_FILE_MIME },
+    body: JSON.stringify({ trashed: true }),
+  });
 };

@@ -13,6 +13,7 @@ interface SnapshotRestoreDialogProps {
   local: LocalSummary | null;
   tables: LocalTableName[];
   fullRestore: boolean;
+  partialTextKey?: string;
   busy: boolean;
   onToggleTable: (name: LocalTableName) => void;
   onCancel: () => void;
@@ -24,6 +25,7 @@ export const SnapshotRestoreDialog: React.FC<SnapshotRestoreDialogProps> = ({
   local,
   tables,
   fullRestore,
+  partialTextKey = 'settings.sync.restorePartialText',
   busy,
   onToggleTable,
   onCancel,
@@ -41,7 +43,7 @@ export const SnapshotRestoreDialog: React.FC<SnapshotRestoreDialogProps> = ({
         </DialogHeader>
 
         <p className="text-sm text-magy-muted">
-          {t(fullRestore ? 'settings.sync.restoreText' : 'settings.sync.restorePartialText')}
+          {t(fullRestore ? 'settings.sync.restoreText' : partialTextKey)}
         </p>
 
         <div className="flex flex-col gap-1">

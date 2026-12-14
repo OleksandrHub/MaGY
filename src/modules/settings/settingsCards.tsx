@@ -109,6 +109,8 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
       'settings.sync.description',
       'settings.sync.deviceLabel',
       'settings.sync.driveDescription',
+      'settings.sync.backupsTitle',
+      'settings.sync.backupNow',
       'sync.drive.syncNow',
       'sync.drive.connect',
       'settings.sync.push',

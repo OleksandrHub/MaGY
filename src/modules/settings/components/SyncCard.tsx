@@ -4,8 +4,6 @@ import {
   useSyncStore,
   getDeviceName,
   setDeviceName,
-  sumCounts,
-  buildLocalPayload,
   usedBytes,
   quotaRatio,
   isQuotaWarning,
@@ -19,19 +17,16 @@ import { Input } from '@/components/ui/input';
 import { DriveSyncControls } from '@/components/DriveSyncControls';
 import { LOCAL_TABLE_NAMES, type LocalTableName } from '@/lib/db';
 import { isDriveSyncConfigured } from '@/sync/googleAuth';
+import { DriveSyncStatus } from '@/sync/types';
 import { useDriveSync } from '@/sync/useDriveSync';
 import { CARD_CLASS, INPUT_CLASS } from '../types';
 import type { LocalSummary } from '../types';
+import { summarizeLocal } from '../localSummary';
+import { DriveBackups } from './DriveBackups';
 import { BUSY_LABEL } from '@/utils/ui';
 import { formatBytes, formatPercent } from '@/utils/format';
 import { SnapshotRestoreDialog } from './SnapshotRestoreDialog';
 import { SnapshotRow } from './SnapshotRow';
-
-const summarizeLocal = async (): Promise<LocalSummary> => {
-  const payload = await buildLocalPayload();
-  const counts = Object.fromEntries(LOCAL_TABLE_NAMES.map((name) => [name, payload[name].length])) as Record<LocalTableName, number>;
-  return { counts, total: sumCounts(counts) };
-};
 
 export const SyncCard: React.FC = () => {
   const t = useT();
@@ -105,6 +100,8 @@ export const SyncCard: React.FC = () => {
             onSyncNow={drive.syncNow}
           />
         )}
+
+        {driveConfigured && drive.status !== DriveSyncStatus.NeedsLogin && <DriveBackups />}
 
         {!driveConfigured && (
           <div>
