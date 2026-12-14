@@ -1,136 +1,88 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
+import { ChevronDownIcon } from 'lucide-react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { WEEKDAY_KEYS } from '@/modules/settings/types';
 import { useT } from '@/i18n/useI18nStore';
-import { formatDuration } from '@/utils/duration';
-import { minutesFromClock, timeBlockEnd, timeBlocksOverlap, totalBlockMinutes } from '../utils';
-import { todayDateString } from '../dateUtils';
-import type { PlannedBlock } from '../types';
+import { Button } from '@/components/ui/button';
 import { useCustomization } from '@/hooks/useCustomization';
+import { useMinuteOfDay } from '@/hooks/useMinuteOfDay';
+import { usePersistedState } from '@/hooks/usePersistedState';
+import { cn } from '@/lib/utils';
+import { formatDuration } from '@/utils/duration';
+import { isBoolean } from '@/utils/uiState';
 import { TASKS_CUSTOMIZATION } from '../customization';
+import { currentAndNext, dayPlanOf } from '../dayPlan';
+import { todayDateString } from '../dateUtils';
 import { longStretches } from '../planHints';
+import { DayCapacityRows } from './DayCapacityRows';
+import { DayCapacityWarnings } from './DayCapacityWarnings';
 
 const MINUTES_PER_HOUR = 60;
-
-// #region Component
 
 export const DayCapacity: React.FC = () => {
   const t = useT();
   const tasks = useTaskStore((state) => state.tasks);
   const { values } = useCustomization(TASKS_CUSTOMIZATION);
-
+  const [open, setOpen] = usePersistedState<boolean>('tasks.capacityOpen', false, isBoolean);
+  const now = useMinuteOfDay();
   const today = todayDateString();
+  const { rows, workRows, total, unassigned, overlaps } = useMemo(() => dayPlanOf(tasks, today), [tasks, today]);
 
-  const { rows, total, unassigned, overlaps } = useMemo(() => {
-    const todays = tasks.filter(
-      (task) => task.dueDate === today && !task.isArchived && !task.skipped
-    );
-    const rows: PlannedBlock[] = [];
-    let unassigned = 0;
-    for (const task of todays) {
-      const blocks = (task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0 && !block.isBreak);
-      if (blocks.length === 0) {
-        unassigned += task.estimatedMinutes ?? 0;
-        continue;
-      }
-      for (const block of blocks) {
-        rows.push({
-          taskId: task.id,
-          title: task.title,
-          blockId: block.id,
-          start: block.start,
-          end: timeBlockEnd(block),
-          minutes: block.minutes,
-        });
-      }
-    }
-    rows.sort(
-      (a, b) => (minutesFromClock(a.start) ?? 0) - (minutesFromClock(b.start) ?? 0)
-    );
-    const overlaps: string[] = [];
-    for (let i = 0; i < rows.length; i += 1) {
-      for (let j = i + 1; j < rows.length; j += 1) {
-        if (timeBlocksOverlap(rows[i], rows[j])) {
-          overlaps.push(`${rows[i].title} × ${rows[j].title}`);
-        }
-      }
-    }
-    return { rows, total: totalBlockMinutes(rows), unassigned, overlaps };
-  }, [tasks, today]);
+  if (!values.showDayCapacity) return null;
 
-  const todayWeekday = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
-  const stretches = values.planHints ? longStretches(rows, values.maxStretchHours * MINUTES_PER_HOUR) : [];
+  const weekday = WEEKDAY_KEYS[(new Date().getDay() + 6) % 7];
+  const planned = total + unassigned;
   const capacityMinutes = values.dayCapacityHours * MINUTES_PER_HOUR;
-  const isOverloaded = values.planHints && total + unassigned > capacityMinutes;
+  const stretches = values.planHints ? longStretches(workRows, values.maxStretchHours * MINUTES_PER_HOUR) : [];
+  const isOverloaded = values.planHints && planned > capacityMinutes;
+  const hasWarnings = overlaps.length > 0 || stretches.length > 0 || isOverloaded;
+  const { current, next } = currentAndNext(rows, now);
+  const summary = [
+    current && t('budget.now', { title: current.isBreak ? t('budget.break') : current.title, time: current.end }),
+    next && t('budget.next', { title: next.title, time: next.start }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <div className="mb-4 p-4 bg-magy-surface border border-magy-border rounded-xl">
-      <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-        <span className="text-sm font-bold text-magy-text">
+    <div className="mb-4 px-4 py-2 bg-magy-surface border border-magy-border rounded-xl">
+      <Button
+        variant="ghost"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="w-full h-auto justify-start gap-2 px-0 py-1 hover:bg-transparent!"
+      >
+        <span className="text-sm font-bold text-magy-text shrink-0">
           {t('budget.title')}
           <span className="ml-2 text-xs font-normal text-magy-muted">
-            {t('budget.day', { day: t(`weekday.${todayWeekday}`) })}
+            {t('budget.day', { day: t(`weekday.${weekday}`) })}
           </span>
         </span>
-        {(total > 0 || unassigned > 0) && (
-          <span className="text-xs font-bold text-magy-teal-text tabular-nums">
-            {t('budget.planned', { time: formatDuration(total + unassigned) })}
+        <span className="flex-1 truncate text-left text-xs font-normal text-magy-muted">{summary}</span>
+        {hasWarnings && <span aria-hidden>⚠️</span>}
+        {planned > 0 && (
+          <span className="text-xs font-bold text-magy-teal-text tabular-nums shrink-0">
+            {t('budget.planned', { time: formatDuration(planned) })}
           </span>
         )}
-      </div>
+        <ChevronDownIcon className={cn('size-4 shrink-0 text-magy-muted transition-transform', open && 'rotate-180')} />
+      </Button>
 
-      {rows.length === 0 && unassigned === 0 ? (
-        <p className="text-xs text-magy-muted">{t('budget.empty')}</p>
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          {rows.map((row) => (
-            <div
-              key={row.blockId}
-              className="flex items-center gap-2 text-xs min-w-0"
-            >
-              <span className="tabular-nums font-bold text-magy-text shrink-0">
-                {row.start}–{row.end}
-              </span>
-              <span className="flex-1 truncate text-magy-text">{row.title}</span>
-              <span className="tabular-nums text-magy-muted shrink-0">
-                {formatDuration(row.minutes)}
-              </span>
-            </div>
-          ))}
+      {open && (
+        <div className="pb-2">
+          {rows.length === 0 && unassigned === 0 ? (
+            <p className="mt-2 text-xs text-magy-muted">{t('budget.empty')}</p>
+          ) : (
+            <DayCapacityRows rows={rows} currentId={current?.blockId} />
+          )}
+          <DayCapacityWarnings
+            overlaps={overlaps}
+            stretches={stretches}
+            overload={isOverloaded ? { planned, capacity: capacityMinutes } : null}
+            unassigned={unassigned}
+          />
         </div>
-      )}
-
-      {overlaps.length > 0 && (
-        <p className="mt-3 text-xs text-magy-error-text font-bold">
-          ⚠️ {t('budget.overlap', { pairs: overlaps.slice(0, 3).join('; ') })}
-        </p>
-      )}
-
-      {stretches.map((stretch) => (
-        <p key={stretch.start} className="mt-3 text-xs text-magy-warning-text">
-          {t('tasks.hint.longStretch', {
-            range: `${stretch.start}–${stretch.end}`,
-            time: formatDuration(stretch.minutes),
-          })}
-        </p>
-      ))}
-
-      {isOverloaded && (
-        <p className="mt-3 text-xs text-magy-warning-text">
-          {t('tasks.hint.overloaded', {
-            planned: formatDuration(total + unassigned),
-            capacity: formatDuration(capacityMinutes),
-          })}
-        </p>
-      )}
-
-      {unassigned > 0 && (
-        <p className="mt-3 text-xs text-magy-muted">
-          {t('budget.unassigned', { time: formatDuration(unassigned) })}
-        </p>
       )}
     </div>
   );
 };
-
-// #endregion

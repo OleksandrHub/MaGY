@@ -1,22 +1,20 @@
-import React from 'react';
-import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTaskStore } from '@/store/useTaskStore';
 import { useT } from '@/i18n/useI18nStore';
-import { useDragReorder } from '@/hooks/useDragReorder';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { useCustomization } from '@/hooks/useCustomization';
+import { useDragReorder } from '@/hooks/useDragReorder';
+import { TASKS_CUSTOMIZATION } from '../../customization';
 import type { Task } from '../../types';
+import { SubtaskRow } from './SubtaskRow';
 
-// #region Component
-
-// Progress bar plus the ordered, draggable subtask list. A subtask is locked
-// until every earlier one is done.
 export const SubtaskList: React.FC<{ task: Task }> = ({ task }) => {
   const t = useT();
   const toggleSubtask = useTaskStore((state) => state.toggleSubtask);
   const moveSubtask = useTaskStore((state) => state.moveSubtask);
   const moveSubtaskToIndex = useTaskStore((state) => state.moveSubtaskToIndex);
+  const { values } = useCustomization(TASKS_CUSTOMIZATION);
+  const [expanded, setExpanded] = useState(false);
   const { draggedId, dropTargetId, getItemProps } = useDragReorder({
     onMove: (sourceId, targetId) =>
       moveSubtaskToIndex(task.id, sourceId, task.subtasks.findIndex((st) => st.id === targetId)),
@@ -27,76 +25,51 @@ export const SubtaskList: React.FC<{ task: Task }> = ({ task }) => {
 
   const done = subtasks.filter((st) => st.isCompleted).length;
   const percent = Math.round((done / subtasks.length) * 100);
+  const limit = values.visibleSubtasks;
+  const firstOpen = subtasks.findIndex((st) => !st.isCompleted);
+  const start = Math.max(0, Math.min(firstOpen < 0 ? 0 : firstOpen, subtasks.length - limit));
+  const from = expanded ? 0 : start;
+  const to = expanded ? subtasks.length : start + limit;
+  const hidden = subtasks.length - Math.min(limit, subtasks.length);
 
   return (
-    <div className="mt-4" onDragOver={(e) => e.preventDefault()}>
-      <div className="flex items-center justify-between mb-1.5 text-xs text-magy-muted">
-        <span>{t('task.subtasks.done', { done, total: subtasks.length })}</span>
-        <span>{percent}%</span>
+    <div className="mt-3" onDragOver={(e) => e.preventDefault()}>
+      <div className="flex items-center gap-2 mb-2 text-xs text-magy-muted">
+        <div className="h-1.5 flex-1 rounded-full bg-magy-surface-2 overflow-hidden" title={`${percent}%`}>
+          <div className="h-full rounded-full bg-magy-teal-primary transition-all" style={{ width: `${percent}%` }} />
+        </div>
+        <span className="tabular-nums shrink-0">{t('task.subtasks.done', { done, total: subtasks.length })}</span>
       </div>
-      <div className="h-1.5 rounded-full bg-magy-surface-2 overflow-hidden mb-3">
-        <div
-          className="h-full rounded-full bg-magy-teal-primary transition-all"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-      <div className="pl-6 flex flex-col gap-2 border-l-2 border-magy-violet-primary/30">
-        {subtasks.map((st, index) => {
-          const isLocked = index > 0 && !subtasks[index - 1].isCompleted && !st.isCompleted;
-          const textClass = st.isCompleted
-            ? 'line-through text-magy-muted'
-            : isLocked
-              ? 'text-magy-muted cursor-not-allowed'
-              : 'text-magy-text';
-
+      <div className="flex flex-col gap-1.5">
+        {subtasks.slice(from, to).map((st, offset) => {
+          const index = from + offset;
           return (
-            <div
+            <SubtaskRow
               key={st.id}
-              {...getItemProps(st.id)}
-              className={cn(
-                'flex items-center gap-2 rounded-md hover:bg-magy-surface-hover/40 px-1 -mx-1 cursor-grab active:cursor-grabbing transition-colors duration-200',
-                draggedId === st.id && 'opacity-40',
-                dropTargetId === st.id && 'ring-1 ring-magy-lime-primary'
-              )}
-            >
-              <GripVerticalIcon className="size-4 shrink-0 text-magy-muted" />
-              <Checkbox
-                checked={st.isCompleted}
-                disabled={isLocked}
-                onCheckedChange={() => toggleSubtask(task.id, st.id)}
-                className="border-magy-teal-primary! data-[state=checked]:bg-magy-teal-primary!"
-              />
-              <span className={`text-sm font-body flex-1 ${textClass}`}>
-                {t('task.step', { n: st.order })}: {st.title} {isLocked && t('task.locked')}
-              </span>
-              <div className="flex items-center gap-0.5 shrink-0">
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  disabled={index === 0}
-                  onClick={() => moveSubtask(task.id, st.id, 'up')}
-                  aria-label={t('task.subtask.moveUp.aria', { title: st.title })}
-                  className="text-magy-muted hover:text-magy-lime-text disabled:opacity-30"
-                >
-                  <ArrowUpIcon />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  disabled={index === subtasks.length - 1}
-                  onClick={() => moveSubtask(task.id, st.id, 'down')}
-                  aria-label={t('task.subtask.moveDown.aria', { title: st.title })}
-                  className="text-magy-muted hover:text-magy-lime-text disabled:opacity-30"
-                >
-                  <ArrowDownIcon />
-                </Button>
-              </div>
-            </div>
+              subtask={st}
+              isLocked={index > 0 && !subtasks[index - 1].isCompleted && !st.isCompleted}
+              isFirst={index === 0}
+              isLast={index === subtasks.length - 1}
+              isDragged={draggedId === st.id}
+              isDropTarget={dropTargetId === st.id}
+              itemProps={getItemProps(st.id)}
+              onToggle={() => toggleSubtask(task.id, st.id)}
+              onMoveUp={() => moveSubtask(task.id, st.id, 'up')}
+              onMoveDown={() => moveSubtask(task.id, st.id, 'down')}
+            />
           );
         })}
       </div>
+      {hidden > 0 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-1 h-7 px-1 text-xs text-magy-muted hover:text-magy-lime-text"
+        >
+          {expanded ? t('task.subtasks.collapse') : t('task.subtasks.more', { n: hidden })}
+        </Button>
+      )}
     </div>
   );
 };
-
-// #endregion

@@ -63,8 +63,7 @@ const DueDateBadge: React.FC<{ task: Task; dueDate: string }> = ({ task, dueDate
 
   return (
     <Chip tone={tone}>
-      {isDueToday ? `${t('task.dueToday').trim()} · ` : ''}
-      {formatShortDateString(dueDate)}
+      {isDueToday ? t('date.dueToday') : formatShortDateString(dueDate)}
     </Chip>
   );
 };
@@ -90,7 +89,7 @@ export const TaskBadges: React.FC<{ task: Task }> = ({ task }) => {
       {values.showPriority && importance !== NO_IMPORTANCE && (
         <span className={cn(CHIP_BASE, CHIP_TONES.neutral)} title={t(IMPORTANCE_LABEL_KEY[importance])}>
           <span className={cn('size-2 rounded-full', IMPORTANCE_DOT_CLASS[importance])} />
-          {importance} · {t(IMPORTANCE_LABEL_KEY[importance])}
+          {importance}
         </span>
       )}
       {task.dueDate && <DueDateBadge task={task} dueDate={task.dueDate} />}

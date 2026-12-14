@@ -28,6 +28,21 @@ export const TASKS_CUSTOMIZATION = defineCustomization({
     showType: cardToggle('tasks.customize.showType', false),
     showSubtasks: cardToggle('tasks.customize.showSubtasks'),
     showDecomposeHint: cardToggle('tasks.customize.showDecomposeHint'),
+    visibleSubtasks: {
+      group: TasksGroup.Card,
+      kind: OptionKind.Number,
+      labelKey: 'tasks.customize.visibleSubtasks',
+      min: 1,
+      max: 20,
+      defaultValue: 3,
+      isHidden: (values) => !values.showSubtasks,
+    },
+    showDayCapacity: {
+      group: TasksGroup.Planning,
+      kind: OptionKind.Toggle,
+      labelKey: 'tasks.customize.showDayCapacity',
+      defaultValue: true,
+    },
     factCheck: {
       group: TasksGroup.Planning,
       kind: OptionKind.Toggle,

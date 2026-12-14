@@ -160,6 +160,15 @@ export interface PlannedBlock {
   start: string;
   end: string;
   minutes: number;
+  isBreak?: boolean;
+}
+
+export interface DayPlan {
+  rows: PlannedBlock[];
+  workRows: PlannedBlock[];
+  total: number;
+  unassigned: number;
+  overlaps: string[];
 }
 
 export interface WorkStretch {

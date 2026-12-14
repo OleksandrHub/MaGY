@@ -1,5 +1,4 @@
 import React from 'react';
-import { projectColorHex } from '@/modules/projects/store/useProjectStore';
 import { truncateText } from '@/utils/format';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Task } from '../types';
@@ -9,7 +8,6 @@ import { TaskActions } from './task-card/TaskActions';
 import { TaskBadges } from './task-card/TaskBadges';
 import { TaskCompletionControl } from './task-card/TaskCompletionControl';
 import { TaskFooterActions } from './task-card/TaskFooterActions';
-import { useTaskProjects } from './task-card/useTaskProjects';
 import { useCustomization } from '@/hooks/useCustomization';
 import { TASKS_CUSTOMIZATION } from '../customization';
 
@@ -24,7 +22,6 @@ interface TaskCardProps {
 // A task card: completion control, title, actions, badges, subtasks and the
 // bottom action row. Each part lives in ./task-card.
 export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
-  const project = useTaskProjects(task)[0];
   const { values } = useCustomization(TASKS_CUSTOMIZATION);
 
   return (
@@ -36,13 +33,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, footer }) => {
       <CardHeader className="p-4 pb-2">
         <div className="flex items-start gap-3 min-w-0">
           <TaskCompletionControl task={task} />
-          {project && values.showProjects && (
-            <span
-              className="mt-2 size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: projectColorHex(project.color) }}
-              title={project.name}
-            />
-          )}
           <CardTitle
             className={`text-base font-body font-semibold leading-snug break-words flex-1 min-w-0 ${
               task.isCompleted ? 'line-through text-magy-muted' : 'text-magy-text'
