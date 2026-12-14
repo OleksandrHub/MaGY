@@ -188,60 +188,22 @@ export const openSharedDatabase = async (): Promise<void> => {
   await db.open();
 };
 
-// Opens the account's private database (creating it on first login) and,
-// once per account, copies the legacy shared data into it. Returns true
-// when a migration copy happened.
-export const switchToUserDatabase = async (uid: string): Promise<boolean> => {
-  if (dbOwnerUid === uid) return false;
-  // Snapshot the legacy content while the shared DB is still open.
-  let legacy: Awaited<ReturnType<typeof loadAllData>> | null = null;
-  if (localStorage.getItem(migrationMarker(uid)) !== '1' && dbOwnerUid === null) {
-    const data = await loadAllData();
-    const total =
-      data.tasks.length +
-      data.projects.length +
-      data.notes.length +
-      data.goals.length +
-      data.wallets.length +
-      data.transactions.length +
-      data.taxEntries.length +
-      data.budgetPlans.length +
-      data.budgetCategories.length;
-    if (total > 0) legacy = data;
-  }
+export const switchToUserDatabase = async (uid: string): Promise<void> => {
+  if (dbOwnerUid === uid) return;
   db.close();
   dbOwnerUid = uid;
   db = new MaGYDatabase(dbNameForUser(uid));
   await db.open();
-  const existing = await db.tasks.count();
-  if (legacy) {
-    // Copy only into an empty database — never merge over existing data.
-    if (existing === 0) {
-      await Promise.all([
-        db.tasks.bulkPut(legacy.tasks),
-        db.projects.bulkPut(legacy.projects),
-        db.notes.bulkPut(legacy.notes),
-        db.goals.bulkPut(legacy.goals),
-        db.wallets.bulkPut(legacy.wallets),
-        db.transactions.bulkPut(legacy.transactions),
-        db.taxEntries.bulkPut(legacy.taxEntries),
-        db.budgetPlans.bulkPut(legacy.budgetPlans),
-        db.budgetCategories.bulkPut(legacy.budgetCategories),
-      ]);
-      try {
-        localStorage.setItem(migrationMarker(uid), '1');
-      } catch {
-        /* marker is best-effort; the empty-check above guards a re-copy */
-      }
-      return true;
-    }
-    try {
-      localStorage.setItem(migrationMarker(uid), '1');
-    } catch {
-      /* ignore */
-    }
+};
+
+export const isGuestTransferDecided = (uid: string): boolean => localStorage.getItem(migrationMarker(uid)) === '1';
+
+export const markGuestTransferDecided = (uid: string): void => {
+  try {
+    localStorage.setItem(migrationMarker(uid), '1');
+  } catch {
+    return;
   }
-  return false;
 };
 
 // Permanently deletes an account's private local database (used when the

@@ -1,3 +1,4 @@
+import type { ModuleKey } from '@/types/modules';
 import type React from 'react';
 
 export type NavPosition = (typeof NavPosition)[keyof typeof NavPosition];
@@ -42,6 +43,8 @@ export const FLOATING_SYNC_BUTTON_POSITION =
   'right-20 bottom-[calc(var(--nav-mobile-bottom)+2.25rem)] md:right-[calc(var(--nav-desktop-right)+6rem)] md:bottom-[calc(var(--nav-desktop-bottom)+1.75rem)]';
 
 export const GUEST_REMINDER_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
+
+export const GUEST_MODULES: ReadonlySet<ModuleKey> = new Set<ModuleKey>(['tasks', 'calendar', 'notes', 'schedule']);
 
 export interface NavGroup {
   id: string;

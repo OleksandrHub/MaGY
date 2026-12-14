@@ -1,5 +1,7 @@
 import { useSettingsNavStore } from '../store/useSettingsNavStore';
 import { useModuleStore } from '@/store/useModulesStore';
+import { useAuthStore } from '@/store/useAuthStore';
+import { GUEST_MODULES } from '@/components/layout/types';
 import { useT } from '@/i18n/useI18nStore';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,6 +18,9 @@ export const ModulesCard: React.FC = () => {
   const toggleModule = useModuleStore((state) => state.toggleModule);
   const enableAllModules = useModuleStore((state) => state.enableAllModules);
   const openModuleSettings = useSettingsNavStore((state) => state.openModule);
+  const signedIn = useAuthStore((state) => !!state.user);
+  const listed = MODULES.filter((module) => signedIn || GUEST_MODULES.has(module.key));
+  const groups = MODULE_GROUPS.filter((group) => listed.some((module) => module.group === group.value));
 
   return (
     <Card className={CARD_CLASS}>
@@ -24,11 +29,12 @@ export const ModulesCard: React.FC = () => {
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <p className="text-xs text-magy-muted">{t('settings.modules.description')}</p>
-        {MODULE_GROUPS.map((group) => (
+        {!signedIn && <p className="text-xs text-magy-teal-text">{t('settings.modules.guestHint')}</p>}
+        {groups.map((group) => (
           <section key={group.value} className="flex flex-col gap-3">
             <h3 className="text-sm font-heading text-magy-lime-text">{t(group.labelKey)}</h3>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {MODULES.filter((module) => module.group === group.value).map((module) => (
+              {listed.filter((module) => module.group === group.value).map((module) => (
                 <ModuleTile
                   key={module.key}
                   module={module}

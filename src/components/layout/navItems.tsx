@@ -18,6 +18,7 @@ import {
   Moon,
   Settings as SettingsIcon,
 } from 'lucide-react';
+import { GUEST_MODULES } from './types';
 import type { AppView } from '../../App';
 import type { ModuleConfig, ModuleKey } from '../../types/modules';
 
@@ -31,14 +32,11 @@ export interface NavItem {
   icon: React.ReactNode;
 }
 
-// Modules that need an account — hidden for guests, see docs/dev/guest-mode.md.
-export const ACCOUNT_ONLY_MODULES = new Set<ModuleKey>(['blog', 'community', 'support']);
-
 export const isModuleAvailable = (
   moduleKey: ModuleKey,
   modules: ModuleConfig,
   signedIn: boolean
-): boolean => modules[moduleKey] && (signedIn || !ACCOUNT_ONLY_MODULES.has(moduleKey));
+): boolean => modules[moduleKey] && (signedIn || GUEST_MODULES.has(moduleKey));
 
 // Shared navigation list used by the desktop Sidebar and the mobile BottomNav.
 export const NAV_ITEMS: NavItem[] = [

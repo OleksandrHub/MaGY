@@ -15,18 +15,19 @@ Forcing sign-up before the first look lost users, so the sign-in screen has
 - Settings → "No account" card clears the flag to bring the sign-in screen
   back.
 
-## Account-only modules
+## Guest modules
 
-Blog, Community and Support read and write Firestore and are initialized only
-for a signed-in user. `ACCOUNT_ONLY_MODULES` in `navItems.tsx` hides them for
-guests (`isModuleAvailable`), whatever the module toggles say.
+Guests only get the modules in `GUEST_MODULES` (`components/layout/types.ts`):
+tasks, calendar, notes, schedule. `isModuleAvailable` and `useModuleAvailable`
+apply it on top of the module toggles.
 
 ## Moving guest data into an account
 
-On the first sign-in of an account on this device, `switchToUserDatabase`
-copies the shared database into the empty account database. If this account
-was already used on the device (migration marker set) or its database is not
-empty, the guest data is not copied and stays in the shared database.
+Nothing is copied automatically. After sign-in `GuestTransferDialog` offers to
+copy the shared database into the account (`src/lib/guestData.ts`). Records
+whose id already exists in the account are skipped. Either answer is remembered
+per account; closing the dialog asks again next time. The shared database is
+not cleared.
 
 ## Settings per account
 

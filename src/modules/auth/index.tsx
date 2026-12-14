@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
 
 type Mode = 'signin' | 'signup';
 
@@ -178,6 +179,10 @@ export const AuthModule: React.FC = () => {
               {busy ? t('auth.busy') : t(mode === 'signin' ? 'auth.signinButton' : 'auth.signupButton')}
             </Button>
           </form>
+
+          <div className="mt-4">
+            <GoogleSignInButton onError={setError} />
+          </div>
 
           {!switchEmail && (
             <div className="mt-6 flex flex-col gap-2">

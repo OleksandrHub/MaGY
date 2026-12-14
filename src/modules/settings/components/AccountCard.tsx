@@ -75,7 +75,7 @@ export const AccountCard: React.FC = () => {
 
   const handleDelete = async () => {
     setDeleteError('');
-    if (!deletePassword) {
+    if (authUser?.hasPassword && !deletePassword) {
       setDeleteError(t('settings.account.deletePasswordRequired'));
       return;
     }
@@ -265,40 +265,42 @@ export const AccountCard: React.FC = () => {
 
         <div className="h-px bg-magy-border" />
 
-        <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
-          <p className="text-xs text-magy-muted">{t('settings.account.passwordHint')}</p>
-          <Input
-            type="password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            placeholder={t('settings.account.currentPassword')}
-            className={INPUT_CLASS}
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {authUser.hasPassword && (
+          <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
+            <p className="text-xs text-magy-muted">{t('settings.account.passwordHint')}</p>
             <Input
               type="password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-              placeholder={t('settings.account.newPassword')}
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+              placeholder={t('settings.account.currentPassword')}
               className={INPUT_CLASS}
             />
-            <Input
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              placeholder={t('settings.account.confirmPassword')}
-              className={INPUT_CLASS}
-            />
-          </div>
-          {pwError && <p className="text-xs text-magy-error-text">{pwError}</p>}
-          <Button
-            type="submit"
-            disabled={pwBusy}
-            className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold self-start"
-          >
-            {pwBusy ? BUSY_LABEL : t('settings.account.changePassword')}
-          </Button>
-        </form>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                type="password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+                placeholder={t('settings.account.newPassword')}
+                className={INPUT_CLASS}
+              />
+              <Input
+                type="password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                placeholder={t('settings.account.confirmPassword')}
+                className={INPUT_CLASS}
+              />
+            </div>
+            {pwError && <p className="text-xs text-magy-error-text">{pwError}</p>}
+            <Button
+              type="submit"
+              disabled={pwBusy}
+              className="bg-magy-violet-primary! text-magy-dark-bg! hover:bg-magy-violet-secondary! font-bold self-start"
+            >
+              {pwBusy ? BUSY_LABEL : t('settings.account.changePassword')}
+            </Button>
+          </form>
+        )}
 
         <DangerZone>
           <p className="text-xs text-magy-muted">{t('settings.account.deleteHint')}</p>
@@ -384,13 +386,15 @@ export const AccountCard: React.FC = () => {
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-magy-muted -mt-2">{t('settings.account.deleteConfirmText')}</p>
-          <Input
-            type="password"
-            value={deletePassword}
-            onChange={(e) => setDeletePassword(e.target.value)}
-            placeholder={t('settings.account.currentPassword')}
-            className={INPUT_CLASS}
-          />
+          {authUser.hasPassword && (
+            <Input
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder={t('settings.account.currentPassword')}
+              className={INPUT_CLASS}
+            />
+          )}
           {deleteError && <p className="text-xs text-magy-error-text">{deleteError}</p>}
           <DialogFooter className="mt-2">
             <Button

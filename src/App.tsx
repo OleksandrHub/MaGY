@@ -49,6 +49,7 @@ import { NAV_ITEMS, isModuleAvailable } from './components/layout/navItems';
 import { OfflineBanner } from './components/OfflineBanner';
 import { DriveSyncBanner } from './components/DriveSyncBanner';
 import { GuestReminder } from './components/GuestReminder';
+import { GuestTransferDialog } from './components/GuestTransferDialog';
 import { isDriveSyncConfigured } from './sync/googleAuth';
 import { Toaster } from '@/components/ui/sonner';
 import type { ModuleKey } from './types/modules';
@@ -177,6 +178,7 @@ function App() {
       <OfflineBanner />
       {authUser && isDriveSyncConfigured() && <DriveSyncBanner />}
       {guest && !authUser && authStatus === AuthStatus.Ready && <GuestReminder />}
+      {authUser?.emailVerified && authStatus === AuthStatus.Ready && <GuestTransferDialog key={authUser.uid} uid={authUser.uid} />}
       {isMobileNavAtTop && mobileNav}
       <div className={cn('flex flex-1 min-h-0 overflow-hidden', DESKTOP_LAYOUT_DIRECTION_CLASS[navigation.desktopPosition])}>
         <div className="hidden md:block shrink-0">

@@ -4,6 +4,7 @@ export interface AuthUser {
   uid: string;
   email: string;
   emailVerified: boolean;
+  hasPassword: boolean;
 }
 
 export interface KnownAccount {

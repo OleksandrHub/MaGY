@@ -6,6 +6,8 @@ import {
   deleteUser,
   EmailAuthProvider,
   reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  GoogleAuthProvider,
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
@@ -33,6 +35,7 @@ const toAuthUser = (user: User): AuthUser => ({
   uid: user.uid,
   email: user.email ?? '',
   emailVerified: user.emailVerified,
+  hasPassword: user.providerData.some((profile) => profile.providerId === EmailAuthProvider.PROVIDER_ID),
 });
 
 const mapAuthError = (error: unknown): string => {
@@ -67,7 +70,7 @@ const readLastSession = (): AuthUser | null => {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthUser;
     return parsed && typeof parsed.uid === 'string' && typeof parsed.email === 'string'
-      ? { uid: parsed.uid, email: parsed.email, emailVerified: !!parsed.emailVerified }
+      ? { uid: parsed.uid, email: parsed.email, emailVerified: !!parsed.emailVerified, hasPassword: parsed.hasPassword !== false }
       : null;
   } catch {
     return null;
@@ -208,10 +211,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const user = auth?.currentUser;
     if (!auth || !user || !user.email) return { ok: false, error: AUTH_ERROR_FALLBACK_KEY };
     try {
-      await reauthenticateWithCredential(
-        user,
-        EmailAuthProvider.credential(user.email, password)
-      );
+      if (get().user?.hasPassword === false) await reauthenticateWithPopup(user, new GoogleAuthProvider());
+      else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
       await deleteUser(user);
       return { ok: true };
     } catch (error) {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MoonIcon, XIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
 import { useCustomization } from '@/hooks/useCustomization';
-import { useModuleStore } from '@/store/useModulesStore';
+import { useModuleAvailable } from '@/hooks/useModuleEnabled';
 import { Button } from '@/components/ui/button';
 import { formatDuration } from '@/utils/duration';
 import { todayDateString } from '@/modules/tasks/dateUtils';
@@ -13,7 +13,7 @@ import { summarizeNight } from '../utils';
 
 export const SleepDayHint: React.FC = () => {
   const t = useT();
-  const isModuleOn = useModuleStore((state) => state.modules.sleep);
+  const isModuleOn = useModuleAvailable('sleep');
   const norm = useSleepStore((state) => state.norm);
   const segments = useSleepStore((state) => state.log[todayDateString()] ?? NO_SEGMENTS);
   const { values } = useCustomization(SLEEP_CUSTOMIZATION);
