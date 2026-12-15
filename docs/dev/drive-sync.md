@@ -4,14 +4,19 @@ Data syncs through a `magy-data.json` file on the user's Google Drive. Code
 lives in `src/sync/`. It replaced the Firestore snapshot flow; old snapshots
 stay in Firestore under `sync/{uid}` and the app no longer reads them.
 
-Signing out syncs pending changes and drops the Drive token.
+Signing out drops the Drive token. Nothing is sent on sign-out: unsent changes stay in the account's local database.
+
+Sync is manual, there are no timers or change triggers. Pull reads the file,
+merges it into the local data and applies the result locally; it never writes
+to Drive. Push reads the file, merges local data into it and writes the merged
+result; it never changes local data, so records that are newer on Drive survive.
+Neither mode shortcuts on a remembered file version, both always read the file.
 
 There is no backend, so there is no refresh token: an access token lasts about
-an hour and a new one needs a click. To keep that cheap, an expired token on a
-device that has synced before is shown as paused, not as signed out: the
-floating button reconnects in one click and nothing opens by itself. The Drive
-account email is stored per MaGY account (`src/sync/driveHint.ts`) and passed
-as `login_hint`, so Google can skip the account chooser.
+an hour. When it expires the button asks to connect again (one click, no
+auto-opened windows). The Drive account email is stored per MaGY account
+(`src/sync/driveHint.ts`) and passed as `login_hint`, so Google can skip the
+account chooser.
 
 Sync needs a signed-in account. Guests get no sync card and no sync button, and
 `runDriveSync` reports `Disabled` for them.

@@ -10,7 +10,7 @@ import { refreshStores } from './refreshStores';
 import { SyncSnapshotError } from './snapshot';
 import { DriveSyncConflictError, hasUnsyncedChanges, syncNow } from './syncEngine';
 import { useDriveSyncStore } from './useDriveSyncStore';
-import { DriveSyncErrorCode, DriveSyncStatus, HttpStatus, POPUP_BLOCKED_ERROR } from './types';
+import { DriveSyncErrorCode, DriveSyncStatus, HttpStatus, POPUP_BLOCKED_ERROR, SyncMode } from './types';
 
 let inFlight = 0;
 
@@ -37,7 +37,7 @@ const reportFailure = (error: unknown) => {
 
 export const updatePending = (): void => useDriveSyncStore.getState().setPending(hasUnsyncedChanges());
 
-export const runDriveSync = async (): Promise<void> => {
+export const runDriveSync = async (mode: SyncMode): Promise<void> => {
   const { setStatus, markSynced } = useDriveSyncStore.getState();
   if (!useAuthStore.getState().user || !isDriveSyncConfigured()) return setStatus(DriveSyncStatus.Disabled);
   if (getDatabaseOwnerUid() !== useAuthStore.getState().user?.uid) return;
@@ -47,10 +47,10 @@ export const runDriveSync = async (): Promise<void> => {
   inFlight += 1;
   setStatus(DriveSyncStatus.Syncing);
   try {
-    const result = await syncNow();
+    const result = await syncNow(mode);
     await refreshConfig(result.changedConfigKeys);
     await refreshStores(result.changedTables);
-    announceChanges(result);
+    announceChanges(mode, result);
     if (inFlight === 1) markSynced(new Date().toISOString());
   } catch (error) {
     reportFailure(error);
@@ -74,5 +74,5 @@ export const connectDrive = async (): Promise<void> => {
       .setStatus(DriveSyncStatus.NeedsLogin, isBlocked ? DriveSyncErrorCode.PopupBlocked : DriveSyncErrorCode.ConnectFailed);
     return;
   }
-  await runDriveSync();
+  useDriveSyncStore.getState().setStatus(DriveSyncStatus.Idle);
 };

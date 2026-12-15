@@ -10,6 +10,7 @@ import { SyncSnapshotError, applySnapshot, buildSnapshot, migrate } from './snap
 import {
   DRIVE_STATE_KEY_PREFIX,
   HttpStatus,
+  SyncMode,
   SyncSnapshotErrorCode,
   WRITE_ATTEMPTS,
   type ApplyResult,
@@ -24,7 +25,7 @@ export class DriveSyncConflictError extends Error {
   }
 }
 
-const EMPTY_STATE: DriveSyncState = { fileId: '', lastVersion: '', lastHash: '', syncedChangeAt: 0 };
+const EMPTY_STATE: DriveSyncState = { fileId: '', syncedChangeAt: 0 };
 
 const stateKey = () => `${DRIVE_STATE_KEY_PREFIX}${db.name}`;
 
@@ -78,99 +79,79 @@ const requireToken = (): string => {
 
 const isMissingFile = (error: unknown) => error instanceof DriveApiError && error.status === HttpStatus.NotFound;
 
-const ensureFile = async (token: string): Promise<string> => {
+const ensureFile = async (token: string, mode: SyncMode): Promise<string | null> => {
   const { fileId } = readSyncState();
   if (fileId) return fileId;
   const found = await findFile(token);
   if (found) {
-    saveSyncState({ fileId: found.id, lastVersion: '', lastHash: '' });
+    saveSyncState({ fileId: found.id });
     return found.id;
   }
-  const local = await buildSnapshot();
-  const created = await createFile(token, serialize(local));
-  saveSyncState({ fileId: created.id, lastVersion: created.version, lastHash: contentHash(local) });
+  if (mode === SyncMode.Pull) return null;
+  const created = await createFile(token, serialize(await buildSnapshot()));
+  saveSyncState({ fileId: created.id });
   return created.id;
 };
 
-const metaOfLiveFile = async (token: string): Promise<DriveFileMeta> => {
-  const fileId = await ensureFile(token);
+const metaOfLiveFile = async (token: string, mode: SyncMode): Promise<DriveFileMeta | null> => {
+  const fileId = await ensureFile(token, mode);
+  if (!fileId) return null;
   try {
     return await getMeta(token, fileId);
   } catch (error) {
     if (!isMissingFile(error)) throw error;
-    saveSyncState({ fileId: '', lastVersion: '', lastHash: '' });
-    return getMeta(token, await ensureFile(token));
+    saveSyncState({ fileId: '' });
+    const recreated = await ensureFile(token, mode);
+    return recreated ? getMeta(token, recreated) : null;
   }
 };
 
-const runCycle = async (): Promise<ApplyResult> => {
-  const token = requireToken();
+const EMPTY_RESULT: ApplyResult = { changedTables: [], changedConfigKeys: [] };
+
+const pull = async (token: string, meta: DriveFileMeta): Promise<ApplyResult> => {
+  const local = await buildSnapshot();
+  const remote = parseRemote(await readFile(token, meta.id));
+  return applySnapshot(mergeSnapshot(local, remote), local);
+};
+
+const push = async (token: string): Promise<ApplyResult> => {
   const startedChangeAt = getSyncMarkers(db.name).localChangeAt;
-  const changedTables = new Set<ApplyResult['changedTables'][number]>();
-  const changedConfigKeys = new Set<string>();
-  const result = (): ApplyResult => ({ changedTables: [...changedTables], changedConfigKeys: [...changedConfigKeys] });
-
   for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
-    const meta = await metaOfLiveFile(token);
+    const meta = await metaOfLiveFile(token, SyncMode.Push);
+    if (!meta) return EMPTY_RESULT;
     claimDriveFile(meta.id, db.name);
-    const state = readSyncState();
     const local = await buildSnapshot();
-    let merged = local;
-    let remoteHash = state.lastHash;
-    let remoteText: string | null = null;
+    const remoteText = await readFile(token, meta.id);
+    const remote = parseRemote(remoteText);
+    const merged = mergeSnapshot(local, remote);
 
-    if (meta.version !== state.lastVersion) {
-      remoteText = await readFile(token, meta.id);
-      const remote = parseRemote(remoteText);
-      remoteHash = contentHash(remote);
-      merged = mergeSnapshot(local, remote);
+    if (contentHash(merged) !== contentHash(remote)) {
+      await ensureDailyBackup(token, async () => ({ snapshot: remote, content: remoteText }));
+      const latest = await getMeta(token, meta.id);
+      if (latest.version !== meta.version) continue;
+      await writeFile(token, meta.id, serialize(merged));
     }
-
-    const mergedHash = contentHash(merged);
-    if (mergedHash !== remoteHash || mergedHash !== contentHash(local)) {
-      await ensureDailyBackup(token, async () => {
-        const content = remoteText ?? (await readFile(token, meta.id));
-        return { snapshot: parseRemote(content), content };
-      });
-    }
-
-    if (merged !== local) {
-      const applied = await applySnapshot(merged, local);
-      applied.changedTables.forEach((name) => changedTables.add(name));
-      applied.changedConfigKeys.forEach((key) => changedConfigKeys.add(key));
-    }
-
-    if (mergedHash === remoteHash) {
-      saveSyncState({ lastVersion: meta.version, lastHash: mergedHash, syncedChangeAt: startedChangeAt });
-      return result();
-    }
-
-    const latest = await getMeta(token, meta.id);
-    if (latest.version !== meta.version) continue;
-    const written = await writeFile(token, meta.id, serialize(merged));
-    saveSyncState({ lastVersion: written.version, lastHash: mergedHash, syncedChangeAt: startedChangeAt });
-    return result();
+    saveSyncState({ syncedChangeAt: startedChangeAt });
+    return EMPTY_RESULT;
   }
   throw new DriveSyncConflictError();
 };
 
-let running: Promise<ApplyResult> | null = null;
-let queued: Promise<ApplyResult> | null = null;
+const runCycle = async (mode: SyncMode): Promise<ApplyResult> => {
+  const token = requireToken();
+  if (mode === SyncMode.Push) return push(token);
+  const meta = await metaOfLiveFile(token, mode);
+  if (!meta) return EMPTY_RESULT;
+  claimDriveFile(meta.id, db.name);
+  return pull(token, meta);
+};
 
-export const syncNow = (): Promise<ApplyResult> => {
-  if (!running) {
-    running = runCycle().finally(() => {
-      running = null;
-    });
-    return running;
-  }
-  queued ??= running
-    .catch(() => undefined)
-    .then(() => {
-      queued = null;
-      return syncNow();
-    });
-  return queued;
+let chain: Promise<unknown> = Promise.resolve();
+
+export const syncNow = (mode: SyncMode): Promise<ApplyResult> => {
+  const next = chain.catch(() => undefined).then(() => runCycle(mode));
+  chain = next;
+  return next;
 };
 
 export const createManualBackup = async (label = ''): Promise<void> => {

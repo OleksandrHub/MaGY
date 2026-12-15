@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   CloudAlertIcon,
   CloudCheckIcon,
-  CloudIcon,
   CloudOffIcon,
   CloudUploadIcon,
   RefreshCwIcon,
@@ -13,10 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { DriveSyncControls } from '@/components/DriveSyncControls';
 import { FLOATING_SYNC_BUTTON_POSITION } from '@/components/layout/types';
-import { isSyncPaused } from '@/sync/status';
 import { DriveSyncStatus } from '@/sync/types';
 import { useDriveSync } from '@/sync/useDriveSync';
-import { useDriveSyncTriggers } from '@/sync/useDriveSyncTriggers';
+import { useDriveSyncWatch } from '@/sync/useDriveSyncWatch';
 
 interface SyncButtonLook {
   icon: LucideIcon;
@@ -33,50 +31,30 @@ const BUTTON_LOOKS: Record<Exclude<DriveSyncStatus, typeof DriveSyncStatus.Disab
 
 const PENDING_LOOK: SyncButtonLook = { icon: CloudUploadIcon, labelKey: 'sync.drive.button.pending' };
 
-const PAUSED_LOOK: SyncButtonLook = { icon: CloudIcon, labelKey: 'sync.drive.syncNow' };
-
 const BUTTON_CLASS = `fixed z-40 ${FLOATING_SYNC_BUTTON_POSITION} h-10 rounded-full bg-magy-surface! border border-magy-border text-magy-muted! hover:text-magy-text! shadow-md px-4 gap-2 text-xs`;
 
 export const DriveSyncBanner: React.FC = () => {
-  useDriveSyncTriggers();
+  useDriveSyncWatch();
   const t = useT();
-  const { status, errorCode, pending, lastSyncedAt, connect, syncNow } = useDriveSync();
+  const { status, errorCode, pending, lastSyncedAt, connect, pull, push } = useDriveSync();
   const [open, setOpen] = useState(false);
 
-  const label = t('settings.sync.title');
+  if (status === DriveSyncStatus.Disabled) return null;
+
+  const title = t('settings.sync.title');
+  const look = status === DriveSyncStatus.Idle && pending ? PENDING_LOOK : BUTTON_LOOKS[status];
 
   const handleConnect = () => {
     setOpen(false);
     connect();
   };
 
-  const handleSyncNow = () => syncNow();
-
-  if (status === DriveSyncStatus.Disabled) return null;
-
-  const paused = isSyncPaused(status, errorCode, lastSyncedAt);
-  const waiting = status === DriveSyncStatus.Idle && pending;
-  const look = paused ? PAUSED_LOOK : waiting ? PENDING_LOOK : BUTTON_LOOKS[status];
-  const content = (
-    <>
-      <look.icon className={status === DriveSyncStatus.Syncing ? 'size-4 animate-spin' : 'size-4'} />
-      {t(look.labelKey)}
-    </>
-  );
-
-  if (paused) {
-    return (
-      <Button variant="ghost" onClick={connect} className={BUTTON_CLASS}>
-        {content}
-      </Button>
-    );
-  }
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" title={label} className={BUTTON_CLASS}>
-          {content}
+        <Button variant="ghost" title={title} className={BUTTON_CLASS}>
+          <look.icon className={status === DriveSyncStatus.Syncing ? 'size-4 animate-spin' : 'size-4'} />
+          {t(look.labelKey)}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -84,7 +62,7 @@ export const DriveSyncBanner: React.FC = () => {
         align="end"
         className="bg-magy-surface border border-magy-border text-magy-text font-body flex flex-col gap-3"
       >
-        <p className="text-sm font-bold">{label}</p>
+        <p className="text-sm font-bold">{title}</p>
         <p className="text-xs text-magy-muted">{t('sync.drive.howItWorks')}</p>
         <DriveSyncControls
           status={status}
@@ -92,7 +70,8 @@ export const DriveSyncBanner: React.FC = () => {
           pending={pending}
           lastSyncedAt={lastSyncedAt}
           onConnect={handleConnect}
-          onSyncNow={handleSyncNow}
+          onPull={pull}
+          onPush={push}
         />
       </PopoverContent>
     </Popover>

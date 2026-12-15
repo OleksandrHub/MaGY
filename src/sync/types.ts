@@ -112,8 +112,6 @@ export interface DriveFileMeta {
 
 export interface DriveSyncState {
   fileId: string;
-  lastVersion: string;
-  lastHash: string;
   syncedChangeAt: number;
 }
 
@@ -186,10 +184,6 @@ export const RATE_LIMIT_DELAYS_MS = [2_000, 4_000, 8_000] as const;
 
 export const WRITE_ATTEMPTS = 3;
 
-export const CHANGE_DEBOUNCE_MS = 5_000;
-
-export const POLL_INTERVAL_MS = 5 * 60_000;
-
 export const HttpStatus = {
   Unauthorized: 401,
   Forbidden: 403,
@@ -207,6 +201,13 @@ export const DriveSyncStatus = {
   Offline: 'offline',
   Error: 'error',
 } as const;
+
+export const SyncMode = {
+  Pull: 'pull',
+  Push: 'push',
+} as const;
+
+export type SyncMode = (typeof SyncMode)[keyof typeof SyncMode];
 
 export const DriveSyncErrorCode = {
   TooNew: 'too-new',

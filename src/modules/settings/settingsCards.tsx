@@ -87,7 +87,7 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
   {
     id: 'habits',
     section: SettingsSection.Tasks,
-    searchKeys: ['settings.habits.title', 'settings.habits.description', 'settings.habits.compactLabel'],
+    searchKeys: ['settings.habits.title', 'settings.habits.description'],
     Component: HabitsCard,
   },
   {
@@ -109,7 +109,8 @@ export const SETTINGS_CARDS: SettingsCardEntry[] = [
       'settings.sync.driveDescription',
       'settings.sync.backupsTitle',
       'settings.sync.backupNow',
-      'sync.drive.syncNow',
+      'sync.drive.pull',
+      'sync.drive.push',
       'sync.drive.connect',
       'settings.sync.restore',
     ],

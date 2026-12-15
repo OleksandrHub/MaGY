@@ -83,7 +83,6 @@ export interface SettingsState {
   postponeThreshold: number;
   autoArchiveCompleted: boolean;
   keepHistory: boolean;
-  compactHistoryDays: number;
   guidedMode: boolean;
   userLevel: UserLevel;
   onboardingDone: boolean;
@@ -94,7 +93,6 @@ export interface SettingsState {
   setPostponeThreshold: (threshold: number) => void;
   toggleAutoArchive: () => void;
   setKeepHistory: (enabled: boolean) => void;
-  setCompactHistoryDays: (days: number) => void;
   setGuidedMode: (enabled: boolean) => void;
   setUserLevel: (level: UserLevel) => void;
   completeOnboarding: () => void;
@@ -225,13 +223,10 @@ export const LEGACY_DEFAULT_USER_NAME = 'User';
 
 export const SETTINGS_DEFAULTS = {
   postponeThreshold: 2,
-  compactHistoryDays: 30,
   sleepMinutes: 0,
 } as const;
 
 export const SETTINGS_LIMITS = {
-  compactHistoryMin: 0,
-  compactHistoryMax: 365,
   postponeMin: 1,
   postponeMax: 10,
   dayHoursMin: 0,

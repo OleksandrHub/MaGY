@@ -28,7 +28,8 @@ export const SyncCard: React.FC = () => {
           pending={drive.pending}
           lastSyncedAt={drive.lastSyncedAt}
           onConnect={drive.connect}
-          onSyncNow={drive.syncNow}
+          onPull={drive.pull}
+          onPush={drive.push}
         />
         {drive.status !== DriveSyncStatus.NeedsLogin && <DriveBackups key={user.uid} />}
       </CardContent>

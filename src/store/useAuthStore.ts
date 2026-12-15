@@ -96,8 +96,6 @@ const uniqueAccounts = (accounts: KnownAccount[]): KnownAccount[] =>
 
 const leaveCurrentAccount = async (): Promise<void> => {
   if (!getFirebaseAuth()?.currentUser) return;
-  const { runDriveSync } = await import('@/sync/runner');
-  await runDriveSync();
   clearToken();
 };
 

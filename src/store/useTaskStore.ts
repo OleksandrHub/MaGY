@@ -22,7 +22,7 @@ import {
   isSeriesStopped,
 } from '../modules/tasks/habitSeries';
 import { changeArchiveState } from '../modules/tasks/taskArchive';
-import { compactOldCompleted, normalizeTask, readLegacyTasks } from '../modules/tasks/taskStorage';
+import { normalizeTask, readLegacyTasks } from '../modules/tasks/taskStorage';
 import { db } from '../lib/db';
 
 // Empty default list — no demo data on first run.
@@ -130,7 +130,6 @@ interface TaskState {
   moveSubtaskToIndex: (taskId: string, subtaskId: string, targetIndex: number) => void;
   // Re-applies the task rules after a settings change (compacts old completed
   // tasks). Habit series are left alone — only a manual extension adds dates.
-  rebalanceSeries: () => void;
   // Deletes every completed task (clears the archive/history).
   clearHistory: () => void;
   // Logs actual time spent on a task (called by the Pomodoro timer). Appends
@@ -212,10 +211,7 @@ export const useTaskStore = create<TaskState>((set, get) => {
       }
       // Each step keeps unchanged rows identical, so a changed row shows up
       // as a different reference at the same index.
-      const migrated = recomputeStreaks(
-        compactOldCompleted(archiveStoppedSeries(backfillSeriesIds(loaded))),
-        todayDateString()
-      );
+      const migrated = recomputeStreaks(archiveStoppedSeries(backfillSeriesIds(loaded)), todayDateString());
       const dirty = migrated.some((task, i) => task !== loaded[i]);
       // Steady state: skip the full-table rewrite when nothing changed —
       // init runs twice on login (mount + account DB switch) and the bulkPut
@@ -606,7 +602,6 @@ export const useTaskStore = create<TaskState>((set, get) => {
 
     // Re-applies the task rules after a settings change. Habit series are left
     // alone — only a manual extension may add dates.
-    rebalanceSeries: () => persist(compactOldCompleted(get().tasks)),
 
     extendHabits: (endDate) => {
       let tasks = get().tasks;

@@ -73,7 +73,6 @@ export const useSettingsStore = create<SettingsState>()(
       postponeThreshold: SETTINGS_DEFAULTS.postponeThreshold,
       autoArchiveCompleted: false,
       keepHistory: true,
-      compactHistoryDays: SETTINGS_DEFAULTS.compactHistoryDays,
       guidedMode: true,
       userLevel: UserLevel.Beginner,
       onboardingDone: false,
@@ -86,14 +85,6 @@ export const useSettingsStore = create<SettingsState>()(
       toggleAutoArchive: () =>
         set((state) => ({ autoArchiveCompleted: !state.autoArchiveCompleted })),
       setKeepHistory: (enabled) => set({ keepHistory: enabled }),
-      setCompactHistoryDays: (compactHistoryDays) =>
-        set({
-          compactHistoryDays: clamp(
-            compactHistoryDays,
-            SETTINGS_LIMITS.compactHistoryMin,
-            SETTINGS_LIMITS.compactHistoryMax
-          ),
-        }),
       setGuidedMode: (enabled) => set({ guidedMode: enabled }),
       setUserLevel: (level) =>
         set({ userLevel: level, guidedMode: level === UserLevel.Beginner }),
