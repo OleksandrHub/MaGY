@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { TimeInput } from '@/components/TimeInput';
 import { useT } from '@/i18n/useI18nStore';
 import { formatDuration } from '@/utils/duration';
-import { totalBlockMinutes, workBlocks } from '../utils';
+import { totalBlockMinutes, workSegments } from '../utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { TimeBlocksFieldProps } from '../types';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
@@ -16,7 +16,7 @@ export const TimeBlocksField: React.FC<TimeBlocksFieldProps> = ({
   estimatedMinutes,
 }) => {
   const t = useT();
-  const total = totalBlockMinutes(workBlocks(blocks));
+  const total = totalBlockMinutes(workSegments(blocks));
 
   return (
     <div>

@@ -54,6 +54,8 @@ export const EditProperties: React.FC<EditPropertiesProps> = ({ task, draft, upd
           timeBlocks={draft.timeBlocks}
           onEstimateChange={(estimatedMinutes) => update({ estimatedMinutes })}
           onBlocksChange={(timeBlocks) => update({ timeBlocks })}
+          isRest={draft.isRest}
+          onRestChange={(isRest) => update({ isRest })}
         />
       </div>
     </aside>

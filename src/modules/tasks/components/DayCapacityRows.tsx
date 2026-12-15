@@ -18,14 +18,17 @@ export const DayCapacityRows: React.FC<DayCapacityRowsProps> = ({ rows, currentI
           key={row.blockId}
           className={cn(
             'flex items-center gap-2 text-xs min-w-0',
-            row.isBreak ? 'text-magy-muted italic' : 'text-magy-text',
+            row.isBreak || row.isRest ? 'text-magy-muted italic' : 'text-magy-text',
             row.blockId === currentId && 'text-magy-lime-text'
           )}
         >
           <span className="tabular-nums font-bold shrink-0">
             {row.start}–{row.end}
           </span>
-          <span className="flex-1 truncate">{row.isBreak ? t('budget.break') : row.title}</span>
+          <span className="flex-1 truncate">
+            {row.isBreak ? t('budget.break') : row.title}
+            {row.isRest && ` · ${t('schedule.targets.restShort')}`}
+          </span>
           <span className="tabular-nums text-magy-muted shrink-0">{formatDuration(row.minutes)}</span>
         </div>
       ))}

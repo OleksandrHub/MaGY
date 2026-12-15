@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { Subtask } from '../../types';
+import { MoveButtons } from '../MoveButtons';
 
 interface EditSubtasksProps {
   subtasks: Subtask[];
@@ -24,6 +25,12 @@ export const EditSubtasks: React.FC<EditSubtasksProps> = ({ subtasks, onChange }
       onChange(next);
     },
   });
+
+  const shift = (index: number, step: number) => {
+    const next = [...subtasks];
+    [next[index], next[index + step]] = [next[index + step], next[index]];
+    onChange(next);
+  };
 
   const add = () => {
     const id = crypto.randomUUID();
@@ -65,6 +72,13 @@ export const EditSubtasks: React.FC<EditSubtasksProps> = ({ subtasks, onChange }
               'flex-1 border-transparent bg-transparent! text-magy-text',
               subtask.isCompleted && 'line-through text-magy-muted'
             )}
+          />
+          <MoveButtons
+            title={subtask.title}
+            isFirst={index === 0}
+            isLast={index === subtasks.length - 1}
+            onMoveUp={() => shift(index, -1)}
+            onMoveDown={() => shift(index, 1)}
           />
           <Button
             type="button"

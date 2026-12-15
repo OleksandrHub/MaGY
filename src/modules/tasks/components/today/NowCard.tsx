@@ -24,7 +24,7 @@ export const NowCard: React.FC<NowCardProps> = ({ entry, now }) => {
     );
   }
 
-  const { task, start, end, minutes } = entry;
+  const { task, start, end, minutes, ranges } = entry;
   const elapsed = now - (minutesFromClock(start) ?? now);
 
   return (
@@ -39,6 +39,7 @@ export const NowCard: React.FC<NowCardProps> = ({ entry, now }) => {
             <h3 className="text-2xl sm:text-4xl font-heading font-bold text-magy-text [overflow-wrap:anywhere]">{task.title}</h3>
             <TaskActions task={task} />
           </div>
+          {ranges && ranges.length > 1 && <p className="text-sm tabular-nums text-magy-muted">{ranges.join(', ')}</p>}
           {!!task.streak && <p className="text-sm text-magy-muted">{t('tasks.today.streak', { n: task.streak })}</p>}
         </div>
         <NowActions task={task} />

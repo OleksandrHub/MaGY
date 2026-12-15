@@ -86,6 +86,8 @@ export interface Task {
   status?: TaskStatus;
   // Estimated time for the task (minutes) — for Time Budgeting / Analytics.
   estimatedMinutes?: number;
+  // Rest, not work: left out of the day's work load, like a rest target in the schedule.
+  isRest?: boolean;
   // Actual time spent (minutes) — from the Pomodoro timer or entered manually.
   actualMinutes?: number;
   // Time-spent history (filled in by the Pomodoro timer).
@@ -162,6 +164,7 @@ export interface PlannedBlock {
   end: string;
   minutes: number;
   isBreak?: boolean;
+  isRest?: boolean;
 }
 
 export interface DayPlan {
@@ -288,6 +291,8 @@ export interface TodayEntry {
   task: Task;
   start?: string;
   end?: string;
+  ranges?: string[];
+  totalMinutes?: number;
   minutes: number;
 }
 
@@ -358,6 +363,7 @@ export interface EditTaskDraft {
   habitRule?: HabitRule;
   subtasks: Subtask[];
   assigneeUid?: string;
+  isRest: boolean;
   scope: EditScope;
 }
 
@@ -379,6 +385,7 @@ export interface CreateTaskDraft {
   projectIds: string[];
   estimatedMinutes?: number;
   timeBlocks: TimeBlock[];
+  isRest: boolean;
 }
 
 export type UpdateCreateTaskDraft = (patch: Partial<CreateTaskDraft>) => void;

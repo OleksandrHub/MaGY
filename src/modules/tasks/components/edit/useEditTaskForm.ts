@@ -17,6 +17,7 @@ const draftOf = (task: Task): EditTaskDraft => ({
   habitRule: task.habitRule,
   subtasks: task.subtasks,
   assigneeUid: task.assigneeUid,
+  isRest: !!task.isRest,
   scope: EditScope.One,
 });
 
@@ -53,6 +54,7 @@ export const useEditTaskForm = (task: Task, onSaved: () => void) => {
       projectIds: draft.projectIds,
       timeBlocks: draft.timeBlocks,
       estimatedMinutes: draft.estimatedMinutes,
+      isRest: draft.isRest || undefined,
       habitRule: task.type === 'HABIT' ? draft.habitRule : undefined,
       assigneeUid: assignee?.uid,
       assigneeName: assignee?.name,

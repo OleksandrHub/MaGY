@@ -73,7 +73,7 @@ export const planCandidates = (
       {
         taskId: task.id,
         importance: importanceOf(task),
-        isRest: !!target.isRest,
+        isRest: !!target.isRest || !!task.isRest,
         remainingMinutes,
         remainingTimes: target.timesPerWeek
           ? Math.max(1, target.timesPerWeek - (plannedDays.get(target.taskKey) ?? 0))
@@ -89,6 +89,7 @@ export const planCandidates = (
 
 export const fixedSlotsOf = (weekSlots: Slot[], tasks: Task[], targets: WeekTarget[]): FixedSlot[] => {
   const keyById = new Map(tasks.map((task) => [task.id, taskKeyOf(task)]));
+  const restById = new Set(tasks.filter((task) => task.isRest).map((task) => task.id));
   const targetByKey = new Map(targets.map((target) => [target.taskKey, target]));
   return weekSlots.map((slot) => {
     const target = targetByKey.get(keyById.get(slot.taskId) ?? '');
@@ -96,7 +97,7 @@ export const fixedSlotsOf = (weekSlots: Slot[], tasks: Task[], targets: WeekTarg
       date: slot.date,
       start: slot.start,
       minutes: slot.minutes,
-      isRest: !!target?.isRest,
+      isRest: !!target?.isRest || restById.has(slot.taskId),
       usesBuffer: target?.usesBuffer,
       breaks: slot.breaks,
     };

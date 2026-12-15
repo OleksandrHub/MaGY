@@ -1,18 +1,25 @@
 import { toDateString } from './dateUtils';
 import type { Task, TodayBoardData, TodayEntry } from './types';
-import { collapseHabitSeries, minutesFromClock, timeBlockEnd } from './utils';
+import { collapseHabitSeries, minutesFromClock, timeBlockEnd, totalBlockMinutes, workSegments } from './utils';
 
 const startOf = (entry: TodayEntry) => (entry.start ? (minutesFromClock(entry.start) ?? 0) : Number.MAX_SAFE_INTEGER);
 
 const byStart = (a: TodayEntry, b: TodayEntry) => startOf(a) - startOf(b);
 
 const entryOf = (task: Task, now: number): TodayEntry => {
-  const blocks = (task.timeBlocks ?? [])
-    .filter((block) => !block.isBreak && block.start && block.minutes > 0)
-    .sort((a, b) => a.start.localeCompare(b.start));
+  const blocks = workSegments((task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0)).sort((a, b) =>
+    a.start.localeCompare(b.start)
+  );
   const block = blocks.find((item) => (minutesFromClock(item.start) ?? 0) + item.minutes > now) ?? blocks.at(-1);
   if (!block) return { task, minutes: task.estimatedMinutes ?? 0 };
-  return { task, start: block.start, end: timeBlockEnd(block), minutes: block.minutes };
+  return {
+    task,
+    start: block.start,
+    end: timeBlockEnd(block),
+    ranges: blocks.map((item) => `${item.start}–${timeBlockEnd(item)}`),
+    totalMinutes: totalBlockMinutes(blocks),
+    minutes: block.minutes,
+  };
 };
 
 const isRunning = (entry: TodayEntry, now: number) => startOf(entry) <= now && now < startOf(entry) + entry.minutes;

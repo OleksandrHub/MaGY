@@ -1,22 +1,24 @@
 import type { DayPlan, PlannedBlock, Task } from './types';
-import { minutesFromClock, timeBlockEnd, timeBlocksOverlap, totalBlockMinutes } from './utils';
+import { taskKeyOf } from '../schedule/utils';
+import { minutesFromClock, timeBlockEnd, timeBlocksOverlap, totalBlockMinutes, workSegments } from './utils';
 
 const startOf = (row: PlannedBlock) => minutesFromClock(row.start) ?? 0;
 
 const byStart = (a: PlannedBlock, b: PlannedBlock) => startOf(a) - startOf(b);
 
-const rowsOf = (task: Task): PlannedBlock[] =>
-  (task.timeBlocks ?? [])
-    .filter((block) => block.start && block.minutes > 0)
-    .map((block) => ({
-      taskId: task.id,
-      title: task.title,
-      blockId: block.id,
-      start: block.start,
-      end: timeBlockEnd(block),
-      minutes: block.minutes,
-      isBreak: !!block.isBreak,
-    }));
+const rowsOf = (task: Task, isRest: boolean): PlannedBlock[] => {
+  const blocks = (task.timeBlocks ?? []).filter((block) => block.start && block.minutes > 0);
+  return [...workSegments(blocks), ...blocks.filter((block) => block.isBreak)].map((block) => ({
+    taskId: task.id,
+    title: task.title,
+    blockId: block.id,
+    start: block.start,
+    end: timeBlockEnd(block),
+    minutes: block.minutes,
+    isBreak: !!block.isBreak,
+    isRest,
+  }));
+};
 
 const gapsWithin = (rows: PlannedBlock[]): PlannedBlock[] => {
   const sorted = [...rows].sort(byStart);
@@ -36,13 +38,14 @@ const overlapsOf = (rows: PlannedBlock[]): string[] =>
       .map((other) => `${row.title} × ${other.title}`)
   );
 
-export const dayPlanOf = (tasks: readonly Task[], date: string): DayPlan => {
+export const dayPlanOf = (tasks: readonly Task[], date: string, restKeys: ReadonlySet<string> = new Set()): DayPlan => {
   const todays = tasks.filter((task) => task.dueDate === date && !task.isArchived && !task.skipped);
-  const perTask = todays.map((task) => ({ task, rows: rowsOf(task) }));
+  const isRestTask = (task: Task) => !!task.isRest || restKeys.has(taskKeyOf(task));
+  const perTask = todays.map((task) => ({ task, rows: rowsOf(task, isRestTask(task)) }));
   const rows = perTask.flatMap(({ rows: own }) => [...own, ...gapsWithin(own)]).sort(byStart);
-  const workRows = rows.filter((row) => !row.isBreak);
+  const workRows = rows.filter((row) => !row.isBreak && !row.isRest);
   const unassigned = perTask
-    .filter(({ rows: own }) => own.every((row) => row.isBreak))
+    .filter(({ task, rows: own }) => !isRestTask(task) && own.every((row) => row.isBreak))
     .reduce((sum, { task }) => sum + (task.estimatedMinutes ?? 0), 0);
   return { rows, workRows, total: totalBlockMinutes(workRows), unassigned, overlaps: overlapsOf(workRows) };
 };

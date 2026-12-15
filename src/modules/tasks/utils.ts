@@ -187,6 +187,38 @@ export const moveBlocksToTime = (
 // Keeps only time blocks that have a start and a positive length.
 export const workBlocks = (blocks: TimeBlock[]): TimeBlock[] => blocks.filter((block) => !block.isBreak);
 
+const breakSpansOf = (blocks: TimeBlock[]): { start: number; end: number }[] =>
+  blocks
+    .filter((block) => block.isBreak && block.minutes > 0)
+    .flatMap((block) => {
+      const start = minutesFromClock(block.start);
+      return start === null ? [] : [{ start, end: start + block.minutes }];
+    })
+    .sort((a, b) => a.start - b.start);
+
+export const workSegments = (blocks: TimeBlock[]): TimeBlock[] => {
+  const pauses = breakSpansOf(blocks);
+  return workBlocks(blocks).flatMap((block) => {
+    const blockStart = minutesFromClock(block.start);
+    if (blockStart === null || block.minutes <= 0) return [block];
+    const blockEnd = blockStart + block.minutes;
+    const pieces: { start: number; end: number }[] = [];
+    let cursor = blockStart;
+    for (const pause of pauses) {
+      if (pause.end <= cursor || pause.start >= blockEnd) continue;
+      if (pause.start > cursor) pieces.push({ start: cursor, end: pause.start });
+      cursor = Math.max(cursor, pause.end);
+    }
+    if (cursor < blockEnd) pieces.push({ start: cursor, end: blockEnd });
+    return pieces.map((piece, index) => ({
+      ...block,
+      id: pieces.length > 1 ? `${block.id}-${index}` : block.id,
+      start: clockFromMinutes(piece.start),
+      minutes: piece.end - piece.start,
+    }));
+  });
+};
+
 export const validTimeBlocks = (blocks: TimeBlock[] | undefined): TimeBlock[] | undefined =>
   blocks?.filter((block) => block.start && block.minutes > 0);
 

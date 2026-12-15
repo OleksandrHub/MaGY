@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { useTaskStore } from '@/store/useTaskStore';
+import { useScheduleStore } from '@/modules/schedule/store/useScheduleStore';
 import { WEEKDAY_KEYS } from '@/modules/settings/types';
 import { useT } from '@/i18n/useI18nStore';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,15 @@ export const DayCapacity: React.FC = () => {
   const [open, setOpen] = usePersistedState<boolean>('tasks.capacityOpen', false, isBoolean);
   const now = useMinuteOfDay();
   const today = todayDateString();
-  const { rows, workRows, total, unassigned, overlaps } = useMemo(() => dayPlanOf(tasks, today), [tasks, today]);
+  const targets = useScheduleStore((state) => state.targets);
+  const restKeys = useMemo(
+    () => new Set(targets.filter((target) => target.isRest).map((target) => target.taskKey)),
+    [targets]
+  );
+  const { rows, workRows, total, unassigned, overlaps } = useMemo(
+    () => dayPlanOf(tasks, today, restKeys),
+    [tasks, today, restKeys]
+  );
 
   if (!values.showDayCapacity) return null;
 

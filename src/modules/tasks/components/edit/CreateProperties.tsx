@@ -38,6 +38,8 @@ export const CreateProperties: React.FC<CreatePropertiesProps> = ({ draft, updat
           timeBlocks={draft.timeBlocks}
           onEstimateChange={(estimatedMinutes) => update({ estimatedMinutes })}
           onBlocksChange={(timeBlocks) => update({ timeBlocks })}
+          isRest={draft.isRest}
+          onRestChange={(isRest) => update({ isRest })}
         />
       </div>
     </aside>

@@ -5,10 +5,12 @@ import { useDragReorder } from '@/hooks/useDragReorder';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import type { Task } from '../../types';
+import { MoveButtons } from '../MoveButtons';
 
 export const SubtaskTiles: React.FC<{ task: Task }> = ({ task }) => {
   const t = useT();
   const toggleSubtask = useTaskStore((state) => state.toggleSubtask);
+  const moveSubtask = useTaskStore((state) => state.moveSubtask);
   const moveSubtaskToIndex = useTaskStore((state) => state.moveSubtaskToIndex);
   const { draggedId, dropTargetId, getItemProps } = useDragReorder({
     onMove: (sourceId, targetId) =>
@@ -39,6 +41,13 @@ export const SubtaskTiles: React.FC<{ task: Task }> = ({ task }) => {
               {subtask.title}
             </span>
             {isLocked && <LockIcon className="size-3.5 shrink-0" aria-label={t('task.locked')} />}
+            <MoveButtons
+              title={subtask.title}
+              isFirst={index === 0}
+              isLast={index === task.subtasks.length - 1}
+              onMoveUp={() => moveSubtask(task.id, subtask.id, 'up')}
+              onMoveDown={() => moveSubtask(task.id, subtask.id, 'down')}
+            />
           </label>
         );
       })}

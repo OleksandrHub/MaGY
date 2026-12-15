@@ -13,6 +13,7 @@ const emptyDraft = (dueDate?: string): CreateTaskDraft => ({
   dueDate,
   projectIds: [],
   timeBlocks: [],
+  isRest: false,
 });
 
 export const useCreateTaskForm = (isOpen: boolean, initialDueDate: string | undefined, onCreated: () => void) => {
@@ -41,10 +42,10 @@ export const useCreateTaskForm = (isOpen: boolean, initialDueDate: string | unde
   );
 
   const create = (dueDate = draft.dueDate) => {
-    const { title, type, importance, habitRule, projectIds, estimatedMinutes, timeBlocks } = draft;
+    const { title, type, importance, habitRule, projectIds, estimatedMinutes, timeBlocks, isRest } = draft;
     const subtasks = draft.subtasks.map((subtask) => subtask.title).filter((name) => name.trim() !== '');
     const priority = priorityOfImportance(importance);
-    addTask(title, type, priority, subtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, importance);
+    addTask(title, type, priority, subtasks, dueDate, habitRule, projectIds, estimatedMinutes, timeBlocks, importance, isRest);
     setDraft(emptyDraft());
     setOverloaded(false);
     onCreated();
