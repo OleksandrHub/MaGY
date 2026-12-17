@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { isDriveSyncConfigured, validToken } from './googleAuth';
-import { DRIVE_LAST_SYNCED_KEY, DriveSyncStatus, type DriveSyncStoreState } from './types';
+import { DRIVE_AUTO_SYNC_KEY, DRIVE_LAST_SYNCED_KEY, DriveSyncStatus, type DriveSyncStoreState } from './types';
 
 const initialStatus = (): DriveSyncStatus => {
   if (!isDriveSyncConfigured()) return DriveSyncStatus.Disabled;
@@ -12,6 +12,12 @@ export const useDriveSyncStore = create<DriveSyncStoreState>((set) => ({
   errorCode: null,
   pending: false,
   lastSyncedAt: localStorage.getItem(DRIVE_LAST_SYNCED_KEY),
+  autoSync: localStorage.getItem(DRIVE_AUTO_SYNC_KEY) === '1',
+
+  setAutoSync: (enabled) => {
+    localStorage.setItem(DRIVE_AUTO_SYNC_KEY, enabled ? '1' : '0');
+    set({ autoSync: enabled });
+  },
 
   setStatus: (status, errorCode = null) => set({ status, errorCode }),
 

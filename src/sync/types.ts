@@ -113,6 +113,12 @@ export interface DriveFileMeta {
 export interface DriveSyncState {
   fileId: string;
   syncedChangeAt: number;
+  remoteVersion: string;
+}
+
+export interface SyncRunOptions {
+  onlyIfChanged?: boolean;
+  quiet?: boolean;
 }
 
 export interface DriveSyncStoreState {
@@ -120,6 +126,8 @@ export interface DriveSyncStoreState {
   errorCode: DriveSyncErrorCode | null;
   pending: boolean;
   lastSyncedAt: string | null;
+  autoSync: boolean;
+  setAutoSync: (enabled: boolean) => void;
   setStatus: (status: DriveSyncStatus, errorCode?: DriveSyncErrorCode | null) => void;
   setPending: (pending: boolean) => void;
   markSynced: (at: string) => void;
@@ -177,6 +185,16 @@ export const DRIVE_HINT_KEY_PREFIX = 'magy-drive-hint-';
 export const DRIVE_STATE_KEY_PREFIX = 'magy-drive-sync-';
 
 export const DRIVE_LAST_SYNCED_KEY = 'magy-drive-last-synced';
+
+export const DRIVE_AUTO_SYNC_KEY = 'magy-drive-auto-sync';
+
+export const AUTO_PUSH_DEBOUNCE_MS = 45_000;
+
+export const AUTO_PUSH_MIN_INTERVAL_MS = 300_000;
+
+export const AUTO_PULL_MIN_INTERVAL_MS = 60_000;
+
+export const AUTO_PULL_INTERVAL_MS = 600_000;
 
 export const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 

@@ -16,6 +16,7 @@ import {
   type ApplyResult,
   type DriveFileMeta,
   type DriveSyncState,
+  type SyncRunOptions,
   type SyncSnapshot,
 } from './types';
 
@@ -25,7 +26,7 @@ export class DriveSyncConflictError extends Error {
   }
 }
 
-const EMPTY_STATE: DriveSyncState = { fileId: '', syncedChangeAt: 0 };
+const EMPTY_STATE: DriveSyncState = { fileId: '', syncedChangeAt: 0, remoteVersion: '' };
 
 const stateKey = () => `${DRIVE_STATE_KEY_PREFIX}${db.name}`;
 
@@ -108,10 +109,13 @@ const metaOfLiveFile = async (token: string, mode: SyncMode): Promise<DriveFileM
 
 const EMPTY_RESULT: ApplyResult = { changedTables: [], changedConfigKeys: [] };
 
-const pull = async (token: string, meta: DriveFileMeta): Promise<ApplyResult> => {
+const pull = async (token: string, meta: DriveFileMeta, options: SyncRunOptions): Promise<ApplyResult> => {
+  if (options.onlyIfChanged && meta.version === readSyncState().remoteVersion) return EMPTY_RESULT;
   const local = await buildSnapshot();
   const remote = parseRemote(await readFile(token, meta.id));
-  return applySnapshot(mergeSnapshot(local, remote), local);
+  const result = await applySnapshot(mergeSnapshot(local, remote), local);
+  saveSyncState({ remoteVersion: meta.version });
+  return result;
 };
 
 const push = async (token: string): Promise<ApplyResult> => {
@@ -124,32 +128,35 @@ const push = async (token: string): Promise<ApplyResult> => {
     const remoteText = await readFile(token, meta.id);
     const remote = parseRemote(remoteText);
     const merged = mergeSnapshot(local, remote);
+    const mergedHash = contentHash(merged);
+    let version = meta.version;
 
-    if (contentHash(merged) !== contentHash(remote)) {
+    if (mergedHash !== contentHash(remote)) {
       await ensureDailyBackup(token, async () => ({ snapshot: remote, content: remoteText }));
       const latest = await getMeta(token, meta.id);
       if (latest.version !== meta.version) continue;
-      await writeFile(token, meta.id, serialize(merged));
+      version = (await writeFile(token, meta.id, serialize(merged))).version;
     }
-    saveSyncState({ syncedChangeAt: startedChangeAt });
+    const localHasEverything = mergedHash === contentHash(local);
+    saveSyncState({ syncedChangeAt: startedChangeAt, ...(localHasEverything && { remoteVersion: version }) });
     return EMPTY_RESULT;
   }
   throw new DriveSyncConflictError();
 };
 
-const runCycle = async (mode: SyncMode): Promise<ApplyResult> => {
+const runCycle = async (mode: SyncMode, options: SyncRunOptions): Promise<ApplyResult> => {
   const token = requireToken();
   if (mode === SyncMode.Push) return push(token);
   const meta = await metaOfLiveFile(token, mode);
   if (!meta) return EMPTY_RESULT;
   claimDriveFile(meta.id, db.name);
-  return pull(token, meta);
+  return pull(token, meta, options);
 };
 
 let chain: Promise<unknown> = Promise.resolve();
 
-export const syncNow = (mode: SyncMode): Promise<ApplyResult> => {
-  const next = chain.catch(() => undefined).then(() => runCycle(mode));
+export const syncNow = (mode: SyncMode, options: SyncRunOptions = {}): Promise<ApplyResult> => {
+  const next = chain.catch(() => undefined).then(() => runCycle(mode, options));
   chain = next;
   return next;
 };
