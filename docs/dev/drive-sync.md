@@ -6,11 +6,11 @@ stay in Firestore under `sync/{uid}` and the app no longer reads them.
 
 Signing out drops the Drive token. Nothing is sent on sign-out: unsent changes stay in the account's local database.
 
-Sync is manual, there are no timers or change triggers. Pull reads the file,
-merges it into the local data and applies the result locally; it never writes
-to Drive. Push reads the file, merges local data into it and writes the merged
-result; it never changes local data, so records that are newer on Drive survive.
-Neither mode shortcuts on a remembered file version, both always read the file.
+Pull reads the file, merges it into the local data and applies the result
+locally; it never writes to Drive. Push reads the file, merges local data into it
+and writes the merged result; it never changes local data, so records that are
+newer on Drive survive. The buttons always read the file. Automatic sync (below)
+is off until the user turns it on in settings.
 
 There is no backend, so there is no refresh token: an access token lasts about
 an hour. When it expires the button asks to connect again (one click, no
@@ -33,7 +33,10 @@ Sync needs a signed-in account. Guests get no sync card and no sync button, and
 `installSyncStamps` (`src/sync/stamps.ts`) hooks every table:
 
 - `creating` and content-changing `updating` set `updatedAt` (ISO) and
-  `updatedBy` (device id from `src/sync/device.ts`, `web-xxxxxxxx`).
+  `updatedBy` (device id from `src/sync/device.ts`, `web-xxxxxxxx`). A change
+  counts as content only when the new value differs from the stored one
+  (compared as JSON), so rewriting a record with identical content keeps its
+  stamp.
 - Stores keep in-memory copies without stamp fields and often `put` them
   back. Dexie sees that as "remove `updatedAt`"; the hook restores the stored
   stamp instead of restamping, otherwise every idempotent rewrite would make
@@ -114,3 +117,64 @@ A restore first backs up the current state of the device, so it can be undone.
 Restoring stamps every restored record and tombstones every removed one with
 the current time. With the old stamps the next merge would bring the newer
 cloud versions straight back.
+
+## Automatic sync
+
+`src/sync/autoSync.ts`, started by `useDriveSyncWatch`, switched by the
+`autoSync` flag in `useDriveSyncStore` (localStorage `magy-drive-auto-sync`,
+off by default, toggle in the settings sync card). It never opens a sign-in
+window: when the token expired, status is `NeedsLogin` and it does nothing.
+
+- Push is debounced 45 s after the last local change and never closer than
+  5 min to the previous push. Hiding the tab flushes it at once. A push cycle
+  pulls first, so local data already holds what is on Drive.
+- Pull runs on start, when the tab becomes visible, when the network comes
+  back (at most once a minute) and every 10 min while the tab is visible.
+  Automatic pulls pass `onlyIfChanged`: the file is downloaded only when its
+  Drive `version` differs from `remoteVersion` in the sync state.
+- `remoteVersion` is saved after a pull, and after a push only when the merged
+  result equals the local snapshot (local already had everything on Drive).
+  Otherwise the next pull must download the file.
+- Automatic runs are quiet: a toast appears only when something arrived.
+- A push writes nothing when the merged file equals the cloud file.
+
+## Schedule file for Claude
+
+`src/sync/scheduleExport.ts` writes `magy-schedule.json` after every push
+cycle, only when its content hash changed (`magy-drive-schedule-<db>` keeps the
+file id and the hash). It is one-way: nothing reads it back into the app.
+
+Content: tasks (not slots) from 7 days back to 60 days ahead grouped by day
+and sorted by time, plus active tasks without a date. Per task: title, time,
+estimate, actual minutes, priority, importance, state (`todo`, `in_progress`,
+`done`, `skipped`), `overdue`, type, project names, rest flag and subtask
+counts. Subtask titles with done flags are included only from yesterday to
+7 days ahead, to keep the file small. Archived tasks, descriptions, notes and
+money data are never exported. A failed export does not fail the sync.
+
+## Incident 2026-12-17: whole-list writes restamp every record
+
+Symptom: ticks made on one device never reached another; all 478 tasks on
+Drive carried `updatedAt` within 4 ms of each other from a single device.
+
+Cause: merge picks the newer `updatedAt`, but several writers rewrite whole
+lists through `bulkPut`, and the hook stamped every rewritten record as "now":
+
+- `persist` in `useTaskStore` wrote the entire task list on every change.
+- `useTaskStore.init` rewrote the whole table when one row changed during
+  migration, and `init` runs after every pull that changed tasks.
+- A snapshot restore stamps all restored records with one time by design.
+
+The device that acted last then won every record, including ones it never
+touched, so edits made on the other device lost the merge, and a push from
+that device found nothing to write.
+
+Fixes: the hook compares content before stamping, `persist` writes only
+changed tasks, and `init` writes only rows changed by migration. Other stores
+still call `bulkPut` with whole lists (see `drive-sync-plan.md`); the hook
+guard makes that harmless for unchanged records.
+
+After a restore, push before pulling on another device: the restore makes
+this device's records the newest by design.
+
+See `drive-sync-plan.md` for open work.

@@ -176,6 +176,10 @@ export const SCHEDULE_PAST_DAYS = 7;
 
 export const SCHEDULE_FUTURE_DAYS = 60;
 
+export const SCHEDULE_STEPS_PAST_DAYS = 1;
+
+export const SCHEDULE_STEPS_FUTURE_DAYS = 7;
+
 export const ScheduleTaskState = {
   Todo: 'todo',
   InProgress: 'in_progress',
@@ -185,10 +189,20 @@ export const ScheduleTaskState = {
 
 export type ScheduleTaskState = (typeof ScheduleTaskState)[keyof typeof ScheduleTaskState];
 
+export interface ScheduleStep {
+  title: string;
+  done: boolean;
+}
+
 export interface ScheduleTask {
   title: string;
   time?: string;
   minutes?: number;
+  actualMinutes?: number;
+  overdue?: boolean;
+  stepsDone?: number;
+  stepsTotal?: number;
+  steps?: ScheduleStep[];
   priority: string;
   importance?: number;
   state: ScheduleTaskState;

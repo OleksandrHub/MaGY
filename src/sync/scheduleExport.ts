@@ -8,6 +8,8 @@ import {
   SCHEDULE_FILE_NAME,
   SCHEDULE_FUTURE_DAYS,
   SCHEDULE_PAST_DAYS,
+  SCHEDULE_STEPS_FUTURE_DAYS,
+  SCHEDULE_STEPS_PAST_DAYS,
   SCHEDULE_SCHEMA,
   SCHEDULE_STATE_KEY_PREFIX,
   ScheduleTaskState,
@@ -40,7 +42,17 @@ const stateOf = (task: Task): ScheduleTaskState => {
 
 const byTime = (a: ScheduleTask, b: ScheduleTask) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99');
 
-const toScheduleTask = (task: Task, projectNames: Map<string, string>): ScheduleTask => {
+interface ScheduleContext {
+  projectNames: Map<string, string>;
+  today: string;
+  stepsFrom: string;
+  stepsTo: string;
+}
+
+const toScheduleTask = (task: Task, { projectNames, today, stepsFrom, stepsTo }: ScheduleContext): ScheduleTask => {
+  const state = stateOf(task);
+  const subtasks = [...(task.subtasks ?? [])].sort((a, b) => a.order - b.order);
+  const showSteps = !!task.dueDate && task.dueDate >= stepsFrom && task.dueDate <= stepsTo && subtasks.length > 0;
   const project = getTaskProjectIds(task)
     .map((id) => projectNames.get(id))
     .filter(Boolean)
@@ -49,9 +61,14 @@ const toScheduleTask = (task: Task, projectNames: Map<string, string>): Schedule
     title: task.title,
     time: task.scheduledTime,
     minutes: task.estimatedMinutes,
+    actualMinutes: task.actualMinutes || undefined,
+    overdue: state === ScheduleTaskState.Todo && !!task.dueDate && task.dueDate < today ? true : undefined,
+    stepsDone: subtasks.length > 0 ? subtasks.filter((step) => step.isCompleted).length : undefined,
+    stepsTotal: subtasks.length > 0 ? subtasks.length : undefined,
+    steps: showSteps ? subtasks.map((step) => ({ title: step.title, done: step.isCompleted })) : undefined,
     priority: task.priority,
     importance: task.importance,
-    state: stateOf(task),
+    state,
     type: task.type,
     project: project || undefined,
     rest: task.isRest || undefined,
@@ -64,6 +81,12 @@ export const buildScheduleExport = async (): Promise<ScheduleExport> => {
   const [tasks, projects] = await Promise.all([db.tasks.toArray(), db.projects.toArray()]);
   const projectNames = new Map(projects.map((project) => [project.id, project.name]));
   const today = new Date();
+  const context: ScheduleContext = {
+    projectNames,
+    today: toDateString(today),
+    stepsFrom: toDateString(addDays(today, -SCHEDULE_STEPS_PAST_DAYS)),
+    stepsTo: toDateString(addDays(today, SCHEDULE_STEPS_FUTURE_DAYS)),
+  };
   const from = toDateString(addDays(today, -SCHEDULE_PAST_DAYS));
   const to = toDateString(addDays(today, SCHEDULE_FUTURE_DAYS));
   const live = tasks.filter((task) => !task.isArchived);
@@ -73,7 +96,7 @@ export const buildScheduleExport = async (): Promise<ScheduleExport> => {
     .filter((task) => task.dueDate && task.dueDate >= from && task.dueDate <= to)
     .forEach((task) => {
       const date = task.dueDate as string;
-      byDate.set(date, [...(byDate.get(date) ?? []), toScheduleTask(task, projectNames)]);
+      byDate.set(date, [...(byDate.get(date) ?? []), toScheduleTask(task, context)]);
     });
 
   const days: ScheduleDay[] = [...byDate.entries()]
@@ -82,7 +105,7 @@ export const buildScheduleExport = async (): Promise<ScheduleExport> => {
 
   const unscheduled = live
     .filter((task) => !task.dueDate && stateOf(task) !== ScheduleTaskState.Done)
-    .map((task) => toScheduleTask(task, projectNames));
+    .map((task) => toScheduleTask(task, context));
 
   return { schema: SCHEDULE_SCHEMA, generatedAt: new Date().toISOString(), from, to, days, unscheduled };
 };

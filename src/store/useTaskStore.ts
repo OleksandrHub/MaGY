@@ -162,8 +162,9 @@ export const useTaskStore = create<TaskState>((set, get) => {
   // Replaces the list and writes the whole list through to IndexedDB.
   const persist = (tasks: Task[]) => {
     const next = recomputeStreaks(tasks, todayDateString());
+    const before = new Map(get().tasks.map((task) => [task.id, task]));
     set({ tasks: next });
-    void db.tasks.bulkPut(next);
+    void db.tasks.bulkPut(next.filter((task) => before.get(task.id) !== task));
   };
 
   // Same, but writes only the rows that changed (the list can be large).
@@ -213,11 +214,11 @@ export const useTaskStore = create<TaskState>((set, get) => {
       // Each step keeps unchanged rows identical, so a changed row shows up
       // as a different reference at the same index.
       const migrated = recomputeStreaks(archiveStoppedSeries(backfillSeriesIds(loaded)), todayDateString());
-      const dirty = migrated.some((task, i) => task !== loaded[i]);
+      const changedRows = stored.length === 0 ? migrated : migrated.filter((task, i) => task !== loaded[i]);
       // Steady state: skip the full-table rewrite when nothing changed —
       // init runs twice on login (mount + account DB switch) and the bulkPut
       // of every task was the slowest part of startup.
-      if (dirty || stored.length === 0) await db.tasks.bulkPut(migrated);
+      if (changedRows.length > 0) await db.tasks.bulkPut(changedRows);
       set({ tasks: migrated });
       localStorage.removeItem('magy-tasks-storage');
     },

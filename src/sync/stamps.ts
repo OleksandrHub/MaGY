@@ -16,6 +16,8 @@ const isRemoteWrite = (transaction: Transaction | undefined): boolean =>
 
 const isSyncField = (key: string): key is SyncField => (SYNC_FIELDS as readonly string[]).includes(key);
 
+const sameValue = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
 export const stampNow = (): SyncStamp => ({ updatedAt: new Date().toISOString(), updatedBy: getDeviceId() });
 
 export const tombstoneKey = (table: LocalTableName, id: string): string => `${table}:${id}`;
@@ -41,7 +43,7 @@ export const installSyncStamps = (
   table.hook('updating', (modifications, _key, stored: StampedRecord, transaction) => {
     if (isRemoteWrite(transaction)) return undefined;
     const changes = modifications as Record<string, unknown>;
-    const changesContent = Object.keys(changes).some((key) => !isSyncField(key));
+    const changesContent = Object.keys(changes).some((key) => !isSyncField(key) && !sameValue(changes[key], stored[key]));
     return changesContent ? stampNow() : keepStampDroppedBy(changes, stored);
   });
 
