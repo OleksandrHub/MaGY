@@ -66,9 +66,9 @@ const toMeta = (file: { id: string; version: string | number }): DriveFileMeta =
   version: String(file.version),
 });
 
-export const findFile = async (token: string): Promise<DriveFileMeta | null> => {
+export const findFile = async (token: string, name: string = DATA_FILE_NAME): Promise<DriveFileMeta | null> => {
   const params = new URLSearchParams({
-    q: `name='${DATA_FILE_NAME}' and trashed=false`,
+    q: `name='${name}' and trashed=false`,
     spaces: 'drive',
     orderBy: 'modifiedTime desc',
     fields: `files(${META_FIELDS})`,

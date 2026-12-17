@@ -6,6 +6,7 @@ import { validToken } from './googleAuth';
 import { claimDriveFile } from './driveOwner';
 import { ensureDailyBackup, saveBackup } from './backups';
 import { mergeSnapshot } from './merge';
+import { exportSchedule } from './scheduleExport';
 import { SyncSnapshotError, applySnapshot, buildSnapshot, migrate } from './snapshot';
 import {
   DRIVE_STATE_KEY_PREFIX,
@@ -139,6 +140,7 @@ const push = async (token: string): Promise<ApplyResult> => {
     }
     const localHasEverything = mergedHash === contentHash(local);
     saveSyncState({ syncedChangeAt: startedChangeAt, ...(localHasEverything && { remoteVersion: version }) });
+    await exportSchedule(token).catch(() => undefined);
     return EMPTY_RESULT;
   }
   throw new DriveSyncConflictError();

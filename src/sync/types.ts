@@ -166,6 +166,57 @@ export const DATA_FILE_NAME = 'magy-data.json';
 
 export const DATA_FILE_MIME = 'application/json';
 
+export const SCHEDULE_FILE_NAME = 'magy-schedule.json';
+
+export const SCHEDULE_SCHEMA = 'magy-schedule';
+
+export const SCHEDULE_STATE_KEY_PREFIX = 'magy-drive-schedule-';
+
+export const SCHEDULE_PAST_DAYS = 7;
+
+export const SCHEDULE_FUTURE_DAYS = 60;
+
+export const ScheduleTaskState = {
+  Todo: 'todo',
+  InProgress: 'in_progress',
+  Done: 'done',
+  Skipped: 'skipped',
+} as const;
+
+export type ScheduleTaskState = (typeof ScheduleTaskState)[keyof typeof ScheduleTaskState];
+
+export interface ScheduleTask {
+  title: string;
+  time?: string;
+  minutes?: number;
+  priority: string;
+  importance?: number;
+  state: ScheduleTaskState;
+  type: string;
+  project?: string;
+  rest?: boolean;
+}
+
+export interface ScheduleDay {
+  date: string;
+  weekday: string;
+  tasks: ScheduleTask[];
+}
+
+export interface ScheduleExport {
+  schema: typeof SCHEDULE_SCHEMA;
+  generatedAt: string;
+  from: string;
+  to: string;
+  days: ScheduleDay[];
+  unscheduled: ScheduleTask[];
+}
+
+export interface ScheduleExportState {
+  fileId: string;
+  hash: string;
+}
+
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 export const GOOGLE_IDENTITY_SCRIPT = 'https://accounts.google.com/gsi/client';
