@@ -10,7 +10,7 @@ import { usePersistedState } from '@/hooks/usePersistedState';
 import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { useDragReorder } from '@/hooks/useDragReorder';
 import { useCustomization } from '@/hooks/useCustomization';
-import { isBoolean, isString } from '@/utils/uiState';
+import { isBoolean, isOneOf, isString } from '@/utils/uiState';
 import { weekPlanFact } from '@/modules/analytics/weekPlanFact';
 import { startOfWeekDateString } from '@/modules/tasks/dateUtils';
 import { projectProgress, taskUnitCount } from '@/lib/progress';
@@ -20,10 +20,11 @@ import { Button } from '@/components/ui/button';
 import { ModuleSettingsButton } from '@/components/customization/ModuleSettingsButton';
 import { useProjectStore } from './store/useProjectStore';
 import { PROJECTS_CUSTOMIZATION } from './customization';
-import { groupTasksByProject, sortProjects } from './utils';
-import { ProjectSortMode } from './types';
+import { filterProjects, groupTasksByProject, isFilteringProjects, sortProjects, summarizeOpenWork } from './utils';
+import { PROJECT_COLUMN_BREAKPOINTS, ProjectFilter, ProjectSortMode } from './types';
 import type { Project, ProjectCardActions, ProjectCardDisplay, ProjectCardReorder, ProjectCardSharing } from './types';
 import { ProjectCard } from './components/ProjectCard';
+import { ProjectsToolbar } from './components/ProjectsToolbar';
 import { ProjectModal } from './components/ProjectModal';
 import { ShareDialog } from './components/ShareDialog';
 import { ProjectDetail } from './components/ProjectDetail';
@@ -52,6 +53,8 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
   const [editing, setEditing] = useState<Project | undefined>(undefined);
   const [isTipDismissed, setIsTipDismissed] = usePersistedState<boolean>('projects.tipDismissed', false, isBoolean);
   const [selectedId, setSelectedId] = usePersistedState<string | null>('projects.selected', null, isString);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = usePersistedState<ProjectFilter>('projects.filter', ProjectFilter.All, isOneOf(ProjectFilter));
   const [shareTarget, setShareTarget] = useState<Project | undefined>(undefined);
   const { draggedId, dropTargetId, getItemProps } = useDragReorder({
     onMove: moveProject,
@@ -70,11 +73,19 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
       ),
     [tasks, projects]
   );
+  const openWorkByProject = useMemo(
+    () => new Map(projects.map((project) => [project.id, summarizeOpenWork(tasksByProject.get(project.id) ?? NO_TASKS)])),
+    [projects, tasksByProject]
+  );
+  const criteria = { query, filter };
+  const isFiltering = isFilteringProjects(criteria);
   const tasksOf = (projectId: string) => tasksByProject.get(projectId) ?? NO_TASKS;
   const sortGroup = (group: Project[]) =>
     sortProjects(group, options.sortMode, (project) => projectProgress(tasksOf(project.id)));
-  const activeProjects = sortGroup(projects.filter((project) => !project.isArchived));
-  const archivedProjects = options.showArchived ? sortGroup(projects.filter((project) => project.isArchived)) : [];
+  const visibleOf = (group: Project[]) =>
+    sortGroup(filterProjects(group, criteria, (project) => openWorkByProject.get(project.id)));
+  const activeProjects = visibleOf(projects.filter((project) => !project.isArchived));
+  const archivedProjects = options.showArchived ? visibleOf(projects.filter((project) => project.isArchived)) : [];
   const visibleGroups = [activeProjects, archivedProjects];
   const hasVisibleProjects = activeProjects.length + archivedProjects.length > 0;
   const isManualOrder = options.sortMode === ProjectSortMode.Manual;
@@ -87,6 +98,8 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
     showProgress: options.showProgress,
     showTaskStats: options.showTaskStats,
     showWeeklyTarget: options.showWeeklyTarget,
+    showOverdue: options.showOverdue,
+    showNextTask: options.showNextTask,
   };
 
   const openEditor = (project?: Project) => {
@@ -114,7 +127,7 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
   };
 
   const reorderOf = (project: Project, group: Project[]): ProjectCardReorder | undefined => {
-    if (!isManualOrder || group.length < 2) return undefined;
+    if (!isManualOrder || isFiltering || group.length < 2) return undefined;
     const position = group.indexOf(project);
     return {
       canMoveUp: position > 0,
@@ -166,10 +179,17 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
             <GuidedTip messageKey="projects.tip" onDismiss={() => setIsTipDismissed(true)} />
           )}
 
+          <ProjectsToolbar query={query} onQueryChange={setQuery} filter={filter} onFilterChange={setFilter} />
+
           <SharedWithMeSection projects={sharedWithMe} onOpen={setSelectedId} />
 
           {hasVisibleProjects ? (
-            <Masonry maxColumns={options.maxColumns}>
+            <Masonry
+              maxColumns={options.maxColumns}
+              twoColBreakpoint={PROJECT_COLUMN_BREAKPOINTS.two}
+              threeColBreakpoint={PROJECT_COLUMN_BREAKPOINTS.three}
+              fourColBreakpoint={PROJECT_COLUMN_BREAKPOINTS.four}
+            >
               {visibleGroups.flatMap((group) =>
                 group.map((project) => (
                   <ProjectCard
@@ -178,6 +198,7 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
                     tasks={tasksOf(project.id)}
                     display={cardDisplay}
                     week={weekByProject.get(project.id)}
+                    openWork={openWorkByProject.get(project.id) ?? { overdueCount: 0 }}
                     actions={actionsOf(project)}
                     sharing={sharingOf(project.id)}
                     reorder={reorderOf(project, group)}
@@ -186,7 +207,7 @@ export const ProjectsModule: React.FC<ProjectsModuleProps> = ({ onOpenSettings }
               )}
             </Masonry>
           ) : (
-            <p className="text-magy-muted">{t('projects.noProjects')}</p>
+            <p className="text-magy-muted">{t(isFiltering ? 'projects.noMatches' : 'projects.noProjects')}</p>
           )}
         </>
       )}

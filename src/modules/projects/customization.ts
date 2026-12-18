@@ -35,7 +35,7 @@ export const PROJECTS_CUSTOMIZATION = defineCustomization({
       labelKey: 'projects.customize.maxColumns',
       min: 1,
       max: 4,
-      defaultValue: 3,
+      defaultValue: 4,
     },
     showArchived: {
       group: ProjectsGroup.List,
@@ -59,6 +59,18 @@ export const PROJECTS_CUSTOMIZATION = defineCustomization({
       group: ProjectsGroup.Card,
       kind: OptionKind.Toggle,
       labelKey: 'projects.customize.showWeeklyTarget',
+      defaultValue: true,
+    },
+    showOverdue: {
+      group: ProjectsGroup.Card,
+      kind: OptionKind.Toggle,
+      labelKey: 'projects.customize.showOverdue',
+      defaultValue: true,
+    },
+    showNextTask: {
+      group: ProjectsGroup.Card,
+      kind: OptionKind.Toggle,
+      labelKey: 'projects.customize.showNextTask',
       defaultValue: true,
     },
     showTaskStats: {

@@ -1,4 +1,5 @@
 import type { DragReorderItemProps } from '@/hooks/types';
+import type { Task } from '@/modules/tasks/types';
 import type { MoveDirection } from '@/types/ordering';
 
 export type NamedProjectColor = 'violet' | 'lime' | 'teal' | 'warning' | 'error' | 'sky' | 'orange' | 'rose' | 'slate';
@@ -38,11 +39,31 @@ export const ProjectSortMode = {
   Newest: 'newest',
 } as const;
 
+export type ProjectFilter = (typeof ProjectFilter)[keyof typeof ProjectFilter];
+
+export const ProjectFilter = {
+  All: 'all',
+  Overdue: 'overdue',
+  WithDeadline: 'deadline',
+} as const;
+
+export interface ProjectFilterCriteria {
+  query: string;
+  filter: ProjectFilter;
+}
+
 export interface ProjectCardDisplay {
   showDeadline: boolean;
   showProgress: boolean;
   showTaskStats: boolean;
   showWeeklyTarget: boolean;
+  showOverdue: boolean;
+  showNextTask: boolean;
+}
+
+export interface ProjectOpenWork {
+  overdueCount: number;
+  nextTask?: Task;
 }
 
 export interface ProjectWeekProgress {
@@ -72,6 +93,17 @@ export interface ProjectCardActions {
 }
 
 export const PROJECT_COLORS: NamedProjectColor[] = ['violet', 'lime', 'teal', 'sky', 'warning', 'orange', 'error', 'rose', 'slate'];
+
+export const PROJECT_COLUMN_BREAKPOINTS = {
+  two: 1040,
+  three: 1380,
+  four: 1720,
+} as const;
+
+export const ACCENT_EDGE_LUMINANCE = {
+  dark: 0.03,
+  light: 0.9,
+} as const;
 
 export const DEFAULT_PROJECT_EMOJI = '📁';
 

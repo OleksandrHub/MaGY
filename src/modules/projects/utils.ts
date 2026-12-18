@@ -1,8 +1,10 @@
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
 import { todayDateString } from '@/modules/tasks/dateUtils';
-import { ProjectSortMode } from './types';
-import type { Project } from './types';
+import { relativeLuminance } from '@/utils/color';
+import { ACCENT_EDGE_LUMINANCE, ProjectFilter, ProjectSortMode } from './types';
+import { collapseHabitSeries } from '@/modules/tasks/utils';
+import type { Project, ProjectFilterCriteria, ProjectOpenWork } from './types';
 
 export interface TaskStatusGroups {
   overdue: Task[];
@@ -49,4 +51,40 @@ export const sortProjects = (
   };
   if (mode === ProjectSortMode.Manual) return projects;
   return [...projects].sort(compareBy[mode]);
+};
+
+export const needsAccentOutline = (hex: string): boolean => {
+  const luminance = relativeLuminance(hex);
+  return luminance < ACCENT_EDGE_LUMINANCE.dark || luminance > ACCENT_EDGE_LUMINANCE.light;
+};
+
+const isOpenTask = (task: Task): boolean => !task.isCompleted && !task.skipped && !task.isArchived;
+
+export const summarizeOpenWork = (tasks: Task[]): ProjectOpenWork => {
+  const today = todayDateString();
+  const openTasks = collapseHabitSeries(tasks).filter(isOpenTask);
+  const overdueCount = openTasks.filter((task) => task.dueDate !== undefined && task.dueDate < today).length;
+  const nextTask = openTasks
+    .filter((task) => task.dueDate !== undefined && task.dueDate >= today)
+    .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))[0];
+  return { overdueCount, nextTask };
+};
+
+export const isFilteringProjects = ({ query, filter }: ProjectFilterCriteria): boolean =>
+  query.trim() !== '' || filter !== ProjectFilter.All;
+
+export const filterProjects = (
+  projects: Project[],
+  criteria: ProjectFilterCriteria,
+  openWorkOf: (project: Project) => ProjectOpenWork | undefined
+): Project[] => {
+  const normalizedQuery = criteria.query.trim().toLowerCase();
+  const matchesFilter: Record<ProjectFilter, (project: Project) => boolean> = {
+    [ProjectFilter.All]: () => true,
+    [ProjectFilter.Overdue]: (project) => (openWorkOf(project)?.overdueCount ?? 0) > 0,
+    [ProjectFilter.WithDeadline]: (project) => project.deadline !== undefined,
+  };
+  return projects.filter(
+    (project) => project.name.toLowerCase().includes(normalizedQuery) && matchesFilter[criteria.filter](project)
+  );
 };

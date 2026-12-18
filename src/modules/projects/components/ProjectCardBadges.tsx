@@ -10,12 +10,14 @@ interface ProjectCardBadgesProps {
   project: Project;
   display: ProjectCardDisplay;
   sharing?: ProjectCardSharing;
+  overdueCount: number;
 }
 
 export const ProjectCardBadges: React.FC<ProjectCardBadgesProps> = ({
   project,
   display,
   sharing,
+  overdueCount,
 }) => {
   const t = useT();
   const roleLabel = sharing?.role ? t(`team.role.${sharing.role.toLowerCase()}`) : '';
@@ -36,6 +38,11 @@ export const ProjectCardBadges: React.FC<ProjectCardBadgesProps> = ({
       {project.isArchived && (
         <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">
           {t('projects.archived')}
+        </Badge>
+      )}
+      {display.showOverdue && overdueCount > 0 && (
+        <Badge className="bg-magy-error! text-magy-dark-bg! font-bold">
+          {t('projects.overdueCount', { n: overdueCount })}
         </Badge>
       )}
       {display.showDeadline && project.deadline && (
