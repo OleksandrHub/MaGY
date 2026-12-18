@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { db, LOCAL_TABLE_NAMES } from '@/lib/db';
 import { getSyncMarkers } from '@/lib/syncMarkers';
 import { hashString } from '@/utils/hash';
 import { DriveApiError, createFile, findFile, getMeta, readFile, trashFile, writeFile } from './driveApi';
@@ -6,9 +6,11 @@ import { validToken } from './googleAuth';
 import { claimDriveFile } from './driveOwner';
 import { ensureDailyBackup, saveBackup } from './backups';
 import { mergeSnapshot } from './merge';
+import { sameStamp, stampOf } from './records';
 import { exportSchedule } from './scheduleExport';
 import { SyncSnapshotError, applySnapshot, buildSnapshot, migrate } from './snapshot';
 import {
+  CONFIG_COLLECTION,
   DRIVE_STATE_KEY_PREFIX,
   HttpStatus,
   SyncMode,
@@ -17,6 +19,7 @@ import {
   type ApplyResult,
   type DriveFileMeta,
   type DriveSyncState,
+  type SyncRecord,
   type SyncRunOptions,
   type SyncSnapshot,
 } from './types';
@@ -108,7 +111,25 @@ const metaOfLiveFile = async (token: string, mode: SyncMode): Promise<DriveFileM
   }
 };
 
-const EMPTY_RESULT: ApplyResult = { changedTables: [], changedConfigKeys: [] };
+const EMPTY_RESULT: ApplyResult = { changedTables: [], changedConfigKeys: [], recordCounts: {}, pushedSettings: 0 };
+
+const isPushed = (record: SyncRecord, known: Map<string, SyncRecord>) => {
+  const previous = known.get(record.id);
+  return !previous || previous.deleted !== record.deleted || !sameStamp(stampOf(previous), stampOf(record));
+};
+
+const countPushed = (name: string, merged: SyncSnapshot, remote: SyncSnapshot): number => {
+  const known = new Map((remote.collections[name] ?? []).map((record) => [record.id, record]));
+  return (merged.collections[name] ?? []).filter((record) => isPushed(record, known)).length;
+};
+
+const describePush = (merged: SyncSnapshot, remote: SyncSnapshot): ApplyResult => ({
+  ...EMPTY_RESULT,
+  recordCounts: Object.fromEntries(
+    LOCAL_TABLE_NAMES.map((name) => [name, countPushed(name, merged, remote)]).filter(([, count]) => Number(count) > 0)
+  ),
+  pushedSettings: countPushed(CONFIG_COLLECTION, merged, remote),
+});
 
 const pull = async (token: string, meta: DriveFileMeta, options: SyncRunOptions): Promise<ApplyResult> => {
   if (options.onlyIfChanged && meta.version === readSyncState().remoteVersion) return EMPTY_RESULT;
@@ -131,17 +152,19 @@ const push = async (token: string): Promise<ApplyResult> => {
     const merged = mergeSnapshot(local, remote);
     const mergedHash = contentHash(merged);
     let version = meta.version;
+    let result = EMPTY_RESULT;
 
     if (mergedHash !== contentHash(remote)) {
       await ensureDailyBackup(token, async () => ({ snapshot: remote, content: remoteText }));
       const latest = await getMeta(token, meta.id);
       if (latest.version !== meta.version) continue;
       version = (await writeFile(token, meta.id, serialize(merged))).version;
+      result = describePush(merged, remote);
     }
     const localHasEverything = mergedHash === contentHash(local);
     saveSyncState({ syncedChangeAt: startedChangeAt, ...(localHasEverything && { remoteVersion: version }) });
     await exportSchedule(token).catch(() => undefined);
-    return EMPTY_RESULT;
+    return result;
   }
   throw new DriveSyncConflictError();
 };

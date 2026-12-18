@@ -31,6 +31,7 @@ export const SyncCard: React.FC = () => {
           errorCode={drive.errorCode}
           pending={drive.pending}
           lastSyncedAt={drive.lastSyncedAt}
+          lastResult={drive.lastResult}
           onConnect={drive.connect}
           onPull={drive.pull}
           onPush={drive.push}

@@ -2,7 +2,7 @@ import { useI18nStore, useT } from '@/i18n/useI18nStore';
 import { formatDateTime24 } from '@/lib/formatDateTime';
 import { Button } from '@/components/ui/button';
 import { statusMessageKey } from '@/sync/status';
-import { DriveSyncStatus, type DriveSyncErrorCode } from '@/sync/types';
+import { DriveSyncStatus, SyncMode, type DriveLastResult, type DriveSyncErrorCode } from '@/sync/types';
 import { BUSY_LABEL } from '@/utils/ui';
 
 interface DriveSyncControlsProps {
@@ -10,6 +10,7 @@ interface DriveSyncControlsProps {
   errorCode: DriveSyncErrorCode | null;
   pending: boolean;
   lastSyncedAt: string | null;
+  lastResult?: DriveLastResult | null;
   onConnect: () => void;
   onPull: () => void;
   onPush: () => void;
@@ -26,6 +27,7 @@ export const DriveSyncControls: React.FC<DriveSyncControlsProps> = ({
   errorCode,
   pending,
   lastSyncedAt,
+  lastResult = null,
   onConnect,
   onPull,
   onPush,
@@ -38,6 +40,19 @@ export const DriveSyncControls: React.FC<DriveSyncControlsProps> = ({
   const time = lastSyncedAt ? formatDateTime24(new Date(lastSyncedAt), language) : '';
   const message = t(statusMessageKey(status, errorCode, pending, lastSyncedAt), { time });
   const tone = ERROR_TONE_STATUSES.includes(status) ? 'text-magy-error-text' : 'text-magy-muted';
+
+  const sections = lastResult
+    ? [
+        ...Object.entries(lastResult.counts).map(([table, count]) => `${t(`sync.count.${table}`)}: ${count}`),
+        ...(lastResult.settings > 0 ? [`${t('sync.drive.settings')}: ${lastResult.settings}`] : []),
+      ]
+    : [];
+  const lastResultMessage = lastResult
+    ? t(lastResult.mode === SyncMode.Push ? 'sync.drive.lastPushed' : 'sync.drive.lastPulled', {
+        time: formatDateTime24(new Date(lastResult.at), language),
+        sections: sections.join(', '),
+      })
+    : '';
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -58,6 +73,7 @@ export const DriveSyncControls: React.FC<DriveSyncControlsProps> = ({
           </>
         )}
       </div>
+      {lastResultMessage && <p className="text-xs text-magy-muted w-full">{lastResultMessage}</p>}
     </div>
   );
 };

@@ -17,6 +17,7 @@ import {
   SYNC_SCHEMA,
   SyncSnapshotErrorCode,
   type ApplyResult,
+  type RecordCounts,
   type SyncCollections,
   type SyncRecord,
   type SyncSnapshot,
@@ -66,9 +67,9 @@ const changedRecords = (merged: readonly SyncRecord[] = [], local: readonly Sync
     .map((record) => ({ record, base: localById.get(record.id) }));
 };
 
-const applyTable = async (name: LocalTableName, merged: SyncSnapshot, local: SyncSnapshot) => {
+const applyTable = async (name: LocalTableName, merged: SyncSnapshot, local: SyncSnapshot): Promise<number> => {
   const changes = changedRecords(merged.collections[name], local.collections[name]);
-  if (changes.length === 0) return false;
+  if (changes.length === 0) return 0;
   const table = db.table<SyncRecord, string>(name);
   const current = await table.bulkGet(changes.map(({ record }) => record.id));
   const safe = changes.filter(({ base }, index) => isUntouchedSince(current[index], base)).map(({ record }) => record);
@@ -86,7 +87,7 @@ const applyTable = async (name: LocalTableName, merged: SyncSnapshot, local: Syn
     db.tombstones.bulkPut(tombstones),
     db.tombstones.bulkDelete(kept.map((record) => tombstoneKey(name, record.id))),
   ]);
-  return safe.length > 0;
+  return safe.length;
 };
 
 export const buildSnapshot = async (): Promise<SyncSnapshot> => {
@@ -106,15 +107,19 @@ export const buildSnapshot = async (): Promise<SyncSnapshot> => {
 
 export const applySnapshot = async (merged: SyncSnapshot, local: SyncSnapshot): Promise<ApplyResult> => {
   const changedTables: LocalTableName[] = [];
+  const recordCounts: RecordCounts = {};
   await db.transaction('rw', [...LOCAL_TABLE_NAMES.map((name) => db.table(name)), db.tombstones], async (transaction) => {
     markRemoteTransaction(transaction);
     for (const name of LOCAL_TABLE_NAMES) {
-      if (await applyTable(name, merged, local)) changedTables.push(name);
+      const applied = await applyTable(name, merged, local);
+      if (applied === 0) continue;
+      changedTables.push(name);
+      recordCounts[name] = applied;
     }
   });
   const changedConfigKeys = applyConfigRecords(merged.collections[CONFIG_COLLECTION], local.collections[CONFIG_COLLECTION]);
   writeAppliedInbox(merged.appliedInbox);
-  return { changedTables, changedConfigKeys };
+  return { changedTables, changedConfigKeys, recordCounts, pushedSettings: 0 };
 };
 
 export const migrate = (raw: unknown): SyncSnapshot => {

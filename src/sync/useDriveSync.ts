@@ -11,7 +11,13 @@ const push = () => void runDriveSync(SyncMode.Push);
 
 export const useDriveSync = () => {
   const state = useDriveSyncStore(
-    useShallow(({ status, errorCode, pending, lastSyncedAt }) => ({ status, errorCode, pending, lastSyncedAt }))
+    useShallow(({ status, errorCode, pending, lastSyncedAt, lastResult }) => ({
+      status,
+      errorCode,
+      pending,
+      lastSyncedAt,
+      lastResult,
+    }))
   );
   return { ...state, connect, pull, push };
 };

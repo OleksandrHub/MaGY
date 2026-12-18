@@ -56,6 +56,8 @@ paths in `useTaskStore`.
 Show in the sync card what the last push and pull changed (for example
 "3 tasks changed"), so a mass rewrite is noticed at once.
 
+Done: see "What the last run changed" in `drive-sync.md`.
+
 ## 5. Later
 
 - Prune tombstones after 30 days (already planned in the original design).

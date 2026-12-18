@@ -36,7 +36,7 @@ const BUTTON_CLASS = `fixed z-40 ${FLOATING_SYNC_BUTTON_POSITION} h-10 rounded-f
 export const DriveSyncBanner: React.FC = () => {
   useDriveSyncWatch();
   const t = useT();
-  const { status, errorCode, pending, lastSyncedAt, connect, pull, push } = useDriveSync();
+  const { status, errorCode, pending, lastSyncedAt, lastResult, connect, pull, push } = useDriveSync();
   const [open, setOpen] = useState(false);
 
   if (status === DriveSyncStatus.Disabled) return null;
@@ -69,6 +69,7 @@ export const DriveSyncBanner: React.FC = () => {
           errorCode={errorCode}
           pending={pending}
           lastSyncedAt={lastSyncedAt}
+          lastResult={lastResult}
           onConnect={handleConnect}
           onPull={pull}
           onPush={push}

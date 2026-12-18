@@ -16,6 +16,7 @@ import {
   HttpStatus,
   POPUP_BLOCKED_ERROR,
   SyncMode,
+  type ApplyResult,
   type SyncRunOptions,
 } from './types';
 
@@ -42,6 +43,15 @@ const reportFailure = (error: unknown) => {
   }
 };
 
+const rememberResult = (mode: SyncMode, result: ApplyResult): void => {
+  const settings = mode === SyncMode.Push ? result.pushedSettings : result.changedConfigKeys.length;
+  const records = Object.values(result.recordCounts).reduce((sum, count) => sum + count, 0);
+  if (records + settings === 0) return;
+  useDriveSyncStore
+    .getState()
+    .setLastResult({ mode, at: new Date().toISOString(), counts: result.recordCounts, settings });
+};
+
 export const updatePending = (): void => useDriveSyncStore.getState().setPending(hasUnsyncedChanges());
 
 export const runDriveSync = async (mode: SyncMode, options: SyncRunOptions = {}): Promise<void> => {
@@ -58,6 +68,7 @@ export const runDriveSync = async (mode: SyncMode, options: SyncRunOptions = {})
     await refreshConfig(result.changedConfigKeys);
     await refreshStores(result.changedTables);
     announceChanges(mode, result, options);
+    rememberResult(mode, result);
     if (inFlight === 1) markSynced(new Date().toISOString());
   } catch (error) {
     reportFailure(error);

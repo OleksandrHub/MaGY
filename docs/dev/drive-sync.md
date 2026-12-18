@@ -177,4 +177,13 @@ guard makes that harmless for unchanged records.
 After a restore, push before pulling on another device: the restore makes
 this device's records the newest by design.
 
+## What the last run changed
+
+`ApplyResult` carries `recordCounts` (records applied per table on a pull, or
+records that differ from the cloud file on a push, found by comparing stamps and
+the deleted flag) and `pushedSettings`. The runner stores the last non-empty
+result in `useDriveSyncStore.lastResult` (localStorage `magy-drive-last-result`)
+and the sync card shows it, so a mass rewrite shows up as a large count. Runs
+that change nothing do not overwrite it.
+
 See `drive-sync-plan.md` for open work.

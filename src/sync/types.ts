@@ -55,9 +55,20 @@ export interface ConfigStamp extends SyncStamp {
 
 export type ConfigStamps = Record<string, ConfigStamp>;
 
+export type RecordCounts = Partial<Record<LocalTableName, number>>;
+
 export interface ApplyResult {
   changedTables: LocalTableName[];
   changedConfigKeys: string[];
+  recordCounts: RecordCounts;
+  pushedSettings: number;
+}
+
+export interface DriveLastResult {
+  mode: SyncMode;
+  at: string;
+  counts: RecordCounts;
+  settings: number;
 }
 
 export interface LegacySyncPayload {
@@ -127,6 +138,8 @@ export interface DriveSyncStoreState {
   pending: boolean;
   lastSyncedAt: string | null;
   autoSync: boolean;
+  lastResult: DriveLastResult | null;
+  setLastResult: (result: DriveLastResult) => void;
   setAutoSync: (enabled: boolean) => void;
   setStatus: (status: DriveSyncStatus, errorCode?: DriveSyncErrorCode | null) => void;
   setPending: (pending: boolean) => void;
@@ -252,6 +265,8 @@ export const DRIVE_STATE_KEY_PREFIX = 'magy-drive-sync-';
 export const DRIVE_LAST_SYNCED_KEY = 'magy-drive-last-synced';
 
 export const DRIVE_AUTO_SYNC_KEY = 'magy-drive-auto-sync';
+
+export const DRIVE_LAST_RESULT_KEY = 'magy-drive-last-result';
 
 export const AUTO_PUSH_DEBOUNCE_MS = 45_000;
 

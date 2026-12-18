@@ -1246,6 +1246,8 @@ export const en: Dictionary = {
   'settings.sync.backupsEmpty': 'No backups yet.',
   'settings.sync.driveDescription': 'Sync is manual. On the device where you changed data press «Push to Drive», on the other one press «Pull from Drive». Data travels through magy-data.json on your Google Drive. About once an hour Google asks you to confirm access again.',
   'sync.drive.howItWorks': 'Sync is manual. «Pull» brings changes from Drive to this device, «Push» puts your changes on Drive. Automatic sync is a separate switch in settings.',
+  'sync.drive.lastPushed': 'Last push ({time}): {sections}',
+  'sync.drive.lastPulled': 'Last pull ({time}): {sections}',
   'sync.drive.auto': 'Automatic sync',
   'sync.drive.autoHint': 'Changes go to Drive about a minute after your last edit and no more than once every 5 minutes, and new changes from Drive are pulled when you return to the tab. If nothing changed, nothing is written to Drive.',
   'sync.drive.settings': 'settings',
