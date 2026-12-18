@@ -7,7 +7,7 @@ import { useSettingsNavEntries } from './modules/settings/useSettingsNavEntries'
 import { MobileNav } from './components/layout/MobileNav';
 import { NAVIGATION_CUSTOMIZATION } from './components/layout/navigationCustomization';
 import { navStyleOf } from './components/layout/navLayout';
-import { DESKTOP_LAYOUT_DIRECTION_CLASS, MobileNavPosition } from './components/layout/types';
+import { DESKTOP_LAYOUT_DIRECTION_CLASS, MAIN_FLOATING_CLEARANCE_CLASS, MobileNavPosition } from './components/layout/types';
 import { useCustomization } from './hooks/useCustomization';
 import { useThemeColors } from './hooks/useThemeColors';
 import { usePrefersLightScheme } from './hooks/usePrefersLightScheme';
@@ -188,7 +188,7 @@ function App() {
             renderPanel={isSettingsPortal ? (layout) => <SettingsSidebarPanel onExit={exitSettings} {...layout} /> : undefined}
           />
         </div>
-        <main ref={setMainElement} className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-8">
+        <main ref={setMainElement} className={`flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-4 md:p-8 ${MAIN_FLOATING_CLEARANCE_CLASS}`}>
         <Suspense fallback={<ModuleFallback />}>
         {activeView === 'settings' ? (
           <SettingsModule />

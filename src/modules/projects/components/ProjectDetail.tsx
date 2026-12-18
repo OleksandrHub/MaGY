@@ -13,7 +13,7 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { projectProgress, taskUnitCount } from '@/lib/progress';
 import { collapseHabitSeries } from '@/modules/tasks/utils';
-import { groupTasksByStatus } from '../utils';
+import { groupTasksByStatus, withoutDroppedTasks } from '../utils';
 import { ProjectTasks } from './ProjectTasks';
 import { ProjectMembers } from '@/modules/team/components/ProjectMembers';
 import { ActivityFeed } from '@/modules/team/components/ActivityFeed';
@@ -82,7 +82,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
   );
   const taskCount = useMemo(() => taskUnitCount(projectTasks), [projectTasks]);
   const groups = useMemo(
-    () => groupTasksByStatus(collapseHabitSeries(projectTasks)),
+    () => groupTasksByStatus(withoutDroppedTasks(collapseHabitSeries(projectTasks))),
     [projectTasks]
   );
   const progress = useMemo(() => projectProgress(projectTasks), [projectTasks]);

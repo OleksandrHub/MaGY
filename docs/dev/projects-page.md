@@ -57,3 +57,15 @@ persisted under `projects.filter`; the search text is not.
   view would place it relative to projects the user cannot see.
 - An empty result prints `projects.noMatches`, not the "create the first
   project" text.
+
+## One definition of "overdue" on the card and in the project
+
+The card badge and the overview chips inside a project must show the same
+number. `groupTasksByStatus` splits any list it is given, and it is also used by
+the task list (which has to show archived tasks when the archive filter is on)
+and by the team mirror list, so it cannot drop skipped or archived tasks itself.
+
+Instead the overview passes it `withoutDroppedTasks(...)`: completed tasks stay
+(they count toward progress), open tasks stay, and tasks that are skipped or
+archived without being completed are removed. That is the same rule
+`summarizeOpenWork` applies for the card, so both read the same set of tasks.

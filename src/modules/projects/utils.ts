@@ -60,6 +60,8 @@ export const needsAccentOutline = (hex: string): boolean => {
 
 const isOpenTask = (task: Task): boolean => !task.isCompleted && !task.skipped && !task.isArchived;
 
+export const withoutDroppedTasks = (tasks: Task[]): Task[] => tasks.filter((task) => task.isCompleted || isOpenTask(task));
+
 export const summarizeOpenWork = (tasks: Task[]): ProjectOpenWork => {
   const today = todayDateString();
   const openTasks = collapseHabitSeries(tasks).filter(isOpenTask);
