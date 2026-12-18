@@ -8,6 +8,13 @@ export type ProjectColor = NamedProjectColor | (string & {});
 
 export type IsoDateString = string;
 
+export type ProjectKind = (typeof ProjectKind)[keyof typeof ProjectKind];
+
+export const ProjectKind = {
+  Project: 'project',
+  Area: 'area',
+} as const;
+
 export interface Project {
   id: string;
   name: string;
@@ -15,6 +22,7 @@ export interface Project {
   color: ProjectColor;
   deadline?: IsoDateString;
   weeklyTargetHours?: number;
+  kind?: ProjectKind;
   isArchived: boolean;
   createdAt: string;
   order?: number;

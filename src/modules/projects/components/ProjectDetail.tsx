@@ -13,7 +13,7 @@ import { useCommunityEnabled } from '@/hooks/useModuleEnabled';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
 import { projectProgress, taskUnitCount } from '@/lib/progress';
 import { collapseHabitSeries } from '@/modules/tasks/utils';
-import { groupTasksByStatus, withoutDroppedTasks } from '../utils';
+import { groupTasksByStatus, isArea, withoutDroppedTasks } from '../utils';
 import { ProjectTasks } from './ProjectTasks';
 import { ProjectMembers } from '@/modules/team/components/ProjectMembers';
 import { ActivityFeed } from '@/modules/team/components/ActivityFeed';
@@ -177,7 +177,9 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
           <h2 className="text-2xl font-heading text-magy-lime-text break-words">{name}</h2>
           <p className="text-xs text-magy-muted">
             {project
-              ? `${t('projects.tasksCount', { n: taskCount })} · ${progress}%`
+              ? isArea(project)
+                ? t('projects.tasksCount', { n: taskCount })
+                : `${t('projects.tasksCount', { n: taskCount })} · ${progress}%`
               : `${t('team.sharedByOwner')} · ${t('team.membersCount', { n: shared?.members.length ?? 0 })}`}
           </p>
         </div>

@@ -2,6 +2,7 @@ import { UsersIcon } from 'lucide-react';
 import { useT } from '@/i18n/useI18nStore';
 import { Badge } from '@/components/ui/badge';
 import { formatShortDateString, todayDateString } from '@/modules/tasks/dateUtils';
+import { isArea } from '../utils';
 import type { Project, ProjectCardDisplay, ProjectCardSharing } from '../types';
 
 const OWNER_ROLE = 'OWNER';
@@ -34,6 +35,9 @@ export const ProjectCardBadges: React.FC<ProjectCardBadgesProps> = ({
           {t('team.shared')}
           {sharing.role && sharing.role !== OWNER_ROLE && ` · ${roleLabel}`}
         </Badge>
+      )}
+      {isArea(project) && (
+        <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">{t('projects.kind.area')}</Badge>
       )}
       {project.isArchived && (
         <Badge className="bg-magy-surface-2 text-magy-muted border border-magy-border">

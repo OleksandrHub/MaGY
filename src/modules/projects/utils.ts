@@ -1,8 +1,8 @@
 import type { Task } from '@/modules/tasks/types';
 import { getTaskProjectIds } from '@/modules/tasks/types';
-import { todayDateString } from '@/modules/tasks/dateUtils';
+import { todayDateString, toDateString } from '@/modules/tasks/dateUtils';
 import { relativeLuminance } from '@/utils/color';
-import { ACCENT_EDGE_LUMINANCE, ProjectFilter, ProjectSortMode } from './types';
+import { ACCENT_EDGE_LUMINANCE, ProjectFilter, ProjectKind, ProjectSortMode } from './types';
 import { collapseHabitSeries } from '@/modules/tasks/utils';
 import type { Project, ProjectFilterCriteria, ProjectOpenWork } from './types';
 
@@ -90,3 +90,10 @@ export const filterProjects = (
     (project) => project.name.toLowerCase().includes(normalizedQuery) && matchesFilter[criteria.filter](project)
   );
 };
+
+export const isArea = (project: Project): boolean => project.kind === ProjectKind.Area;
+
+export const countCompletedSince = (tasks: Task[], sinceDate: string): number =>
+  tasks.filter(
+    (task) => task.isCompleted && task.completedAt !== undefined && toDateString(new Date(task.completedAt)) >= sinceDate
+  ).length;

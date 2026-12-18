@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils';
 import { projectProgress, taskGroupCounts } from '@/lib/progress';
 import type { Task } from '@/modules/tasks/types';
 import { projectColorHex } from '../store/useProjectStore';
-import { needsAccentOutline } from '../utils';
-import { formatShortDateString } from '@/modules/tasks/dateUtils';
+import { countCompletedSince, isArea, needsAccentOutline } from '../utils';
+import { formatShortDateString, startOfWeekDateString } from '@/modules/tasks/dateUtils';
 import type {
   Project,
   ProjectCardActions,
@@ -39,6 +39,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, tasks, displa
   const progress = projectProgress(tasks);
   const counts = taskGroupCounts(tasks);
   const accentHex = projectColorHex(project.color);
+  const isAreaCard = isArea(project);
   const hasTasks = counts.done + counts.active > 0;
   const accentOutline = needsAccentOutline(accentHex) && 'ring-1 ring-inset ring-magy-text/40';
 
@@ -69,7 +70,13 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, tasks, displa
 
         {display.showProgress && !hasTasks && <p className="text-xs text-magy-muted">{t('projects.noTasks')}</p>}
 
-        {display.showProgress && hasTasks && (
+        {display.showProgress && hasTasks && isAreaCard && (
+          <p className="text-xs text-magy-muted">
+            {t('projects.completedThisWeek', { n: countCompletedSince(tasks, startOfWeekDateString()) })}
+          </p>
+        )}
+
+        {display.showProgress && hasTasks && !isAreaCard && (
           <div className="flex items-center gap-3">
             <div className="flex-1 h-2 rounded-full bg-magy-surface-2 overflow-hidden">
               <div
@@ -98,7 +105,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, tasks, displa
           </p>
         )}
 
-        {display.showTaskStats && hasTasks && (
+        {display.showTaskStats && hasTasks && !isAreaCard && (
           <p className="text-xs text-magy-muted">
             {t('projects.progressCounts', { done: counts.done, total: counts.done + counts.active })}
           </p>

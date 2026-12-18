@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import type { Project, ProjectColor } from '../types';
-import { DEFAULT_PROJECT_EMOJI, PROJECT_COLORS, PROJECT_EMOJI_SUGGESTIONS } from '../types';
+import { DEFAULT_PROJECT_EMOJI, PROJECT_COLORS, PROJECT_EMOJI_SUGGESTIONS, ProjectKind } from '../types';
 import { ProjectDeadlineField } from './ProjectDeadlineField';
 import { projectColorHex, useProjectStore } from '../store/useProjectStore';
 import { useT } from '@/i18n/useI18nStore';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { DraftNumberInput } from '@/components/ui/draft-number-input';
 import { FormError } from '@/components/ui/form-error';
 import { cn } from '@/lib/utils';
@@ -29,7 +30,13 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
   const [color, setColor] = useState<ProjectColor>(project?.color ?? 'violet');
   const [deadline, setDeadline] = useState<string | undefined>(project?.deadline);
   const [weeklyTargetHours, setWeeklyTargetHours] = useState(project?.weeklyTargetHours ?? 0);
+  const [kind, setKind] = useState<ProjectKind>(project?.kind ?? ProjectKind.Project);
   const [nameError, setNameError] = useState(false);
+  const isAreaKind = kind === ProjectKind.Area;
+  const kindOptions = [
+    { value: ProjectKind.Project, label: t('projects.kind.project') },
+    { value: ProjectKind.Area, label: t('projects.kind.area') },
+  ];
   const isCustomColor = !(PROJECT_COLORS as string[]).includes(color);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -39,10 +46,18 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
       return;
     }
     setNameError(false);
+    const savedDeadline = isAreaKind ? undefined : deadline;
     if (project) {
-      updateProject(project.id, { name: name.trim(), emoji: emoji.trim() || DEFAULT_PROJECT_EMOJI, color, deadline, weeklyTargetHours });
+      updateProject(project.id, {
+        name: name.trim(),
+        emoji: emoji.trim() || DEFAULT_PROJECT_EMOJI,
+        color,
+        deadline: savedDeadline,
+        weeklyTargetHours,
+        kind,
+      });
     } else {
-      addProject(name.trim(), emoji.trim() || DEFAULT_PROJECT_EMOJI, color, deadline, weeklyTargetHours);
+      addProject(name.trim(), emoji.trim() || DEFAULT_PROJECT_EMOJI, color, savedDeadline, weeklyTargetHours, kind);
     }
     onOpenChange(false);
   };
@@ -64,6 +79,20 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-2">
+          <div>
+            <label className="text-xs text-magy-muted mb-1 block">{t('projects.kind.label')}</label>
+            <SegmentedControl
+              label={t('projects.kind.label')}
+              options={kindOptions}
+              value={kind}
+              onChange={setKind}
+              className="w-fit"
+            />
+            <p className="text-xs text-magy-muted mt-1">
+              {t(isAreaKind ? 'projects.kind.areaHint' : 'projects.kind.projectHint')}
+            </p>
+          </div>
+
           <div>
             <label className="text-xs text-magy-muted mb-1 block">{t('projects.nameLabel')}</label>
             <Input
@@ -161,10 +190,12 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ open, onOpenChange, 
             </div>
           </div>
 
-          <div>
-            <label className="text-xs text-magy-muted mb-1 block">{t('projects.deadline')}</label>
-            <ProjectDeadlineField value={deadline} onChange={setDeadline} />
-          </div>
+          {!isAreaKind && (
+            <div>
+              <label className="text-xs text-magy-muted mb-1 block">{t('projects.deadline')}</label>
+              <ProjectDeadlineField value={deadline} onChange={setDeadline} />
+            </div>
+          )}
 
           <DialogFooter className="mt-2">
             <Button

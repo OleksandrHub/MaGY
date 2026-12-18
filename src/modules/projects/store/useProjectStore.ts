@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
+import { ProjectKind } from '../types';
 import type { NamedProjectColor, Project, ProjectColor } from '../types';
 import { isHexColor } from '@/utils/customization';
 import { useI18nStore } from '@/i18n/useI18nStore';
@@ -13,8 +14,15 @@ interface ProjectState {
   projects: Project[];
   // Loads projects from IndexedDB (migrating legacy localStorage on first run).
   init: () => Promise<void>;
-  addProject: (name: string, emoji: string, color: ProjectColor, deadline?: string, weeklyTargetHours?: number) => void;
-  updateProject: (id: string, updates: Partial<Pick<Project, 'name' | 'emoji' | 'color' | 'deadline' | 'weeklyTargetHours'>>) => void;
+  addProject: (
+    name: string,
+    emoji: string,
+    color: ProjectColor,
+    deadline?: string,
+    weeklyTargetHours?: number,
+    kind?: ProjectKind
+  ) => void;
+  updateProject: (id: string, updates: Partial<Pick<Project, 'name' | 'emoji' | 'color' | 'deadline' | 'weeklyTargetHours' | 'kind'>>) => void;
   deleteProject: (id: string) => void;
   toggleArchive: (id: string) => void;
   moveProject: (draggedId: string, targetId: string) => void;
@@ -50,7 +58,7 @@ const seedDefaults = (): Project[] => {
     { id: 'p-rest', name: t('projects.defaults.rest'), emoji: '🌴', color: 'warning', isArchived: false, createdAt: now },
     { id: 'p-other', name: t('projects.defaults.other'), emoji: '📂', color: 'error', isArchived: false, createdAt: now },
   ];
-  return seeds.map((project, index) => ({ ...project, order: index }));
+  return seeds.map((project, index) => ({ ...project, kind: ProjectKind.Area, order: index }));
 };
 
 const normalizeOrder = (list: Project[]): Project[] =>
@@ -104,7 +112,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     localStorage.removeItem('magy-projects-storage');
   },
 
-  addProject: (name, emoji, color, deadline, weeklyTargetHours) => {
+  addProject: (name, emoji, color, deadline, weeklyTargetHours, kind) => {
     const projects = [
       ...get().projects,
       {
@@ -114,6 +122,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         color,
         deadline,
         weeklyTargetHours,
+        kind,
         isArchived: false,
         createdAt: new Date().toISOString(),
         order: get().projects.length,
