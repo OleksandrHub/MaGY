@@ -30,6 +30,9 @@ export const useDriveSyncStore = create<DriveSyncStoreState>((set) => ({
   lastSyncedAt: localStorage.getItem(DRIVE_LAST_SYNCED_KEY),
   autoSync: localStorage.getItem(DRIVE_AUTO_SYNC_KEY) === '1',
   lastResult: readLastResult(),
+  nextPushAt: null,
+
+  setNextPushAt: (nextPushAt) => set({ nextPushAt }),
 
   setLastResult: (lastResult) => {
     localStorage.setItem(DRIVE_LAST_RESULT_KEY, JSON.stringify(lastResult));

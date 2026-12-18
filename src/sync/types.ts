@@ -139,6 +139,8 @@ export interface DriveSyncStoreState {
   lastSyncedAt: string | null;
   autoSync: boolean;
   lastResult: DriveLastResult | null;
+  nextPushAt: number | null;
+  setNextPushAt: (at: number | null) => void;
   setLastResult: (result: DriveLastResult) => void;
   setAutoSync: (enabled: boolean) => void;
   setStatus: (status: DriveSyncStatus, errorCode?: DriveSyncErrorCode | null) => void;
@@ -268,9 +270,9 @@ export const DRIVE_AUTO_SYNC_KEY = 'magy-drive-auto-sync';
 
 export const DRIVE_LAST_RESULT_KEY = 'magy-drive-last-result';
 
-export const AUTO_PUSH_DEBOUNCE_MS = 45_000;
+export const AUTO_PUSH_DEBOUNCE_MS = 10_000;
 
-export const AUTO_PUSH_MIN_INTERVAL_MS = 300_000;
+export const AUTO_PUSH_MIN_INTERVAL_MS = 60_000;
 
 export const AUTO_PULL_MIN_INTERVAL_MS = 60_000;
 

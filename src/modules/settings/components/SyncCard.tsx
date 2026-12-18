@@ -26,6 +26,13 @@ export const SyncCard: React.FC = () => {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-xs text-magy-muted">{t('settings.sync.driveDescription')}</p>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <span className="text-sm text-magy-text block">{t('sync.drive.auto')}</span>
+            <span className="text-xs text-magy-muted">{t('sync.drive.autoHint')}</span>
+          </div>
+          <Switch checked={autoSync} onCheckedChange={setAutoSync} />
+        </div>
         <DriveSyncControls
           status={drive.status}
           errorCode={drive.errorCode}
@@ -36,13 +43,6 @@ export const SyncCard: React.FC = () => {
           onPull={drive.pull}
           onPush={drive.push}
         />
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <span className="text-sm text-magy-text block">{t('sync.drive.auto')}</span>
-            <span className="text-xs text-magy-muted">{t('sync.drive.autoHint')}</span>
-          </div>
-          <Switch checked={autoSync} onCheckedChange={setAutoSync} />
-        </div>
         {drive.status !== DriveSyncStatus.NeedsLogin && <DriveBackups key={user.uid} />}
       </CardContent>
     </Card>

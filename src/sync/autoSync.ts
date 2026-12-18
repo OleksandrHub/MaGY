@@ -32,8 +32,15 @@ export const startAutoSync = (): (() => void) => {
     await runDriveSync(SyncMode.Pull, QUIET);
   };
 
-  const pushNow = async () => {
+  const setNextPushAt = useDriveSyncStore.getState().setNextPushAt;
+
+  const clearPushTimer = () => {
     clearTimeout(pushTimer);
+    setNextPushAt(null);
+  };
+
+  const pushNow = async () => {
+    clearPushTimer();
     if (!canRun() || !hasUnsyncedChanges()) return;
     await pullNow(false);
     if (!hasUnsyncedChanges()) return;
@@ -42,9 +49,10 @@ export const startAutoSync = (): (() => void) => {
   };
 
   const schedulePush = () => {
-    clearTimeout(pushTimer);
+    clearPushTimer();
     if (!useDriveSyncStore.getState().autoSync || !hasUnsyncedChanges()) return;
     const wait = Math.max(AUTO_PUSH_DEBOUNCE_MS, lastPushAt + AUTO_PUSH_MIN_INTERVAL_MS - Date.now());
+    setNextPushAt(Date.now() + wait);
     pushTimer = setTimeout(() => void pushNow(), wait);
   };
 
@@ -69,7 +77,7 @@ export const startAutoSync = (): (() => void) => {
       void pullNow(false);
       schedulePush();
     }
-    if (!state.autoSync) clearTimeout(pushTimer);
+    if (!state.autoSync) clearPushTimer();
   });
   document.addEventListener('visibilitychange', handleVisibility);
   window.addEventListener('online', handleOnline);
@@ -77,7 +85,7 @@ export const startAutoSync = (): (() => void) => {
   schedulePush();
 
   return () => {
-    clearTimeout(pushTimer);
+    clearPushTimer();
     clearInterval(pullTimer);
     unsubscribeMarkers();
     unsubscribeStore();

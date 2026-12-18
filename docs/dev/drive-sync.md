@@ -125,8 +125,9 @@ cloud versions straight back.
 off by default, toggle in the settings sync card). It never opens a sign-in
 window: when the token expired, status is `NeedsLogin` and it does nothing.
 
-- Push is debounced 45 s after the last local change and never closer than
-  5 min to the previous push. Hiding the tab flushes it at once. A push cycle
+- Push is debounced 10 s after the last local change and never closer than
+  1 min to the previous push. Hiding the tab flushes it at once. The sync card
+  shows a countdown to the next push (`nextPushAt` in the store). A push cycle
   pulls first, so local data already holds what is on Drive.
 - Pull runs on start, when the tab becomes visible, when the network comes
   back (at most once a minute) and every 10 min while the tab is visible.
