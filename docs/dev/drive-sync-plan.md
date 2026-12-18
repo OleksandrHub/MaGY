@@ -44,6 +44,13 @@ but each call still writes the whole table. Add one helper in `src/lib/` that
 takes the previous and next lists and puts only the changed rows, then move
 the stores over one at a time, budget first.
 
+Done: `putChanged(table, rows)` in `src/lib/putChanged.ts` reads the stored
+rows, ignores `updatedAt`/`updatedBy`, writes only rows that differ, and runs
+calls on one table in order so a quick second write cannot be overtaken by the
+first. `useBudgetStore` uses it for wallets and transactions. Still to move:
+tax, budget plans and categories, projects, goals, settings and the archive
+paths in `useTaskStore`.
+
 ## 4. Visibility
 
 Show in the sync card what the last push and pull changed (for example

@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { toast } from 'sonner';
 import type { Currency, Transaction, Wallet } from '@/types';
 import { db } from '@/lib/db';
+import { putChanged } from '@/lib/putChanged';
 import { t } from '@/utils/i18n';
 import {
   ADJUSTMENT_CATEGORY,
@@ -122,7 +123,7 @@ export const useBudgetStore = create<BudgetState>()(
         };
         const wallets = [...get().wallets, wallet];
         set({ wallets });
-        void db.wallets.bulkPut(wallets);
+        void putChanged(db.wallets, wallets);
         toast.success(t('toast.walletCreated'));
       },
 
@@ -131,7 +132,7 @@ export const useBudgetStore = create<BudgetState>()(
           wallet.id === id ? { ...wallet, ...updates } : wallet
         );
         set({ wallets });
-        void db.wallets.bulkPut(wallets);
+        void putChanged(db.wallets, wallets);
         toast.success(t('toast.walletUpdated'));
       },
 
@@ -165,8 +166,8 @@ export const useBudgetStore = create<BudgetState>()(
         );
 
         set({ wallets, transactions });
-        void db.wallets.bulkPut(wallets);
-        void db.transactions.bulkPut(transactions);
+        void putChanged(db.wallets, wallets);
+        void putChanged(db.transactions, transactions);
       },
 
       deleteWallet: (id) => {
@@ -185,8 +186,8 @@ export const useBudgetStore = create<BudgetState>()(
           const restoredWallets = [...get().wallets, wallet];
           const restoredTransactions = [...orphaned, ...get().transactions];
           set({ wallets: restoredWallets, transactions: restoredTransactions });
-          void db.wallets.bulkPut(restoredWallets);
-          void db.transactions.bulkPut(restoredTransactions);
+          void putChanged(db.wallets, restoredWallets);
+          void putChanged(db.transactions, restoredTransactions);
         });
       },
 
@@ -203,8 +204,8 @@ export const useBudgetStore = create<BudgetState>()(
         const transactions = [transaction, ...get().transactions];
 
         set({ wallets, transactions });
-        void db.wallets.bulkPut(wallets);
-        void db.transactions.bulkPut(transactions);
+        void putChanged(db.wallets, wallets);
+        void putChanged(db.transactions, transactions);
         toast.success(t('toast.transactionAdded'));
       },
 
@@ -224,8 +225,8 @@ export const useBudgetStore = create<BudgetState>()(
         );
 
         set({ wallets, transactions });
-        void db.wallets.bulkPut(wallets);
-        void db.transactions.bulkPut(transactions);
+        void putChanged(db.wallets, wallets);
+        void putChanged(db.transactions, transactions);
         toast.success(t('toast.transactionUpdated'));
       },
 
@@ -238,7 +239,7 @@ export const useBudgetStore = create<BudgetState>()(
 
         set({ transactions, wallets });
         void db.transactions.delete(id);
-        void db.wallets.bulkPut(wallets);
+        void putChanged(db.wallets, wallets);
 
         undoToast(t('toast.transactionDeleted'), () => {
           // The wallet may be gone by now (deleted after this transaction) —
@@ -251,8 +252,8 @@ export const useBudgetStore = create<BudgetState>()(
             transaction.amount
           );
           set({ transactions: restored, wallets: rebalanced });
-          void db.transactions.bulkPut(restored);
-          void db.wallets.bulkPut(rebalanced);
+          void putChanged(db.transactions, restored);
+          void putChanged(db.wallets, rebalanced);
         });
       },
 
@@ -287,8 +288,8 @@ export const useBudgetStore = create<BudgetState>()(
         const transactions = [income, out, ...get().transactions];
 
         set({ wallets, transactions });
-        void db.wallets.bulkPut(wallets);
-        void db.transactions.bulkPut(transactions);
+        void putChanged(db.wallets, wallets);
+        void putChanged(db.transactions, transactions);
         toast.success(t('toast.transferDone'));
       },
 
@@ -312,8 +313,8 @@ export const useBudgetStore = create<BudgetState>()(
         const transactions = [transaction, ...get().transactions];
 
         set({ wallets, transactions });
-        void db.wallets.bulkPut(wallets);
-        void db.transactions.bulkPut(transactions);
+        void putChanged(db.wallets, wallets);
+        void putChanged(db.transactions, transactions);
         undoToast(
           t('toast.walletReconciled', {
             amount: `${delta > 0 ? '+' : '−'}${formatMoney(Math.abs(delta), wallet.currency)}`,
@@ -324,7 +325,7 @@ export const useBudgetStore = create<BudgetState>()(
             const rolledBack = applyBalance(get().wallets, walletId, -delta);
             set({ transactions: kept, wallets: rolledBack });
             void db.transactions.delete(transaction.id);
-            void db.wallets.bulkPut(rolledBack);
+            void putChanged(db.wallets, rolledBack);
           }
         );
         return delta;
@@ -358,8 +359,8 @@ export const useBudgetStore = create<BudgetState>()(
         const transactions = [...created, ...current.transactions];
 
         set({ wallets, transactions });
-        void db.wallets.bulkPut(wallets);
-        void db.transactions.bulkPut(transactions);
+        void putChanged(db.wallets, wallets);
+        void putChanged(db.transactions, transactions);
 
         const createdIds = new Set(created.map((transaction) => transaction.id));
         undoToast(t('toast.walletsReconciled', { count: pending.length }), () => {
@@ -371,7 +372,7 @@ export const useBudgetStore = create<BudgetState>()(
             (transaction) => !createdIds.has(transaction.id)
           );
           set({ wallets: rolledBack, transactions: kept });
-          void db.wallets.bulkPut(rolledBack);
+          void putChanged(db.wallets, rolledBack);
           void db.transactions.bulkDelete([...createdIds]);
         });
         return pending.length;
