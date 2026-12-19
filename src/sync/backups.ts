@@ -43,10 +43,18 @@ const toMeta = (file: DriveBackupFile): SyncSnapshotMeta => ({
   totalBytes: Number(file.size ?? 0),
 });
 
-const dropExpired = async (token: string) => {
-  const files = await listBackupFiles(token);
-  const unnamed = files.filter((file) => !file.appProperties?.[BACKUP_LABEL_KEY]);
-  await Promise.all(unnamed.slice(BACKUP_RETENTION).map((file) => trashFile(token, file.id)));
+const isUnnamed = (file: DriveBackupFile) => !file.appProperties?.[BACKUP_LABEL_KEY];
+
+const newestFirst = (a: DriveBackupFile, b: DriveBackupFile) => b.createdTime.localeCompare(a.createdTime);
+
+export const expiredBackups = (files: DriveBackupFile[], justCreated?: DriveBackupFile): DriveBackupFile[] => {
+  const known = justCreated && !files.some((file) => file.id === justCreated.id) ? [...files, justCreated] : files;
+  return known.filter(isUnnamed).sort(newestFirst).slice(BACKUP_RETENTION);
+};
+
+export const trimBackups = async (token: string, justCreated?: DriveBackupFile): Promise<void> => {
+  const expired = expiredBackups(await listBackupFiles(token), justCreated);
+  await Promise.allSettled(expired.map((file) => trashFile(token, file.id)));
 };
 
 export const listBackups = async (token: string): Promise<SyncSnapshotMeta[]> =>
@@ -58,8 +66,9 @@ export const saveBackup = async (
   content: string,
   label = ''
 ): Promise<void> => {
-  await createFile(token, content, fileNameOf(new Date()), propertiesOf(snapshot, label));
-  await dropExpired(token);
+  const appProperties = propertiesOf(snapshot, label);
+  const created = await createFile(token, content, fileNameOf(new Date()), appProperties);
+  await trimBackups(token, { id: created.id, createdTime: new Date().toISOString(), appProperties });
 };
 
 export const ensureDailyBackup = async (

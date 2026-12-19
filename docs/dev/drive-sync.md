@@ -108,6 +108,21 @@ properties too, so listing does not download them. The newest five are kept,
 older ones go to the Drive trash. A backup with a name of its own (`label` app
 property) is left out of that rotation and stays until deleted by hand.
 
+Rotation (`trimBackups` in `src/sync/backups.ts`) runs in two places: right
+after a backup is created, and whenever the sync card lists the backups. It
+used to run only after a create, which left more than five when a device that
+never created a backup (or an older build) was the one that looked. Two details
+make it hold:
+
+- The file just created is counted even if Drive's search has not listed it
+  yet. The listing is eventually consistent; without this the newest copy was
+  missing from the count and one extra backup always survived.
+- Trashing uses `allSettled`: a failed trash of an old copy must not fail the
+  sync cycle or the listing.
+
+Named backups are never counted and never trashed by rotation; only the user
+deletes them.
+
 The first sync of a day that changes anything copies the cloud file as it was
 before the change. A manual backup stores the state of this device. A failed
 backup stops that cycle, so nothing is overwritten without a copy.

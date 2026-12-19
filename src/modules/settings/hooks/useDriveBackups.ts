@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useT } from '@/i18n/useI18nStore';
 import type { LocalTableName } from '@/lib/db';
 import type { SyncSnapshotMeta } from '@/sync/types';
-import { listBackups } from '@/sync/backups';
+import { listBackups, trimBackups } from '@/sync/backups';
 import { validToken } from '@/sync/googleAuth';
 import { restoreSnapshot } from '@/sync/restore';
 import { createManualBackup, deleteBackup, readBackup } from '@/sync/syncEngine';
@@ -11,7 +11,9 @@ import { useDriveSyncStore } from '@/sync/useDriveSyncStore';
 
 const fetchBackups = async (): Promise<SyncSnapshotMeta[]> => {
   const token = validToken();
-  return token ? listBackups(token) : [];
+  if (!token) return [];
+  await trimBackups(token);
+  return listBackups(token);
 };
 
 export const useDriveBackups = () => {
